@@ -13,7 +13,7 @@ namespace CatGames.Core.Audio
         [SerializeField] private AudioClip[] _clips = Array.Empty<AudioClip>();
         [Range(0f, 1f)]
         [SerializeField] private float _volume = 1f;
-        [Tooltip("Random pitch range. 0.04 plays at 0.96 to 1.04.")]
+        [Tooltip("Random pitch range. 0.04 plays at 0.96 to 1.04. Keep it 0 for sounds with a musical note: the shift takes them off the scale.")]
         [SerializeField] private float _pitchJitter = 0.04f;
         [Tooltip("The oldest one stops when one more than this starts.")]
         [SerializeField] private int _maxVoices = 2;

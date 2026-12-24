@@ -57,6 +57,9 @@ namespace CatGames.CatVillage.Tests
         private const float NoticeClearSeconds = 10f;
         private const float LongSeconds = 10f;
 
+        // 데려가거나 먹인 뒤 "집에 두기" 를 다시 받기까지보다 긴 시간 (초).
+        private const float GuardSeconds = 1.1f;
+
         // 집: 고양이의 칸과 그 서쪽 (동반이 놓이는 칸), 후보의 첫 둘, 문 안과 그 서쪽, 문, 침대 옆과 그 동쪽.
         private readonly Vector2Int _cat = new Vector2Int(6, 2);
         private readonly Vector2Int _westOfCat = new Vector2Int(5, 2);
@@ -71,11 +74,10 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _bedSide = new Vector2Int(1, 4);
         private readonly Vector2Int _bedSideEast = new Vector2Int(2, 4);
 
-        // 동작 버튼으로 고를 때 서는 자리 (M10d S4b G4): 첫 후보 바로 위에서 아래를 보고, 그 서쪽이 동반이 놓이는 칸이다.
+        // 동작 버튼으로 고를 때 서는 자리 (M10d S4b G4): 첫 후보 바로 위에서 아래를 본다.
         // 고양이의 칸 (6, 2) 에서는 첫 후보가 대각선이라 바로 아래의 둘째 후보가 먼저 골라진다 (이웃은 가까운 순).
         // 둘째 후보는 그 서쪽 (5, 1) 에서 오른쪽을 보고 고른다 (동반이 선 (6, 2) 를 비켜서). 동반은 따라와 (5, 2) 에 선다.
         private readonly Vector2Int _aboveFirstSpot = new Vector2Int(7, 2);
-        private readonly Vector2Int _westOfAboveFirstSpot = new Vector2Int(6, 2);
         private readonly Vector2Int _westOfSecondSpot = new Vector2Int(5, 1);
         private readonly Vector2Int _aboveWestOfSecondSpot = new Vector2Int(5, 2);
 
@@ -106,9 +108,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "누른 친구가 동반이 되지 않았다");
             Assert.IsTrue(Pets.IsFollowing, "고른 것이 따라오지 않는다");
             AssertNotice(PetFollowsText);
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfAboveFirstSpot);
+
+            // 고양이 바로 옆에 앉아 있었다: 그 자리에서 따라오기 시작한다 (M11c S22).
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
-            Assert.IsFalse(Pets.CanUseAt(_firstSpot), "떠난 자리에 애완동물의 탭이 남았다");
             AssertLedgersUntouched(SecondDay, SecondDay);
         }
 
@@ -119,7 +122,7 @@ namespace CatGames.CatVillage.Tests
             yield return FaceFirstSpot();
             Assert.IsTrue(Act(), "전제: Sparrow 를 고르는 동작 버튼");
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "전제: Sparrow 가 동반이다");
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfAboveFirstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
             yield return null;
             Notice.Advance(NoticeClearSeconds);
 
@@ -143,17 +146,34 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Choose_TheFriendOnTheFirstSpot_TheOldCompanionSitsElsewhere()
+        {
+            // 동반은 Sparrow, 첫 후보에 앉은 것은 Otter 다. Otter 는 앉은 자리에서 따라오기 시작하므로 그 칸은 비지 않는다.
+            yield return LoadHomeFriends(true, _cat, PlayModeTestHelpers.SparrowPetId, SecondDay, SecondDay, null);
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            yield return FaceFirstSpot();
+            Assert.IsTrue(Act(), "첫 후보의 친구를 본 동작 버튼이 거절됐다");
+
+            Assert.AreEqual(PlayModeTestHelpers.OtterPetId, Pets.CompanionId, "누른 친구로 바뀌지 않았다");
+            AssertPetAt(PlayModeTestHelpers.OtterPetId, _firstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _secondSpot);
+        }
+
+        [UnityTest]
         public IEnumerator Choose_ActOnTheCompanionAtHome_ItStays()
         {
             yield return LoadHomeFriends(true, _cat, null, SecondDay, SecondDay, null);
             yield return FaceFirstSpot();
             Assert.IsTrue(Act(), "전제: Sparrow 를 고르는 동작 버튼");
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfAboveFirstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
             yield return null;
             Notice.Advance(NoticeClearSeconds);
 
-            // 옆에 놓인 동반 쪽을 보고 누른다 (걷지 않는다).
-            StandFacing(_aboveFirstSpot, Vector2Int.left);
+            // 앞에 그대로 있는 동반을 누른다 (걷지 않는다). 데려가기로 한 직후의 누름은 쓰다듬기다: 연달아 누른 손이 떼어 놓지 않는다 (M11c S22).
+            Act();
+            Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "데려가자마자 또 누른 것이 집에 두었다");
+            Pets.Advance(GuardSeconds);
+            yield return null;
             Assert.IsTrue(Act(), "동반을 본 동작 버튼이 거절됐다");
 
             Assert.AreEqual(string.Empty, Pets.CompanionId, "집에 뒀는데 동반이 남았다");
@@ -271,14 +291,14 @@ namespace CatGames.CatVillage.Tests
             yield return FaceFirstSpot();
             Assert.IsTrue(Act(), "시무룩한 동반을 본 동작 버튼이 거절됐다");
 
-            // 먹이면 같은 호출 안에서 풀리고 고양이 옆에 놓인다. 다시 고를 필요가 없다.
+            // 먹이면 같은 호출 안에서 풀리고 선 자리에서 따라온다. 다시 고를 필요가 없다.
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.CloverItemId), "먹이가 줄지 않았다");
             AssertPetLedger(
                 PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, BondAfterFeed, ThirdDay);
             Assert.IsFalse(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "먹였는데 시무룩하다");
             Assert.IsTrue(Pets.IsFollowing, "먹였는데 따라오지 않는다");
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "고른 것이 바뀌었다");
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfAboveFirstSpot);
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
             Assert.AreSame(PetData.FedBadge, PetOf(PlayModeTestHelpers.SparrowPetId).BadgeSprite, "오늘 먹인 표시가 아니다");
             AssertNotice(PetFedPrefix + CountText(OneHeart, PlayModeTestHelpers.PetMaxHearts));
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _secondSpot);
@@ -339,8 +359,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(PlayModeTestHelpers.SparrowPetId, Pets.CompanionId, "새 친구가 동반이 되지 않았다");
             Assert.IsTrue(Pets.IsFollowing, "새 친구가 따라오지 않는다");
             AssertNotice(PetBefriendedText);
-            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _westOfBesideSparrow);
-            Assert.IsFalse(Pets.CanUseAt(_sparrowCell), "친구가 떠난 야생의 칸에 탭이 남았다");
+            AssertPetAt(PlayModeTestHelpers.SparrowPetId, _sparrowCell);
+            Assert.IsTrue(Pets.CanUseAt(_sparrowCell), "그 자리에서 따라오는 새 친구의 칸에 애완동물의 일이 없다");
         }
 
         [UnityTest]
@@ -372,7 +392,7 @@ namespace CatGames.CatVillage.Tests
                 true,
                 PlayModeTestHelpers.PetStartBond,
                 FourthDay);
-            AssertPetHidden(PlayModeTestHelpers.SparrowPetId);
+            AssertPetLeaving(PlayModeTestHelpers.SparrowPetId);
             Assert.AreEqual(PlayModeTestHelpers.OtterPetId, Pets.CompanionId, "먼저 다니던 것이 바뀌었다");
             AssertPetAt(PlayModeTestHelpers.OtterPetId, _westOfBesideSparrow);
             AssertPetLedger(PlayModeTestHelpers.OtterPetId, PlayModeTestHelpers.PetTameFeeds, true, Bond, ThirdDay);
@@ -536,8 +556,12 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Notice.Advance(NoticeClearSeconds);
 
+            // 데려가기로 한 직후에는 쓰다듬기다 (누르는 것과 같은 그림: 하트 그대로).
+            yield return null;
+            Assert.AreEqual(ActionDetail.None, button.ShownDetail, "데려가자마자 집에 두기의 그림이다");
+
             // 집에서 함께 다니는 것을 본다: 집에 두기.
-            StandFacing(_aboveFirstSpot, Vector2Int.left);
+            Pets.Advance(GuardSeconds);
             yield return null;
             yield return null;
             Assert.AreEqual(ActionDetail.KeepHome, button.ShownDetail);
@@ -580,7 +604,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Act(), "데려가기가 거절됐다");
             yield return null;
             Notice.Advance(NoticeClearSeconds);
-            StandFacing(_aboveFirstSpot, Vector2Int.left);
+            Pets.Advance(GuardSeconds);
             yield return null;
             yield return null;
             Assert.AreEqual(ActionDetail.KeepHome, button.ShownDetail, "전제: 집에 두기");

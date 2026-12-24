@@ -4,7 +4,8 @@
   "references": [
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
-    "CatGames.Core"
+    "CatGames.Core",
+    "CatGames.Core.TestSupport"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

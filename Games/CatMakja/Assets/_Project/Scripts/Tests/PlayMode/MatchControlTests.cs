@@ -220,7 +220,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return OpenRun();
             var played = new RecordingHaptics();
             MatchHaptics haptics = Object.FindAnyObjectByType<MatchHaptics>();
-            typeof(MatchHaptics).GetField("_haptics", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(haptics, played);
+            typeof(MatchHaptics).GetField("_haptics", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(
+                haptics, new PacedHaptics(played, Services.Get<DeviceSettings>(), 0.12f));
             CatBody me = Director.World.GetCat(Director.PlayerCat);
 
             yield return Tap(ShoveButton);

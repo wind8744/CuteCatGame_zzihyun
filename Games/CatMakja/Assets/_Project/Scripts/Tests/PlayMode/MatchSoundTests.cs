@@ -12,6 +12,7 @@ using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Settings;
+using CatGames.Core.TestSupport;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {

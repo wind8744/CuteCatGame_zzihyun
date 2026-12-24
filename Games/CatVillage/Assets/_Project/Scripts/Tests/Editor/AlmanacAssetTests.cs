@@ -478,7 +478,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 PetDefinition pet = settings.GetPet(i);
                 Assert.IsTrue(pet != null, "애완동물의 칸이 비어 있다: " + Text(i));
                 Assert.AreSame(pets.GetPet(i), pet, "애완동물의 칸의 순서가 종의 순서와 다르다: " + Text(i));
-                Assert.IsTrue(pet.Sprite != null, "칸의 애완동물에 그림이 없다: " + pet.Id);
+                Assert.IsTrue(pet.Portrait != null, "칸의 애완동물에 UI 그림이 없다: " + pet.Id);
             }
 
             // 분류의 칸의 수도 같은 곳에서 온다.

@@ -110,8 +110,15 @@ namespace CatGames.CatVillage.Data
             return false;
         }
 
-        /// <summary>그날 그 자리에 난 채집물. 나지 않았거나 자리의 번호가 범위 밖이면 null. 주웠는지는 모른다.</summary>
+        /// <summary>그날 그 자리에 난 채집물의 아이템. 나지 않았거나 자리의 번호가 범위 밖이면 null. 주웠는지는 모른다.</summary>
         public ItemDefinition GetForageItem(int spotIndex, int day, Season season)
+        {
+            WildItemDefinition picked = GetForage(spotIndex, day, season);
+            return picked != null ? picked.Item : null;
+        }
+
+        /// <summary>그날 그 자리에 난 채집물 (아이템과 땅에 난 모습). 나지 않았거나 자리의 번호가 범위 밖이면 null. 주웠는지는 모른다.</summary>
+        public WildItemDefinition GetForage(int spotIndex, int day, Season season)
         {
             if (spotIndex < 0 || spotIndex >= ForageSpotCount)
             {
@@ -124,8 +131,7 @@ namespace CatGames.CatVillage.Data
                 return null;
             }
 
-            WildItemDefinition picked = Pick(_forageItems, _forageRegionIds[spotIndex], season, day, slot + PickSlotOffset);
-            return picked != null ? picked.Item : null;
+            return Pick(_forageItems, _forageRegionIds[spotIndex], season, day, slot + PickSlotOffset);
         }
 
         /// <summary>

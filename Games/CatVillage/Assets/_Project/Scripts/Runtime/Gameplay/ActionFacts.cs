@@ -40,5 +40,8 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 칸의 대상이 공방의 설비다 (곁에 있는 동안은 멈춰 서 있어도 동반을 대상으로 올리지 않는다, S18).</summary>
         Station = 1 << 10,
+
+        /// <summary>그 칸의 대상에 오늘 할 일이 남지 않았다 (Interactable.IsSettled: 오늘 손길을 받은 목장 동물). 다른 할 일이 먼저다.</summary>
+        Settled = 1 << 11,
     }
 }

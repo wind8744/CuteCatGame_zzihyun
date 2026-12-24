@@ -180,7 +180,9 @@ namespace CatGames.CatVillage.UI
             }
             else if (_bag.WasPressedThisFrame())
             {
+                // 손가락으로 누른 꺾쇠와 같은 소리가 난다 (ButtonSound 는 단추의 것이다)
                 _hotbar.ToggleExpanded();
+                _bus.Publish(new ButtonPressed(ButtonKind.Tap));
             }
             else if (_map.WasPressedThisFrame())
             {

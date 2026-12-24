@@ -18,6 +18,7 @@ using CatGames.Core.Settings;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Haptics;
 using NUnit.Framework;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -450,6 +451,9 @@ namespace CatGames.CatVillage.Tests
 
             // 이전 테스트가 바꾼 기기 언어를 이 테스트로 가져오지 않는다.
             _deviceLanguage = SystemLanguage.English;
+
+            // 이전 테스트가 끼운 가짜 진동도 마찬가지다. 다음 진입점이 에디터의 것(내지 못한다)을 올린다.
+            Services.Unregister<IHaptics>();
             RestartSaveSystem();
             yield break;
         }
@@ -509,6 +513,8 @@ namespace CatGames.CatVillage.Tests
             // 기기 언어와 기기 설정도 같은 꼴로 갈아 끼운다. 설정은 게임 저장과 다른 폴더의 파일이다.
             Services.Unregister<ISystemLanguageSource>();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(_deviceLanguage));
+            // 소리 재생기는 만들 때 받은 기기 설정의 음량을 따른다. 설정과 함께 버리고, 다음 씬의 진입점이 새로 만든다.
+            PlayModeTestHelpers.ReleaseSoundPlayer();
             Services.Unregister<DeviceSettings>();
             Services.Register(new DeviceSettings(
                 new SaveSystem(Path.Combine(SaveDirectory, GameServices.SettingsFolderName), () => Now)));
@@ -538,6 +544,13 @@ namespace CatGames.CatVillage.Tests
             ResetLanguage();
         }
 
+        /// <summary>기기의 진동을 바꿔 끼운다. 씬을 열기 전에 부르면 그 씬이 이것을 쓴다. 에디터의 기본은 진동을 못 내는 기기라 설정 창에 진동 줄이 없다.</summary>
+        protected static void UseHaptics(IHaptics haptics)
+        {
+            Services.Unregister<IHaptics>();
+            Services.Register(haptics);
+        }
+
         /// <summary>테스트가 화면의 언어를 바꾸는 길 (SelectedLocale 에 대입). 그 언어의 Locale 이 없으면 실패한다.</summary>
         protected void SelectLocale(string code)
         {
@@ -552,6 +565,7 @@ namespace CatGames.CatVillage.Tests
         /// </summary>
         protected SaveSystem ResetServicesForColdStart()
         {
+            PlayModeTestHelpers.ReleaseSoundPlayer();
             Services.Clear();
             return RestartSaveSystem();
         }
@@ -2056,6 +2070,17 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Pets.IsShown(petId), "그 종이 놓여 있다: " + petId);
             Assert.IsFalse(PetObject(index).IsShown, "그 종의 오브젝트가 켜져 있다: " + petId);
             Assert.IsFalse(Pets.TryGetCell(petId, out Vector2Int _), "꺼진 종의 칸을 돌려줬다: " + petId);
+        }
+
+        /// <summary>그 종이 집으로 떠나는 중임을 단언한다: 그림만 켜져 있고 놓인 것이 아니다 (방금 친구가 됐고 함께 다니는 것이 따로 있다. M11c S22).</summary>
+        protected void AssertPetLeaving(string petId)
+        {
+            int index = Pets.IndexOf(petId);
+            Assert.IsTrue(index >= 0, "모르는 종이다: " + petId);
+            Assert.IsTrue(Pets.IsLeaving(petId), "그 종이 떠나는 중이 아니다: " + petId);
+            Assert.IsTrue(PetObject(index).IsShown, "떠나는 그림이 꺼져 있다: " + petId);
+            Assert.IsFalse(Pets.IsShown(petId), "떠나는 종이 아직 놓여 있다: " + petId);
+            Assert.IsFalse(Pets.TryGetCell(petId, out Vector2Int _), "떠나는 종의 칸을 돌려줬다: " + petId);
         }
 
         /// <summary>그 종의 장부의 수 넷을 단언한다: 길들인 진행, 친구인가, 친밀도, 마지막으로 먹인 날.</summary>

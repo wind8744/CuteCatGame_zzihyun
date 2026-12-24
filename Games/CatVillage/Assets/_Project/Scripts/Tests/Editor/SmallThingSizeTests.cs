@@ -24,6 +24,12 @@ namespace CatGames.CatVillage.Editor.Tests
         // 마을에서 고양이가 서는 키 (칸, M10b S4i).
         private const float CatHeightCells = 0.7f;
 
+        // 종의 키와 그림의 보이는 키가 어긋나도 되는 만큼 (칸). 그림의 px 반올림이다.
+        private const float HeightTolerance = 0.01f;
+
+        // 땅에 난 채집물의 보이는 키의 위 한계 (칸). 가장 작은 동물 (펫, 0.42 칸) 보다 크지 않다 (M11c S22b).
+        private const float MaxForageCells = 0.42f;
+
         // 땅에 놓인 산출물의 보이는 키의 아래 한계 (칸). 주울 것이 눈에 띄어야 한다.
         private const float MinProductCells = 0.2f;
 
@@ -43,7 +49,9 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(PaintedArtRules.PixelsPerUnit, animal.ProductSprite.pixelsPerUnit, "땅의 그림이 화풍의 배율이 아니다: " + animalId);
                 float product = VisibleHeight(animal.ProductSprite);
                 Assert.Greater(product, MinProductCells, "땅에 놓인 산출물이 너무 작아 눈에 띄지 않는다: " + animalId);
-                float body = VisibleHeight(animal.Sprite) * animal.Scale;
+                // 동물의 그림은 고양이의 몸과 같은 배율로 놓인다 (M11c S20). 종의 키는 그 보이는 키와 같다.
+                float body = VisibleHeight(animal.Sprite) * PaintedCreatures.BodyScale;
+                Assert.AreEqual(animal.Height, body, HeightTolerance, "종의 키가 그림의 보이는 키와 다르다: " + animalId);
                 Assert.Less(product, body, "땅에 놓인 산출물이 그 동물보다 크다: " + animalId);
                 Assert.Less(product, CatHeightCells, "땅에 놓인 산출물이 고양이보다 크다: " + animalId);
             }
@@ -88,8 +96,11 @@ namespace CatGames.CatVillage.Editor.Tests
                 string path = PlaceholderWilds.GetWildAssetPath(spec.Id);
                 var wild = AssetDatabase.LoadAssetAtPath<WildItemDefinition>(path);
                 Assert.IsNotNull(wild, "에셋이 없다: " + path);
-                Assert.Less(
-                    VisibleHeight(wild.Item.Icon) * PlaceholderWilds.ForageScale, CatHeightCells, "채집물이 고양이보다 크다: " + spec.Id);
+                // 채집물은 모두 땅에 난 모습을 1 배로 따로 그렸다 (가방 아이콘을 줄이면 겉선이 끊기고 칸을 넘는다, M11c 병합 뒤).
+                Assert.IsNotNull(wild.GroundSprite, "채집물의 땅 그림이 없다: " + spec.Id);
+                float height = VisibleHeight(wild.GroundSprite);
+                Assert.Less(height, CatHeightCells, "채집물이 고양이보다 크다: " + spec.Id);
+                Assert.Less(height, MaxForageCells, "채집물이 가장 작은 동물보다 크다: " + spec.Id);
             }
 
             var bobber = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderWilds.BobberSpritePath);

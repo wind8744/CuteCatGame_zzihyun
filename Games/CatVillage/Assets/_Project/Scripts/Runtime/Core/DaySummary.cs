@@ -52,6 +52,12 @@ namespace CatGames.CatVillage.Core
         /// <summary>다른 시스템이 더한 줄. 순서 값이 작은 줄이 위에 오고, 같은 순서 값끼리는 더한 순서대로다.</summary>
         public IReadOnlyList<DaySummaryLine> Lines => _lines;
 
+        /// <summary>이 정산에 실린 날들의 끝에 출하로 실제로 는 재화의 합 (M10e S3: 정산 징글은 번 것이 있을 때만). 없으면 0.</summary>
+        public int CoinsEarned { get; private set; }
+
+        /// <summary>일꾼이 받는 상자에 새로 가져온 것의 수 (0 이상). 여러 날의 정산이면 모두 합친 것이다.</summary>
+        public int ItemsBrought { get; private set; }
+
         /// <summary>
         /// 앱을 꺼 둔 사이에 넘어간 날들을 한데 모으는 정산. endedDay 는 그 가운데 첫날, leftAtMinute 는 자리를 비운 때의 분이다.
         /// WasForced 는 true 다 (집에서 깨어난다). awayDays 가 1 보다 작으면 ArgumentOutOfRangeException.
@@ -64,6 +70,23 @@ namespace CatGames.CatVillage.Core
             }
 
             return new DaySummary(endedDay, leftAtMinute, true, awayDays);
+        }
+
+        /// <summary>번 재화를 더한다 (여러 날을 한 정산에 모을 때 합쳐진다). 줄은 더하지 않는다. 1 보다 작으면 ArgumentOutOfRangeException. 합은 int 의 끝에서 멈춘다.</summary>
+        public void AddCoinsEarned(int coins)
+        {
+            if (coins < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(coins));
+            }
+
+            CoinsEarned = (int)Math.Min((long)CoinsEarned + coins, int.MaxValue);
+        }
+
+        /// <summary>일꾼이 새로 가져온 것의 수를 적는다. 더하지 않고 바꾼다 (SetCount 처럼 마지막 날의 것이 여러 날의 합이다). 상자가 줄었으면 0 이다.</summary>
+        public void SetItemsBrought(int count)
+        {
+            ItemsBrought = Math.Max(0, count);
         }
 
         /// <summary>정산 화면에 보일 글자 줄을 더한다. 순서는 DefaultLineOrder 다. label 과 value 는 영어와 숫자만 쓴다.</summary>

@@ -1,6 +1,7 @@
 using UnityEngine;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.Cats;
 using CatGames.Core.Audio;
 
 namespace CatGames.CatMakja.Audio
@@ -35,7 +36,7 @@ namespace CatGames.CatMakja.Audio
 
         public void Say(int cat, CatVoiceId id)
         {
-            CatVoiceAsset voice = _match.GetPersona(cat).Voice;
+            CatVoice voice = _match.GetPersona(cat).Voice;
             bool isSmall = id == CatVoiceId.Effort || id == CatVoiceId.Startle;
             float now = Time.unscaledTime;
             if (isSmall && (now < _restUntil[cat] || _player.IsPlaying(_mouths[cat]))) return;

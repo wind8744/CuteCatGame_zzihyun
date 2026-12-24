@@ -34,7 +34,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int PetCanUseCount = 1;
         private const string PetUseCall = "_pets.UseAt(";
         private const int PetUseCount = 1;
-        private const string CompanionTurnCall = "_pets.TurnCompanionToward(";
+        private const string PetAttendCall = "_pets.Attend(";
+        private const string PetUnattendCall = "_pets.Unattend(";
         private const string DecorCanUseCall = "_decor.CanUseAt(";
         private const string GeneralTargetReturn = "return UseTargetInPlace(target);";
         private const string NoticeValueWord = "PetNotice";
@@ -247,13 +248,14 @@ namespace CatGames.CatVillage.Editor.Tests
             // 칸 안의 순서(꾸미기 > 애완동물 > 대상 일반)는 소스의 줄 순서가 아니라 ActionPicker 가 정한다: 묻는 곳은 비트를 모으기만 하고
             // 실행은 고른 종류의 switch 다. 그래서 순서는 EditMode ActionPickerTests (KindOf_FrontCell_FollowsInCellPriority,
             // KindOf_FrontPetWithFurnitureHeld_PlacesFirst, KindOf_Companion_OnlyFrontOrOwnNotNeighbor) 의 표가 지킨다 (M10d R1).
-            // M11b S15 "멈추면 대상": 동반이 맨 마지막 대상이 되어도 묻는 곳과 하는 곳은 그대로 하나씩이다. 늘어난 부름은 대상이 된 동반이 고양이를 보게 하는 하나뿐이고,
+            // M11b S15 "멈추면 대상": 동반이 맨 마지막 대상이 되어도 묻는 곳과 하는 곳은 그대로 하나씩이다. 늘어난 부름은 대상이 된 애완동물이 고양이를 보게 하는 것 (M11c S21 부터 그 순간의 반응도) 과 그것을 놓는 것 하나씩뿐이고,
             // 순서(맨 마지막)는 Pick_CompanionOfferedAfterWait_IsLastOfAll 의 표가 지킨다.
             string source = ReadSource(GameplayFolderName, PlayerControllerFileName);
 
             Assert.AreEqual(PetCanUseCount, CountOf(source, PetCanUseCall), PlayerControllerFileName + " 의 " + PetCanUseCall);
             Assert.AreEqual(PetUseCount, CountOf(source, PetUseCall), PlayerControllerFileName + " 의 " + PetUseCall);
-            Assert.AreEqual(1, CountOf(source, CompanionTurnCall), PlayerControllerFileName + " 의 " + CompanionTurnCall);
+            Assert.AreEqual(1, CountOf(source, PetAttendCall), PlayerControllerFileName + " 의 " + PetAttendCall);
+            Assert.AreEqual(1, CountOf(source, PetUnattendCall), PlayerControllerFileName + " 의 " + PetUnattendCall);
             Assert.AreEqual(1, CountOf(source, GeneralTargetReturn), PlayerControllerFileName + " 의 " + GeneralTargetReturn);
             Assert.AreEqual(1, CountOf(source, DecorCanUseCall), PlayerControllerFileName + " 의 " + DecorCanUseCall);
         }

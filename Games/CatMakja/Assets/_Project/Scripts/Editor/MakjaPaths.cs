@@ -76,7 +76,6 @@ namespace CatGames.CatMakja.Editor
         public const string PersonaPrefix = DataFolder + "/SO_Persona_";
         public const string AiLevelPrefix = DataFolder + "/SO_AiLevel_";
         public const string CatLookPrefix = DataFolder + "/SO_CatLook_";
-        public const string CatVoicePrefix = DataFolder + "/SO_CatVoice_";
         public const string AssetExtension = ".asset";
 
         /// <summary>앱에 실리는 글꼴의 라이선스 전문. Liberation Sans 는 TextMesh Pro 의 기본 글꼴이라 쓰지 않아도 실린다.</summary>
@@ -124,11 +123,6 @@ namespace CatGames.CatMakja.Editor
         public static string Persona(string name)
         {
             return PersonaPrefix + name + AssetExtension;
-        }
-
-        public static string CatVoice(string name)
-        {
-            return CatVoicePrefix + name + AssetExtension;
         }
 
         public static string CatLook(string name)

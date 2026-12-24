@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbcd3d99dad614c2a8703070f497992b, type: 3}
+  m_Name: SO_CreatureFeelSettings_Main
+  m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.CreatureFeelSettings
+  _phaseSpanSeconds: 4
+  _fidgetMinSeconds: 2.5
+  _fidgetMaxSeconds: 6.5
+  _nodDegrees: 9
+  _nodSeconds: 0.45
+  _hopLift: 0.1
+  _hopSeconds: 0.3
+  _turnChance: 0.3
+  _perkLift: 0.14
+  _perkDegrees: 8
+  _perkSeconds: 0.4
+  _perkCooldownSeconds: 4
+  _shakeDegrees: 12
+  _shakeSeconds: 0.13
+  _shakeSwings: 4
+  _keepHomeGuardSeconds: 1
+  _walkGraceSeconds: 0.2
+  _greetMinHearts: 3
+  _greetDelaySeconds: 0.2
+  _greetStaggerSeconds: 0.15
+  _greetLift: 0.18
+  _greetSeconds: 0.36
+  _heartRise: 0.5
+  _heartSeconds: 0.9
+  _heartStaggerSeconds: 0.16
+  _heartSpread: 0.55
+  _heartUpScale: 1.4
+  _favoriteHearts: 3
+  _befriendHearts: 5
+  _companionFedSeconds: 2.5
+  _leaveCheerSeconds: 1.2
+  _leaveDistance: 2.5
+  _leaveRunSeconds: 0.75
+  _bubbleGap: 0.05
+  _bubbleIconLift: 0.28
+  _bubblePopSeconds: 0.18

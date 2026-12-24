@@ -27,7 +27,7 @@
 
 ## 기기 설정 (`CatGames.Core.Settings`)
 
-`DeviceSettings` 는 게임 저장과 다른 폴더의 `SaveSystem` 에 섹션 `settings` 로 저장합니다 (ADR 0003). 언어(고르기 전에는 `null`), 왼손, 음악·효과음 음량(0..1), 진동, 화면 흔들림 줄이기, 조준 보정을 들고, 값을 바꾸면 곧바로 저장합니다. 음량 막대는 손을 뗐을 때 한 번 부릅니다. 옛 버전의 섹션은 없던 값을 기본값으로 읽습니다. 기기 언어는 `ISystemLanguageSource` 를 `Services` 에 올려 정하고, 테스트는 `FixedLanguageSource` 를 끼웁니다.
+`DeviceSettings` 는 게임 저장과 다른 폴더의 `SaveSystem` 에 섹션 `settings` 로 저장합니다 (ADR 0003). 언어(고르기 전에는 `null`), 왼손, 음악·효과음 음량(0..1), 진동, 화면 흔들림 줄이기, 조준 보정을 들고, 값을 바꾸면 곧바로 저장합니다. 매끄러운 음량 막대는 손을 뗐을 때 한 번, 단계가 몇 개뿐인 줄은 단계가 바뀔 때 부릅니다. 옛 버전의 섹션은 없던 값을 기본값으로 읽습니다. 기기 언어는 `ISystemLanguageSource` 를 `Services` 에 올려 정하고, 테스트는 `FixedLanguageSource` 를 끼웁니다.
 
 ## 소리 (`CatGames.Core.Audio`)
 
@@ -35,13 +35,22 @@
 
 - 효과음은 정해진 수의 자리를 돌려 씁니다. 같은 소리가 제 수를 넘으면 가장 오래된 것을 끊고, 자리가 모자라면 우선순위가 낮은 것부터 내줍니다.
 - 경기 전에 `Prepare(cue)` 를 부르면 처음 트는 순간에도 할당이 없습니다.
-- `Play` 가 준 손잡이로 `Stop(handle, 줄이는 시간)`, `Adjust(handle, 음량, 높이)` 를 부릅니다. 낡은 손잡이는 아무 일도 하지 않습니다.
+- `Play` 가 준 손잡이로 `Stop(handle, 줄이는 시간)`, `Adjust(handle, 음량, 높이)`, `SetSoundVolume` (시간을 두고 크기 옮기기) 을 부릅니다. 낡은 손잡이는 아무 일도 하지 않습니다.
 - 일시정지는 `PauseSounds`/`ResumeSounds` (그동안 트는 단추 소리는 납니다), 음악은 `SetMusicDuck` 으로 낮춥니다.
 - 막판처럼 겹치는 층이 있는 곡은 `PlayLayeredMusic(곡, 층, 음량, 겹치는 시간, 시작 초)` 로 틉니다. 두 파일은 표본 수가 같아야 하고 처음부터 함께 흐릅니다. 층은 `SetMusicLayer`, 높이와 빠르기는 `SetMusicPitch` 로 올립니다. 둘 다 메모리에 올라가므로 Compressed In Memory 에 미리 읽기를 끄기를 권합니다 (곡이 끝나면 재생기가 내립니다).
 - 큰 소리 앞에서 음악을 잠깐 낮추려면 `DipMusic(배율, 머무는 시간, 돌아오는 시간)` 을 부릅니다. 저절로 돌아옵니다.
+- 곡만 작게 할 때(실내)는 `SetMusicVolume(크기, 시간)` 입니다. 배경을 함께 물리는 길(`SetMusicDuck`, `DipMusic`, `SetBackdropScale`)과 따로 곱합니다.
+- 환경음은 자리(기본 셋)마다 고리 하나를 깝니다. `PlayAmbient(자리, 소리, 크기, 겹치는 시간)` 로 바꾸고, 같은 소리를 다시 부르면 크기만 옮깁니다. 거리를 따르는 크기는 `SetAmbientVolume`, 끝내기는 `StopAmbient` 입니다. 효과음의 음량을 따릅니다 (음악을 꺼도 남습니다). 미리 읽기를 끈 파일은 다 읽힌 뒤에 커지고, 끝나면 재생기가 내립니다.
+- 배경(음악과 환경음)을 물리는 길은 셋이고 따로 곱합니다: 일시정지 `SetMusicDuck`, 큰 소리 앞의 `DipMusic`, 다른 앱의 음악이 날 때의 `SetBackdropScale` (services 의 `IOtherAudio` 를 보고 부릅니다).
+- 음이 있는 소리(보상, 이어 하기)는 `SoundCue` 의 높이 흔들기를 0 으로 둡니다. 흔들면 곡의 음계에서 벗어납니다.
+- 기기 설정의 음량은 제곱해서 곱합니다 (0.6 이면 0.36). 1 은 그대로 1 입니다.
 - 앱이 뒤로 가면 소리를 전부 멈추고 돌아오면 그 자리에서 잇습니다 (`Suspend`/`Unsuspend`, `OnApplicationPause` 가 부릅니다).
 - 이어폰을 꽂거나 뺀 뒤에도 음악과 고리 소리를 이어 틉니다.
 - 무음 스위치는 Unity 의 iOS 기본(AVAudioSession Ambient)대로 따르고, 다른 앱의 음악과 섞입니다. Player Settings 의 Mute Other Audio Sources 를 켜면 달라집니다.
+
+소리의 빌더는 `CatGames.Core.Editor.SoundImport` 로 들여오기 설정을 넣습니다 (`Apply` 는 설정이 바뀐 파일만 다시 들여옵니다). 어떤 소리를 어떻게 들여올지는 빌더의 표가 정합니다.
+
+실제 게임을 돌리며 엔진이 섞은 소리를 WAV 로 남기는 시험은 `CatGames.Core.TestSupport` 어셈블리의 `EngineRecorder` 를 씁니다. 시험 asmdef 가 그 어셈블리를 참조해야 하고, 빌드에는 들어가지 않습니다.
 
 ## 현지화 (`CatGames.Core.Localization`, 따로 둔 어셈블리)
 

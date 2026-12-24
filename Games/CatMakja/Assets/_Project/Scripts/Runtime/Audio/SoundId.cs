@@ -1,6 +1,6 @@
 namespace CatGames.CatMakja.Audio
 {
-    /// <summary>이 게임의 효과음. 번호가 `SO_AudioSet_Main` 의 자리다. 고양이의 목소리는 CatVoiceAsset 에 따로 있다.</summary>
+    /// <summary>이 게임의 효과음. 번호가 `SO_AudioSet_Main` 의 자리다. 고양이의 목소리는 고양이 패키지의 CatVoice 에 따로 있다.</summary>
     public enum SoundId
     {
         ShoveDash,

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Trout
   _kind: 4
-  _icon: {fileID: 21300000, guid: 69884d477ab8040ba8bc3dddb2611d16, type: 3}
+  _icon: {fileID: 21300000, guid: d1df29a87b36a4ebe9c1abf5ea929b28, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

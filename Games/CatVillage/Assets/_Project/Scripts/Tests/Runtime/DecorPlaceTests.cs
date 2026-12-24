@@ -113,6 +113,50 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator PlaceThenPickUp_PublishesOneDecorMovedEach()
+        {
+            // M10e S3: 놓은 한 번, 거둔 한 번에 하나씩. 막혀 놓지 못한 것은 나지 않는다.
+            yield return LoadHomeWith(true, _center, ChairBag(2));
+            SelectItem(PlayModeTestHelpers.ChairItemId);
+            Vector3 cellCenter = World.CurrentRegion.CellToWorld(_rightOfCenter);
+            using (var moved = new EventLog<DecorMoved>())
+            {
+                Assert.IsTrue(UseCell(_rightOfCenter), "닿는 빈 바닥의 동작이 거절됐다");
+                Assert.AreEqual(1, moved.Count, "놓은 수");
+                Assert.IsTrue(moved.Last.IsPlaced);
+                Assert.AreEqual(PlayModeTestHelpers.ChairItemId, moved.Last.ItemId);
+                Assert.AreEqual(cellCenter, moved.Last.Position, "놓은 칸");
+
+                // 고양이가 선 칸에는 놓지 않는다. (화면을 탭하면 바라보는 칸의 동작이 되므로 주인을 바로 부른다.)
+                Assert.IsFalse(Decor.UseAt(_center), "전제: 선 칸에는 놓지 않는다");
+                Assert.AreEqual(1, moved.Count, "놓지 않았는데 났다");
+
+                SelectRod();
+                Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
+                Assert.AreEqual(2, moved.Count, "거둔 수");
+                Assert.IsFalse(moved.Last.IsPlaced);
+                Assert.AreEqual(PlayModeTestHelpers.ChairItemId, moved.Last.ItemId);
+                Assert.AreEqual(cellCenter, moved.Last.Position, "거둔 칸");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator UseCellThatWouldBlockPath_PublishesNoDecorMoved()
+        {
+            var blocking = new Vector2Int(4, 2);
+            yield return LoadHomeWith(true, _rightOfCenter, ChairBag(2), DoorSidePieces());
+            SelectItem(PlayModeTestHelpers.ChairItemId);
+            using (var moved = new EventLog<DecorMoved>())
+            using (var blocked = new EventLog<PlacementBlocked>())
+            {
+                Assert.IsTrue(UseCell(blocking), "길을 막는 칸의 동작도 받아들여진다");
+
+                Assert.AreEqual(1, blocked.Count, "전제: 막혔다는 안내");
+                Assert.AreEqual(0, moved.Count, "놓지 못했는데 났다");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator UseOpenCells_UntilStackRunsOut_ThenNothingToDo()
         {
             yield return LoadHomeWith(true, _center, ChairBag(2));

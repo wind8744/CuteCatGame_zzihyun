@@ -1,149 +1,22 @@
-"""효과음. 타격음은 세 층이다: 저음 몸통(thump) + 찰싹(slap) + 장난감 꼬리(squeak, boing, honk).
+"""효과음. 타격음은 세 층이다: 저음 몸통(thump) + 찰싹(slap) + 장난감 꼬리(squeak, boing, honk). 층은 공통 파이프라인 layers.py 에 있다.
 
 꼬리는 몸통보다 늦게 나온다. 게임이 맞는 순간 판을 멈추는 시간(히트스톱 0.05, 모아 치기 0.08–0.12 초, §7.3)만큼
 비워 두어서 "뻑! … 뿌웅" 으로 들린다. 소리는 실시간으로 흐르므로 게임이 따로 맞출 것이 없다.
 """
+import _path  # noqa: F401  (공통 파이프라인 Art/Pipeline/sound)
+
 import numpy as np
 
 import instruments as ins
-from dsp import (SR, TAU, band, curve, decay, drive, harmonics, highpass, lowpass, mix, modal, path, peak, phase,
-                 rng_for, secs, shaped_noise, smooth_curve, times, unit)
+from dsp import (SR, TAU, band, curve, harmonics, lowpass, mix, modal, path, phase,
+                 secs, shaped_noise, smooth_curve, times, unit)
+from layers import (bell, boing, carton, flutter, honk, pip, slap, slide, sound_table, squeak, thump, tin, whoosh,
+                    wood)
 
-SFX = {}  # 이름 → (함수, 묶음, 목표 크기, 고리인가)
-
-
-def sound(name, group, target, count=1, loop=False):
-    """count 가 둘 이상이면 _01, _02 … 로 변형을 만든다. 함수는 (난수, 몇째) 를 받는다."""
-    def add(fn):
-        for i in range(count):
-            full = f"SFX_{name}_{i + 1:02d}" if count > 1 else f"SFX_{name}"
-            SFX[full] = ((lambda fn=fn, i=i, full=full: fn(rng_for(full), i)), group, target, loop)
-        return fn
-    return add
-
+SFX, sound = sound_table()  # 이름 → (함수, 묶음, 목표 크기, 고리인가)
 
 PITCH = (1.0, 1.09, 0.92, 1.18)  # 변형마다의 높이
 
-
-# ---------------------------------------------------------------- 층
-
-def thump(dur, f0, f1, bend, tau, grit=2.5):
-    """저음 몸통. 주파수가 f0 에서 f1 로 뚝 떨어진다. 찌그러뜨려 생긴 배음이 작은 스피커에서 몸통 노릇을 한다."""
-    n = secs(dur)
-    x = np.sin(phase(f1 + (f0 - f1) * np.exp(-times(n) / bend)))
-    return drive(x, grit) * decay(n, tau, 0.0005)
-
-
-def slap(rng, taps=2, gap=0.007, lo=900, hi=6000, tau=0.014):
-    """찰싹. 아주 짧은 잡음이 몇 번 겹친다."""
-    n = secs(gap * taps + tau * 8)
-    out = np.zeros(n)
-    for k in range(taps):
-        i = secs(k * gap * rng.uniform(0.8, 1.2))
-        last = k == taps - 1
-        x = rng.standard_normal(n - i) * decay(n - i, tau if last else tau * 0.3, 0.0003)
-        out[i:] += x * (1.0 if last else 0.7)
-    return unit(lowpass(highpass(out, lo), hi))
-
-
-def squeak(rng, f0, f1, dur, back=0.82):
-    """고무 오리. 눌려 올라갔다가 바람이 빠지며 내려온다."""
-    n = secs(dur)
-    f = smooth_curve(n, (0, f0), (dur * 0.35, f1), (dur, f0 * back)) * (1 + 0.012 * np.sin(TAU * 38 * times(n)))
-    e = smooth_curve(n, (0, 0), (0.008, 1), (dur * 0.6, 0.7), (dur, 0))
-
-    def amps(k, fk):
-        return k ** -0.9 * (1 if k % 2 else 0.55) * (0.5 + 1.6 * np.exp(-0.5 * (np.log2(fk / 2600) / 0.5) ** 2))
-    return unit(harmonics(f, amps, 9500) * e + 0.05 * rng.standard_normal(n) * e)
-
-
-def boing(rng, f, dur, depth=0.32, rate=15.0, drop=0.75):
-    """용수철. 떨림이 빠르게 시작해 잦아들고 전체 높이는 내려간다."""
-    n = secs(dur)
-    t = times(n)
-    wob = depth * np.exp(-t / (dur * 0.38)) * np.sin(TAU * rate * t * (1 + 0.5 * t / dur))
-    fr = f * (1 + wob) * np.exp(np.log(drop) * t / dur)
-    x = harmonics(fr, lambda k, fk: k ** -1.3 * (1 + 0.8 * np.exp(-0.5 * (np.log2(fk / 1500) / 0.6) ** 2)), 8000)
-    return unit(x * np.exp(-t / (dur * 0.36)) * np.minimum(1, t / 0.004) * np.linspace(1, 0, n) ** 0.5)
-
-
-def honk(rng, m, dur, bend=0.0):
-    """장난감 나팔 한 마디. bend 는 끝에서 내려가는 반음 수."""
-    x = ins.horn(m, dur, rng, 1.5)
-    if bend:
-        n = len(x)
-        warp = np.cumsum(2 ** (np.linspace(0, bend, n) / 12))
-        x = np.interp(warp - warp[0], np.arange(n), x, right=0.0)
-        k = secs(0.01)
-        x[-k:] *= np.linspace(1, 0, k)
-    return unit(x)
-
-
-def whoosh(rng, dur, centers, width=0.7, shape=2.0):
-    """휙. centers 는 (초, Hz) 점들."""
-    n = secs(dur)
-    e = np.sin(np.pi * np.clip(times(n) / dur, 0, 1) ** 0.7) ** shape
-    return unit(shaped_noise(n, rng, band(path(*centers), width)) * e)
-
-
-def slide(rng, f0, f1, dur, wob=0.0, rate=9.0, air=0.06):
-    """미끄럼 피리."""
-    n = secs(dur)
-    t = times(n)
-    f = np.exp(np.interp(t, (0, dur), np.log((f0, f1)))) * (1 + wob * np.sin(TAU * rate * t))
-    e = smooth_curve(n, (0, 0), (0.015, 1), (dur * 0.7, 0.8), (dur, 0))
-    x = harmonics(f, lambda k, fk: {1: 1.0, 2: 0.25, 3: 0.14, 4: 0.05}.get(k, 0.0), 12000)
-    return unit((x + air * 4 * shaped_noise(n, rng, band(lambda s: np.interp(s, t, f) * 2, 0.5)) * 0.3) * e)
-
-
-def tin(rng, hits, dur, lo=1400, hi=7000, tau=0.03, gap=0.03):
-    """깡통이 달그락거린다."""
-    n = secs(dur)
-    out = np.zeros(n)
-    at = 0.0
-    for k in range(hits):
-        i = secs(at)
-        if i >= n:
-            break
-        x = modal(n - i, [(f, tau * rng.uniform(0.5, 1.5), rng.uniform(0.4, 1)) for f in rng.uniform(lo, hi, 6)], rng)
-        out[i:] += x * (0.82 ** k)
-        at += gap * rng.uniform(0.6, 1.5) * (1 + 0.06 * k)
-    return unit(out)
-
-
-def wood(rng, f, dur=0.25, tau=0.05, hollow=1.0):
-    n = secs(dur)
-    return unit(modal(n, [(f, tau, 1), (f * 1.58, tau * 0.8, 0.7), (f * 2.63, tau * 0.5, 0.5 * hollow), (f * 4.1, tau * 0.25, 0.35)], rng))
-
-
-def carton(rng, dur=0.2, f=240, tau=0.05):
-    """골판지 상자. 속이 빈 퍽."""
-    n = secs(dur)
-    x = lowpass(rng.standard_normal(n), 1800) * decay(n, tau * 0.7)
-    x = peak(peak(x, f, 4, 5), f * 2.3, 4, 3)
-    return unit(unit(x) + 0.5 * modal(n, [(f, tau, 1), (f * 1.7, tau * 0.6, 0.5)]))
-
-
-def flutter(rng, dur, rate0, rate1, lo=900, hi=5000):
-    """천이나 털이 푸르르 떨린다."""
-    n = secs(dur)
-    f = curve(n, (0, rate0), (dur, rate1))
-    am = (0.5 + 0.5 * np.sin(phase(f))) ** 3
-    x = lowpass(highpass(rng.standard_normal(n), lo), hi)
-    return unit(x * am * smooth_curve(n, (0, 0), (dur * 0.15, 1), (dur * 0.6, 0.8), (dur, 0)))
-
-
-def bell(rng, f, tau=0.35, dur=None):
-    n = secs(dur or tau * 2.6)
-    return unit(modal(n, [(f, tau, 1), (f * 2.76, tau * 0.45, 0.5), (f * 5.4, tau * 0.16, 0.3)]) * np.linspace(1, 0, n) ** 0.5)
-
-
-def pip(rng, f0, f1, dur, duty=0.25):
-    """게임기의 짧은 삑. 높이가 f0 에서 f1 로 간다."""
-    n = secs(dur)
-    f = np.exp(np.interp(times(n), (0, dur), np.log((f0, f1))))
-    e = curve(n, (0, 0), (0.002, 1), (dur * 0.7, 0.7), (dur, 0))
-    return unit(harmonics(f, lambda k, fk: np.sin(np.pi * k * duty) / k * np.exp(-fk / 6500), 11000) * e)
 
 
 # ---------------------------------------------------------------- 밀치기와 맞음 (손맛의 중심)

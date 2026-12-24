@@ -19,7 +19,19 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public virtual SpriteRenderer Picture => null;
 
-        /// <summary>동작 버튼으로 쓰는 순간 대상을 고양이 쪽으로 돌린다. 몸이 도는 대상(주민)만 한다.</summary>
+        /// <summary>
+        /// 그림의 범위를 재는 틀. 그림이 제 Transform 으로 숨 쉬고 통통 튀는 대상(목장 동물)은 트윈이 걸리지 않는 부모를 알려 준다: 대상 표시가 몸을 따라 흔들리지 않는다.
+        /// null 이면 그림의 Transform 이다.
+        /// </summary>
+        public virtual Transform PictureFrame => null;
+
+        /// <summary>
+        /// 오늘 이 대상에 할 일이 남지 않았으면 true: 눌러도 반길 뿐 아무것도 바뀌지 않는다 (오늘 손길을 받은 목장 동물).
+        /// 동작 버튼은 할 일이 있는 다른 칸을 먼저 고르고, 이것을 고를 때는 옅게 보인다 (ActionPicker). 기본은 false 다.
+        /// </summary>
+        public virtual bool IsSettled => false;
+
+        /// <summary>동작 버튼으로 쓰는 순간 대상을 고양이 쪽으로 돌린다. 몸이 도는 대상(주민, 목장 동물)만 한다.</summary>
         public virtual void TurnToward(Vector3 worldPosition)
         {
         }

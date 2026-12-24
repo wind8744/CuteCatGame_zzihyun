@@ -15,7 +15,9 @@
     "Unity.ResourceManager",
     "Unity.Addressables",
     "CatGames.Core.Localization",
-    "CatGames.UI"
+    "CatGames.UI",
+    "CatGames.Services",
+    "CatGames.Core.TestSupport"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

@@ -156,6 +156,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 지금 지역(집)의 그 칸에 놓인 조각을 거두거나, 고른 가구를 놓는다. 거리는 보지 않는다. 배치가 바뀌었으면 true.
         /// 가방이 가득 차 거두지 못하면 InventoryFull 을, 길이 막혀 놓지 못하면 PlacementBlocked 를 내고 false. 그때는 가방도 조각도 그림도 길도 그대로다.
+        /// 바뀌었으면 DecorMoved 를 하나 낸다.
         /// </summary>
         public bool UseAt(Vector2Int cell)
         {
@@ -184,6 +185,7 @@ namespace CatGames.CatVillage.Gameplay
             _inventory.TryConsumeSelected();
             int index = _settings.IndexOf(held.Id);
             region.SetDecorTile(cell, _settings.GetTile(index), !_settings.IsWalkable(index));
+            _bus.Publish(new DecorMoved(held.Id, region.CellToWorld(cell), true));
             return true;
         }
 
@@ -451,6 +453,7 @@ namespace CatGames.CatVillage.Gameplay
             DropEmptySelection();
             _inventory.TryAdd(item, ReturnedPerPickup);
             region.SetDecorTile(cell, null, false);
+            _bus.Publish(new DecorMoved(item.Id, region.CellToWorld(cell), false));
             return true;
         }
 

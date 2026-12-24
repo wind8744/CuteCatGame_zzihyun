@@ -231,6 +231,15 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>그 렌더러의 그림(스프라이트 그물)이 덮는 월드 사각형 (애완동물처럼 대상이 아닌 그림). 그림이 없거나 꺼져 있으면 false. 할당이 없다.</summary>
         public bool TryGetPictureArea(SpriteRenderer renderer, out Rect area)
         {
+            return TryGetPictureArea(renderer, null, out area);
+        }
+
+        /// <summary>
+        /// 위와 같되 그물을 frame 의 자리·크기로 잰다 (그림의 Transform 대신). 그림이 트윈으로 숨 쉬고 튀는 것은 트윈이 걸리지 않는 부모를 준다: 쉬는 자세의 범위다.
+        /// frame 이 null 이면 그림의 Transform 이다. 할당이 없다.
+        /// </summary>
+        public bool TryGetPictureArea(SpriteRenderer renderer, Transform frame, out Rect area)
+        {
             area = default;
             if (renderer == null || !renderer.enabled || !TryGetOutline(renderer.sprite, out Vector2 min, out Vector2 max))
             {
@@ -247,7 +256,7 @@ namespace CatGames.CatVillage.Gameplay
                 (min.y, max.y) = (-max.y, -min.y);
             }
 
-            Transform pictureTransform = renderer.transform;
+            Transform pictureTransform = frame != null ? frame : renderer.transform;
             area = WorldArea(pictureTransform.TransformPoint(min), pictureTransform.TransformPoint(max));
             return true;
         }
@@ -346,6 +355,18 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        /// <summary>그 칸의 바닥 타일 (지금 계절의 것). 없으면 null. 걸음 소리가 읽는다. 할당이 없다.</summary>
+        public TileBase GetGroundTile(Vector2Int cell)
+        {
+            return _ground.GetTile(new Vector3Int(cell.x, cell.y, 0));
+        }
+
+        /// <summary>그 칸의 바닥 위에 놓인 꾸미기 타일 (잠긴 밭의 잡초 덮개, 가구). 없으면 null. 할당이 없다.</summary>
+        public TileBase GetDecorTile(Vector2Int cell)
+        {
+            return _decor.GetTile(new Vector3Int(cell.x, cell.y, 0));
+        }
+
         private void SwapPaintedTiles(TileBase from, TileBase to)
         {
             if (_paintedTerrain == null)
@@ -398,7 +419,7 @@ namespace CatGames.CatVillage.Gameplay
             if (renderer != null)
             {
                 // flipX/flipY 는 피벗을 축으로 그물을 뒤집는다 (TryGetPictureArea).
-                if (!TryGetPictureArea(renderer, out Rect pictureArea))
+                if (!TryGetPictureArea(renderer, target.PictureFrame, out Rect pictureArea))
                 {
                     return TapPicture.Flat(sortY);
                 }

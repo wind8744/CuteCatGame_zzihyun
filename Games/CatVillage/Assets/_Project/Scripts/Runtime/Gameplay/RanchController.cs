@@ -52,6 +52,10 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막 ClockChanged 의 날짜. 오늘 돌봤는가와 산출물이 놓여 있는가가 쓴다.
         private int _day = GameClock.FirstDay;
 
+        // 동물마다 고양이가 마지막으로 손을 댄 날 (0 이면 아직 없다). 일꾼이 먼저 돌본 날에도 첫 손길에 온전히 기뻐하려고 센다.
+        // 저장하지 않는다: 장부의 돌봄과 다른, 이번에 켠 동안의 반응일 뿐이다.
+        private int[] _touchedDays;
+
         /// <summary>축사가 되살아났으면 true (의뢰의 완수).</summary>
         public bool IsOpen => _quests != null && _quests.IsComplete;
 
@@ -79,6 +83,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
             _ledger = CreateLedger();
+            _touchedDays = new int[_settings.AnimalCount];
             HideAll();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불려 장부를 바꿔 끼운다. 그래서 맨 끝이다.
@@ -116,24 +121,46 @@ namespace CatGames.CatVillage.Gameplay
             return IsAnimal(index) && _ledger.HasProduct(index, _day);
         }
 
-        /// <summary>그 동물을 오늘 돌본 것으로 적는다. 목장이 지금 지역이고 열려 있고 지역 전환 중이 아닐 때만 된다. 이미 돌봤으면 false. 거리는 보지 않는다.</summary>
+        /// <summary>
+        /// 그 동물을 오늘 돌본 것으로 적는다. 목장이 지금 지역이고 열려 있고 지역 전환 중이 아닐 때만 된다. 이미 돌봤으면 false. 거리는 보지 않는다.
+        /// 돌봤으면 AnimalTouched (돌봄, 첫 손길 아님) 를 낸다.
+        /// </summary>
         public bool Tend(int index)
+        {
+            if (!IsAnimal(index) || !InRanch() || !TendNow(index))
+            {
+                return false;
+            }
+
+            PublishTouched(index, true, false);
+            return true;
+        }
+
+        /// <summary>오늘 고양이가 그 동물에 이미 손을 댔으면 true (Touch). 범위 밖이면 false. 할당이 없다.</summary>
+        public bool IsTouchedToday(int index)
+        {
+            return IsAnimal(index) && _touchedDays[index] == _day;
+        }
+
+        /// <summary>
+        /// 고양이의 손길: 오늘 안 돌봤으면 돌보고 (Tend), 고양이의 오늘 첫 손길이면 true 다 (일꾼이 먼저 돌봤어도). Tend 와 같은 때에만 된다. 장부에는 돌봄만 적는다.
+        /// 된 손길마다 AnimalTouched 를 하나 낸다 (돌봄과 첫 손길을 함께 싣는다).
+        /// </summary>
+        public bool Touch(int index)
         {
             if (!IsAnimal(index) || !InRanch())
             {
                 return false;
             }
 
-            if (!_ledger.Tend(index, _day))
-            {
-                return false;
-            }
-
-            Paint();
-            return true;
+            bool isTendedNow = TendNow(index);
+            bool isFirst = _touchedDays[index] != _day;
+            _touchedDays[index] = _day;
+            PublishTouched(index, isTendedNow, isFirst);
+            return isFirst;
         }
 
-        /// <summary>그 동물의 산출물을 주워 가방에 넣는다. Tend 와 같은 때에만 된다. 가방에 안 들어가면 InventoryFull 을 내고 그대로다. 주웠으면 true. 거리는 보지 않는다.</summary>
+        /// <summary>그 동물의 산출물을 주워 가방에 넣는다. Tend 와 같은 때에만 된다. 가방에 안 들어가면 InventoryFull 을 내고 그대로다. 주웠으면 AnimalProductCollected 를 내고 true. 거리는 보지 않는다.</summary>
         public bool Collect(int index)
         {
             if (!IsAnimal(index) || !InRanch() || !_ledger.HasProduct(index, _day))
@@ -152,6 +179,8 @@ namespace CatGames.CatVillage.Gameplay
             _ledger.Collect(index, _day);
             _inventory.TryAdd(item, CollectedPerTap);
             Paint();
+            _bus.Publish(new AnimalProductCollected(
+                _settings.GetAnimal(index).Id, item.Id, _world.CurrentRegion.CellToWorld(_settings.GetProductCell(index))));
             return true;
         }
 
@@ -344,6 +373,7 @@ namespace CatGames.CatVillage.Gameplay
             RanchLedger restored = CreateLedger();
             int skipped = RanchSaveCodec.Restore(data, restored);
             _ledger = restored;
+            Array.Clear(_touchedDays, 0, _touchedDays.Length);
 
             // 끝 단계를 넘는 값은 잘라 읽고, 저장된 단계보다 뒤에 오는 동물에게 기록이 있으면 그 동물까지 넓힌 것으로 읽는다 (기록을 버리지 않는다).
             if (restored.Level != data.Level)
@@ -390,6 +420,28 @@ namespace CatGames.CatVillage.Gameplay
 
             Region region = _world.CurrentRegion;
             return region != null && string.Equals(region.Id, _settings.RegionId, StringComparison.Ordinal);
+        }
+
+        // 고양이의 돌봄을 장부에 적고 다시 그린다. 이미 돌봤으면 false 이고 아무것도 바꾸지 않는다. 때(목장, 전환)는 부르는 쪽이 봤다.
+        private bool TendNow(int index)
+        {
+            if (!_ledger.Tend(index, _day))
+            {
+                return false;
+            }
+
+            Paint();
+            return true;
+        }
+
+        // 고양이의 손길 하나를 알린다. 동물이 선 칸의 가운데에서 난다.
+        private void PublishTouched(int index, bool isTendedNow, bool isFirstTouch)
+        {
+            _bus.Publish(new AnimalTouched(
+                _settings.GetAnimal(index).Id,
+                _world.CurrentRegion.CellToWorld(_settings.GetAnimalCell(index)),
+                isTendedNow,
+                isFirstTouch));
         }
 
         // 동작용: 돌봄과 줍기만 쓴다. 지역 전환 중에는 막는다.
@@ -463,8 +515,9 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     _animals[i].Show(
                         region.CellToWorld(_settings.GetAnimalCell(i)),
-                        definition.Sprite,
-                        definition.Scale,
+                        definition.Poses,
+                        definition.Height,
+                        definition.HeadOffset,
                         _ledger.IsTendedOn(i, _day));
                 }
 
@@ -501,7 +554,7 @@ namespace CatGames.CatVillage.Gameplay
                 if (_animals[i] != null)
                 {
                     _cues.Arrive(
-                        _animals[i], door, region.CellToWorld(_settings.GetAnimalCell(i)), _settings.GetAnimal(i).Scale,
+                        _animals[i], door, region.CellToWorld(_settings.GetAnimalCell(i)), _settings.GetAnimal(i).Height,
                         (i - first) * _expansion.ArriveStagger);
                 }
             }

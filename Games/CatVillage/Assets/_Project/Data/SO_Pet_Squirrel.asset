@@ -13,8 +13,11 @@ MonoBehaviour:
   m_Name: SO_Pet_Squirrel
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.PetDefinition
   _id: Squirrel
-  _sprite: {fileID: 21300000, guid: 6a470b68f6170413780b929e09e399f8, type: 3}
-  _scale: 0.45
+  _sprite: {fileID: 21300000, guid: d8f6c8d95ba0e43aeb0a4ec535421e34, type: 3}
+  _height: 0.42
+  _headOffset: 0.1
+  _poses: {fileID: 11400000, guid: 0fbf3e753128841028d3502d3e0533dc, type: 2}
+  _portrait: {fileID: 21300000, guid: daa7d99a427864a2396f873d8205c4e8, type: 3}
   _regionId: Farm
   _wildCell: {x: 15, y: 11}
   _foods:
@@ -23,4 +26,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d91b5fe36d0da4aaba1902a834b8190a, type: 2}
   - {fileID: 11400000, guid: ac2c5f84e11bd496f9309be60473f3a5, type: 2}
   - {fileID: 11400000, guid: 6ca1a8ef93fb14ac2a973f4adb28518d, type: 2}
+  _foodPictures:
+  - {fileID: 21300000, guid: 1a06b556d8635487cbe8a55492d5a590, type: 3}
+  - {fileID: 21300000, guid: cb08842d8957d46adaac0bda9b2e53be, type: 3}
+  - {fileID: 21300000, guid: b77c12adc9fdf40e8be80f11eaccbd06, type: 3}
+  - {fileID: 21300000, guid: fed425fb65f4b4780bddbb6683fb33bc, type: 3}
+  - {fileID: 21300000, guid: a52a7b93672844c4da61792d4fbd41a4, type: 3}
   _favorite: {fileID: 11400000, guid: 59a9a86e36014413688fb394efc7696b, type: 2}

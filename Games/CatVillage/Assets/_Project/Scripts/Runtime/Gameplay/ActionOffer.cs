@@ -9,12 +9,15 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public readonly struct ActionOffer
     {
-        public ActionOffer(ActionKind kind, Vector2Int cell, ActionSlot slot, Interactable target)
+        private readonly bool _isSettled;
+
+        public ActionOffer(ActionKind kind, Vector2Int cell, ActionSlot slot, Interactable target, bool isSettled = false)
         {
             Kind = kind;
             Cell = cell;
             Slot = slot;
             Target = target;
+            _isSettled = isSettled;
         }
 
         /// <summary>할 일이 없다.</summary>
@@ -36,12 +39,12 @@ namespace CatGames.CatVillage.Gameplay
         public bool HasAction => Kind != ActionKind.None;
 
         /// <summary>
-        /// 다른 할 일이 없어 뜬, 눌러도 아무것도 쓰지 않는 제안이면 true (멈춰 서 있어 올라온 곁의 동반, 곁의 설비로 돌아서기. S18).
+        /// 다른 할 일이 없어 뜬, 눌러도 아무것도 쓰지 않는 제안이면 true (멈춰 서 있어 올라온 곁의 동반, 곁의 설비로 돌아서기. S18. 오늘 손길을 받은 목장 동물. M11c S22).
         /// 대상 표시와 버튼의 그림이 보통의 제안보다 한 단계 옅다.
         /// </summary>
-        public bool IsSoft => Slot == ActionSlot.Companion || Kind == ActionKind.Turn;
+        public bool IsSoft => Slot == ActionSlot.Companion || Kind == ActionKind.Turn || _isSettled;
 
-        /// <summary>종류·칸·대상이 같으면 true (자리만 달라진 같은 일은 같다). 할 일이 없는 둘도 같다.</summary>
+        /// <summary>종류·칸·대상이 같으면 true (자리나 옅기만 달라진 같은 일은 같다). 할 일이 없는 둘도 같다.</summary>
         public bool SameAs(in ActionOffer other)
         {
             if (Kind != other.Kind)

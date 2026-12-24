@@ -434,6 +434,46 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Forage.CanPickAt(_besideSpotZero), "자리가 아닌 칸");
         }
 
+        // ---- M10e S3: 채집의 사건 ----
+
+        [UnityTest]
+        public IEnumerator UseSpot_Picked_PublishesForagePickedOnce()
+        {
+            yield return LoadBesideSpotZero();
+            using (var picked = new EventLog<ForagePicked>())
+            using (var bagFull = new EventLog<InventoryFull>())
+            {
+                Assert.IsTrue(UseCell(_spotZero), "채집 자리의 동작이 받아들여지지 않았다");
+
+                Assert.AreEqual(1, picked.Count, "주운 수");
+                Assert.AreEqual(PlayModeTestHelpers.DandelionItemId, picked.Last.ItemId);
+                Assert.AreEqual(World.CurrentRegion.CellToWorld(_spotZero), picked.Last.Position, "주운 자리");
+
+                // 주운 자리는 더 할 일이 없다. 다시 눌러도 나지 않는다.
+                UseCell(_spotZero);
+                Assert.AreEqual(1, picked.Count, "주운 자리를 다시 눌렀는데 또 났다");
+                Assert.AreEqual(0, bagFull.Count);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator UseSpot_BagFull_PublishesNoForagePicked()
+        {
+            string bag = PlayModeTestHelpers.FullBagJson(
+                Inventory.NoSelection,
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, ToolCount),
+                PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, StarterSeedCount),
+                PlayModeTestHelpers.SlotJson(CarrotSeedsItemId, StarterSeedCount));
+            yield return LoadWild(true, VillageRegionId, _besideSpotZero, SeededDay, SeededMinute, bag);
+            using (var picked = new EventLog<ForagePicked>())
+            {
+                Assert.IsTrue(UseCell(_spotZero), "전제: 자리의 동작은 받아들여진다");
+
+                Assert.AreEqual(0, picked.Count, "가방이 가득 차 줍지 못했는데 주운 사건이 났다");
+            }
+        }
+
         // [정지] Village 의 자리 0 옆에 섰다 (날 1, 분 600, 진짜 시작 가방).
         private IEnumerator LoadBesideSpotZero()
         {
@@ -441,18 +481,22 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_besideSpotZero, PlayerCell, "전제: 고양이가 자리 0 옆에 있다");
         }
 
-        // 그 그림이 켜져 있고, 그 칸의 중심에 있고, 그 칸에 오늘 난 것이 기대한 아이템이고, 그림이 그 아이템의 아이콘이다.
+        // 그 그림이 켜져 있고, 그 칸의 중심에 있고, 그 칸에 오늘 난 것이 기대한 아이템이고, 그림이 그 아이템의 것이다.
         private void AssertSpotShows(int spotIndex, Vector2Int cell, string itemId)
         {
             SpriteRenderer spot = SpotRenderer(spotIndex);
             Assert.IsTrue(spot.gameObject.activeInHierarchy, "채집물의 그림이 꺼져 있다: " + cell);
-            Assert.AreEqual(World.CurrentRegion.CellToWorld(cell), spot.transform.position, "채집물의 그림이 칸의 중심에 있지 않다: " + cell);
 
             ItemDefinition item = Forage.GetItemAt(cell);
             Assert.IsNotNull(item, "그 칸에 오늘 난 것이 없다: " + cell);
             Assert.AreEqual(itemId, item.Id, "그 칸에 오늘 난 것: " + cell);
             Assert.IsNotNull(item.Icon, "아이템에 아이콘이 없다: " + itemId);
-            Assert.AreSame(item.Icon, spot.sprite, "그림이 그 아이템의 아이콘이 아니다: " + cell);
+
+            // 채집물은 모두 땅에 난 모습을 따로 그렸다 (M11c 병합 뒤): 그 그림을 줄이지 않고 놓는다 (발이 피벗이라 보이는 가운데로 잰다).
+            Vector3 middle = spot.bounds.center;
+            Assert.Less((World.CurrentRegion.CellToWorld(cell) - middle).magnitude, 0.0001f, "채집물의 그림이 칸의 중심에 있지 않다: " + cell);
+            Assert.AreEqual("SPR_Produce_" + itemId, spot.sprite.name, "그림이 그 아이템의 것이 아니다: " + cell);
+            Assert.AreEqual(Vector3.one, spot.transform.localScale, "땅의 그림을 줄였다: " + cell);
         }
 
         private int CountShownSpots()

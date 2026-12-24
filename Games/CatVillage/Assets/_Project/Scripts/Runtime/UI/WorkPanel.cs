@@ -257,6 +257,7 @@ namespace CatGames.CatVillage.UI
             // 앞번의 Close 가 남아 있으면 다시 연 창이 열자마자 닫힌다.
             _isCloseRequested = false;
             _content.SetActive(true);
+            WindowAnnouncer.Opened();
             try
             {
                 while (!_isCloseRequested)
@@ -270,6 +271,7 @@ namespace CatGames.CatVillage.UI
                 if (this != null)
                 {
                     _content.SetActive(false);
+                    WindowAnnouncer.Closed();
                 }
             }
         }

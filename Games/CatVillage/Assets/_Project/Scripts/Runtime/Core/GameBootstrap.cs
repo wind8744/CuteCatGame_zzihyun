@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CatGames.CatVillage.Audio;
 using CatGames.Core;
 using CatGames.Core.Scenes;
 
@@ -21,6 +22,7 @@ namespace CatGames.CatVillage.Core
             Application.targetFrameRate = TargetFrameRate;
             GameServices.EnsureRegistered();
             GameServices.EnsureLanguage();
+            GameAudio.EnsureStarted();
             _sceneFlow = Services.Get<ISceneFlow>();
         }
 

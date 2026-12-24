@@ -38,6 +38,7 @@ MonoBehaviour:
   _cameraHudMargin: 0.35
   _cameraHudBlend: 1.5
   _markPicturePadding: 0.14
+  _markMinSide: 0.8
   _cameraTopBand: 0.14
   _refuseTiltDegrees: 10
   _refuseTiltSeconds: 0.32

@@ -58,6 +58,13 @@ namespace CatGames.CatVillage.Gameplay
         private AwayTracker _away;
         private bool _isBusy;
 
+        // 하루가 보였음(DayShown)을 이 씬에서 한 번이라도 냈는가. 처음 조작할 수 있게 된 때의 "들어옴" 은 한 번뿐이다.
+        private bool _hasShownDay;
+
+        // 잠과 그동안의 흐름이 끝까지 갔으면 그 종류를 남긴다. 흐름이 입력을 푼 뒤에 DayShown 으로 낸다 (듣는 쪽이 그 자리에서 창을 열 수 있게).
+        private bool _isDayShownPending;
+        private DayShownKind _pendingDayShownKind;
+
         /// <summary>1 부터 세는 날짜.</summary>
         public int Day => _clock.Day;
 
@@ -157,6 +164,12 @@ namespace CatGames.CatVillage.Gameplay
             {
                 TryBeginFlow(Flow.Away, _away.TakePending());
                 return;
+            }
+
+            // 들어와서 처음 조작할 수 있게 된 때다 (지역이 떴고, 흐름도 전환도 넘길 날도 없다). 들어오자마자 그동안이 돌았으면 그 끝이 이미 냈다.
+            if (!_hasShownDay && _world.CurrentRegion != null)
+            {
+                PublishDayShown(DayShownKind.Entered);
             }
 
             if (_clock.Tick(seconds))
@@ -448,6 +461,17 @@ namespace CatGames.CatVillage.Gameplay
 
                     // 잠과 그동안은 밝아진 뒤 여기서 깬다. 다른 흐름은 잠들지 않았으니 그대로다.
                     SetPlayerAsleep(false);
+
+                    // 끝까지 간 잠과 그동안만 남겨 둔다 (확인에서 아니오, 예외, 취소는 남기지 않는다). 입력이 풀린 뒤라 듣는 쪽이 흐름을 열 수 있다.
+                    // 창이 떠 있는 사이 넘길 날이 또 쌓였으면 내지 않는다: 다음 Advance 가 곧바로 "그동안"으로 넘기므로 이 아침은 보이지 않고, 그 흐름의 끝이 아침 하나를 낸다.
+                    if (_isDayShownPending)
+                    {
+                        _isDayShownPending = false;
+                        if (_away.PendingDays == 0)
+                        {
+                            PublishDayShown(_pendingDayShownKind);
+                        }
+                    }
                 }
             }
         }
@@ -478,14 +502,17 @@ namespace CatGames.CatVillage.Gameplay
 
             // 어두워지는 동안과 다시 밝아지는 동안 고양이는 몸을 말고 잔다. 흐름이 끝나면(RunFlow) 깬다.
             SetPlayerAsleep(true);
+            _bus.Publish(new SleepStarted(isForced));
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
             DaySummary summary = EndDay(isForced);
+            _bus.Publish(new DaySummaryShown(summary));
             await _daySummary.ShowAsync(
                 DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
                 DaySummaryFormatter.FormatBody(
                     GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+            QueueDayShown(DayShownKind.Slept);
         }
 
         // 검어짐 -> 날 넘김과 저장 -> "그동안" 화면 -> 밝아짐. 돌아온 첫 프레임이라 어두워지는 연출이 없다.
@@ -500,12 +527,16 @@ namespace CatGames.CatVillage.Gameplay
             // 날 넘기기와 저장이 Advance 를 부른 그 호출 안에서 끝난다. 첫 await 가 언제 이어지는지에 기대지 않는다.
             DaySummary summary = SkipDays(days, whileAway);
             await blackout;
+            _bus.Publish(new DaySummaryShown(summary));
             await _daySummary.ShowAsync(
                 DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
                 DaySummaryFormatter.FormatBody(
                     GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
                 token);
             await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+
+            // 넘긴 날이 여럿이어도 아침은 하나다.
+            QueueDayShown(DayShownKind.Away);
         }
 
         // 저장 -> 어두워짐 -> Title (M10d R4). 저장이 먼저다: 씬이 내려가면 주인들이 등록을 풀어 담을 것이 없다.
@@ -575,6 +606,19 @@ namespace CatGames.CatVillage.Gameplay
         private void PublishClock()
         {
             _bus.Publish(new ClockChanged(_clock.Day, _clock.MinuteOfDay));
+        }
+
+        // 흐름의 마지막 줄에서 부른다. 내는 것은 RunFlow 가 입력을 푼 뒤다.
+        private void QueueDayShown(DayShownKind kind)
+        {
+            _isDayShownPending = true;
+            _pendingDayShownKind = kind;
+        }
+
+        private void PublishDayShown(DayShownKind kind)
+        {
+            _hasShownDay = true;
+            _bus.Publish(new DayShown(kind, _clock.Day, _clock.MinuteOfDay));
         }
 
         private enum Flow

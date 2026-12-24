@@ -72,8 +72,9 @@ class Painter:
         self.base = height - MARGIN - self.ow - 1 / SS
         self._paste, self._finish = mv._sign_canvas({"outline": self.ow, "outline_color": self.line}, width, height, SS)
 
-    def shape(self, mask_fn, fill, detail_fn=None):
-        """mask_fn(d) 가 흰 도형을 그리고, detail_fn(d) 가 fill 로 칠한 면 위에 안쪽 무늬를 그린다."""
+    def shape(self, mask_fn, fill, detail_fn=None, outline=True):
+        """mask_fn(d) 가 흰 도형을 그리고, detail_fn(d) 가 fill 로 칠한 면 위에 안쪽 무늬를 그린다.
+        outline 이 False 면 겉선을 두르지 않는다 (낚싯줄처럼 그 자체가 선인 것, make_icons)."""
         mask = Image.new("L", (self.src[0] * SS, self.src[1] * SS), 0)
         mask_fn(ImageDraw.Draw(mask))
         face = Image.new("RGB", mask.size, fill)
@@ -86,7 +87,7 @@ class Painter:
             self.extent = box if e is None else [min(e[0], box[0]), min(e[1], box[1]), max(e[2], box[2]), max(e[3], box[3])]
         if self.view:
             mask, face = self._place(mask, face, fill)
-        self._paste(mask, face)
+        self._paste(mask, face, outline)
 
     def _place(self, mask, face, fill):
         """source 판의 도형과 속 그림을 view 대로 줄이고 옮겨 이 캔버스의 판에 놓는다. zoom 이 1 이면 px 가 그대로 옮겨진다."""

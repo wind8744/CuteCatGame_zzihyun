@@ -50,7 +50,7 @@ namespace CatGames.CatVillage.Tests
         // 집: 후보의 첫 셋과 넷째, 첫 후보에 닿는 칸, 넷째 후보의 동쪽.
         private readonly Vector2Int _firstSpot = new Vector2Int(7, 1);
         private readonly Vector2Int _secondSpot = new Vector2Int(6, 1);
-        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 2);
+        private readonly Vector2Int _thirdSpot = new Vector2Int(7, 3);
         private readonly Vector2Int _fourthSpot = new Vector2Int(1, 1);
         private readonly Vector2Int _besideFirstSpot = new Vector2Int(6, 2);
         private readonly Vector2Int _eastOfFourthSpot = new Vector2Int(2, 1);

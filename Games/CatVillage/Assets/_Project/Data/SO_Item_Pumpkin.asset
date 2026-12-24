@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Pumpkin
   _kind: 4
-  _icon: {fileID: 21300000, guid: 51598f96560694e4886eb7f85c0493e1, type: 3}
+  _icon: {fileID: 21300000, guid: e7071155ca4c54d13adfd4029ab96d7e, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

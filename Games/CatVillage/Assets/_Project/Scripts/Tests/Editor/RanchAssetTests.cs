@@ -89,6 +89,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string ChickenId = "Chicken";
         private const string CowId = "Cow";
         private const string AnimalSpriteNamePrefix = "SPR_Animal_";
+        private const string PaintedAnimalSpritePrefix = "SPR_Animal";
+        private const string PaintedAnimalSpriteSuffix = "_Stand";
         // 모든 단계의 동물을 합친 수와, 축사의 단계마다 있는 동물의 수 (M11: 3 → 5 → 8).
         private const int AnimalCount = 8;
         private const int BaseLevel = 0;
@@ -96,9 +98,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int SecondLevel = 2;
         private const int BaseAnimalCount = 3;
         private const int FirstLevelAnimalCount = 5;
-        // 고양이와 같은 비율(0.4375)로 줄인 크기 (M10b S4i): 닭 1 → 0.4375, 소 1.5 → 0.65625.
-        private const float ChickenScale = 0.4375f;
-        private const float CowScale = 0.65625f;
+        // 보이는 키 (칸. 사용자 결정 §9 181): 닭은 0.7 칸의 고양이보다 작고 소는 크다.
+        private const float ChickenHeight = 0.5f;
+        private const float CowHeight = 0.95f;
 
         // 탭해야 하는 칸은 핫바의 판과 시계의 판에 가리지 않는 줄에 있고, 포털에서 두 칸 이상 떨어져 있다.
         // 카메라가 지도 끝에서 멈추므로 아래 끝 세 줄과 위 끝 두 줄이 가린다.
@@ -521,12 +523,12 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Animals_ChickenAndCow_HaveSpriteProductAndScale()
+        public void Animals_ChickenAndCow_HaveSpriteProductAndHeight()
         {
             ItemCatalog catalog = LoadCatalog();
 
-            AssertAnimal(catalog, ChickenId, EggId, ChickenScale);
-            AssertAnimal(catalog, CowId, MilkId, CowScale);
+            AssertAnimal(catalog, ChickenId, EggId, ChickenHeight);
+            AssertAnimal(catalog, CowId, MilkId, CowHeight);
         }
 
         [Test]
@@ -596,7 +598,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void RanchArt_Files_DifferFromEachOtherAndFromBaseTiles()
         {
-            // 새 그림 다섯 장과 (산출물 둘의 아이콘은 화풍 그림이라 PaintedIconAssetTests 가 본다), 그것이 놓이는 둘레의 기존 타일 다섯 장. 게시판은 벽과, 닫힌 문은 풀·나무·울타리·포털과 달라야 구분된다.
+            // 임시 그림 다섯 장과 (산출물 둘의 아이콘은 화풍 그림이라 PaintedIconAssetTests 가, 동물과 하트의 화풍 그림은 PaintedCreatureAssetTests 가 본다), 그것이 놓이는 둘레의 기존 타일 다섯 장. 게시판은 벽과, 닫힌 문은 풀·나무·울타리·포털과 달라야 구분된다.
             var files = new List<string>
             {
                 RanchSpriteFilesFolder + "/" + AnimalSpriteNamePrefix + ChickenId + PngExtension,
@@ -633,8 +635,8 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreSame(item, found, id);
         }
 
-        // 동물의 종: 그림, 산출물(카탈로그의 그 아이템), 그림의 배율.
-        private static void AssertAnimal(ItemCatalog catalog, string animalId, string productId, float scale)
+        // 동물의 종: 그림, 산출물(카탈로그의 그 아이템), 보이는 키.
+        private static void AssertAnimal(ItemCatalog catalog, string animalId, string productId, float height)
         {
             string path = AnimalAssetPrefix + animalId + AssetExtension;
             var animal = AssetDatabase.LoadAssetAtPath<AnimalDefinition>(path);
@@ -642,11 +644,11 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(animalId, animal.Id);
             Assert.IsTrue(animal.Sprite != null, animalId + " 에 그림이 없다");
-            Assert.AreEqual(AnimalSpriteNamePrefix + animalId, animal.Sprite.name);
+            Assert.AreEqual(PaintedAnimalSpritePrefix + animalId + PaintedAnimalSpriteSuffix, animal.Sprite.name);
             Assert.IsTrue(animal.Product != null, animalId + " 에 산출물이 없다");
             Assert.IsTrue(catalog.TryGetItem(productId, out ItemDefinition product), "카탈로그에 없는 아이템이다: " + productId);
             Assert.AreSame(product, animal.Product, animalId + " 의 산출물이 카탈로그의 " + productId + " 가 아니다");
-            Assert.AreEqual(scale, animal.Scale, animalId + " 의 크기");
+            Assert.AreEqual(height, animal.Height, animalId + " 의 키");
         }
 
         // 지역 인스턴스의 그 층에서 그 칸의 타일 이름. 타일이 없으면 null.

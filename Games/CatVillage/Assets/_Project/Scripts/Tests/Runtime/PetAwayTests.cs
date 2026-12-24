@@ -181,12 +181,12 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.PetTameFeeds, true, bond, lastFedDay);
         }
 
-        // 시무룩한 채로 집의 자리에 물방울과 함께 있다.
+        // 시무룩한 채로 집의 자리에 빈 밥그릇과 함께 있다.
         private void AssertSulkingAtHome()
         {
             Assert.IsTrue(Pets.IsSulky(PlayModeTestHelpers.SparrowPetId), "굶었는데 시무룩하지 않다");
             AssertPetAt(PlayModeTestHelpers.SparrowPetId, _firstSpot);
-            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 물방울이다");
+            Assert.AreSame(PetData.SulkBadge, SparrowObject().BadgeSprite, "시무룩한 친구의 표시는 빈 밥그릇이다");
         }
     }
 }

@@ -70,6 +70,10 @@ namespace CatGames.CatVillage.Tests
         private const float FrameSeconds = 1f / 60f;
         private const int MaxFrames = 360;
 
+        // 산 뒤에 서 있는 프레임, 그리고 그 뒤에 한 칸을 걷는 데 드는 시간의 상한. 표준 표의 기쁨은 1.2 초라 서 있던 0.1 초를 빼도 그동안은 남아 있다.
+        private const int StandFrames = 6;
+        private const float CheerLeftSeconds = 0.8f;
+
         // 할당을 재기 전에 풀의 렌더러를 한 바퀴 넘게 돌리는 횟수 (렌더러마다 처음 그림을 받을 때의 엔진 쪽 할당을 뺀다).
         private const int WarmUpCalls = 96;
 
@@ -86,8 +90,8 @@ namespace CatGames.CatVillage.Tests
         // 1 단계의 첫 새 동물 (닭, 문 앞에서 (5, 12) 까지 8 칸 남짓) 이 뛰는 횟수의 하한. 통통 뛰어간다 (한 번에 날아가지 않는다).
         private const int MinHops = 4;
 
-        // 동물이 서는 자리(칸의 가운데)에서 발(칸의 아랫변)까지.
-        private const float FeetDrop = 0.5f;
+        // 동물이 서는 자리(칸의 가운데)에서 발까지. 발은 칸의 아랫변에서 0.25 칸 위다 (그림의 피벗이 발이다. M11c S20).
+        private const float FeetDrop = 0.25f;
 
         // 문에서 나온 동물이 내려서는 거리 (칸). 거기에서 제 자리까지 뛰어간다.
         private const float StepOut = 0.5f;
@@ -220,6 +224,58 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Farm_BoughtThenWalkedAtOnce_DropsTheCheerInsteadOfSlidingInIt()
+        {
+            yield return LoadFarm(FarmFirstPrice, false);
+            CatAnimator cat = Player.GetComponent<CatStateDriver>().Animator;
+            Time.captureDeltaTime = FrameSeconds;
+            yield return null;
+
+            Assert.IsTrue(Farm.BuyExpansion());
+            Assert.AreEqual(CatAnimState.Happy, cat.State, "전제: 산 순간 기쁨을 그린다");
+
+            // 서 있는 동안은 기쁨을 그대로 그린다.
+            for (int i = 0; i < StandFrames; i++)
+            {
+                yield return null;
+                Assert.IsTrue(cat.IsPlayingOnce, "서 있는데 기쁨이 끊겼다");
+                Assert.AreEqual(CatAnimState.Happy, cat.State);
+            }
+
+            // 기쁨이 한참 남았을 때 걷는다: 자리가 움직이는 프레임에는 걷는 그림이다.
+            // 상태를 정하는 쪽이 걸음보다 먼저 도는 프레임 하나는 봐준다 (가만히 → 걷기도 같은 한 프레임이 늦다).
+            Vector3 from = Player.transform.position;
+            Vector3 last = from;
+            HoldStick(Vector2.right);
+            int frames = 0;
+            int slidFrames = 0;
+            while (Player.transform.position.x - from.x < 1f)
+            {
+                yield return null;
+                Assert.Less(frames++, MaxFrames, "걷지 못했다");
+                Vector3 now = Player.transform.position;
+                bool hasMoved = Vector3.Distance(last, now) > Tolerance;
+                last = now;
+                if (hasMoved && cat.State != CatAnimState.Walk)
+                {
+                    slidFrames++;
+                }
+            }
+
+            Assert.LessOrEqual(slidFrames, 1, "기쁨 자세인 채로 미끄러진 프레임의 수");
+            Assert.Less(frames * FrameSeconds, CheerLeftSeconds, "전제: 기쁨이 끝나기 전에 한 칸을 걸었다");
+            Assert.IsFalse(cat.IsPlayingOnce, "걷는데 기쁨이 남아 있다");
+            Assert.AreEqual(CatAnimState.Walk, cat.State);
+            Assert.AreSame(cat.Poses.GetSprite(CatPose.Walk), cat.Renderer.sprite, "걷는 그림이 아니다");
+
+            // 멈추면 가만히다. 끊긴 기쁨이 되살아나지 않는다.
+            ReleaseStick();
+            yield return PlayModeTestHelpers.WaitUntil(() => cat.State != CatAnimState.Walk, "멈춤");
+            Assert.AreEqual(CatAnimState.Idle, cat.State, "멈춘 뒤에 끊긴 기쁨이 되살아났다");
+            Assert.IsFalse(cat.IsPlayingOnce);
+        }
+
+        [UnityTest]
         public IEnumerator Farm_LastStageBought_LiftsTheBottomRowAndTheSignShrinksAway()
         {
             yield return LoadFarm(FarmFirstPrice + FarmSecondPrice, false);
@@ -308,8 +364,9 @@ namespace CatGames.CatVillage.Tests
             ExpansionCues cues = FindCues();
             Region region = World.CurrentRegion;
             Animal old = AnimalObject(0);
-            Vector3 oldScale = old.Picture.transform.localScale;
-            Vector3 oldPosition = old.Picture.transform.localPosition;
+            // 크기와 자리는 그림의 틀이 갖는다 (M11c S21): 오는 연출은 틀을 움직이고, 그림에는 숨·기쁨의 트윈이 걸린다.
+            Vector3 oldScale = old.PictureFrame.localScale;
+            Vector3 oldPosition = old.PictureFrame.localPosition;
             Time.captureDeltaTime = FrameSeconds;
             yield return null;
 
@@ -323,7 +380,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsFalse(cues.IsArriving(AnimalObject(i)), "있던 동물이 다시 나타난다: " + i);
             }
 
-            Assert.AreEqual(oldScale, old.Picture.transform.localScale);
+            Assert.AreEqual(oldScale, old.PictureFrame.localScale);
             Assert.AreEqual(FirstStageAnimals - BaseAnimals, cues.ArriveCount, "새 동물마다 한 번");
             Vector3 door = region.CellToWorld(_ranchDoor);
             Camera camera = Object.FindAnyObjectByType<CameraFollow>().GetComponent<Camera>();
@@ -335,8 +392,8 @@ namespace CatGames.CatVillage.Tests
                 Animal animal = AnimalObject(i);
                 Assert.IsTrue(animal.gameObject.activeInHierarchy, "새 동물이 꺼져 있다: " + i);
                 Assert.IsTrue(cues.IsArriving(animal), "새 동물이 그냥 나타났다: " + i);
-                Assert.AreEqual(0f, animal.Picture.transform.localScale.x, Tolerance, "0 에서 시작하지 않는다: " + i);
-                Vector3 picture = animal.Picture.transform.position;
+                Assert.AreEqual(0f, animal.PictureFrame.localScale.x, Tolerance, "0 에서 시작하지 않는다: " + i);
+                Vector3 picture = animal.PictureFrame.position;
                 Assert.AreEqual(door.x, picture.x, Tolerance, "문에서 시작하지 않는다 (x): " + i);
                 Assert.AreEqual(door.y - FeetDrop, picture.y, Tolerance, "문의 발치에서 시작하지 않는다 (y): " + i);
 
@@ -369,10 +426,10 @@ namespace CatGames.CatVillage.Tests
             {
                 yield return null;
                 Assert.Less(frames++, MaxFrames, "등장이 끝나지 않는다");
-                largest = Mathf.Max(largest, chick.Picture.transform.localScale.x);
-                Vector3 at = chick.Picture.transform.position;
+                largest = Mathf.Max(largest, chick.PictureFrame.localScale.x);
+                Vector3 at = chick.PictureFrame.position;
                 float along = Mathf.InverseLerp(front.x, feet.x, at.x);
-                float lift = at.y - (Mathf.Lerp(front.y, feet.y, along) - FeetDrop + chick.Picture.transform.localScale.y * FeetDrop);
+                float lift = at.y - (Mathf.Lerp(front.y, feet.y, along) - FeetDrop);
                 bool isUpNow = at.x < front.x - Tolerance && lift > HopSeen;
                 hops += isUpNow && !isUp ? 1 : 0;
                 isUp = isUpNow;
@@ -386,8 +443,8 @@ namespace CatGames.CatVillage.Tests
             Assert.Less(Time.time - start, RanchCuesLimitSeconds, "등장의 먼지가 길다");
             Assert.Greater(largest, oldScale.x * OvershootRatio, "통 튀지 않았다 (제 크기를 넘지 않았다)");
             Assert.GreaterOrEqual(hops, MinHops, "제 자리까지 통통 뛰어가지 않았다");
-            Assert.AreEqual(oldScale.x, chick.Picture.transform.localScale.x, Tolerance, "끝난 뒤의 크기가 있던 닭과 다르다");
-            Assert.Less(Vector3.Distance(oldPosition, chick.Picture.transform.localPosition), Tolerance, "끝난 뒤의 자리가 있던 닭과 다르다");
+            Assert.AreEqual(oldScale.x, chick.PictureFrame.localScale.x, Tolerance, "끝난 뒤의 크기가 있던 닭과 다르다");
+            Assert.Less(Vector3.Distance(oldPosition, chick.PictureFrame.localPosition), Tolerance, "끝난 뒤의 자리가 있던 닭과 다르다");
             Assert.IsTrue(Ranch.IsTendedToday(BaseAnimals));
         }
 
@@ -421,9 +478,9 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             Assert.IsTrue(last.gameObject.activeInHierarchy);
             Assert.IsFalse(cues.IsArriving(last), "돌아왔는데 아직 오는 중이다");
-            Transform cow = AnimalObject(BaseAnimals - 1).Picture.transform;
-            Assert.AreEqual(cow.localScale.x, last.Picture.transform.localScale.x, Tolerance, "돌아온 뒤의 크기");
-            Assert.Less(Vector3.Distance(cow.localPosition, last.Picture.transform.localPosition), Tolerance, "돌아온 뒤의 그림의 자리");
+            Transform cow = AnimalObject(BaseAnimals - 1).PictureFrame;
+            Assert.AreEqual(cow.localScale.x, last.PictureFrame.localScale.x, Tolerance, "돌아온 뒤의 크기");
+            Assert.Less(Vector3.Distance(cow.localPosition, last.PictureFrame.localPosition), Tolerance, "돌아온 뒤의 그림의 자리");
         }
 
         [UnityTest]
@@ -434,8 +491,8 @@ namespace CatGames.CatVillage.Tests
             ExpansionCues cues = FindCues();
             Region region = World.CurrentRegion;
             Animal chick = AnimalObject(0);
-            float scale = RanchData.GetAnimal(0).Scale;
-            float width = chick.Picture.sprite.bounds.size.x * chick.Picture.transform.lossyScale.x;
+            float scale = RanchData.GetAnimal(0).Height;
+            Vector2 body = Vector2.Scale(VisibleSize(chick.Picture.sprite), chick.PictureFrame.lossyScale);
             Vector3 feet = chick.transform.position;
             Time.captureDeltaTime = FrameSeconds;
             yield return null;
@@ -458,8 +515,9 @@ namespace CatGames.CatVillage.Tests
                     }
 
                     Assert.IsTrue(renderer.name.StartsWith(BitPrefix, StringComparison.Ordinal));
-                    float size = renderer.sprite.bounds.size.x * renderer.transform.lossyScale.x;
-                    Assert.Less(size, width, "발밑 먼지가 동물보다 크다");
+                    Vector2 size = Vector2.Scale(VisibleSize(renderer.sprite), renderer.transform.lossyScale);
+                    Assert.Less(size.x, body.x, "발밑 먼지가 동물보다 넓다");
+                    Assert.Less(size.y, body.y, "발밑 먼지가 동물보다 높다");
                     if (!seen.Contains(renderer))
                     {
                         seen.Add(renderer);
@@ -472,13 +530,27 @@ namespace CatGames.CatVillage.Tests
                         float dx = renderer.transform.position.x - feet.x;
                         sawLeft |= dx < 0f;
                         sawRight |= dx > 0f;
-                        Assert.Less(renderer.transform.position.y, feet.y - FeetDrop + width, "먼지가 발밑이 아니다");
+                        Assert.Less(renderer.transform.position.y, feet.y - FeetDrop + body.y, "먼지가 발밑이 아니다");
                     }
                 }
             }
 
             Assert.AreEqual(4, puffs, "나올 때와 닿을 때 양옆에 하나씩");
             Assert.IsTrue(sawLeft && sawRight, "닿은 자리의 먼지가 발의 양옆이 아니다");
+        }
+
+        // 그림에서 보이는 것의 폭과 키 (그림의 단위). 동물의 캔버스는 몸보다 훨씬 커서 bounds 로는 잴 수 없다. 몸을 감싼 메시 (Tight) 의 꼭짓점으로 잰다.
+        private static Vector2 VisibleSize(Sprite sprite)
+        {
+            Vector2 min = sprite.vertices[0];
+            Vector2 max = min;
+            foreach (Vector2 vertex in sprite.vertices)
+            {
+                min = Vector2.Min(min, vertex);
+                max = Vector2.Max(max, vertex);
+            }
+
+            return max - min;
         }
 
         // ---- 표지판의 딱지 ----

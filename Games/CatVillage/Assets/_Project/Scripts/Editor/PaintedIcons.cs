@@ -7,7 +7,7 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 새 아이콘(Art/Painted/Icons, M10b S5b)을 임시 아이콘 위에 덮는 곳. 새 그림이 있는 이름은 새 그림을, 없는 이름은 임시 그림을 쓴다.
     /// 새 그림은 임시 그림과 이름(SPR_Icon_&lt;이름&gt;)이 같고 폴더만 다르다. 그림은 먼저 Build Painted Art 로 들여와 있어야 한다.
-    /// 나머지 아이템은 임시 아이콘(Point, 16 px)을 쓴다. 두 규칙은 파일마다 따로 들여와 섞여도 서로를 바꾸지 않는다.
+    /// 나머지 아이템 (가구와 트로피) 은 임시 아이콘(Point, 16 px)을 쓴다. 두 규칙은 파일마다 따로 들여와 섞여도 서로를 바꾸지 않는다.
     /// </summary>
     internal static class PaintedIcons
     {
@@ -28,7 +28,10 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>
         /// 새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니). 앞의 열은 첫날에 보이는 것들이고 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c),
-        /// 뒤의 열셋은 축사의 산출물, 공방의 가공품, 요리다 (M11b S16. 이것들은 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
+        /// 그 뒤의 열셋은 축사의 산출물, 공방의 가공품, 요리다 (M11b S16. 이것들은 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
+        /// 그 뒤의 다섯은 부엌의 재료 줄에 서는 물고기 둘과 채집물 둘과 양배추다 (M11c S20, §9 187. 임시 그림은 남아 있고 여기서 새 그림으로 바뀐다).
+        /// 끝의 열하나는 마지막까지 16 px 이던 씨앗 봉투 둘, 작물 둘, 물고기 셋, 채집물 넷이다 (M11c 병합 뒤. 임시 그림은 위와 같이 남아 있다).
+        /// 서른아홉 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
         /// Hoe 와 WateringCan 은 M11 에서 아이템이 없어졌고 그림도 지웠다 (§9 178, PaintedArtBuilder.CreateRetiredFiles).
         /// </summary>
         internal static string[] Names()
@@ -38,6 +41,8 @@ namespace CatGames.CatVillage.Editor
                 "RadishSeeds", "CarrotSeeds", "Radish", "Carrot", "FishingRod", "CatnipSeeds", "PumpkinSeeds", "Catnip", CoinName, GearName,
                 "Egg", "Milk", "Cheese", "PickledEgg", "AgedCheese",
                 "FishSkewer", "Salad", "HotPot", "Pudding", "CatnipCookie", "CarrotCake", "CheeseOmelet", "EggSalad",
+                "Minnow", "Trout", "Mushroom", "Clover", "Cabbage",
+                "CabbageSeeds", "TomatoSeeds", "Pumpkin", "Tomato", "Smelt", "Carp", "Catfish", "Dandelion", "Berry", "Acorn", "Pinecone",
             };
         }
 

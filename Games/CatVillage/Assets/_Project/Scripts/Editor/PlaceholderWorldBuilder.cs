@@ -26,6 +26,7 @@ namespace CatGames.CatVillage.Editor
     /// 꾸미기의 것은 가구 여덟의 아이템·아이콘·타일, 가구의 레시피 넷과 꾸미기의 수치, 마을의 가구 진열대와 집의 작업대, 넓힌 집의 프리팹이다 (PlaceholderDecor).
     /// 애완동물의 것은 종 셋의 정의와 그림, 나타남과 친밀도의 수치, Game 씬의 애완동물 주인과 오브젝트 셋이다 (PlaceholderPets).
     /// 도감의 것은 분류(탭)마다의 칸의 표다 (SO_AlmanacSettings_Main. PlaceholderAlmanac).
+    /// 소리의 것은 효과음의 들여오기와 소리 묶음(SO_AudioSet_Main)이다 (VillageAudioBuilder).
     /// 다시 실행하면 같은 경로의 에셋을 덮어쓴다. 씬이나 프리팹을 손으로 고치기 시작하면 이 빌더로 다시 만들지 않는다.
     /// </summary>
     public static class PlaceholderWorldBuilder
@@ -179,6 +180,9 @@ namespace CatGames.CatVillage.Editor
             // 물고기와 채집물의 정의는 아이템을 가리킨다. 주민의 선물 취향이 그 아이템을 읽으므로 주민보다 먼저 만든다.
             PlaceholderWilds.BuildDataAssets();
 
+            // 동물과 애완동물의 자세 모음. 종의 에셋이 가리키므로 그보다 먼저 만든다. 그림은 Build Painted Art 가 들여온 것이다.
+            PaintedCreatures.Build();
+
             // 의뢰와 동물의 종은 아이템을 가리킨다. 아이템이 만들어진 뒤, 씬보다 먼저 만든다.
             PlaceholderRanch.BuildDataAssets();
 
@@ -224,6 +228,9 @@ namespace CatGames.CatVillage.Editor
             // UI 키트의 틀 그림 (UiStyle.Current). 씬의 창·버튼·HUD 가 이 한 장을 가리키므로 씬보다 먼저 만든다.
             UiKit.Build(UiStyle.Current);
             UiKit.BuildActionIcons(UiStyle.Current);
+
+            // 소리의 들여오기와 소리 묶음 (SO_AudioSet_Main). 산출물의 소리가 아이템을 가리키고 씬이 묶음을 가리키므로 그 사이에 만든다.
+            VillageAudioBuilder.Build();
 
             // 씬을 열면 그 전에 불러온 에셋 참조가 무효가 되므로, 씬 빌더는 필요한 에셋을 경로로 다시 불러온다.
             PlaceholderScenes.BuildBootScene();

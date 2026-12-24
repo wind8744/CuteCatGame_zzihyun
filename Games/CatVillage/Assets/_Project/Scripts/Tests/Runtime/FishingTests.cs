@@ -587,6 +587,60 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FishingPhase.Waiting, Fishing.Phase, "재는 동안 입질까지 넘어갔다");
         }
 
+        // ---- M10e S3: 낚시의 사건 ----
+
+        [UnityTest]
+        public IEnumerator CastThenBite_PublishesEachOnceAtTheBobber()
+        {
+            yield return LoadAtShore();
+            using (var casts = new EventLog<FishingCast>())
+            using (var bites = new EventLog<FishBiting>())
+            using (var reels = new EventLog<FishingReeled>())
+            {
+                Assert.IsTrue(UseCell(_waterEdge), "물 칸의 동작이 받아들여지지 않았다");
+
+                Vector3 bobber = World.CurrentRegion.CellToWorld(_waterEdge);
+                Assert.AreEqual(1, casts.Count, "드리운 수");
+                Assert.AreEqual(bobber, casts.Last.Position, "드리운 자리");
+                Assert.AreEqual(0, bites.Count, "기다리는 중인데 입질이 났다");
+
+                // 입질이 시작되는 그 호출에서 느낌표와 함께 난다.
+                StartBite();
+                Assert.AreEqual(1, bites.Count, "입질의 수");
+                Assert.IsTrue(Alert.activeInHierarchy, "전제: 느낌표가 켜졌다");
+                Assert.AreEqual(bobber, bites.Last.Position, "입질의 자리");
+
+                // 입질이 이어지는 동안 더 나지 않는다. 입질 중에 당기면 잡기이고 거둠이 아니다.
+                Fishing.Advance(FrameSeconds);
+                Assert.IsTrue(UseCell(_farPath), "입질 중의 동작이 받아들여지지 않았다");
+                Assert.AreEqual(1, casts.Count);
+                Assert.AreEqual(1, bites.Count);
+                Assert.AreEqual(0, reels.Count, "잡았는데 입질 전에 거둔 것으로 났다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PullBeforeBite_PublishesReeledOnce_ButCancelDoesNot()
+        {
+            yield return LoadAtShore();
+            using (var reels = new EventLog<FishingReeled>())
+            using (var escapes = new EventLog<FishEscaped>())
+            {
+                Assert.IsTrue(UseCell(_waterEdge), "전제: 드리웠다");
+                Assert.IsTrue(UseCell(_farPath), "기다리는 중의 동작이 받아들여지지 않았다");
+
+                Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "전제: 거뒀다");
+                Assert.AreEqual(1, reels.Count, "입질 전에 거둔 수");
+                Assert.AreEqual(World.CurrentRegion.CellToWorld(_waterEdge), reels.Last.Position, "거둔 자리 (찌가 있던 칸)");
+                Assert.AreEqual(0, escapes.Count, "입질 전에 거둔 것은 놓침이 아니다");
+
+                // 저절로 거둔 것(지역을 옮김)은 거둔 소리가 아니다.
+                Assert.IsTrue(UseCell(_waterEdge), "전제: 다시 드리웠다");
+                Fishing.Cancel();
+                Assert.AreEqual(1, reels.Count, "저절로 거둔 줄이 거둔 사건을 냈다");
+            }
+        }
+
         // [정지] Farm 의 물가에 서서 낚싯대를 골랐다 (날 1, 분 600).
         private IEnumerator LoadAtShore()
         {

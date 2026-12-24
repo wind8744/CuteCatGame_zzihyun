@@ -8,7 +8,7 @@ using CatGames.Core.Settings;
 
 namespace CatGames.Core.Tests
 {
-    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 앱이 뒤로 갔다 오기, 곡 바꾸기, 곡의 층·높이·물러나기, 설정 음량.</summary>
+    /// <summary>소리 재생기: 같은 소리의 수와 틈, 변형 고르기, 자리 뺏기, 멈춤과 이어 틀기, 앱이 뒤로 갔다 오기, 곡 바꾸기, 곡의 층·높이·물러나기, 설정 음량. 환경음은 SoundPlayerAmbientTests 가 본다.</summary>
     public sealed class SoundPlayerTests
     {
         private const int Rate = 44100;
@@ -97,10 +97,26 @@ namespace CatGames.Core.Tests
             _settings.SetSfxVolume(0.5f);
             _player.Played += (played, clip, volume, pitch) =>
             {
-                Assert.AreEqual(0.2f, volume, Tolerance, "소리 × 부른 값 × 설정");
+                Assert.AreEqual(0.1f, volume, Tolerance, "소리 × 부른 값 × 설정의 제곱");
                 Assert.That(pitch, Is.InRange(0.959f, 1.041f));
             };
             for (int i = 0; i < 30; i++) _player.Play(cue, 0.8f);
+        }
+
+        [Test]
+        public void SettingVolume_StepByStep_IsHeardAsItsSquare()
+        {
+            var cue = new SoundCue(new[] { Clip(Long) });
+            var heard = new List<float>();
+            _player.Played += (played, clip, volume, pitch) => heard.Add(volume);
+            foreach (float setting in new[] { 1f, 0.8f, 0.6f, 0.4f, 0.2f, 0f })
+            {
+                _settings.SetSfxVolume(setting);
+                _player.Play(cue);
+            }
+
+            Assert.That(heard, Is.EqualTo(new[] { 1f, 0.64f, 0.36f, 0.16f, 0.04f, 0f }).Within(Tolerance), "끝(1)은 예전과 같은 크기다");
+            Assert.AreEqual(0f, _settings.SfxVolume, "저장되는 값은 칸 그대로다");
         }
 
         [UnityTest]
@@ -152,7 +168,7 @@ namespace CatGames.Core.Tests
             _settings.SetMusicVolume(0.5f);
             _player.SetMusicDuck(0.5f, 0f);
             yield return null;
-            Assert.AreEqual(0.15f, LoudestSource(), Tolerance, "곡 × 설정 × 낮춤");
+            Assert.AreEqual(0.075f, LoudestSource(), Tolerance, "곡 × 설정의 제곱 × 낮춤");
 
             _player.StopMusic(0.05f);
             yield return Wait(0.2f);
@@ -224,6 +240,75 @@ namespace CatGames.Core.Tests
             yield return Wait(0.7f);
             Assert.AreEqual(1f, _player.MusicDip);
             Assert.AreEqual(0.3f, SourceOf(song).volume, Tolerance);
+        }
+
+        [UnityTest]
+        public IEnumerator SetSoundVolume_GlidesOnlyThatSound()
+        {
+            AudioClip lullaby = Clip(Long);
+            AudioClip other = Clip(Long);
+            SoundHandle handle = _player.Play(new SoundCue(new[] { lullaby }, 0.8f), 1f, 1.5f);
+            _player.Play(new SoundCue(new[] { other }, 0.8f));
+            _player.SetSoundVolume(handle, 0.25f, 0.2f);
+            yield return null;
+            Assert.Greater(SourceOf(lullaby).volume, 0.3f, "바로 뛰지 않는다");
+            yield return Wait(0.4f);
+            Assert.AreEqual(0.2f, SourceOf(lullaby).volume, Tolerance, "소리의 음량 × 부른 크기");
+            Assert.AreEqual(1.5f, SourceOf(lullaby).pitch, Tolerance, "높이는 그대로다");
+            Assert.AreEqual(0.8f, SourceOf(other).volume, Tolerance);
+
+            _player.Stop(handle);
+            _player.SetSoundVolume(handle, 1f, 0f);
+            Assert.IsFalse(_player.IsPlaying(handle), "끝난 소리에 불러도 아무 일이 없다");
+        }
+
+        [UnityTest]
+        public IEnumerator SetMusicVolume_MovesOnlyTheSongAndNextSongStartsAtItsOwn()
+        {
+            AudioClip song = Clip(Long);
+            AudioClip bed = Clip(Long);
+            _player.PlayMusic(song, 0.6f, true, 0f);
+            _player.PlayAmbient(0, bed, 0.4f, 0f);
+            _player.SetMusicVolume(0.3f, 0.2f);
+            yield return null;
+            Assert.Greater(SourceOf(song).volume, 0.3f, "바로 뛰지 않는다");
+            yield return Wait(0.4f);
+            Assert.AreEqual(0.3f, SourceOf(song).volume, Tolerance);
+            Assert.AreEqual(0.4f, SourceOf(bed).volume, Tolerance, "환경음은 그대로다");
+
+            AudioClip next = Clip(Long);
+            _player.PlayMusic(next, 0.6f, true, 0f);
+            yield return null;
+            Assert.AreEqual(0.6f, SourceOf(next).volume, Tolerance);
+        }
+
+        [UnityTest]
+        public IEnumerator DeviceChanged_ContinuesTheSongWhereItWasAndLeavesAFinishedOne()
+        {
+            AudioClip song = Clip(Long);
+            _player.PlayMusic(song, 0.6f, false, 0f);
+            yield return Wait(0.6f);
+            int at = SourceOf(song).timeSamples;
+            Assert.Greater(at, 0, "전제: 곡이 흘렀다");
+            ChangeDevice();
+            yield return Wait(0.1f);
+            Assert.IsTrue(_player.IsMusicPlaying, "이어폰을 빼자 고리가 아닌 곡이 끝났다");
+            Assert.GreaterOrEqual(SourceOf(song).timeSamples, at, "처음부터 다시 났다");
+
+            AudioClip brief = Clip(0.05f);
+            _player.PlayMusic(brief, 0.6f, false, 0f);
+            yield return Wait(0.4f);
+            Assert.IsFalse(_player.IsMusicPlaying, "전제: 짧은 곡이 끝났다");
+            ChangeDevice();
+            yield return Wait(0.1f);
+            Assert.IsFalse(_player.IsMusicPlaying, "끝난 곡이 다시 났다");
+        }
+
+        // 장치가 바뀌면 엔진이 모든 소스를 멈추고 알린다. AudioSettings.Reset 은 코드로 만든 클립의 내용까지 지워 여기서는 흉내만 낸다
+        private void ChangeDevice()
+        {
+            foreach (AudioSource source in _player.GetComponents<AudioSource>()) source.Stop();
+            _player.SendMessage("OnAudioConfigurationChanged", true);
         }
 
         [UnityTest]

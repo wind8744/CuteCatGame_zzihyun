@@ -15,6 +15,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using NUnit.Framework;
@@ -475,7 +476,7 @@ namespace CatGames.CatVillage.Tests
         /// 진행 중인 씬 로드를 기다린 뒤, 불러와 있는 씬의 루트 오브젝트를 전부 파괴해 빈 씬으로 만든다.
         /// 이전 씬의 구독자와 진행 중인 흐름이 다음 테스트로 넘어가지 않게 한다.
         /// </summary>
-        public static IEnumerator DestroySceneObjects()
+        public static IEnumerator DestroySceneObjects(bool keepsSoundPlayer = false)
         {
             if (Services.TryGet(out ISceneFlow sceneFlow))
             {
@@ -500,8 +501,24 @@ namespace CatGames.CatVillage.Tests
                 }
             }
 
+            // 듣는 카메라가 없는 채로 재생기가 남으면 엔진이 로그를 남긴다. 씬의 소리 뿌리와 같은 프레임에 버려야 뿌리가 버려진 재생기를 부르지 않는다.
+            if (!keepsSoundPlayer)
+            {
+                ReleaseSoundPlayer();
+            }
+
             // Destroy 는 프레임 끝에 일어난다.
             yield return null;
+        }
+
+        /// <summary>소리 재생기를 버린다. 씬을 넘어 사는 오브젝트라 씬과 함께 사라지지 않는다. 다음 씬의 진입점이 새로 만든다.</summary>
+        public static void ReleaseSoundPlayer()
+        {
+            if (Services.TryGet(out SoundPlayer player))
+            {
+                player.Release();
+                Services.Unregister<SoundPlayer>();
+            }
         }
 
         /// <summary>캔버스 아래의 패널을 이름으로 찾는다. 꺼져 있어도 찾는다.</summary>
@@ -1586,12 +1603,12 @@ namespace CatGames.CatVillage.Tests
         /// <summary>
         /// 카메라 추적이 없는 씬(타이틀)을 찍는다. Capture 와 같게 루트 캔버스를 찍는 동안만 카메라 공간으로 바꿔 한 번 그린다.
         /// </summary>
-        public static void CaptureTitle(string path)
+        public static void CaptureTitle(string path, int width = CaptureWidth, int height = CaptureHeight)
         {
             Camera camera = Camera.main;
             Assert.IsNotNull(camera, "타이틀에 메인 카메라가 없다");
 
-            var renderTexture = new RenderTexture(CaptureWidth, CaptureHeight, 24);
+            var renderTexture = new RenderTexture(width, height, 24);
             RenderTexture previousActive = RenderTexture.active;
             var changed = new List<Canvas>();
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>())
@@ -1610,8 +1627,8 @@ namespace CatGames.CatVillage.Tests
             camera.Render();
 
             RenderTexture.active = renderTexture;
-            var texture = new Texture2D(CaptureWidth, CaptureHeight, TextureFormat.RGB24, false);
-            texture.ReadPixels(new Rect(0, 0, CaptureWidth, CaptureHeight), 0, 0);
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
             texture.Apply();
             File.WriteAllBytes(path, texture.EncodeToPNG());
 

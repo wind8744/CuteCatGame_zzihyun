@@ -315,6 +315,7 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadAllWorkers(AllWorkersCoins);
 
+            using var summaries = new EventLog<DaySummaryShown>();
             Now += ThreeDaysAway;
             Cycle.Advance(0f);
 
@@ -333,6 +334,7 @@ namespace CatGames.CatVillage.Tests
             string body = SummaryPanel.BodyText;
             StringAssert.Contains(AllBroughtLine, body);
             StringAssert.Contains(AllWagesLine, body);
+            Assert.AreEqual(CrateTotal, summaries.Last.Summary.ItemsBrought, "정산에 실린 가져온 것 (정산 징글이 본다)");
             yield return DismissSummary();
 
             // 돌아온 날 아침에도 돌봤다.

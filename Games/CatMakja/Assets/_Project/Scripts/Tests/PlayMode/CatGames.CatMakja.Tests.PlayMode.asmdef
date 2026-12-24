@@ -9,6 +9,7 @@
     "UnityEngine.UI",
     "Unity.InputSystem",
     "CatGames.Core",
+    "CatGames.Core.TestSupport",
     "CatGames.Cats",
     "CatGames.Core.Localization",
     "CatGames.UI",

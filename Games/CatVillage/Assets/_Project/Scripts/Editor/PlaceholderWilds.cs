@@ -36,6 +36,11 @@ namespace CatGames.CatVillage.Editor
         /// <summary>땅에 놓인 채집물의 배율. 고양이(0.6 칸)보다 작고 주울 것으로 눈에 띄는 크기다.</summary>
         internal const float ForageScale = 0.5f;
 
+        // 채집물은 모두 땅에 난 모습을 그 크기로 따로 그렸다 (make_icons.py 의 GROUND. 클로버·버섯은 M11c S22b, 나머지 넷은 M11c 병합 뒤).
+        // 화풍 아이콘은 칸을 꽉 채워 ForageScale 로 줄여도 0.56 칸이라 닭보다 컸다. ForageScale 은 따로 그린 것이 없는 채집물이 생길 때의 물러섬이다.
+        private const string CloverId = "Clover";
+        private const string MushroomId = "Mushroom";
+
         /// <summary>찌의 배율.</summary>
         internal const float BobberScale = 0.6f;
 
@@ -106,7 +111,7 @@ namespace CatGames.CatVillage.Editor
                     "Dandelion", Seasons(Season.Spring), 8,
                     new Color32(250, 215, 70, 255), new Color32(90, 160, 80, 255)),
                 WildSpec.Forage(
-                    "Clover", Seasons(Season.Spring, Season.Summer), 10,
+                    CloverId, Seasons(Season.Spring, Season.Summer), 10,
                     new Color32(80, 170, 90, 255), new Color32(50, 120, 60, 255)),
                 WildSpec.Forage(
                     "Berry", Seasons(Season.Summer), 15,
@@ -115,7 +120,7 @@ namespace CatGames.CatVillage.Editor
                     "Acorn", Seasons(Season.Autumn), 12,
                     new Color32(170, 120, 70, 255), new Color32(110, 80, 50, 255)),
                 WildSpec.Forage(
-                    "Mushroom", Seasons(Season.Autumn, Season.Winter), 18,
+                    MushroomId, Seasons(Season.Autumn, Season.Winter), 18,
                     new Color32(200, 80, 70, 255), new Color32(240, 230, 210, 255)),
                 WildSpec.Forage(
                     "Pinecone", Seasons(Season.Winter), 10,
@@ -262,6 +267,7 @@ namespace CatGames.CatVillage.Editor
                     PlaceholderWorldBuilder.DataFolder + ItemAssetPrefix + spec.Id + AssetExtension);
                 var wild = LoadOrCreateAsset<WildItemDefinition>(GetWildAssetPath(spec.Id));
                 SetObject(wild, "_item", item);
+                SetGroundSprite(wild, spec);
                 SetBoolArray(wild, "_inSeason", spec.InSeason);
                 SetString(wild, "_regionId", spec.RegionId);
                 SetInt(wild, "_weight", spec.Weight);
@@ -298,6 +304,19 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_maxWaitSeconds", MaxWaitSeconds);
             SetFloat(settings, "_biteSeconds", BiteSeconds);
             SetInt(settings, "_rainWaitPercent", RainWaitPercent);
+        }
+
+        // 그 채집물이 땅에 난 모습 (Painted/Village/SPR_Produce_<id>). 물고기는 땅에 놓이지 않아 비운다.
+        private static void SetGroundSprite(WildItemDefinition wild, WildSpec spec)
+        {
+            if (!spec.IsFish)
+            {
+                SetObject(wild, "_groundSprite", LoadRequiredAsset<Sprite>(PlaceholderRanch.GetProductSpritePath(spec.Id)));
+            }
+            else
+            {
+                ClearObject(wild, "_groundSprite");
+            }
         }
 
         // ------------------------------------------------------------------ 검증

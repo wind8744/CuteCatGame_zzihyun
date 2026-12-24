@@ -2,6 +2,7 @@ using UnityEngine;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
+using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Events;

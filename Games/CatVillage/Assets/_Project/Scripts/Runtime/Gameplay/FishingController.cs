@@ -172,11 +172,12 @@ namespace CatGames.CatVillage.Gameplay
             _bobber.transform.position = region.CellToWorld(cell);
             _bobber.gameObject.SetActive(true);
             _alert.gameObject.SetActive(false);
+            _bus.Publish(new FishingCast(_bobber.transform.position));
             return true;
         }
 
         /// <summary>
-        /// 줄을 당긴다. 입질 중이면 걸린 물고기가 가방에 들어오고 FishCaught 를 낸다. 기다리는 중이면 조용히 거둔다.
+        /// 줄을 당긴다. 입질 중이면 걸린 물고기가 가방에 들어오고 FishCaught 를 낸다. 기다리는 중이면 조용히 거두고 FishingReeled 를 낸다 (안내는 없다).
         /// 드리우지 않았으면 아무 일도 없다.
         /// </summary>
         public void Pull()
@@ -187,11 +188,14 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 판정부터 가방까지 await 가 없다. 줄과 가방이 반쯤 바뀐 채로 저장될 틈이 없다.
+            // 찌의 자리는 끄기 전에 읽는다 (입질 전에 거둔 소리가 그 자리에서 난다).
             ItemDefinition fish = _hookedFish;
+            Vector3 bobberPosition = _bobber.transform.position;
             bool caught = _line.Pull();
             HideBobber();
             if (!caught)
             {
+                _bus.Publish(new FishingReeled(bobberPosition));
                 return;
             }
 
@@ -228,6 +232,7 @@ namespace CatGames.CatVillage.Gameplay
             if (_line.Phase == FishingPhase.Biting)
             {
                 _alert.gameObject.SetActive(true);
+                _bus.Publish(new FishBiting(_bobber.transform.position));
                 return;
             }
 

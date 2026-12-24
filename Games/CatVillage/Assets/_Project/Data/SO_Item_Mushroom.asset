@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Mushroom
   _kind: 4
-  _icon: {fileID: 21300000, guid: 3749c1bce42d1428b83a2c4092e36a39, type: 3}
+  _icon: {fileID: 21300000, guid: e3daccb2e678c4826be97ca6a53d13e9, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

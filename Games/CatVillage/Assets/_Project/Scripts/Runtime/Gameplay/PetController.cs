@@ -13,6 +13,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 세이브 섹션 "pets" 의 주인. 야생에 나타난 것, 집에 있는 친구, 함께 다니는 하나의 자리와 표시를 정하고, 먹이와 고르기의 동작을 받는다.
     /// 위치는 저장하지 않는다. 걸을 수 있는 칸 판정을 바꾸지 않는다. 칸 예약(WorldController.Occupancy)에 자리를 적어 주민의 걸음이 피하게 하고,
     /// 고양이가 자리에 서면 비켜 선다. 머물기 금지 칸(Region.NoStayCells)에는 쉬거나 앉지 않는다.
+    /// 따라오기 시작하는 것(첫 친구, 화해한 동반, 데려가기)은 선 자리가 고양이의 이웃이면 그대로 거기서 시작한다 (M11c S22).
+    /// 집으로 가는 새 친구는 장부가 바뀐 그 프레임부터 놓인 것이 아니고, 그림만 잠깐 남아 기뻐하고 떠난다 (Pet.Leave).
+    /// 손길의 답은 크기가 다르다: 쓰다듬기 < 먹이 < 좋아하는 먹이·하트 오름 < 친구가 됨. 집에 들어오면 친한 친구가 차례로 뛰어 반긴다.
     /// </summary>
     public sealed class PetController : MonoBehaviour, ISaveable
     {
@@ -31,13 +34,19 @@ namespace CatGames.CatVillage.Gameplay
         // 집의 친구가 전부 앉아 있다 (자리를 못 찾아 숨은 것이 없다).
         private const int NoSeatless = -1;
 
+        // 반길 차례가 없다.
+        private const float NoGreeting = -1f;
+
         [SerializeField] private PetSettings _settings;
+        [SerializeField] private CreatureFeelSettings _feel;
         [SerializeField] private WorldDefinition _worldDefinition;
         [SerializeField] private WorldController _world;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private DecorController _decor;
         [SerializeField] private CatMover _player;
         [SerializeField] private Pet[] _pets;
+        [Tooltip("Hearts that float up from a pet that was patted, fed a favorite or befriended.")]
+        [SerializeField] private HeartPops _hearts;
 
         private readonly FollowTrail _trail = new FollowTrail();
         private EventBus _bus;
@@ -45,6 +54,7 @@ namespace CatGames.CatVillage.Gameplay
         private PetRoster _roster;
 
         // 오브젝트마다 지금 놓인 역할. Hidden 이면 그 오브젝트는 꺼져 있고, 아니면 켜져 있다 (언제나 함께 바꾼다).
+        // 예외 하나: 집으로 떠나는 새 친구의 그림 (Pet.IsLeaving) 은 Hidden 인 채로 잠깐 켜져 있다. 대상도, 칸의 주인도 아니다.
         private Role[] _roles;
 
         // Wild·Home 으로 놓인 칸 (Companion 은 오브젝트의 위치에서 읽는다). 제자리다.
@@ -67,6 +77,30 @@ namespace CatGames.CatVillage.Gameplay
         // 숨은 것이 없으면 NoSeatless.
         private int _seatlessPieceCount = NoSeatless;
 
+        // 지금 동작 버튼의 대상인 종. 없으면 NoPet. 대상이 된 순간에만 한 번 반응한다 (Attend).
+        private int _attended = PetRoster.NoPet;
+
+        // 종마다 다시 반응해도 되는 때 (Time.time). 섰다 걸었다를 되풀이해도 그때마다 튀지 않는다.
+        private float[] _perkReadyTimes;
+
+        // 종마다 집에 들어온 고양이를 반기기까지 남은 시간 (초). 반길 차례가 없으면 NoGreeting.
+        private float[] _greetWaits;
+
+        // "집에 두기" 를 다시 받기까지 남은 시간 (초). 동반에게 먹이를 줬거나 데려가기로 한 손이 연달아 누른 것이 그 자리에서 떼어 놓지 않게.
+        private float _keepHomeGuard;
+
+        // 종마다 떠오르는 하트가 사라지기까지 남은 시간 (초). 그동안 오늘 먹은 하트를 숨긴다 (머리 위에서 하트끼리 겹치지 않는다, M11c S22b).
+        private float[] _heartPopWaits;
+
+        // 방금 먹은 동반의 하트가 머리 위에 남을 시간 (초). 곁에 붙어 다니는 것이라 그날 내내 떠 있지 않다.
+        private float _companionFedWait;
+
+        // 함께 다니는 것이 쉴 칸에 닿은 뒤의 시간 (초). 고양이가 걷는 동안 이 잠깐은 걷는 그림을 이어 간다.
+        private float _companionRestSeconds;
+
+        /// <summary>동작 버튼의 대상이 된 애완동물이 고개를 든 횟수 (시험이 본다).</summary>
+        public int PerkCount { get; private set; }
+
         // 오브젝트 하나가 지금 놓인 모양.
         private enum Role
         {
@@ -74,6 +108,40 @@ namespace CatGames.CatVillage.Gameplay
             Wild,
             Home,
             Companion,
+        }
+
+        // 그 칸의 애완동물을 지금 누르면 일어날 일. 실행(UseAt), 버튼의 그림(GetDetailAt), 먹이 말풍선(TryGetFeedPreview)이 Decide 하나에서 읽는다.
+        private enum Use
+        {
+            // 그 칸에 동작이 없다.
+            None,
+
+            // 고른 수확물을 그 종이 먹지 않는다.
+            NotFood,
+
+            // 고른 수확물을 먹지만 오늘 이미 먹였다.
+            AlreadyFed,
+
+            // 고른 수확물 하나를 먹인다.
+            Feed,
+
+            // 먹이 없이 야생의 것을 눌렀다.
+            Hungry,
+
+            // 먹이 없이 야생의 것을 눌렀지만 오늘 이미 먹였다 (마지막 먹이를 준 뒤의 빈손이 흔하다).
+            WildFed,
+
+            // 함께 다니는 것을 집 밖에서 쓰다듬는다.
+            Pat,
+
+            // 함께 다니는 것을 집에 둔다.
+            KeepHome,
+
+            // 집의 친구가 시무룩해서 따라오지 않는다.
+            Sulking,
+
+            // 집의 친구를 데려간다.
+            TakeAlong,
         }
 
         /// <summary>종의 수.</summary>
@@ -116,6 +184,9 @@ namespace CatGames.CatVillage.Gameplay
             _cells = new Vector2Int[_roster.Count];
             _standCells = new Vector2Int[_roster.Count];
             _occupants = new int[_roster.Count];
+            _perkReadyTimes = new float[_roster.Count];
+            _greetWaits = new float[_roster.Count];
+            _heartPopWaits = new float[_roster.Count];
             // 이어진 번호를 받는다 (IsTakenByOthers 가 범위로 뺀다).
             for (int i = 0; i < _occupants.Length; i++)
             {
@@ -234,6 +305,13 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>그 종의 그림이 집으로 떠나는 중이면 true (방금 친구가 됐다). 그동안 놓인 것이 아니다 (IsShown 은 false). 모르는 id 는 false.</summary>
+        public bool IsLeaving(string petId)
+        {
+            int index = _roster.IndexOf(petId);
+            return index != PetRoster.NoPet && index < DrawnCount && _pets[index].IsLeaving;
+        }
+
         /// <summary>
         /// 지금 지역의 그 칸에 애완동물의 동작이 있으면 true: 그 칸에 애완동물이 서 있고, 그 칸이 포털이 아니고, 다른 대상(주민)이 없다.
         /// 아무것도 바꾸지 않고 할당이 없다.
@@ -250,43 +328,54 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 지금 그 칸의 애완동물을 누르면 (UseAt) 하트가 실제로 무엇을 하는가 (S18, 버튼의 그림이 이것을 보인다): 고른 수확물을 먹이는가 (Feed, itemId 가 그 아이템),
-        /// 함께 다니는 것을 집에 두는가 (KeepHome), 집의 친구를 데려가는가 (TakeAlong). 그 밖 (쓰다듬기, 안 먹는 것, 오늘 이미 먹임, 시무룩함, 동작이 없음) 은 None 이다.
-        /// UseAt 의 갈래와 같은 순서로 판정한다. 아무것도 바꾸지 않고 할당이 없다.
+        /// 함께 다니는 것을 집에 두는가 (KeepHome), 집의 친구를 데려가는가 (TakeAlong), 먹이가 없어 안내만 뜨는가 (배고픔·시무룩함은 WantsFood, 안 먹는 것은 NotFood. M11c S22b).
+        /// 그 밖 (쓰다듬기, 오늘 이미 먹임, 동작이 없음) 은 None 이다.
+        /// UseAt 과 같은 판정이다 (Decide). 아무것도 바꾸지 않고 할당이 없다.
         /// </summary>
         public ActionDetail GetDetailAt(Vector2Int cell, out string itemId)
         {
             itemId = null;
-            if (!CanUseAt(cell))
+            switch (Decide(cell, out _, out ItemDefinition food))
             {
-                return ActionDetail.None;
-            }
-
-            Region region = _world.CurrentRegion;
-            int index = FindPetAt(region, cell, PetRoster.NoPet);
-            ItemDefinition held = _inventory.SelectedItem;
-            if (held != null && held.Kind == ItemKind.Produce)
-            {
-                if (!_settings.GetPet(index).Eats(held.Id) || _roster.IsFedOn(index, _day))
-                {
+                case Use.Feed:
+                    itemId = food.Id;
+                    return ActionDetail.Feed;
+                case Use.KeepHome:
+                    return ActionDetail.KeepHome;
+                case Use.TakeAlong:
+                    return ActionDetail.TakeAlong;
+                case Use.Hungry:
+                case Use.Sulking:
+                    return ActionDetail.WantsFood;
+                case Use.NotFood:
+                    return ActionDetail.NotFood;
+                default:
                     return ActionDetail.None;
-                }
-
-                itemId = held.Id;
-                return ActionDetail.Feed;
             }
+        }
 
-            if (!_roster.IsFriend(index) || _roster.IsSulkyOn(index, _day))
+        /// <summary>
+        /// 지금 그 칸의 애완동물을 누르면 (UseAt) 먹을 것이 있으면 true: 그 아이템과, 말풍선에 담을 그 작은 그림 (없으면 아이콘), 그 애완동물.
+        /// 먹이 말풍선이 이것을 보인다 (M11c S21). 먹이 주기가 아니면 (빈손, 안 먹는 것, 오늘 이미 먹임) false 다. UseAt 과 같은 판정이다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public bool TryGetFeedPreview(Vector2Int cell, out ItemDefinition food, out Sprite picture, out Pet pet)
+        {
+            picture = null;
+            pet = null;
+            if (Decide(cell, out int index, out food) != Use.Feed)
             {
-                return ActionDetail.None;
+                food = null;
+                return false;
             }
 
-            if (index != _roster.CompanionIndex)
+            pet = _pets[index];
+            picture = _settings.GetPet(index).GetFoodPicture(food.Id);
+            if (picture == null)
             {
-                return ActionDetail.TakeAlong;
+                picture = food.Icon;
             }
 
-            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
-            return isHome ? ActionDetail.KeepHome : ActionDetail.None;
+            return true;
         }
 
         /// <summary>
@@ -307,26 +396,47 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 함께 다니는 것이 그 점(고양이)이 있는 옆을 보게 한다 (동작 버튼의 대상이 된 동안 플레이어가 부른다, M11b S15).
-        /// 아직 걷는 중이면 LateUpdate 의 걸음이 다시 가는 쪽을 본다. 놓인 것이 없으면 아무 일도 없다. 할당이 없다.
+        /// 그 칸의 애완동물이 동작 버튼의 대상인 동안 플레이어가 프레임마다 부른다 (M11b S15, M11c S21). 그 애완동물이 그 점(고양이)이 있는 옆을 보고,
+        /// 대상이 된 순간에는 한 번 작게 통 튀며 고개를 든다. 같은 종은 CreatureFeelSettings.PerkCooldownSeconds 안에 다시 튀지 않는다 (섰다 걸었다를 되풀이해도 조용하다).
+        /// 아직 걷는 중이면 LateUpdate 의 걸음이 다시 가는 쪽을 본다. 그 칸에 놓인 것이 없으면 Unattend 와 같다. 할당이 없다.
         /// </summary>
-        public void TurnCompanionToward(Vector3 point)
+        public void Attend(Vector2Int cell, Vector3 point)
         {
-            int count = DrawnCount;
-            for (int i = 0; i < count; i++)
+            Region region = _world.CurrentRegion;
+            int index = region == null || _world.IsTransitioning ? PetRoster.NoPet : FindPetAt(region, cell, PetRoster.NoPet);
+            if (index < 0)
             {
-                if (_roles[i] == Role.Companion)
-                {
-                    _pets[i].FaceToward(point);
-                    return;
-                }
+                _attended = PetRoster.NoPet;
+                return;
             }
+
+            bool isNew = index != _attended;
+            _attended = index;
+            if (isNew && Time.time >= _perkReadyTimes[index])
+            {
+                _perkReadyTimes[index] = Time.time + _feel.PerkCooldownSeconds;
+                PerkCount++;
+                _pets[index].Perk(point, _feel.PerkLift, _feel.PerkDegrees, _feel.PerkSeconds);
+                return;
+            }
+
+            _pets[index].FaceToward(point);
         }
 
-        /// <summary>지금 지역의 그 칸에 선 애완동물의 그림 (동작 버튼의 대상 표시). 없으면 false. 할당이 없다.</summary>
-        public bool TryGetPictureAt(Vector2Int cell, out SpriteRenderer picture)
+        /// <summary>동작 버튼의 대상이 애완동물이 아니게 됐다. 다음에 대상이 되면 다시 반응한다. 할당이 없다.</summary>
+        public void Unattend()
+        {
+            _attended = PetRoster.NoPet;
+        }
+
+        /// <summary>
+        /// 지금 지역의 그 칸에 선 애완동물의 그림과 그 틀 (동작 버튼의 대상 표시). 틀은 숨·걸음의 트윈이 걸리지 않는 부모라 그 자리로 재면 표시가 몸을 따라 흔들리지 않는다.
+        /// 없으면 false. 할당이 없다.
+        /// </summary>
+        public bool TryGetPictureAt(Vector2Int cell, out SpriteRenderer picture, out Transform frame)
         {
             picture = null;
+            frame = null;
             Region region = _world.CurrentRegion;
             if (region == null || _world.IsTransitioning)
             {
@@ -340,6 +450,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             picture = _pets[index].Picture;
+            frame = _pets[index].PictureFrame;
             return true;
         }
 
@@ -350,65 +461,23 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public bool UseAt(Vector2Int cell)
         {
-            if (!CanUseAt(cell))
-            {
-                return false;
-            }
-
             // 판정부터 그리기까지 await 가 없다. 준 먹이와 장부가 반쯤 바뀐 채로 저장될 틈이 없다.
-            Region region = _world.CurrentRegion;
-            int index = FindPetAt(region, cell, PetRoster.NoPet);
-            PetDefinition definition = _settings.GetPet(index);
-            ItemDefinition held = _inventory.SelectedItem;
-            if (held != null && held.Kind == ItemKind.Produce)
+            Use use = Decide(cell, out int index, out ItemDefinition food);
+            switch (use)
             {
+                case Use.None:
+                    return false;
+
                 // 수확물을 골랐으면 언제나 먹이 주기다. 먹지 않는 것과 오늘 이미 먹인 것은 줄지 않는다.
-                if (!definition.Eats(held.Id))
-                {
-                    Publish(PetNoticeKind.NotFood, 0, 0);
+                case Use.NotFood:
+                    _pets[index].Body.ShakeHead();
+                    Publish(index, PetNoticeKind.NotFood, 0, 0);
                     return false;
-                }
-
-                if (_roster.IsFedOn(index, _day))
-                {
-                    Publish(PetNoticeKind.AlreadyFed, 0, 0);
+                case Use.AlreadyFed:
+                    Publish(index, PetNoticeKind.AlreadyFed, 0, 0);
                     return false;
-                }
-
-                // 줄기 전에 읽는다 (마지막 하나면 고른 칸이 빈다).
-                bool isFavorite = definition.IsFavorite(held.Id);
-                if (!_inventory.TryConsumeSelected())
-                {
-                    return false;
-                }
-
-                PetFeedResult result = _roster.Feed(index, _day, _settings.GetFeedBond(isFavorite));
-
-                // 마지막 하나를 줬으면 고른 칸이 비어, 같은 프레임의 다음 동작이 먹이 없는 동작이 된다. 그것을 받지 않는다.
-                _chooseFrame = Time.frameCount;
-
-                // 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라온다.
-                if (result == PetFeedResult.Befriended && _roster.CompanionIndex == PetRoster.NoPet)
-                {
-                    _roster.SetCompanion(index);
-                }
-
-                PaintAll();
-                if (result == PetFeedResult.Liked)
-                {
-                    Publish(PetNoticeKind.Liked, _roster.GetTameCount(index), _roster.TameFeeds);
-                }
-                else if (result == PetFeedResult.Befriended)
-                {
-                    Publish(
-                        _roles[index] == Role.Companion ? PetNoticeKind.Befriended : PetNoticeKind.BefriendedHome, 0, 0);
-                }
-                else if (result == PetFeedResult.Fed)
-                {
-                    Publish(PetNoticeKind.Fed, _roster.GetHearts(index), _roster.MaxHearts);
-                }
-
-                return true;
+                case Use.Feed:
+                    return Feed(index, food);
             }
 
             // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구). 먹이를 줬거나 함께 다니는 것을 바꾼 프레임의 먹이 없는 동작은 받지 않는다:
@@ -418,42 +487,49 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            if (!_roster.IsFriend(index))
+            switch (use)
             {
-                Publish(PetNoticeKind.Hungry, 0, 0);
-                return false;
-            }
-
-            // 친구를 먹이 없이 눌렀다.
-            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
-            if (index == _roster.CompanionIndex && !_roster.IsSulkyOn(index, _day))
-            {
-                // 지금 따라다니는 것이다. 집 밖에서는 쓰다듬을 뿐이고, 집에서는 집에 둔다.
-                if (!isHome)
-                {
-                    Publish(PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
+                case Use.Hungry:
+                    Publish(index, PetNoticeKind.Hungry, 0, 0);
                     return false;
-                }
+                case Use.WildFed:
+                    Publish(index, PetNoticeKind.AlreadyFed, 0, 0);
+                    return false;
 
-                _roster.SetCompanion(PetRoster.NoPet);
-                _chooseFrame = Time.frameCount;
-                PaintAll();
-                Publish(PetNoticeKind.Stays, 0, 0);
-                return true;
+                // 지금 따라다니는 것이다. 집 밖에서는 쓰다듬을 뿐이고 (짧은 기쁨과 하트 하나), 집에서는 집에 둔다 (제 자리에서 끄덕인다).
+                case Use.Pat:
+                    _pets[index].Pat();
+                    PopHearts(index, 1, 1f);
+                    Publish(index, PetNoticeKind.Hearts, _roster.GetHearts(index), _roster.MaxHearts);
+                    _bus.Publish(new PetPatted(_roster.GetId(index), _pets[index].transform.position));
+                    return false;
+                case Use.KeepHome:
+                    _roster.SetCompanion(PetRoster.NoPet);
+                    _chooseFrame = Time.frameCount;
+                    PaintAll();
+                    if (_roles[index] != Role.Hidden)
+                    {
+                        _pets[index].FaceToward(_player.transform.position);
+                        _pets[index].Body.Nod();
+                    }
+
+                    Publish(index, PetNoticeKind.Stays, 0, 0);
+                    return true;
+
+                // 집에 있는 친구다 (집에서만 보인다). 시무룩하면 따라오지 않는다.
+                case Use.Sulking:
+                    Publish(index, PetNoticeKind.Sulking, 0, 0);
+                    return false;
+                default:
+                    _roster.SetCompanion(index);
+                    _companionFedWait = 0f;
+                    _chooseFrame = Time.frameCount;
+                    _keepHomeGuard = _feel.KeepHomeGuardSeconds;
+                    PaintAll();
+                    _pets[index].Cheer();
+                    Publish(index, PetNoticeKind.Follows, 0, 0);
+                    return true;
             }
-
-            // 집에 있는 친구다 (집에서만 보인다). 시무룩하면 따라오지 않는다.
-            if (_roster.IsSulkyOn(index, _day))
-            {
-                Publish(PetNoticeKind.Sulking, 0, 0);
-                return false;
-            }
-
-            _roster.SetCompanion(index);
-            _chooseFrame = Time.frameCount;
-            PaintAll();
-            Publish(PetNoticeKind.Follows, 0, 0);
-            return true;
         }
 
         /// <summary>
@@ -464,6 +540,15 @@ namespace CatGames.CatVillage.Gameplay
         /// </summary>
         public void Advance(float seconds)
         {
+            // NaN 은 비교가 거짓이라 걸리지 않는다.
+            if (seconds > 0f)
+            {
+                // 떠나는 그림은 지역을 묻지 않는다 (지역이 바뀌면 OnRegionEntered 가 끈다).
+                AdvanceLeaving(seconds);
+                _keepHomeGuard = Mathf.Max(0f, _keepHomeGuard - seconds);
+                AdvanceFedMarks(seconds);
+            }
+
             Region region = _world.CurrentRegion;
             if (region == null || _world.IsTransitioning)
             {
@@ -504,6 +589,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
+            AdvanceGreetings(seconds);
             WriteOccupancy(region);
 
             // 함께 다니는 것. 많아야 하나다.
@@ -546,8 +632,14 @@ namespace CatGames.CatVillage.Gameplay
             // NaN 은 비교가 거짓이라 걸리지 않는다.
             if (seconds > 0f)
             {
-                _pets[companion].StepToward(
-                    region.CellToWorld(_trail.RestCell), _settings.FollowSpeed * _player.SpeedMultiplier * seconds);
+                // 고양이보다 조금 빨라 칸마다 먼저 닿는다. 고양이가 다음 칸으로 넘어가기까지의 잠깐은 걷던 그림을 잇는다 (칸마다 멈칫하지 않는다).
+                // 오래 걸리면 (벽을 밀고 있다) 선다.
+                Pet pet = _pets[companion];
+                Vector3 target = region.CellToWorld(_trail.RestCell);
+                _companionRestSeconds = pet.IsAt(target) ? _companionRestSeconds + seconds : 0f;
+                pet.StepToward(
+                    target, _settings.FollowSpeed * _player.SpeedMultiplier * seconds,
+                    _player.IsMoving && _companionRestSeconds <= _feel.WalkGraceSeconds);
             }
         }
 
@@ -567,10 +659,279 @@ namespace CatGames.CatVillage.Gameplay
             int adjusted = PetSaveCodec.Restore(data, restored);
             _roster = restored;
 
+            // 다른 장부의 것이 됐다. 옛 장부에서 떠나던 그림과 기다리던 시간을 남기지 않는다.
+            StopLeaving();
+            _keepHomeGuard = 0f;
+            ClearFedMarks();
+
             if (adjusted > 0)
             {
                 CatLog.Warn("[Pets] RestoreAdjusted: 저장된 애완동물의 기록에서 쓸 수 없는 값을 건너뛰거나 고쳤다: " + adjusted.ToString(CultureInfo.InvariantCulture), this);
             }
+        }
+
+        // 그 칸의 애완동물을 지금 누르면 일어날 일을 정한다 (아무것도 바꾸지 않는다). 실행과 버튼의 그림과 말풍선이 이 하나를 읽으므로 보이는 것과 하는 것이 어긋나지 않는다.
+        // index 는 그 칸의 종 (동작이 없으면 NoPet), food 는 먹일 아이템이다 (Feed 일 때만. 아니면 null). 할당이 없다.
+        private Use Decide(Vector2Int cell, out int index, out ItemDefinition food)
+        {
+            index = PetRoster.NoPet;
+            food = null;
+            if (!CanUseAt(cell))
+            {
+                return Use.None;
+            }
+
+            Region region = _world.CurrentRegion;
+            index = FindPetAt(region, cell, PetRoster.NoPet);
+            ItemDefinition held = _inventory.SelectedItem;
+            if (held != null && held.Kind == ItemKind.Produce)
+            {
+                // 수확물을 골랐으면 언제나 먹이 주기다 (쓰다듬기나 데려가기로 넘어가지 않는다).
+                if (!_settings.GetPet(index).Eats(held.Id))
+                {
+                    return Use.NotFood;
+                }
+
+                if (_roster.IsFedOn(index, _day))
+                {
+                    // 집 밖의 동반은 먹이를 든 채로도 쓰다듬는다 (오늘 먹였으니 시무룩하지 않다).
+                    return index == _roster.CompanionIndex && !IsHome(region) ? Use.Pat : Use.AlreadyFed;
+                }
+
+                food = held;
+                return Use.Feed;
+            }
+
+            // 먹이를 고르지 않았다 (빈손, 도구, 씨앗, 가구).
+            if (!_roster.IsFriend(index))
+            {
+                // 오늘 먹였으면 머리 위의 하트가 "오늘은 됐다" 고 한다. 버튼과 안내도 배고프다고 하지 않는다.
+                return _roster.IsFedOn(index, _day) ? Use.WildFed : Use.Hungry;
+            }
+
+            bool isSulky = _roster.IsSulkyOn(index, _day);
+            if (index == _roster.CompanionIndex && !isSulky)
+            {
+                // 방금 먹였거나 데려가기로 했으면 집에서도 잠깐은 쓰다듬기다 (버튼의 그림도 그렇다).
+                return IsHome(region) && _keepHomeGuard <= 0f ? Use.KeepHome : Use.Pat;
+            }
+
+            return isSulky ? Use.Sulking : Use.TakeAlong;
+        }
+
+        // 고른 칸에서 먹이 하나를 줄이고 장부에 적는다. 줄지 않았으면 false 다. 먹은 것은 그 자리에서 기뻐한다 (React).
+        private bool Feed(int index, ItemDefinition food)
+        {
+            // 줄기 전에 읽는다 (마지막 하나면 고른 칸이 빈다).
+            bool isFavorite = _settings.GetPet(index).IsFavorite(food.Id);
+            if (!_inventory.TryConsumeSelected())
+            {
+                return false;
+            }
+
+            int heartsBefore = _roster.GetHearts(index);
+            PetFeedResult result = _roster.Feed(index, _day, _settings.GetFeedBond(isFavorite));
+
+            // 마지막 하나를 줬으면 고른 칸이 비어, 같은 프레임의 다음 동작이 먹이 없는 동작이 된다. 그것을 받지 않는다.
+            _chooseFrame = Time.frameCount;
+
+            // 함께 다니는 것이 없을 때의 새 친구는 그 자리에서 따라온다.
+            if (result == PetFeedResult.Befriended && _roster.CompanionIndex == PetRoster.NoPet)
+            {
+                _roster.SetCompanion(index);
+            }
+
+            if (index == _roster.CompanionIndex)
+            {
+                _keepHomeGuard = _feel.KeepHomeGuardSeconds;
+                _companionFedWait = _feel.CompanionFedSeconds;
+            }
+
+            if (result == PetFeedResult.Befriended && RoleOf(index) == Role.Hidden)
+            {
+                // 집으로 가는 새 친구: 이 프레임부터 놓인 것이 아니다. 그림만 남아 기뻐하고 떠난다.
+                _roles[index] = Role.Hidden;
+                _world.Occupancy.Remove(_occupants[index]);
+                _pets[index].Leave(_player.transform.position, _feel.LeaveDistance);
+                _hearts.Pop(_pets[index].HeadTop, _feel.BefriendHearts, 1f);
+            }
+
+            PaintAll();
+            if (_roles[index] != Role.Hidden)
+            {
+                React(index, result, isFavorite, _roster.GetHearts(index) > heartsBefore);
+            }
+
+            if (result == PetFeedResult.Liked)
+            {
+                Publish(index, PetNoticeKind.Liked, _roster.GetTameCount(index), _roster.TameFeeds);
+            }
+            else if (result == PetFeedResult.Befriended)
+            {
+                Publish(
+                    index,
+                    _roles[index] == Role.Companion ? PetNoticeKind.Befriended : PetNoticeKind.BefriendedHome, 0, 0);
+            }
+            else if (result == PetFeedResult.Fed)
+            {
+                Publish(index, PetNoticeKind.Fed, _roster.GetHearts(index), _roster.MaxHearts);
+            }
+
+            return true;
+        }
+
+        // 먹이를 받은 것의 답. 크기의 순서: 먹이 < 좋아하는 먹이·하트 오름 < 친구가 됨. 하트가 오른 것은 큰 하트 하나로 톡 알린다 (좋아하는 먹이가 올렸으면 여럿이 크게).
+        private void React(int index, PetFeedResult result, bool isFavorite, bool gainedHeart)
+        {
+            Pet pet = _pets[index];
+            if (result == PetFeedResult.Befriended)
+            {
+                pet.CheerAsNewFriend();
+                PopHearts(index, _feel.BefriendHearts, 1f);
+                return;
+            }
+
+            if (!isFavorite && !gainedHeart)
+            {
+                pet.Cheer();
+                return;
+            }
+
+            pet.CheerBig();
+            PopHearts(index, isFavorite ? _feel.FavoriteHearts : 1, gainedHeart ? _feel.HeartUpScale : 1f);
+        }
+
+        // 놓인 것의 머리에서 하트를 띄운다. 마지막 하트가 사라질 때까지 오늘 먹은 하트를 숨긴다. 할당이 없다.
+        private void PopHearts(int index, int count, float scale)
+        {
+            _hearts.Pop(_pets[index].HeadTop, count, scale);
+            _heartPopWaits[index] = Mathf.Max(
+                _heartPopWaits[index], _feel.HeartSeconds + _feel.HeartStaggerSeconds * (count - 1));
+            RefreshBadge(index);
+        }
+
+        // 먹은 하트의 시간을 흘린다. 떠오르는 하트가 사라졌거나 동반의 하트가 다 머문 순간에만 표시를 바꾼다. 할당이 없다.
+        private void AdvanceFedMarks(float seconds)
+        {
+            int companion = _roster.CompanionIndex;
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                bool hasChanged = false;
+                if (_heartPopWaits[i] > 0f)
+                {
+                    _heartPopWaits[i] -= seconds;
+                    hasChanged = _heartPopWaits[i] <= 0f;
+                }
+                else if (i == companion && _companionFedWait > 0f)
+                {
+                    _companionFedWait -= seconds;
+                    hasChanged = _companionFedWait <= 0f;
+                }
+
+                if (hasChanged)
+                {
+                    RefreshBadge(i);
+                }
+            }
+        }
+
+        private void RefreshBadge(int index)
+        {
+            if (_roles[index] != Role.Hidden)
+            {
+                _pets[index].SetMood(BadgeOf(index), _roster.IsSulkyOn(index, _day));
+            }
+        }
+
+        // 떠오르는 하트를 기다리던 것과 동반의 하트를 걷는다 (지역이 바뀌었거나, 날이 바뀌었거나, 저장을 불러왔다).
+        private void ClearFedMarks()
+        {
+            _companionFedWait = 0f;
+            Array.Clear(_heartPopWaits, 0, _heartPopWaits.Length);
+        }
+
+        // 떠나는 그림마다 시간을 흘린다. 다 사라지면 스스로 꺼진다. 할당이 없다.
+        private void AdvanceLeaving(float seconds)
+        {
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (_pets[i].IsLeaving)
+                {
+                    _pets[i].AdvanceLeaving(seconds, _feel.LeaveCheerSeconds, _feel.LeaveRunSeconds);
+                }
+            }
+        }
+
+        // 떠나던 그림을 바로 끈다 (지역을 떠났거나, 날이 바뀌었거나, 저장을 불러왔다).
+        private void StopLeaving()
+        {
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (_pets[i] != null && _pets[i].IsLeaving)
+                {
+                    _pets[i].Hide();
+                }
+            }
+        }
+
+        // 집에 들어왔다: 하트가 넉넉하고 시무룩하지 않은 집의 친구가 번호 순서로 차례를 받는다. 화면이 걷힌 뒤에 시간이 흐른다 (Advance).
+        private void StartGreetings(Region region)
+        {
+            int count = DrawnCount;
+            float wait = _feel.GreetDelaySeconds;
+            for (int i = 0; i < count; i++)
+            {
+                _greetWaits[i] = NoGreeting;
+                if (IsHome(region) && _roles[i] == Role.Home && !_roster.IsSulkyOn(i, _day) && _roster.GetHearts(i) >= _feel.GreetMinHearts)
+                {
+                    _greetWaits[i] = wait;
+                    wait += _feel.GreetStaggerSeconds;
+                }
+            }
+        }
+
+        // 차례가 된 친구가 고양이를 보며 뛴다. 하트가 다 찬 친구는 기쁨 얼굴이다. 그사이 먹이나 손길을 받아 기뻐하는 것은 건너뛴다. 할당이 없다.
+        private void AdvanceGreetings(float seconds)
+        {
+            int count = DrawnCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (_greetWaits[i] < 0f || !(seconds > 0f))
+                {
+                    continue;
+                }
+
+                _greetWaits[i] -= seconds;
+                if (_greetWaits[i] > 0f)
+                {
+                    continue;
+                }
+
+                _greetWaits[i] = NoGreeting;
+                Pet pet = _pets[i];
+                if (_roles[i] != Role.Home || pet.Body.Animator.IsPlayingOnce)
+                {
+                    continue;
+                }
+
+                pet.FaceToward(_player.transform.position);
+                if (_roster.GetHearts(i) >= _roster.MaxHearts)
+                {
+                    pet.Cheer();
+                }
+                else
+                {
+                    pet.Body.Nudge(_feel.GreetLift, 0f, _feel.GreetSeconds);
+                }
+            }
+        }
+
+        private bool IsHome(Region region)
+        {
+            return string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
         }
 
         // 설정의 종을 순서대로 등록한 빈 장부.
@@ -586,9 +947,10 @@ namespace CatGames.CatVillage.Gameplay
             return roster;
         }
 
-        private void Publish(PetNoticeKind kind, int value, int max)
+        // 그 종의 안내. 목소리가 종을 고르도록 id 를 싣는다.
+        private void Publish(int index, PetNoticeKind kind, int value, int max)
         {
-            _bus.Publish(new PetNotice(kind, value, max));
+            _bus.Publish(new PetNotice(kind, value, max, _roster.GetId(index)));
         }
 
         // 그 종이 지금 지역에서 맡을 역할. 지역과 날짜와 장부의 함수다.
@@ -609,9 +971,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 // 그 밖의 친구는 야생에 나타나지 않는다. 집에서만 보인다.
-                return string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal)
-                    ? Role.Home
-                    : Role.Hidden;
+                return IsHome(region) ? Role.Home : Role.Hidden;
             }
 
             PetDefinition definition = _settings.GetPet(index);
@@ -624,7 +984,8 @@ namespace CatGames.CatVillage.Gameplay
             return _roster.GetTameCount(index) > 0 || _settings.AppearsOn(index, _day) ? Role.Wild : Role.Hidden;
         }
 
-        // 머리 위의 표시: 시무룩이 먼저고, 아니면 오늘 먹였는가다.
+        // 머리 위의 표시: 시무룩이 먼저고, 아니면 오늘 먹였는가다. 떠오르는 하트가 있는 동안은 먹은 하트를 켜지 않고,
+        // 함께 다니는 것은 방금 먹은 잠깐만 켠다 (집의 친구와 야생의 것은 그날 내내 켜 둔다: 누구를 먹였는지 한눈에 보인다).
         private Sprite BadgeOf(int index)
         {
             if (_roster.IsSulkyOn(index, _day))
@@ -632,7 +993,18 @@ namespace CatGames.CatVillage.Gameplay
                 return _settings.SulkBadge;
             }
 
-            return _roster.IsFedOn(index, _day) ? _settings.FedBadge : null;
+            bool isShown = _roster.IsFedOn(index, _day)
+                && _heartPopWaits[index] <= 0f
+                && (index != _roster.CompanionIndex || _companionFedWait > 0f);
+            return isShown ? _settings.FedBadge : null;
+        }
+
+        // 그 종의 오브젝트를 그 자리에 그 종의 그림·키·표시·기분으로 켠다.
+        private void ShowPet(int index, Vector3 position)
+        {
+            PetDefinition definition = _settings.GetPet(index);
+            _pets[index].Show(
+                position, definition.Poses, definition.Height, definition.HeadOffset, BadgeOf(index), _roster.IsSulkyOn(index, _day));
         }
 
         // 씬이 내려갈 때는 오브젝트가 먼저 파괴됐을 수 있어서 null 을 본다.
@@ -647,6 +1019,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 _roles[i] = Role.Hidden;
+                _greetWaits[i] = NoGreeting;
                 _world.Occupancy.Remove(_occupants[i]);
             }
         }
@@ -664,7 +1037,9 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 역할이 바뀐 것과 자리를 잃은 집의 친구를 먼저 치운다. 뒤의 자리 고르기가 떠나는 것의 칸을 빈 칸으로 본다.
+            // 이 지역에 이미 서 있다가 함께 다니게 된 것은 끄지 않고 선 자리에서 시작할 수 있는지 본다 (아래).
             int count = DrawnCount;
+            int joining = PetRoster.NoPet;
             for (int i = 0; i < count; i++)
             {
                 Role role = RoleOf(i);
@@ -673,14 +1048,28 @@ namespace CatGames.CatVillage.Gameplay
                     && (role != Role.Home || IsFreeHomeCell(region, _cells[i], i));
                 if (keep)
                 {
-                    _pets[i].SetBadge(BadgeOf(i));
+                    _pets[i].SetMood(BadgeOf(i), _roster.IsSulkyOn(i, _day));
                 }
                 else
                 {
-                    // 이미 꺼져 있어도 부른다 (역할이 Hidden 이면 오브젝트는 반드시 꺼져 있다).
-                    _pets[i].Hide();
+                    if (role == Role.Companion && _roles[i] != Role.Hidden)
+                    {
+                        joining = i;
+                    }
+                    else if (role != Role.Hidden || !_pets[i].IsLeaving)
+                    {
+                        // 이미 꺼져 있어도 부른다. 집으로 떠나는 그림만 남긴다.
+                        _pets[i].Hide();
+                    }
+
                     _roles[i] = Role.Hidden;
                 }
+            }
+
+            // 따라오기 시작하는 것이 선 자리에 그대로 있으면 먼저 놓는다. 뒤의 집의 친구가 그 칸에 앉지 않는다 (TryPickHomeCell).
+            if (joining != PetRoster.NoPet && !TryStayBeside(region, joining))
+            {
+                _pets[joining].Hide();
             }
 
             // 야생과 집을 번호 순서로 놓는다.
@@ -697,7 +1086,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     _cells[i] = definition.WildCell;
                     _standCells[i] = _cells[i];
-                    _pets[i].Show(region.CellToWorld(_cells[i]), definition.Sprite, definition.Scale, BadgeOf(i));
+                    ShowPet(i, region.CellToWorld(_cells[i]));
                     _roles[i] = Role.Wild;
                 }
                 else if (role == Role.Home)
@@ -706,7 +1095,7 @@ namespace CatGames.CatVillage.Gameplay
                     {
                         _cells[i] = cell;
                         _standCells[i] = cell;
-                        _pets[i].Show(region.CellToWorld(cell), definition.Sprite, definition.Scale, BadgeOf(i));
+                        ShowPet(i, region.CellToWorld(cell));
                         _roles[i] = Role.Home;
                     }
                     else
@@ -734,12 +1123,36 @@ namespace CatGames.CatVillage.Gameplay
             return region.WalkGrid.IsWalkable(cell);
         }
 
-        // 함께 다니는 것을 걷지 않고 고양이 옆에 바로 놓는다: 이웃의 순서로, 걸을 수 있고 문·다른 대상·다른 애완동물·조각이 없는 첫 칸.
+        // 이미 이 지역에 켜져 있는 것이 선 칸이 고양이의 이웃이고 곁에 설 수 있는 칸이면, 옮기지 않고 거기서 함께 다니기 시작한다 (튀지 않는다). 아니면 아무것도 바꾸지 않고 false.
+        private bool TryStayBeside(Region region, int index)
+        {
+            Vector2Int leader = region.WorldToCell(_player.transform.position);
+            Vector3 position = _pets[index].transform.position;
+            Vector2Int cell = region.WorldToCell(position);
+            Vector2Int offset = cell - leader;
+            if (Mathf.Max(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) != 1 || !IsFreeSideCell(region, cell, index, IsHome(region)))
+            {
+                return false;
+            }
+
+            ShowPet(index, position);
+            _roles[index] = Role.Companion;
+            _trail.Reset(leader, cell);
+            return true;
+        }
+
+        // 함께 다니는 것을 고양이 옆에 놓는다. 지금 선 칸이 고양이의 이웃이고 설 수 있으면 그대로다 (TryStayBeside).
+        // 아니면 걷지 않고 바로 놓는다: 이웃의 순서로, 걸을 수 있고 문·다른 대상·다른 애완동물·조각이 없는 첫 칸.
         // 그런 이웃이 없으면 고양이의 칸에 겹쳐 놓는다. 자기가 지금 선 칸은 남의 칸으로 보지 않는다. 할당이 없다.
         private void PlaceCompanion(Region region, int index)
         {
+            if (_roles[index] != Role.Hidden && TryStayBeside(region, index))
+            {
+                return;
+            }
+
             Vector2Int leader = region.WorldToCell(_player.transform.position);
-            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            bool isHome = IsHome(region);
             Vector2Int rest = leader;
             for (int n = 0; n < FollowTrail.NeighborCount; n++)
             {
@@ -751,8 +1164,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
-            PetDefinition definition = _settings.GetPet(index);
-            _pets[index].Show(region.CellToWorld(rest), definition.Sprite, definition.Scale, BadgeOf(index));
+            ShowPet(index, region.CellToWorld(rest));
             _roles[index] = Role.Companion;
             _trail.Reset(leader, rest);
         }
@@ -785,13 +1197,14 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 후보 칸의 순서로 빈 첫 칸을 고른다. 후보가 전부 찼으면 격자의 순서로 앉지 않는 칸을 뺀 빈 첫 칸이다. 그래도 없으면 false.
+        // 함께 다니는 것이 지금 선 칸도 피한다 (방금까지 거기 앉아 있다가 그 자리에서 따라오기 시작했을 수 있다). 이미 앉은 자리는 동반이 지나가도 그대로다.
         private bool TryPickHomeCell(Region region, int self, out Vector2Int cell)
         {
             int spotCount = _settings.HomeSpotCount;
             for (int i = 0; i < spotCount; i++)
             {
                 Vector2Int spot = _settings.GetHomeSpot(i);
-                if (IsFreeHomeCell(region, spot, self))
+                if (IsFreeHomeCell(region, spot, self) && FindPetAt(region, spot, self) < 0)
                 {
                     cell = spot;
                     return true;
@@ -803,7 +1216,7 @@ namespace CatGames.CatVillage.Gameplay
             for (int i = 0; i < cellCount; i++)
             {
                 Vector2Int candidate = grid.FromIndex(i);
-                if (!_settings.IsHomeAvoidCell(candidate) && IsFreeHomeCell(region, candidate, self))
+                if (!_settings.IsHomeAvoidCell(candidate) && IsFreeHomeCell(region, candidate, self) && FindPetAt(region, candidate, self) < 0)
                 {
                     cell = candidate;
                     return true;
@@ -845,7 +1258,7 @@ namespace CatGames.CatVillage.Gameplay
         // 고양이 옆의 이웃을 PlaceCompanion 과 같은 순서로 돌며 곁에 설 수 있는 첫 칸. 없으면 false.
         private bool TryPickRestCell(Region region, Vector2Int leader, int self, out Vector2Int rest)
         {
-            bool isHome = string.Equals(region.Id, _worldDefinition.HomeRegion.Id, StringComparison.Ordinal);
+            bool isHome = IsHome(region);
             for (int n = 0; n < FollowTrail.NeighborCount; n++)
             {
                 Vector2Int cell = FollowTrail.NeighborOf(leader, n);
@@ -948,8 +1361,13 @@ namespace CatGames.CatVillage.Gameplay
         private void OnRegionEntered(RegionEntered message)
         {
             HideAll();
+            ClearFedMarks();
             _trail.Clear();
             PaintAll();
+            if (_world.CurrentRegion != null)
+            {
+                StartGreetings(_world.CurrentRegion);
+            }
         }
 
         // 분마다 온다. 날짜가 같으면 첫 줄에서 돌아간다 (할당 없음). 날짜만 바뀌었으면 정산 없이 다시 그린다 (시무룩은 날짜의 함수다).
@@ -961,6 +1379,8 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _day = message.Day;
+            StopLeaving();
+            ClearFedMarks();
             PaintAll();
         }
 
@@ -969,6 +1389,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             _roster.StartDay(message.Day);
             _day = message.Day;
+            StopLeaving();
+            ClearFedMarks();
             PaintAll();
         }
     }

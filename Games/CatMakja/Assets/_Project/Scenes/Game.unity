@@ -1003,7 +1003,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa1c6a5d523143be82ec6d635d247d5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingToggle
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingToggle
   _track: {fileID: 1763950540}
   _knob: {fileID: 1704482934}
   _knobX: 36
@@ -38418,7 +38418,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa1c6a5d523143be82ec6d635d247d5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingToggle
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingToggle
   _track: {fileID: 1336789605}
   _knob: {fileID: 1658796638}
   _knobX: 36
@@ -42012,7 +42012,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa1c6a5d523143be82ec6d635d247d5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingToggle
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingToggle
   _track: {fileID: 334052446}
   _knob: {fileID: 890061545}
   _knobX: 36
@@ -49933,7 +49933,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa1c6a5d523143be82ec6d635d247d5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingToggle
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingToggle
   _track: {fileID: 475484865}
   _knob: {fileID: 112055597}
   _knobX: 36
@@ -65081,7 +65081,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4547f6cb171d04e1ca8aa747468b461e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingVolume
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingVolume
   _lessButton: {fileID: 1890076829}
   _moreButton: {fileID: 615231415}
   _pips:
@@ -67399,7 +67399,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4547f6cb171d04e1ca8aa747468b461e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.UI.SettingVolume
+  m_EditorClassIdentifier: CatGames.UI::CatGames.UI.SettingVolume
   _lessButton: {fileID: 1795661939}
   _moreButton: {fileID: 2070102551}
   _pips:

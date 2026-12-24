@@ -24,14 +24,14 @@ namespace CatGames.CatVillage.Tests
         private const string RanchSectionId = "ranch";
 
         // 그림의 이름. 빌더가 만든 파일의 이름과 같다.
-        private const string ChickenSpriteName = "SPR_Animal_Chicken";
-        private const string CowSpriteName = "SPR_Animal_Cow";
+        private const string ChickenSpriteName = "SPR_AnimalChicken_Stand";
+        private const string CowSpriteName = "SPR_AnimalCow_Stand";
         // 땅에 놓인 산출물의 그림 (M11b S18: 가방 아이콘을 줄인 것이 아니라 땅에 놓이는 크기로 따로 그린 것).
         private const string EggGroundName = "SPR_Produce_Egg";
         private const string MilkGroundName = "SPR_Produce_Milk";
 
         // 동물 오브젝트의 자식 (그림).
-        private const string AnimalSpriteChildName = "Sprite";
+        private const string AnimalSpriteChildName = "Body/Sprite";
 
         // 동물은 셋이다: 닭 둘(0, 1)과 소 하나(2).
         private const int AnimalCount = 3;
@@ -529,6 +529,65 @@ namespace CatGames.CatVillage.Tests
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();
+        }
+
+        // ---- M10e S3: 목장의 사건 ----
+
+        [UnityTest]
+        public IEnumerator Touch_EachPress_PublishesOneAnimalTouched()
+        {
+            yield return LoadRanchOnStartDay(null);
+            string chickenId = RanchData.GetAnimal(FirstChicken).Id;
+            Vector3 chickenAt = World.CurrentRegion.CellToWorld(_animalCells[FirstChicken]);
+            using (var touched = new EventLog<AnimalTouched>())
+            {
+                // 첫 손길: 돌봄이 적히고 기뻐한다.
+                Assert.IsTrue(Ranch.Touch(FirstChicken), "전제: 오늘 첫 손길이다");
+                Assert.AreEqual(1, touched.Count, "첫 손길의 수");
+                Assert.AreEqual(chickenId, touched.Last.AnimalId);
+                Assert.AreEqual(chickenAt, touched.Last.Position, "동물이 선 칸");
+                Assert.IsTrue(touched.Last.IsTendedNow, "첫 손길에 돌봄이 적혔다");
+                Assert.IsTrue(touched.Last.IsFirstTouch);
+
+                // 또 누르면 둘 다 아니다. 그래도 누른 한 번에 하나다.
+                Assert.IsFalse(Ranch.Touch(FirstChicken), "전제: 둘째 손길이다");
+                Assert.AreEqual(2, touched.Count, "둘째 손길의 수");
+                Assert.IsFalse(touched.Last.IsTendedNow);
+                Assert.IsFalse(touched.Last.IsFirstTouch);
+
+                // 돌봄만 (오는 연출 중의 누름): 처음이면 하나, 이미 돌봤으면 없다.
+                Assert.IsTrue(Ranch.Tend(Cow), "전제: 소를 돌봤다");
+                Assert.AreEqual(3, touched.Count, "돌봄의 수");
+                Assert.AreEqual(RanchData.GetAnimal(Cow).Id, touched.Last.AnimalId);
+                Assert.IsTrue(touched.Last.IsTendedNow);
+                Assert.IsFalse(touched.Last.IsFirstTouch, "돌봄만으로는 첫 손길이 아니다");
+                Assert.IsFalse(Ranch.Tend(Cow), "전제: 같은 날 두 번 돌보지 않는다");
+                Assert.AreEqual(3, touched.Count, "돌보지 못한 누름이 났다");
+
+                // 일꾼의 돌봄은 고양이의 손길이 아니다.
+                Assert.IsTrue(Ranch.TendOn(SecondChicken, StartDay), "전제: 일꾼이 돌봤다");
+                Assert.AreEqual(3, touched.Count, "일꾼의 돌봄이 손길로 났다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Collect_PublishesOneProductCollected_NotWhenNothingLies()
+        {
+            yield return LoadRanchOnStartDay(OneTendedYesterday(Cow));
+            using (var collected = new EventLog<AnimalProductCollected>())
+            {
+                Assert.IsTrue(Ranch.Collect(Cow), "전제: 놓인 우유를 주웠다");
+
+                Assert.AreEqual(1, collected.Count, "주운 수");
+                Assert.AreEqual(RanchData.GetAnimal(Cow).Id, collected.Last.AnimalId);
+                Assert.AreEqual(PlayModeTestHelpers.MilkItemId, collected.Last.ItemId);
+                Assert.AreEqual(World.CurrentRegion.CellToWorld(_productCells[Cow]), collected.Last.Position, "산출물이 놓였던 칸");
+
+                // 다시 주울 것이 없다.
+                Assert.IsFalse(Ranch.Collect(Cow));
+                Assert.IsFalse(Ranch.Collect(FirstChicken), "전제: 돌보지 않은 닭에게는 놓인 것이 없다");
+                Assert.AreEqual(1, collected.Count, "주울 것이 없는데 났다");
+            }
         }
 
         // [정지] 목장의 스폰에서 날 2 10:00 에 시작한다 (완수한 quest, 진짜 시작 가방). ranchJson 이 null 이면 장부가 없다.

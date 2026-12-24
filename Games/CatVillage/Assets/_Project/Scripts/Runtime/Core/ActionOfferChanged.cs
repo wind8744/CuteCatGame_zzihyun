@@ -25,7 +25,7 @@ namespace CatGames.CatVillage.Core
         /// <summary>그 종류 안에서 그림을 더 가르는 것. 없으면 None.</summary>
         public ActionDetail Detail { get; }
 
-        /// <summary>눌러도 아무것도 쓰지 않는, 멈춰 서 있어 뜬 제안이면 true (곁의 동반, 곁의 설비로 돌아서기). 버튼의 그림이 한 단계 옅다.</summary>
+        /// <summary>눌러도 아무것도 쓰지 않는, 멈춰 서 있어 뜬 제안 (곁의 동반, 곁의 설비로 돌아서기) 이거나 오늘 손길을 받은 목장 동물이면 true. 버튼의 그림이 한 단계 옅다.</summary>
         public bool IsSoft { get; }
 
         /// <summary>그 누름이 쓸 아이템의 id (먹이 주기). 없으면 null.</summary>

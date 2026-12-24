@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
+using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Audio;
 
@@ -16,7 +17,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject[] _cuts = Array.Empty<GameObject>();
 
         // 컷이 열릴 때의 고양이 소리. 없으면 비어 있다.
-        [SerializeField] private CatVoiceAsset[] _voices = Array.Empty<CatVoiceAsset>();
+        [SerializeField] private CatVoice[] _voices = Array.Empty<CatVoice>();
         [SerializeField] private CatVoiceId[] _voiceIds = Array.Empty<CatVoiceId>();
         [SerializeField] private Button _nextButton;
         [SerializeField] private Button _skipButton;
