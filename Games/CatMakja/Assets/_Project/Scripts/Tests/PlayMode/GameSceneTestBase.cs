@@ -37,6 +37,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
     {
         /// <summary>테스트의 첫 경기가 받는 씨앗.</summary>
         protected const uint FirstSeed = 1u;
+
+        // 중계 주머니의 씨앗도 앱에서는 켤 때마다 다르다. 시험은 늘 같은 줄을 본다.
+        private const int FirstBagSeed = 1;
         protected const string Korean = "ko";
         protected const string English = "en";
         protected const string TitleCanvas = "UI_Title";
@@ -101,6 +104,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected static MatchDirector Director => Object.FindAnyObjectByType<MatchRunner>().Director;
         protected static string LocaleCode => LocalizationSettings.SelectedLocale.Identifier.Code;
 
+        /// <summary>이 시험의 저장과 기기 설정이 드는 임시 폴더.</summary>
+        protected string DataRoot => _dataRoot;
+
+        /// <summary>그림을 남기는 시험인가. 그런 시험은 그림을 남기는 실행에서 화면의 시간을 프레임 수에 묶는다 (CaptureClock).</summary>
+        protected virtual bool TakesPictures => false;
+
         [SetUp]
         public void PrepareIsolatedRun()
         {
@@ -113,6 +122,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _touchscreen = InputSystem.AddDevice<Touchscreen>(TouchscreenName);
             Time.timeScale = 1f;
+            if (TakesPictures) CaptureClock.Begin();
             _dataRoot = Path.Combine(Application.temporaryCachePath, "PlayModeTests", Guid.NewGuid().ToString("N"));
             ColdStart(SystemLanguage.English);
         }
@@ -121,6 +131,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public IEnumerator CleanUpIsolatedRun()
         {
             Time.timeScale = 1f;
+            if (TakesPictures) CaptureClock.End();
             string savePath = Services.TryGet(out SaveSystem saves) ? saves.FilePath : null;
             string settingsPath = Services.TryGet(out DeviceSettings settings) ? settings.FilePath : null;
             if (Services.TryGet(out ISceneFlow flow)) yield return WaitUntil(() => !flow.IsLoading, "씬 로드의 끝");
@@ -149,6 +160,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             // 경기의 씨앗은 켤 때마다 다르다. 테스트는 늘 같은 판을 보게 정한 값에서 시작한다.
             Services.Register(new MatchSeeds(FirstSeed));
+            Services.Register(new CommentaryBags(FirstBagSeed));
             GameServices.EnsureRegistered(_dataRoot);
             LocalizationSettings.Instance.ResetState();
         }
@@ -171,6 +183,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>Boot 를 열고 타이틀에 닿을 때까지 기다린다.</summary>
         protected static IEnumerator BootToTitle()
         {
+            CaptureClock.Freeze();
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
             yield return WaitForScene(SceneNames.Title);
         }
@@ -178,17 +191,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>켜져 있는 그대로 타이틀을 다시 연다 (GameFlow.Page 의 화면에서).</summary>
         protected static IEnumerator ReopenTitle()
         {
+            CaptureClock.Freeze();
             yield return SceneManager.LoadSceneAsync(SceneNames.Title, LoadSceneMode.Single);
+            CaptureClock.Thaw();
         }
 
         protected static IEnumerator WaitForScene(string sceneName)
         {
             var flow = Services.Get<ISceneFlow>();
+            CaptureClock.Freeze();
             yield return WaitUntil(() => flow.CurrentScene == sceneName && !flow.IsLoading, sceneName + " 씬");
 
             // 새 씬의 Start 가 돌고 캔버스가 자리를 잡게 한다
             yield return null;
             yield return null;
+            CaptureClock.Thaw();
         }
 
         /// <summary>타이틀에서 설정을 열어 언어를 바꾸고 닫는다.</summary>

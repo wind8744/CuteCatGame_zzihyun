@@ -179,7 +179,7 @@ namespace CatGames.CatMakja.UI
                 if (count > 0) _countText.text = NumberText.Whole(count);
             }
 
-            _countAge += Time.unscaledDeltaTime;
+            _countAge += ScreenClock.Delta;
             Pop(_count, isResuming, _countAge);
         }
 

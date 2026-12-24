@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using CatGames.CatMakja.Core;
 
 namespace CatGames.CatMakja.UI
 {
@@ -22,7 +23,7 @@ namespace CatGames.CatMakja.UI
 
         private void Update()
         {
-            _idle = IsTouched() ? 0f : _idle + Time.unscaledDeltaTime;
+            _idle = IsTouched() ? 0f : _idle + ScreenClock.Delta;
             int interval = _idle >= _restAfterSeconds ? _restInterval : 1;
             if (OnDemandRendering.renderFrameInterval != interval) OnDemandRendering.renderFrameInterval = interval;
         }

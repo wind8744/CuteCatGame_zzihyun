@@ -17,6 +17,8 @@ namespace CatGames.CatMakja.Match
     /// 화면은 경기를 직접 참조하지 않는다. 기기 설정(조준 보정, 흔들림 줄이기)도 여기서 경기에 건넨다.
     /// 혼자 하는 경기의 진행과 저장을 쥔다. 화면이 받는 모습 (MatchFrame, MatchEnded) 은 MatchReadout 이 읽어 준다: 저장 없는 경기도 같은 것을 쓴다.
     /// 타이틀에서 고른 것(GameFlow)으로 경기의 조건을 만들고, 승패가 정해진 순간 그 결과를 적는다 (MatchLedger).
+    /// 온라인 경기의 표 (OnlineTicket) 가 올라와 있으면 그 경기를 차린다 (M2 S4b). 그때는 저장에 아무것도 쓰지 않는다: 장부도 대회도 소품 고르기도 없고,
+    /// 멈춤과 다시 하기도 없다. 끝나거나 접히면 타이틀로 나간다 (방으로 돌아가는 길은 S6 이 만든다).
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class GameSession : MonoBehaviour
@@ -50,10 +52,17 @@ namespace CatGames.CatMakja.Match
         private MatchNews _news;
         private bool _isLeaving;
 
-        private bool IsPractice => _flow.Mode == MatchMode.Practice;
+        // 온라인 경기의 표. 이 씬이 한 번 쓴다 (꺼내면서 서비스에서 내린다). 없으면 혼자 하는 경기다.
+        private OnlineTicket _ticket;
+
+        private bool IsOnline => _ticket != null;
+
+        // 온라인 경기는 타이틀에서 고른 것과 상관없다: 화면에는 고른 그대로 한 판 (자유 대전) 으로 보인다
+        private MatchMode Mode => IsOnline ? MatchMode.Free : _flow.Mode;
+        private bool IsPractice => Mode == MatchMode.Practice;
 
         // 엔딩 전의 자유 대전은 맵을 미리 보는 시험용 길이다 (BuildFeatures.HasMapPicker): 소품이 다 열려 있고 아무것도 적지 않는다
-        private bool IsTrial => _flow.Mode == MatchMode.Free && !Services.Get<CampaignProgress>().IsEndingSeen;
+        private bool IsTrial => !IsOnline && _flow.Mode == MatchMode.Free && !Services.Get<CampaignProgress>().IsEndingSeen;
 
         private void Awake()
         {
@@ -65,6 +74,12 @@ namespace CatGames.CatMakja.Match
             _flow = Services.Get<GameFlow>();
             _profile = Services.Get<PlayerProfile>();
             _loadout = Services.Get<ItemLoadout>();
+            if (BuildFeatures.HasOnlineMatch && Services.TryGet(out OnlineTicket ticket))
+            {
+                _ticket = ticket;
+                Services.Unregister<OnlineTicket>();
+            }
+
             SetUpMatch();
         }
 
@@ -78,6 +93,7 @@ namespace CatGames.CatMakja.Match
             _match.RestartPressed += OnRestartPressed;
             _match.StageChanged += OnStageChanged;
             _match.ItemChosen += OnItemChosen;
+            _match.OnlineFolded += OnOnlineFolded;
             _practice.Finished += OnPracticeFinished;
             _bus.Subscribe<GentleRematchRequested>(OnGentleRematchRequested);
             _bus.Subscribe<RewardTaken>(OnRewardTaken);
@@ -102,6 +118,7 @@ namespace CatGames.CatMakja.Match
             _match.RestartPressed -= OnRestartPressed;
             _match.StageChanged -= OnStageChanged;
             _match.ItemChosen -= OnItemChosen;
+            _match.OnlineFolded -= OnOnlineFolded;
             _practice.Finished -= OnPracticeFinished;
             _bus.Unsubscribe<GentleRematchRequested>(OnGentleRematchRequested);
             _bus.Unsubscribe<RewardTaken>(OnRewardTaken);
@@ -129,6 +146,8 @@ namespace CatGames.CatMakja.Match
         /// <summary>앱을 떠났다: 경기를 멈추고 진행을 저장한다. 돌아와도 계속을 누를 때까지 멈춰 있다. 시험도 이것을 부른다 (배치 모드에는 포커스의 콜백이 없다).</summary>
         public void PauseForLeaving()
         {
+            // 온라인 경기는 멈추지 않고 적을 것도 없다. 유예를 넘겨 떠나 있으면 방장이 내 자리를 두뇌에 넘긴다 (M2 §3.8).
+            if (IsOnline) return;
             Pause();
 
             // 하던 경기는 적지 않는다: 이대로 꺼지면 없던 일이 된다 (허브 §14.2)
@@ -138,6 +157,13 @@ namespace CatGames.CatMakja.Match
         // 경기(순서 0)가 깨어나기 전에 무엇을 할지 건넨다
         private void SetUpMatch()
         {
+            if (IsOnline)
+            {
+                // 털과 소품과 짝꿍은 표에 있다 (방이 정했다). 진행과 기록의 저장은 읽지도 쓰지도 않는다.
+                _match.PlayOnline(_ticket, _menu, _furs);
+                return;
+            }
+
             _match.PlayerLook = _furs.GetLook(_profile.Fur);
             var campaign = Services.Get<CampaignProgress>();
             var cup = new CupBoard(_cup, campaign);
@@ -196,15 +222,15 @@ namespace CatGames.CatMakja.Match
             ApplySettings();
             var lineup = new LineupReady
             {
-                Mode = _flow.Mode,
+                Mode = Mode,
                 HeroLook = _match.PlayerLook,
                 Partner = _match.Partner,
                 EnemyRunner = _match.EnemyRunner,
                 EnemyMate = _match.EnemyMate,
-                PlayerRunsFirst = _match.Director.PlayerRunsFirst,
+                PlayerRunsFirst = _match.State.PlayerRunsFirst,
                 EnemiesHaveItems = _run == null || _run.Round.EnemiesBringItems,
                 LockedItems = _match.LockedItems,
-                Mutator = _match.Plan.Mutator,
+                Mutator = IsOnline ? null : _match.Plan.Mutator,
             };
             _run?.Describe(ref lineup);
             _bus.Publish(lineup);
@@ -214,9 +240,9 @@ namespace CatGames.CatMakja.Match
         // 승패가 정해진 순간에 적는다: 결과 카드를 기다리지 않으므로 그 사이에 꺼져도 이긴 것은 이긴 것이다
         private void OnStageChanged()
         {
-            if (_match.Director.Stage != MatchStage.MatchEnd) return;
+            if (_match.State.Stage != MatchStage.MatchEnd) return;
             _news = default;
-            if (IsPractice || IsTrial) return;
+            if (IsOnline || IsPractice || IsTrial) return;
             MatchDirector director = _match.Director;
             _news = _ledger.Record(new MatchReport
             {
@@ -235,10 +261,10 @@ namespace CatGames.CatMakja.Match
 
         private void OnMatchEnded()
         {
-            var ready = new ResultReady { Mode = _flow.Mode, Next = ResultNext.Again, News = _news };
+            var ready = new ResultReady { Mode = Mode, Next = ResultNext.Again, News = _news };
             _run?.Describe(ref ready);
             _bus.Publish(ready);
-            _bus.Publish(MatchReadout.End(_match.Director));
+            _bus.Publish(MatchReadout.End(_match.State));
         }
 
         private void OnAdvanced()
@@ -291,7 +317,7 @@ namespace CatGames.CatMakja.Match
         // R 은 실수로 닿기 쉽다: 하던 경기면 멈추고 묻는다. 승패가 난 뒤면 버릴 것이 없다.
         private void OnRestartPressed()
         {
-            if (_isLeaving || _match.Director == null) return;
+            if (_isLeaving || IsOnline || _match.Director == null) return;
             if (MatchReadout.Verdict(_match.Director) != RecordVerdict.None)
             {
                 Restart();
@@ -310,6 +336,13 @@ namespace CatGames.CatMakja.Match
         // 하던 경기면 처음부터 (패배로 세지 않고, 대회라면 도움을 권할 셈에만 넣는다), 승패가 났으면 결과 카드의 큰 단추와 같다
         private void Restart()
         {
+            if (IsOnline)
+            {
+                // 온라인의 한 판 더는 방의 일이다 (S6). 지금은 결과 카드의 큰 단추도 나간다.
+                Leave();
+                return;
+            }
+
             if (_isLeaving || _match.Director == null) return;
             if (IsPractice)
             {
@@ -390,6 +423,12 @@ namespace CatGames.CatMakja.Match
             Leave();
         }
 
+        // 온라인 경기가 접혔다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음). 까닭을 보이는 화면은 S4c 의 일이고 지금은 나간다.
+        private void OnOnlineFolded()
+        {
+            Leave();
+        }
+
         private void OnMapMissing()
         {
             _flow.IsMapMissing = true;
@@ -401,6 +440,7 @@ namespace CatGames.CatMakja.Match
         {
             if (_isLeaving) return;
             _isLeaving = true;
+            _match.LeaveOnline();
             try
             {
                 // 이 씬이 열린 바로 그 프레임에 나가면 (맵을 못 읽었을 때) 앞의 전환이 아직 끝나지 않았다

@@ -82,7 +82,7 @@ namespace CatGames.CatMakja.UI
         private void Update()
         {
             if (!_content.activeSelf) return;
-            float time = Time.unscaledTime;
+            float time = ScreenClock.Now;
             switch (_step.Goal)
             {
                 case PracticeGoal.Move:

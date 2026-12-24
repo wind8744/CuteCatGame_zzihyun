@@ -80,7 +80,7 @@ namespace CatGames.CatMakja.UI
         public TitlePage Page => _page;
 
         /// <summary>화면이 바뀌고 조금 지났다. 그 전의 시작은 듣지 않는다.</summary>
-        public bool IsSettled => Time.unscaledTime - _turnedAt >= _settleSeconds;
+        public bool IsSettled => ScreenClock.Now - _turnedAt >= _settleSeconds;
 
         private void Awake()
         {
@@ -168,7 +168,7 @@ namespace CatGames.CatMakja.UI
         private void Show(TitlePage page)
         {
             bool hasTurned = _isOpened && _page != page;
-            if (!_isOpened || hasTurned) _turnedAt = Time.unscaledTime;
+            if (!_isOpened || hasTurned) _turnedAt = ScreenClock.Now;
             _isOpened = true;
             _page = page;
             bool isMenu = page == TitlePage.Menu;

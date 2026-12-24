@@ -66,7 +66,7 @@ namespace CatGames.CatMakja.Audio
             // 결과의 짧은 곡이 끝나면 잔잔한 곡으로 이어, 화면을 오래 봐도 조용해지지 않는다
             if (!_player.IsMusicPlaying) _player.PlayMusic(_set.TitleMusic, _set.MusicVolume, true, _set.MusicFadeSeconds);
             if (!_isRevealed) return;
-            _sinceReveal += Time.unscaledDeltaTime;
+            _sinceReveal += ScreenClock.Delta;
             if (_newsPlayed < _newsCount && _sinceReveal >= _set.NewsDelay + _set.NewsGap * _newsPlayed) Play(_news[_newsPlayed++]);
             if (_isCrownDue && _sinceReveal >= _set.CrownDelay)
             {

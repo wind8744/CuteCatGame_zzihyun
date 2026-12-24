@@ -114,6 +114,20 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Runtime_HasNoWayIntoTheOnlineMatch_YetExceptTheTicketSomeoneElseRegisters()
+        {
+            // 방 화면 (S6) 이 생길 때까지 온라인 경기는 개발과 시험만 들어간다 (M2 S4b): 표를 만들거나 올리는 Runtime 코드가 없고,
+            // 표를 읽는 한 줄은 빌드의 스위치 뒤에 있다
+            CollectionAssert.IsEmpty(CodeLinesWith(RuntimeFolder, @"new OnlineTicket\b|Register(<OnlineTicket>)?\([^)]*[Tt]icket", null));
+            string[] readers = CodeLinesWith(RuntimeFolder, @"(TryGet|Get|IsRegistered)\b.*\bOnlineTicket\b", null).ToArray();
+            CollectionAssert.AreEqual(
+                new[] { "GameSession.cs: if (BuildFeatures.HasOnlineMatch && Services.TryGet(out OnlineTicket ticket))" },
+                readers,
+                "표를 부르는 줄: " + string.Join(" | ", CodeLinesWith(RuntimeFolder, "OnlineTicket", null)));
+            StringAssert.Contains("public const bool HasOnlineMatch = HasMapPicker;", File.ReadAllText(RuntimeFolder + "/Core/BuildFeatures.cs"));
+        }
+
+        [Test]
         public void Runtime_ReadsDevOptions_OnlyBehindTheBuildSwitch()
         {
             // 출시 빌드에서 견줄 값이 경기에 닿는 길이 없다: 읽는 줄마다 BuildFeatures.HasDevOptions 가 앞에 있다

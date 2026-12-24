@@ -23,6 +23,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>결정 장면을 늦추고 있는가.</summary>
         bool IsSlow { get; }
 
+        /// <summary>내 고양이의 기 모음이 준비됐는가 (모아 치기가 되는 문턱을 넘었다). 그 순간의 소리와 진동이 이 가장자리를 듣는다.</summary>
+        bool IsChargeReady { get; }
+
         /// <summary>확정된 세계. 온라인에서는 보이는 세계보다 몇 프레임 뒤에 있고 되돌아가지 않는다.</summary>
         World Confirmed { get; }
 

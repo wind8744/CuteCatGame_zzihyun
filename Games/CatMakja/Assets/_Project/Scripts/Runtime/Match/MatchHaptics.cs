@@ -88,8 +88,7 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            CatBody me = state.World.GetCat(state.PlayerCat);
-            bool isReady = me.State == CatState.Charge && me.HoldTime >= state.World.Tuning.ChargeMinHold;
+            bool isReady = state.IsChargeReady;
             if (isReady && !_wasReady) Play(HapticKind.Light);
             _wasReady = isReady;
         }

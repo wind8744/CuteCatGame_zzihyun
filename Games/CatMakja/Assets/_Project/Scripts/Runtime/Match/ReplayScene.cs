@@ -100,6 +100,11 @@ namespace CatGames.CatMakja.Match
             return _tape.IsGazing(_tick - 1, cat);
         }
 
+        public bool IsStarting(int cat)
+        {
+            return false;
+        }
+
         /// <summary>볼 장면을 정한다. 세계는 그 턴의 처음 모습으로 차려져 있어야 한다.</summary>
         internal void Arm(in Highlight highlight, int prepTicks)
         {

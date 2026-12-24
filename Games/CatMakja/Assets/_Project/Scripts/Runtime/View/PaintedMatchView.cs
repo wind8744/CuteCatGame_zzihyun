@@ -249,6 +249,7 @@ namespace CatGames.CatMakja.View
                 {
                     _cats[i].IsDozing = scene.IsDozing(i);
                     _cats[i].IsGazing = scene.IsGazing(i);
+                    _cats[i].IsStarting = scene.IsStarting(i);
                     _cats[i].Render(world, i, x, y, scene.DrawLag, worldDelta, deltaTime);
                     if (_cats[i].SteppedThisFrame) _fx.Step(world.GetCat(i), new Vector2(world.Observe(i, 0).Vx, world.Observe(i, 0).Vy));
                     if (_cats[i].LandedThisFrame) _fx.Land(world.GetCat(i));

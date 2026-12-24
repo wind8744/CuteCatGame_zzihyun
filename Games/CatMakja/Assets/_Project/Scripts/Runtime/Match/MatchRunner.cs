@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Proto;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Ai;
@@ -15,6 +16,8 @@ namespace CatGames.CatMakja.Match
     /// 경기 하나를 돌린다: 입력 → 시뮬레이션 → 카메라와 그림. Game 씬(진짜 그림)과 ProtoMatch 씬(도형 그림, 재미 관문)이 함께 쓴다.
     /// 무엇으로 그릴지는 씬이 꽂은 MatchView 가 정한다. 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
     /// 소리, 진동, 중계는 이것을 MatchFeed 로만 안다: 혼자 하는 경기의 두 사건 흐름 (느낌, 기록) 은 같은 사건이다.
+    /// 온라인 경기 (PlayOnline) 도 여기서 돈다: 카메라, 입력, 흔들림, 듣는 쪽이 꽂힌 자리가 같아 씬이 그대로다. 그때는 감독이 OnlineDirector 이고
+    /// 멈춤, 넘기기, 다시 하기, 소품 바꾸기가 없다.
     /// 키: Esc·P 일시정지, WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), K·E 소품, 대진 카드에서 1–5 소품 고르기, R 다시 하기. ProtoMatch 씬에서만 Tab 달리는 순서 바꾸기, 1·2·3 난이도.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
@@ -27,6 +30,9 @@ namespace CatGames.CatMakja.Match
 
         // 손가락이 닿은 프레임에 TouchShove 가 먼저 오고, 같은 누름이 가상 게임패드를 거쳐 이 안에 한 번 더 온다
         private const int TouchEchoFrames = 3;
+
+        // 온라인 경기의 중계 주머니는 경기의 씨앗에서 이 갈래로 낸다
+        private const uint CommentaryStream = 0xC0A7u;
 
         [SerializeField] private SimTuningAsset _tuning;
         [SerializeField] private ItemTuningAsset _items;
@@ -57,6 +63,17 @@ namespace CatGames.CatMakja.Match
         private SimConfig _config;
         private MatchDirector[] _directors;
         private MatchDirector _director;
+
+        // 지금 도는 경기를 읽는 창: 혼자 하는 경기면 _director, 온라인이면 _online 이다. 움직이는 일만 둘을 가른다.
+        private IMatchState _state;
+
+        // 온라인 경기 (PlayOnline 으로 받았을 때만 있다. 그때 _director 는 없다)
+        private OnlineTicket _ticket;
+        private MatchMenuAsset _menu;
+        private HeroFursAsset _furs;
+        private OnlineDirector _online;
+        private OnlineCast _onlineCast;
+        private Func<double> _clock;
         private SoloCast _cast;
 
         // Play 로 받은 조건. 없으면 임시 판이다.
@@ -95,11 +112,20 @@ namespace CatGames.CatMakja.Match
         /// <summary>대진 카드에서 소품을 골랐다.</summary>
         public event Action<ItemKind> ItemChosen;
 
-        /// <summary>지금 도는 경기 (혼자 하는 경기의 진입점과 테스트, 캡처가 본다). 듣는 쪽은 State 로 읽는다.</summary>
+        /// <summary>온라인 경기를 끝까지 갈 수 없어 접었다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음).</summary>
+        public event Action OnlineFolded;
+
+        /// <summary>지금 도는 경기 (혼자 하는 경기의 진입점과 테스트, 캡처가 본다). 듣는 쪽은 State 로 읽는다. 온라인 경기면 null 이다.</summary>
         public MatchDirector Director => _director;
 
-        public override IMatchState State => _director;
-        public override IMatchCast Cast => _cast;
+        /// <summary>지금 도는 온라인 경기 (시험과 개발용 표시가 본다). 혼자 하는 경기면 null 이다.</summary>
+        public OnlineDirector Online => _online;
+
+        /// <summary>온라인 경기인가.</summary>
+        public bool IsOnline => _ticket != null;
+
+        public override IMatchState State => _state;
+        public override IMatchCast Cast => _online != null ? (IMatchCast)_onlineCast : _cast;
         public override FeelSettingsAsset Feel => _feel;
 
         /// <summary>이 경기의 조건. 임시 판이면 null.</summary>
@@ -124,6 +150,9 @@ namespace CatGames.CatMakja.Match
         public ItemKind Item { get; set; } = ItemKind.Yarn;
 
         public override bool IsPractice => _isPractice;
+
+        /// <summary>온라인 경기는 경기의 씨앗에서 낸다: 실행마다, 기기마다 같은 주머니다.</summary>
+        public override uint CommentarySeed => IsOnline ? SimRandom.Mix(_ticket.Plan.Seed, CommentaryStream) | 1u : 0u;
         public override bool IsBouncy => _plan != null && _plan.Mutator != null && _plan.Mutator.IsBouncy;
 
         /// <summary>조준 보정을 쓰는가 (기기 설정).</summary>
@@ -163,6 +192,7 @@ namespace CatGames.CatMakja.Match
         private void OnDestroy()
         {
             if (_director != null) Unsubscribe(_director);
+            if (_online != null) Unsubscribe(_online);
             _controls.Dispose();
             _shapes?.Dispose();
         }
@@ -193,16 +223,17 @@ namespace CatGames.CatMakja.Match
             }
 
             _elapsed += deltaTime;
-            _director.Tick(deltaTime, input);
+            if (_online != null) _online.Tick(deltaTime, _clock(), input);
+            else _director.Tick(deltaTime, input);
             MoveCamera(deltaTime);
-            _view.Render(_isReplaying ? _director.Replay : _director, deltaTime);
+            _view.Render(_isReplaying ? (IMatchScene)_state.Replay : _state, deltaTime);
             if (_protoHud != null) _protoHud.Render(_director);
             RaiseAdvanced();
         }
 
         public override Vector2 ViewOf(int cat)
         {
-            return ToView(new Vector2(_director.DrawX(cat), _director.DrawY(cat)));
+            return ToView(new Vector2(_state.DrawX(cat), _state.DrawY(cat)));
         }
 
         public override Vector2 ToView(Vector2 point)
@@ -221,14 +252,15 @@ namespace CatGames.CatMakja.Match
         public void PressShove()
         {
             if (IsFrozen) return;
-            if (_director.CanSkip)
+            if (_state.CanSkip)
             {
                 _isShoveHeldOver = true;
                 _director.Skip();
                 return;
             }
 
-            _director.QueuePress();
+            if (_online != null) _online.QueuePress();
+            else _director.QueuePress();
         }
 
         /// <summary>손가락이 소품 단추에 닿았다.</summary>
@@ -247,21 +279,22 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            if (_director.Stage != MatchStage.Run)
+            if (_state.Stage != MatchStage.Run)
             {
                 _isItemHeldOver = true;
-                _director.Skip();
+                _director?.Skip();
                 return;
             }
 
-            _director.QueueItem();
-            if (_director.World.GetCat(_director.PlayerCat).ItemUses <= 0) RaiseItemRefused();
+            if (_online != null) _online.QueueItem();
+            else _director.QueueItem();
+            if (_state.World.GetCat(_state.PlayerCat).ItemUses <= 0) RaiseItemRefused();
         }
 
-        /// <summary>가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem).</summary>
+        /// <summary>가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem). 온라인에서는 방이 정한 것이라 듣지 않는다.</summary>
         public void ChooseItem(ItemKind kind)
         {
-            if (IsFrozen || !_director.CanChooseItem || kind == ItemKind.None || IsLocked(kind)) return;
+            if (IsFrozen || _director == null || !_director.CanChooseItem || kind == ItemKind.None || IsLocked(kind)) return;
             Item = kind;
             _director.ChooseItem(kind);
             ItemChosen?.Invoke(kind);
@@ -305,13 +338,33 @@ namespace CatGames.CatMakja.Match
             RaiseMatchBegan();
         }
 
-        /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
-        public void Skip()
+        /// <summary>
+        /// 온라인 경기를 차린다 (M2 S4b). 씬이 열리는 동안 (Start 전) 에만 부른다. 코스, 짝꿍, 수준의 번호는 menu 의 차례이고 털의 번호는 furs 의 차례다.
+        /// 표의 롤백 수치에서 시작의 여유 (StartLeadSeconds) 를 카메라 훑기의 길이로 맞춘다: 방장이 프레임 0 을 그만큼 뒤로 잡는다.
+        /// </summary>
+        public void PlayOnline(OnlineTicket ticket, MatchMenuAsset menu, HeroFursAsset furs)
         {
-            if (!IsFrozen) _director.Skip();
+            if (_built) throw new InvalidOperationException("온라인 경기는 씬이 열릴 때 차린다");
+            _ticket = ticket ?? throw new ArgumentNullException(nameof(ticket));
+            _menu = menu != null ? menu : throw new ArgumentNullException(nameof(menu));
+            _furs = furs != null ? furs : throw new ArgumentNullException(nameof(furs));
+            _clock = ticket.Clock ?? (() => Time.realtimeSinceStartupAsDouble);
+            _isPractice = false;
         }
 
-        /// <summary>경기를 멈춘다. 이미 멈췄거나 결과가 난 뒤면 false.</summary>
+        /// <summary>온라인 경기에서 나간다: 남은 기기에 알린다. 혼자 하는 경기면 아무 일도 없다.</summary>
+        public void LeaveOnline()
+        {
+            _online?.Leave();
+        }
+
+        /// <summary>카드나 카메라 훑기를 넘긴다. 온라인에는 넘기기가 없다.</summary>
+        public void Skip()
+        {
+            if (!IsFrozen) _director?.Skip();
+        }
+
+        /// <summary>경기를 멈춘다. 이미 멈췄거나 결과가 난 뒤면 false. 온라인 경기는 멈출 수 없다 (늘 false).</summary>
         public bool Pause()
         {
             if (_isPaused || _director == null || _director.Stage == MatchStage.Result) return false;
@@ -325,14 +378,14 @@ namespace CatGames.CatMakja.Match
         {
             if (!_isPaused) return;
             _isPaused = false;
-            bool isRunning = _director.Stage == MatchStage.Prep || _director.Stage == MatchStage.Run;
+            bool isRunning = _state.Stage == MatchStage.Prep || _state.Stage == MatchStage.Run;
             _resumeLeft = isRunning ? _feel.ResumeSeconds : 0f;
         }
 
-        /// <summary>같은 줄세우기로 새 경기를 시작한다 (R 키와 같다). 방금 본 상대라 대진 카드는 건너뛴다.</summary>
+        /// <summary>같은 줄세우기로 새 경기를 시작한다 (R 키와 같다). 방금 본 상대라 대진 카드는 건너뛴다. 온라인에는 없다.</summary>
         public void Restart()
         {
-            Begin(false);
+            if (_online == null) Begin(false);
         }
 
         /// <summary>흔들림 줄이기를 쓰는가 (기기 설정).</summary>
@@ -360,6 +413,7 @@ namespace CatGames.CatMakja.Match
 
         private bool Prepare()
         {
+            if (IsOnline) return PrepareOnline();
             if (_plan == null) TakeProto();
             else TakePlan();
 
@@ -408,6 +462,71 @@ namespace CatGames.CatMakja.Match
             return true;
         }
 
+        // 온라인 경기의 판. 데이터는 모든 기기가 같아야 한다: 고를 수 있는 코스, 고양이, 수준이 차림의 번호 그대로 다 들어가고
+        // 개발 빌드의 견줄 값 (DevOptions) 은 읽지 않는다.
+        private bool PrepareOnline()
+        {
+            OnlinePlan plan = _ticket.Plan;
+            if (!plan.IsValid(_menu.CourseCount, _menu.CatCount, _menu.LevelCount, _furs.Count)) throw new InvalidOperationException("온라인 경기의 조건이 이 빌드의 목록을 벗어났다");
+            int team = plan.TeamOf(_ticket.Link.LocalId);
+            _playedCourse = _menu.GetCourse(plan.Course);
+            _partner = _menu.GetCat(plan.Mate(team));
+            _enemyRunner = _player;
+            _enemyMate = _menu.GetCat(plan.Mate(1 - team));
+            _playerRunsFirst = plan.FirstTeam == team;
+            PlayerLook = _furs.GetLook(_furs.GetId(plan.Fur(team)));
+            Item = plan.Item(team);
+            if (!_view.Prepare(Course.Map))
+            {
+                _built = false;
+                MapMissing?.Invoke();
+                return false;
+            }
+
+            _config = BuildOnlineConfig(_menu);
+            _ticket.Tuning.StartLeadSeconds = _feel.SweepSeconds;
+            if (_online != null) Unsubscribe(_online);
+            _online = new OnlineDirector(_ticket, _config, _feel);
+            _state = _online;
+            _onlineCast = new OnlineCast(_player, PlayerLook, _partner, _furs.GetLook(_furs.GetId(plan.Fur(1 - team))), _enemyMate);
+            _onlineCast.Watch(_online);
+            _online.FeelRaised += OnOnlineFelt;
+            _online.RecordRaised += OnOnlineRecorded;
+            _online.TurnStarted += OnTurnStarted;
+            _online.StageChanged += OnStageChanged;
+            _online.MatchEnded += OnMatchEnded;
+            _online.Folded += OnOnlineFolded;
+            _view.Build(_online, _onlineCast);
+            _camera.Init(_feel, _online.World.Course.Length);
+            return true;
+        }
+
+        /// <summary>
+        /// 온라인 경기의 데이터 한 벌: 고를 수 있는 코스, 고양이, 수준이 menu 의 차례로 다 들어간다 (OnlinePlan 의 번호가 가리키는 것).
+        /// 부를 때마다 새로 만든다. 시험이 같은 에셋으로 상대 기기의 것을 따로 만든다.
+        /// </summary>
+        internal SimConfig BuildOnlineConfig(MatchMenuAsset menu)
+        {
+            var courses = new CourseAsset[menu.CourseCount];
+            for (int i = 0; i < courses.Length; i++) courses[i] = menu.GetCourse(i);
+            var personas = new PersonaAsset[OnlinePlan.FirstMatePersona + menu.CatCount];
+            personas[OnlinePlan.HeroPersona] = _player;
+            for (int i = 0; i < menu.CatCount; i++) personas[OnlinePlan.FirstMatePersona + i] = menu.GetCat(i);
+            var levels = new AiLevelAsset[menu.LevelCount];
+            for (int i = 0; i < levels.Length; i++) levels[i] = menu.GetLevel(i);
+            return SimConfigFactory.Build(_tuning, _items, _hazards, _ai, courses, Array.Empty<MutatorAsset>(), personas, levels);
+        }
+
+        private void Unsubscribe(OnlineDirector online)
+        {
+            online.FeelRaised -= OnOnlineFelt;
+            online.RecordRaised -= OnOnlineRecorded;
+            online.TurnStarted -= OnTurnStarted;
+            online.StageChanged -= OnStageChanged;
+            online.MatchEnded -= OnMatchEnded;
+            online.Folded -= OnOnlineFolded;
+        }
+
         private void TakeProto()
         {
             _playedCourse = _protoCourse;
@@ -431,7 +550,7 @@ namespace CatGames.CatMakja.Match
 
             // 손가락이 닿은 프레임의 값은 가상 게임패드를 거쳐 조금 뒤에 온다. 그 사이를 뗀 것으로 보지 않는다.
             bool isArriving = Time.frameCount - _touchedFrame < TouchEchoFrames;
-            switch (_director.Stage)
+            switch (_state.Stage)
             {
                 case MatchStage.Run:
                     _isShoveHeldOver = false;
@@ -457,7 +576,7 @@ namespace CatGames.CatMakja.Match
             {
                 _isItemHeldOver = false;
             }
-            else if (_resumeLeft <= 0f && _director.Stage == MatchStage.Run)
+            else if (_resumeLeft <= 0f && _state.Stage == MatchStage.Run)
             {
                 _isItemHeldOver = false;
                 PressItem();
@@ -500,7 +619,8 @@ namespace CatGames.CatMakja.Match
             _isPaused = false;
             _resumeLeft = 0f;
             _isItemHeldOver = false;
-            _director.Begin(NextSeed(), _playerRunsFirst, showLineup);
+            if (_online != null) _online.Begin(_clock());
+            else _director.Begin(NextSeed(), _playerRunsFirst, showLineup);
             RaiseMatchBegan();
         }
 
@@ -518,23 +638,23 @@ namespace CatGames.CatMakja.Match
         {
             if (_isReplaying)
             {
-                ReplayScene replay = _director.Replay;
+                ReplayScene replay = _state.Replay;
                 _camera.Frame(new Vector2(replay.DrawX(replay.Star), replay.DrawY(replay.Star)), false, deltaTime);
                 return;
             }
 
-            _camera.Approach(_director.IsSlow ? _feel.SlowZoom : 1f, deltaTime);
-            float ownerY = _director.DrawY(_director.PlayerCat);
-            float runnerY = _director.DrawY(World.RunnerIndex);
-            bool isSweeping = _director.Stage == MatchStage.Lineup || _director.Stage == MatchStage.Sweep;
-            LookAhead(isSweeping || _director.Stage == MatchStage.Prep);
+            _camera.Approach(_state.IsSlow ? _feel.SlowZoom : 1f, deltaTime);
+            float ownerY = _state.DrawY(_state.PlayerCat);
+            float runnerY = _state.DrawY(World.RunnerIndex);
+            bool isSweeping = _state.Stage == MatchStage.Lineup || _state.Stage == MatchStage.Sweep;
+            LookAhead(isSweeping || _state.Stage == MatchStage.Prep);
             if (isSweeping)
             {
                 // 결승선에서 출발선으로 훑어 어디까지 가야 하는지 먼저 보인다 (허브 §4.2)
-                float k = _director.Stage == MatchStage.Sweep ? _director.StageTime / _feel.SweepSeconds : 0f;
-                _camera.Sweep(k, ownerY, runnerY, _director.PlayerRuns);
+                float k = _state.Stage == MatchStage.Sweep ? _state.StageTime / _feel.SweepSeconds : 0f;
+                _camera.Sweep(k, ownerY, runnerY, _state.PlayerRuns);
             }
-            else if (_director.Half == 1 && _director.World.Phase == TurnPhase.Done)
+            else if (_state.Half == 1 && _state.IsTurnOver)
             {
                 // 승패가 갈린 자리는 깃발 고양이다: 멀리서 막고 있었어도 기록 앞(또는 위)에 선 모습을 보여 준다
                 _camera.FollowDecided(runnerY, deltaTime);
@@ -542,8 +662,8 @@ namespace CatGames.CatMakja.Match
             else
             {
                 // 훑기를 눌러 넘겼으면 남은 길을 건너뛴다
-                if (_wasSwept) _camera.Snap(ownerY, runnerY, _director.PlayerRuns);
-                _camera.Follow(ownerY, runnerY, _director.PlayerRuns, deltaTime);
+                if (_wasSwept) _camera.Snap(ownerY, runnerY, _state.PlayerRuns);
+                _camera.Follow(ownerY, runnerY, _state.PlayerRuns, deltaTime);
             }
 
             _wasSwept = isSweeping;
@@ -554,13 +674,13 @@ namespace CatGames.CatMakja.Match
         {
             // 둘 다 보여야 하니 더 멀리 물러선 쪽을 잰다
             float rivalY = float.NegativeInfinity;
-            if (isBeforeRun && _director.PlayerRuns)
+            if (isBeforeRun && _state.PlayerRuns)
             {
-                World world = _director.World;
-                float ownerY = _director.DrawY(_director.PlayerCat);
+                World world = _state.World;
+                float ownerY = _state.DrawY(_state.PlayerCat);
                 for (int i = 0; i < world.CatCount; i++)
                 {
-                    float y = _director.DrawY(i);
+                    float y = _state.DrawY(i);
                     if (world.GetCat(i).Team != world.Runner.Team && y > ownerY && y > rivalY) rivalY = y;
                 }
             }
@@ -572,6 +692,7 @@ namespace CatGames.CatMakja.Match
         {
             if (_director != null) Unsubscribe(_director);
             _director = _directors[level];
+            _state = _director;
             _cast.Watch(_director);
             _director.SimEventRaised += OnSimEventRaised;
             if (_director.Replay != null) _director.Replay.EventRaised += OnReplayEventRaised;
@@ -593,15 +714,15 @@ namespace CatGames.CatMakja.Match
         {
             _isReplaying = false;
             if (!_built) return;
-            World world = _director.World;
-            LookAhead(_director.Stage != MatchStage.Run);
-            _camera.Snap(world.GetCat(_director.PlayerCat).Y, world.Runner.Y, _director.PlayerRuns);
-            _view.BeginTurn(_director);
+            World world = _state.World;
+            LookAhead(_state.Stage != MatchStage.Run);
+            _camera.Snap(world.GetCat(_state.PlayerCat).Y, world.Runner.Y, _state.PlayerRuns);
+            _view.BeginTurn(_state);
         }
 
         private void OnStageChanged()
         {
-            bool isReplay = _director.Stage == MatchStage.Replay;
+            bool isReplay = _state.Stage == MatchStage.Replay;
             if (isReplay != _isReplaying) SwitchScene(isReplay);
             RaiseStageChanged();
         }
@@ -611,17 +732,17 @@ namespace CatGames.CatMakja.Match
             _isReplaying = isReplay;
             if (isReplay)
             {
-                ReplayScene replay = _director.Replay;
+                ReplayScene replay = _state.Replay;
                 _view.SwitchScene(replay);
                 _camera.Frame(new Vector2(replay.DrawX(replay.Star), replay.DrawY(replay.Star)), true, 0f);
                 return;
             }
 
             // 끝난 순간의 자리로 돌아온다: 전반은 내 고양이, 후반은 승패가 갈린 깃발 고양이다
-            _view.SwitchScene(_director);
-            float runnerY = _director.DrawY(World.RunnerIndex);
-            bool isDecided = _director.Half == 1;
-            _camera.Snap(isDecided ? runnerY : _director.DrawY(_director.PlayerCat), runnerY, isDecided || _director.PlayerRuns);
+            _view.SwitchScene(_state);
+            float runnerY = _state.DrawY(World.RunnerIndex);
+            bool isDecided = _state.Half == 1;
+            _camera.Snap(isDecided ? runnerY : _state.DrawY(_state.PlayerCat), runnerY, isDecided || _state.PlayerRuns);
         }
 
         // 다시 보는 장면의 사건은 그림에만 간다: 소리와 진동과 중계는 한 번만 울린다
@@ -633,6 +754,24 @@ namespace CatGames.CatMakja.Match
         private void OnMatchEnded()
         {
             RaiseMatchEnded();
+        }
+
+        // 온라인: 느낌은 사건 장부가 거른 예측의 사건 (과 결과가 온 뒤의 판정), 기록은 확정된 사건이다
+        private void OnOnlineFelt(SimEvent e)
+        {
+            _view.OnSimEvent(e);
+            Shake(e);
+            RaiseFeel(e);
+        }
+
+        private void OnOnlineRecorded(SimEvent e)
+        {
+            RaiseRecord(e);
+        }
+
+        private void OnOnlineFolded()
+        {
+            OnlineFolded?.Invoke();
         }
 
         private void OnSimEventRaised(SimEvent e)
@@ -654,7 +793,7 @@ namespace CatGames.CatMakja.Match
                     _camera.AddShake(isCharged ? _feel.ShakeCharge : _feel.ShakeShove);
 
                     // 맞은 쪽으로 화면을 툭 민다: 세게 맞을수록 멀리
-                    CatBody target = _director.World.GetCat(e.Target);
+                    CatBody target = _state.World.GetCat(e.Target);
                     _camera.Push(new Vector2(target.Vx, target.Vy).normalized * (e.Value * _feel.ShakePushPerPower));
                     break;
                 case SimEventType.Clash:

@@ -194,6 +194,18 @@ namespace CatGames.CatMakja.Sim
             return _history[cat * HistoryLength + slot];
         }
 
+        /// <summary>
+        /// 지금 밀치기 단추를 누르면 그 고양이가 시동을 거는가. 읽기만 한다: 온라인의 화면이 누른 프레임에 시동을 미리 보일지 묻는다
+        /// (Step 과 StepCat 의 조건과 한 벌이다. 준비 시간의 깃발 고양이는 입력이 듣지 않는다).
+        /// </summary>
+        public bool CanStartShove(int cat)
+        {
+            CatBody c = _cats[cat];
+            if (_phase == TurnPhase.Done || (_phase == TurnPhase.Prep && cat == RunnerIndex)) return false;
+            // StepCat 은 쿨다운을 한 틱 줄인 뒤에 본다: 한 틱 남은 것은 이번 틱에 선다
+            return c.State == CatState.Free && !c.ShoveConsumed && c.CooldownTicks <= 1;
+        }
+
         /// <summary>새 턴을 차린다. 0번이 깃발 고양이, 그 뒤가 막는 고양이들이다.</summary>
         public void Begin(CatSpec runner, CatSpec[] blockers, int blockerCount, int runnerTeam)
         {

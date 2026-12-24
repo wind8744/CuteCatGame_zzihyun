@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatMakja.Core;
 
 namespace CatGames.CatMakja.UI
 {
@@ -13,7 +14,7 @@ namespace CatGames.CatMakja.UI
 
         private void Update()
         {
-            float breath = Mathf.Sin((Time.unscaledTime * _perSecond + _phase) * FullTurn) * _size;
+            float breath = Mathf.Sin((ScreenClock.Now * _perSecond + _phase) * FullTurn) * _size;
             transform.localScale = new Vector3(1f - breath * 0.5f, 1f + breath, 1f);
         }
     }

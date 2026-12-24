@@ -56,5 +56,11 @@ namespace CatGames.CatMakja.Match
         /// <summary>그 고양이가 졸고 있는가, 한눈을 파는가.</summary>
         bool IsDozing(int cat);
         bool IsGazing(int cat);
+
+        /// <summary>
+        /// 그 고양이가 미리 보이는 시동 중인가: 세계에서는 아직 서 있지만 그림과 소리는 시동을 건 것으로 친다.
+        /// 온라인에서 내 누름이 입력 지연만큼 뒤에 세계에 드는 동안이다. 그 밖에는 늘 거짓이다.
+        /// </summary>
+        bool IsStarting(int cat);
     }
 }

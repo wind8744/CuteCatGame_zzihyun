@@ -50,7 +50,7 @@ namespace CatGames.CatMakja.UI
             bool isBehind = isPlaying
                 && (Covers(area, canvas, frame.RunnerView) || Covers(area, canvas, frame.BlockerViewA) || Covers(area, canvas, frame.BlockerViewB));
             float target = isBehind ? _behindAlpha : 1f;
-            if (_group.alpha != target) _group.alpha = Mathf.MoveTowards(_group.alpha, target, _fadePerSecond * Time.unscaledDeltaTime);
+            if (_group.alpha != target) _group.alpha = Mathf.MoveTowards(_group.alpha, target, _fadePerSecond * ScreenClock.Delta);
         }
 
         private bool Covers(Rect area, Rect canvas, Vector2 view)

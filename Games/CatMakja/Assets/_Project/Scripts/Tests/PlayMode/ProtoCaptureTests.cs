@@ -27,6 +27,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float CanvasDistance = 1f;
         private const float FastTimeScale = 6f;
 
+        protected override bool TakesPictures => true;
+
         [UnityTest]
         public IEnumerator Capture_ProtoMatch_KeyMoments()
         {

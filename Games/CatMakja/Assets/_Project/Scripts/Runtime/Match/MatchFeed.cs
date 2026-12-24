@@ -48,6 +48,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>연습인가. 연습에는 중계가 없다.</summary>
         public abstract bool IsPractice { get; }
 
+        /// <summary>
+        /// 이 경기의 중계가 줄을 뽑는 주머니의 씨앗. 0 이면 앱이 켜진 동안 이어지는 주머니를 쓴다 (혼자 하는 경기).
+        /// 온라인 경기는 경기의 씨앗에서 낸 값을 준다: 같은 경기는 어느 기기에서나 같은 차례로 뽑는다.
+        /// </summary>
+        public virtual uint CommentarySeed => 0u;
+
         /// <summary>세게 맞은 고양이가 풍선처럼 날아가는 날인가 (변형).</summary>
         public abstract bool IsBouncy { get; }
 

@@ -150,11 +150,11 @@ namespace CatGames.CatMakja.UI
 
         private void OnMatchFrame(MatchFrame frame)
         {
-            float time = Time.unscaledTime;
+            float time = ScreenClock.Now;
             bool isShown = !_isPaused && ShowsControls(frame.Stage);
 
             // 카드가 덮을 때는 곧바로 감춘다 (카드 위에 남은 단추가 눌릴 것처럼 보인다). 돌아올 때만 스르르 나타난다.
-            float shown = isShown ? Mathf.MoveTowards(_shown, 1f, _showPerSecond * Time.unscaledDeltaTime) : 0f;
+            float shown = isShown ? Mathf.MoveTowards(_shown, 1f, _showPerSecond * ScreenClock.Delta) : 0f;
             bool hasItem = frame.Item != ItemKind.None;
             if (shown != _shown || _itemGroup.alpha != (hasItem ? shown : 0f)) ShowArt(shown, hasItem);
             _itemGroup.blocksRaycasts = hasItem && isShown;

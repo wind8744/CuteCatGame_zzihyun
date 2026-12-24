@@ -28,6 +28,12 @@ namespace CatGames.CatMakja.Sim.Headless
         public World World => _world;
         public TeamBoard Board => _board;
 
+        /// <summary>그 자리의 두뇌 (사람 자리면 대기 중인 두뇌). 온라인의 그림이 졸음, 한눈팔기, 지키러 가는 자리를 읽는다.</summary>
+        public IBrain BrainOf(int cat)
+        {
+            return _brains[cat];
+        }
+
         /// <summary>자리를 정한다. blockers 의 앞에서 blockerCount 개를 쓴다.</summary>
         public void Setup(Seat runner, Seat[] blockers, int blockerCount)
         {

@@ -45,6 +45,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public bool CanSkip => false;
         public float CardLeft => 0f;
         public bool IsSlow => false;
+
+        // 혼자 하는 경기의 감독과 같은 셈이다
+        public bool IsChargeReady => PlayerCat >= 0 && World.GetCat(PlayerCat).State == CatState.Charge && World.GetCat(PlayerCat).HoldTime >= World.Tuning.ChargeMinHold;
+
+        /// <summary>미리 보이는 시동 중인 고양이. 없으면 −1.</summary>
+        public int StartingCat { get; set; } = -1;
         public bool HasFirstRecord => Half > 0 || IsTurnOver;
         public bool HasSecondRecord => Half == 1 && IsTurnOver;
         public float GhostProgress => 0f;
@@ -79,6 +85,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public bool IsGazing(int cat)
         {
             return false;
+        }
+
+        public bool IsStarting(int cat)
+        {
+            return cat == StartingCat;
         }
 
         public PersonaAsset Get(int index)

@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatMakja.Audio;
+using CatGames.CatMakja.Core;
 using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Audio;
@@ -47,7 +48,7 @@ namespace CatGames.CatMakja.UI
 
         private void Update()
         {
-            _age += Time.unscaledDeltaTime;
+            _age += ScreenClock.Delta;
             _hint.alpha = _age >= _minSeconds ? 1f : 0f;
         }
 

@@ -137,7 +137,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Services.Get<EventBus>().Publish(new MatchEnded(true, false, ours, theirs));
             RecordRace race = Object.FindAnyObjectByType<RecordRace>();
             ResultPanel panel = Object.FindAnyObjectByType<ResultPanel>();
-            yield return new WaitForSecondsRealtime(0.9f);
+            yield return CaptureClock.Wait(0.9f);
             Assert.IsTrue(race.IsRunning);
             Assert.IsTrue(IsShown(ResultCanvas + "/Content/Card/Win"), "이긴 것을 감추지 않는다");
             Assert.IsFalse(IsShown(ResultCanvas + "/Content/Card/Difference"), "차이는 다 달린 뒤에 나온다");

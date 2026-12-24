@@ -18,5 +18,11 @@ namespace CatGames.CatMakja.Core
         /// 거짓인 빌드에서는 단추가 꺼져 있고 경기도 그 값을 읽지 않는다.
         /// </summary>
         public const bool HasDevOptions = HasMapPicker;
+
+        /// <summary>
+        /// 온라인 경기로 들어가는 길이 있는가 (M2 S4b). 방 화면 (S6) 이 생길 때까지는 개발과 시험만 들어간다: 맵 골라 보기와 같은 빌드다.
+        /// 거짓인 빌드에서는 Game 씬이 온라인 경기의 표 (OnlineTicket) 를 읽지 않는다.
+        /// </summary>
+        public const bool HasOnlineMatch = HasMapPicker;
     }
 }

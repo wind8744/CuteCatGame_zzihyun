@@ -32,6 +32,49 @@ namespace CatGames.CatMakja.Tests.Sim
         }
 
         [Test]
+        public void CanStartShove_SaysExactlyWhenAPressWouldStartOne()
+        {
+            // 온라인의 화면은 누른 프레임에 시동을 미리 보인다 (M2 S4b). 미리 보인 것이 진짜와 어긋나지 않으려면 이 물음이 세계의 규칙과 한 벌이어야 한다.
+            var bed = new SimBed(SimBed.OpenCourse());
+            bed.Begin(1);
+            int starts = 0;
+            int refusals = 0;
+
+            // 준비 구간부터: 누르고 쥐었다 떼기를 여러 길이로 되풀이한다 (시동, 모으기, 돌진, 헛침, 쿨다운을 다 지난다)
+            for (int tick = 0; tick < 900; tick++)
+            {
+                bool isPressing = tick % 37 < 1 + tick / 37 % 9 * 3;
+                for (int cat = 0; cat <= Blocker; cat++)
+                {
+                    bed.SetInput(cat, 0f, cat == Runner ? 1f : 0f, isPressing);
+                }
+
+                bool runnerCan = bed.World.CanStartShove(Runner);
+                bool blockerCan = bed.World.CanStartShove(Blocker);
+                int before = bed.Log.Count;
+                bed.Step(1);
+
+                bool runnerDid = false;
+                bool blockerDid = false;
+                for (int i = before; i < bed.Log.Count; i++)
+                {
+                    if (bed.Log[i].Type != SimEventType.ShoveStart) continue;
+                    runnerDid |= bed.Log[i].Actor == Runner;
+                    blockerDid |= bed.Log[i].Actor == Blocker;
+                }
+
+                Assert.AreEqual(isPressing && runnerCan, runnerDid, "깃발 고양이, 틱 " + tick);
+                Assert.AreEqual(isPressing && blockerCan, blockerDid, "막는 고양이, 틱 " + tick);
+                if (blockerDid) starts++;
+                if (isPressing && !blockerCan) refusals++;
+                if (bed.World.Phase == TurnPhase.Done) break;
+            }
+
+            Assert.Greater(starts, 5, "전제: 시동이 여러 번 걸렸다");
+            Assert.Greater(refusals, 50, "전제: 설 수 없는 때의 누름도 여러 번 있었다");
+        }
+
+        [Test]
         public void Shove_Teammate_PassesThroughWithoutHit()
         {
             var bed = new SimBed(SimBed.OpenCourse());

@@ -70,6 +70,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             new Device("1640x1760", 1640, 1760, 2f, 24f, 20f, PadDpi),
         };
 
+        protected override bool TakesPictures => true;
+
         [UnityTest]
         public IEnumerator Title_OnEveryDevice_FitsSafeAreaInBothLanguages()
         {
@@ -267,7 +269,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         // 튀어 오르는 카드가 제 크기가 될 때까지
         private static IEnumerator Settle()
         {
-            yield return new WaitForSecondsRealtime(SettleSeconds);
+            yield return CaptureClock.Wait(SettleSeconds);
         }
 
         private static IEnumerator CheckAll(string screen, params string[] canvasNames)

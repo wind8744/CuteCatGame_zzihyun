@@ -34,6 +34,9 @@ namespace CatGames.CatMakja.Match
         private float _lastElapsed;
         private CommentaryBags _bags;
 
+        // 앱이 켜진 동안 이어지는 주머니 (서비스). 씨앗이 있는 경기는 제 주머니를 따로 쓴다.
+        private CommentaryBags _appBags;
+
         // 이 턴에 사건마다 마지막으로 말한 줄 (CommentaryKind 의 번호 순서). 다시 말할 때 같은 글을 고른다.
         private CommentaryLine[] _said;
         private bool[] _wasSaid;
@@ -51,7 +54,8 @@ namespace CatGames.CatMakja.Match
             _bus = Services.Get<EventBus>();
             _settings = Services.Get<CommentarySettings>();
             _texts = new CommentaryTexts(_set, _nameKeyPrefix);
-            _bags = Services.Get<CommentaryBags>();
+            _appBags = Services.Get<CommentaryBags>();
+            _bags = _appBags;
             _desk = new CommentaryDesk(_set, _bags, Show);
             int kinds = Enum.GetValues(typeof(CommentaryKind)).Length;
             _said = new CommentaryLine[kinds];
@@ -113,8 +117,20 @@ namespace CatGames.CatMakja.Match
             _commentator = new Commentator(_watched, _set, _desk, _match.Feel.RushSeconds);
         }
 
+        // 씨앗이 있는 경기 (온라인) 는 그 씨앗의 주머니로 중계석을 새로 차린다. 없으면 앱의 주머니 그대로다.
+        private void UseBags(uint seed)
+        {
+            if (seed == 0u && _bags == _appBags) return;
+            _bags = seed == 0u ? _appBags : new CommentaryBags(unchecked((int)seed));
+            _desk.Cleared -= OnDeskCleared;
+            _desk = new CommentaryDesk(_set, _bags, Show);
+            _desk.Cleared += OnDeskCleared;
+            _watched = null;
+        }
+
         private void OnMatchBegan()
         {
+            UseBags(_match.CommentarySeed);
             _desk.Reset();
             _lastElapsed = _match.Elapsed;
             _hasTurnRecap = false;

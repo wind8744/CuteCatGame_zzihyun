@@ -52,6 +52,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private bool _hit;
         private readonly HashSet<SimEventType> _seen = new HashSet<SimEventType>();
 
+        protected override bool TakesPictures => true;
+
         [UnityTest]
         public IEnumerator Capture_Game_ScreensAndMoments()
         {
@@ -258,7 +260,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                     // 자막은 화면의 시간으로 들어온다
                     if (sinceLine == AfterLine && line != null && !told.Contains(line))
                     {
-                        yield return new WaitForSecondsRealtime(0.4f);
+                        yield return CaptureClock.Wait(0.4f);
                         told.Add(line);
                         Save("say_" + line);
                     }
@@ -288,7 +290,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             for (int i = 0; i < 6; i++)
             {
-                yield return new WaitForSecondsRealtime(0.45f);
+                yield return CaptureClock.Wait(0.45f);
                 Save("race_" + i);
             }
 

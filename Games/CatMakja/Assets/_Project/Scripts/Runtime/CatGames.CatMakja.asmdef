@@ -3,6 +3,8 @@
   "rootNamespace": "CatGames.CatMakja",
   "references": [
     "CatGames.CatMakja.Sim",
+    "CatGames.CatMakja.Net",
+    "CatGames.Net",
     "Unity.InputSystem",
     "UnityEngine.UI",
     "CatGames.Core",

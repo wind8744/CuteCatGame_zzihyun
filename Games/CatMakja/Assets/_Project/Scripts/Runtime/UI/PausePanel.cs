@@ -40,7 +40,7 @@ namespace CatGames.CatMakja.UI
         private float _askedAt;
 
         /// <summary>확인 창이 뜨고 조금 지났다. 그 전의 확인은 듣지 않는다.</summary>
-        public bool IsSettled => Time.unscaledTime - _askedAt >= _settleSeconds;
+        public bool IsSettled => ScreenClock.Now - _askedAt >= _settleSeconds;
 
         private void Awake()
         {
@@ -98,7 +98,7 @@ namespace CatGames.CatMakja.UI
             _settings.Close();
             _content.SetActive(false);
             _confirm.SetActive(true);
-            _askedAt = Time.unscaledTime;
+            _askedAt = ScreenClock.Now;
         }
 
         private void Restart()

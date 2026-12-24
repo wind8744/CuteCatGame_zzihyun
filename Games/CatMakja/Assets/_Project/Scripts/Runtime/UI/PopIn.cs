@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatMakja.Core;
 
 namespace CatGames.CatMakja.UI
 {
@@ -20,7 +21,7 @@ namespace CatGames.CatMakja.UI
         private void Update()
         {
             if (_age >= _delay + _seconds) return;
-            _age += Time.unscaledDeltaTime;
+            _age += ScreenClock.Delta;
             Draw();
         }
 

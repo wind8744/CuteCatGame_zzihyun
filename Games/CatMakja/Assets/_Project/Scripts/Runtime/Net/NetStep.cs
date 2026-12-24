@@ -81,6 +81,12 @@ namespace CatGames.CatMakja.Net
         /// <summary>이 턴에 건 슬로모션의 수.</summary>
         public int SlowUsed => _slowUsed;
 
+        /// <summary>
+        /// 슬로모션 중에 다음 걸음까지 모인 몫과 프레임마다 모이는 몫 (백분율: 100 이 차면 한 틱 걷는다). 화면이 걸음 사이를 이어 그릴 때 읽는다.
+        /// </summary>
+        public int SlowSum => _slowSum;
+        public int SlowPercent => _slowPercent;
+
         /// <summary>턴을 차린다 (프레임 0). challenge 가 있으면 후반이다.</summary>
         public void Begin(uint seed, TurnRecord? challenge)
         {

@@ -18,6 +18,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         public static SimInput Think(MatchDirector director)
         {
+            SimInput input = Think(director, out bool isPressing);
+            if (isPressing) director.QueuePress();
+            return input;
+        }
+
+        /// <summary>어느 경기든 (온라인의 창도) 같은 손이다. 누를지는 알려만 준다: 부르는 쪽이 제 경기에 넘긴다.</summary>
+        public static SimInput Think(IMatchScene director, out bool isPressing)
+        {
             World world = director.World;
             CatBody me = world.GetCat(director.PlayerCat);
             float targetX = me.X;
@@ -33,7 +41,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             var move = new Vector2(Mathf.Clamp(targetX - me.X, -1f, 1f), Mathf.Clamp(targetY - me.Y, -1f, 1f));
-            if (EnemyNear(world, me) && me.Cooldown <= 0f) director.QueuePress();
+            isPressing = EnemyNear(world, me) && me.Cooldown <= 0f;
             return new SimInput { MoveX = move.x, MoveY = move.y, AimAssist = true };
         }
 

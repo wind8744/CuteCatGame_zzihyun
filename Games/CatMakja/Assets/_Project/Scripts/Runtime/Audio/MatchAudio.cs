@@ -439,7 +439,7 @@ namespace CatGames.CatMakja.Audio
             World world = state.World;
             if (state.Stage == MatchStage.Run)
             {
-                FollowCharge(world, state.PlayerCat);
+                FollowCharge(state, world, state.PlayerCat);
                 FollowClock(MatchClock.SecondsLeft(state.Confirmed));
                 FollowSlow(state.IsSlow);
                 FollowGaze(state, world);
@@ -463,15 +463,15 @@ namespace CatGames.CatMakja.Audio
             Play(SoundId.UiCount, 1f, count == 1 ? _set.LastCountPitch : 1f);
         }
 
-        private void FollowCharge(World world, int cat)
+        private void FollowCharge(IMatchState state, World world, int cat)
         {
-            // 내가 판에 없는 턴에는 모을 손이 없다
+            // 내가 판에 없는 턴에는 모을 손이 없다. 미리 보이는 시동 (온라인) 도 쥐고 있는 것이다: 세계가 따라올 때까지 끊지 않는다.
             CatBody me = cat >= 0 ? world.GetCat(cat) : null;
-            bool isHolding = me != null && (me.State == CatState.Windup || me.State == CatState.Charge);
+            bool isHolding = me != null && (me.State == CatState.Windup || me.State == CatState.Charge || state.IsStarting(cat));
 
             // 모으다 맞았다
             if (!isHolding) _player.Stop(_charge, _set.ChargeCutSeconds);
-            bool isReady = me != null && me.State == CatState.Charge && me.HoldTime >= world.Tuning.ChargeMinHold;
+            bool isReady = me != null && state.IsChargeReady;
             if (isReady && !_wasReady) Play(SoundId.ChargeReady);
             _wasReady = isReady;
         }

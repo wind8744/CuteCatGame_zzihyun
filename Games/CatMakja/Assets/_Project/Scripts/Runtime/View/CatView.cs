@@ -186,6 +186,9 @@ namespace CatGames.CatMakja.View
         /// <summary>생선 좌판에 한눈을 팔고 있는가.</summary>
         public bool IsGazing { get; set; }
 
+        /// <summary>미리 보이는 시동 중인가 (온라인에서 내 누름이 세계에 들기 전). 서 있는 고양이를 시동 자세로 그린다. Render 전에 정한다.</summary>
+        public bool IsStarting { get; set; }
+
         /// <summary>몸에 붙은 소품의 그림: 던지려 든 것, 쓴 상자, 탄 청소기 (테스트가 본다).</summary>
         public SpriteRenderer Prop => _prop;
 
@@ -281,6 +284,7 @@ namespace CatGames.CatMakja.View
             _stateLength = 0f;
             IsDozing = false;
             IsGazing = false;
+            IsStarting = false;
             _animator.Renderer.enabled = true;
             _prop.enabled = false;
             _guard.enabled = false;
@@ -361,13 +365,15 @@ namespace CatGames.CatMakja.View
             _speed = Mathf.Lerp(_speed, speed, Smooth(_move.SpeedSmoothing, deltaTime));
             _walking = _walking ? _speed > _move.WalkOff : _speed > _move.WalkOn;
 
-            if (!tumbling) Look(world, cat, x);
-            bool isBack = TurnBack(cat, vy, speed, deltaTime);
-            CatAnimState state = StateFor(cat);
-            bool isStepping = _walking && (cat.State == CatState.Free || cat.State == CatState.Charge);
+            // 미리 보이는 시동: 세계에서는 아직 서 있어도 자세는 시동이다
+            CatState shown = IsStarting && cat.State == CatState.Free ? CatState.Windup : cat.State;
+            if (!tumbling) Look(world, cat, shown, x);
+            bool isBack = TurnBack(cat, shown, vy, speed, deltaTime);
+            CatAnimState state = StateFor(cat, shown);
+            bool isStepping = _walking && (shown == CatState.Free || shown == CatState.Charge);
             Step(isStepping, isBack, vx, speed, deltaTime, out Vector2 offset, out float stretch, out float tilt);
             stretch += Sway(tumbling, vx, speed, deltaTime);
-            CatActionPose action = ActionFor(cat, state, isBack);
+            CatActionPose action = ActionFor(cat, shown, state, isBack);
             offset += Thrust(cat, deltaTime);
 
             float pitch = 0f;
@@ -379,7 +385,7 @@ namespace CatGames.CatMakja.View
             float alpha = cat.Immune > 0f && cat.State == CatState.Free && Mathf.Sin(_time * BlinkSpeed) < 0f ? BlinkAlpha : 1f;
             _height = 0f;
 
-            switch (cat.State)
+            switch (shown)
             {
                 case CatState.Free:
                     pitch = _walking && !isBack ? cat.FaceY * _move.WalkPitch : 0f;
@@ -553,17 +559,17 @@ namespace CatGames.CatMakja.View
         }
 
         // 위로 걷는 중이거나 위를 겨눠 모으는 중이면 true. 방향의 여유 폭과 최소 시간은 걷는 방향에만 건다: 맞거나 멈추면 그 프레임에 앞을 본다.
-        private bool TurnBack(CatBody cat, float vy, float speed, float deltaTime)
+        private bool TurnBack(CatBody cat, CatState shown, float vy, float speed, float deltaTime)
         {
             _upwardAge += deltaTime;
-            if (cat.State == CatState.Charge || cat.State == CatState.Windup)
+            if (shown == CatState.Charge || shown == CatState.Windup)
             {
                 // 모으는 동안에는 겨눈 쪽이 나아갈 쪽이다
                 _isUpward = cat.FaceY > (_isUpward ? _move.RunBackOff : _move.RunBackOn);
                 return _isUpward;
             }
 
-            bool isWalking = _walking && cat.State == CatState.Free;
+            bool isWalking = _walking && shown == CatState.Free;
             if (!isWalking || speed <= 0f) return isWalking && _isUpward;
             float up = vy / speed;
             bool isUpward = up > (_isUpward ? _move.RunBackOff : _move.RunBackOn);
@@ -579,9 +585,9 @@ namespace CatGames.CatMakja.View
         }
 
         // 이번 프레임의 몸싸움 자세. None 이면 표준 자세나 뒷모습이다.
-        private CatActionPose ActionFor(CatBody cat, CatAnimState state, bool isBack)
+        private CatActionPose ActionFor(CatBody cat, CatState shown, CatAnimState state, bool isBack)
         {
-            switch (cat.State)
+            switch (shown)
             {
                 case CatState.Lunge:
                     // 등을 보이며 모았으면 비스듬히 위로 쳐도 등을 보인 채 친다
@@ -734,9 +740,9 @@ namespace CatGames.CatMakja.View
             return kind == ItemKind.Spring ? _art.SpringIdle : _art.YarnBall;
         }
 
-        private CatAnimState StateFor(CatBody cat)
+        private CatAnimState StateFor(CatBody cat, CatState shown)
         {
-            switch (cat.State)
+            switch (shown)
             {
                 case CatState.Windup:
                 case CatState.Lunge:
@@ -772,7 +778,7 @@ namespace CatGames.CatMakja.View
         }
 
         // 걷거나 칠 때는 그쪽을, 서서 막을 때는 깃발 고양이 쪽을 본다. 위아래로만 움직이면 보던 쪽을 지킨다.
-        private void Look(World world, CatBody cat, float x)
+        private void Look(World world, CatBody cat, CatState shown, float x)
         {
             if (cat.State == CatState.Lunge)
             {
@@ -782,7 +788,7 @@ namespace CatGames.CatMakja.View
 
             // 모으는 동안에는 겨눈 쪽을 보고, 친 뒤에는 친 쪽을 본 채로 남는다
             if (cat.State == CatState.Recover) return;
-            if (cat.State == CatState.Charge || cat.State == CatState.Windup)
+            if (shown == CatState.Charge || shown == CatState.Windup)
             {
                 if (Mathf.Abs(cat.FaceX) > FaceDeadZone) Face(cat.FaceX < 0f);
                 return;

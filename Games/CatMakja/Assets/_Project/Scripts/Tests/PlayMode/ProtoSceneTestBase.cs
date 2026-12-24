@@ -28,6 +28,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
         protected MatchRunner Match { get; private set; }
         protected MatchDirector Director => Match.Director;
 
+        /// <summary>그림을 남기는 시험인가 (CaptureClock).</summary>
+        protected virtual bool TakesPictures => false;
+
         [SetUp]
         public void SetUpInput()
         {
@@ -40,12 +43,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _keyboard = InputSystem.AddDevice<Keyboard>(KeyboardName);
             Time.timeScale = 1f;
+            if (TakesPictures) CaptureClock.Begin();
         }
 
         [UnityTearDown]
         public IEnumerator CleanUp()
         {
             Time.timeScale = 1f;
+            if (TakesPictures) CaptureClock.End();
             if (_keyboard != null)
             {
                 InputSystem.RemoveDevice(_keyboard);

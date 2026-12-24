@@ -51,7 +51,7 @@ namespace CatGames.CatMakja.UI
         {
             if (!_isRunning) return;
 
-            _age += Time.unscaledDeltaTime;
+            _age += ScreenClock.Delta;
             float k = Mathf.Clamp01((_age - _delay) / _seconds);
             float now = _longest * (1f - Mathf.Pow(1f - k, _slowdown));
             float steps = Mathf.Max(0f, _age - _delay);

@@ -137,10 +137,10 @@ namespace CatGames.CatMakja.UI
         private void Update()
         {
             if (!_content.activeSelf || _buttons.interactable) return;
-            _age += Time.unscaledDeltaTime;
+            _age += ScreenClock.Delta;
             if (!_race.IsRunning)
             {
-                _sinceReveal += Time.unscaledDeltaTime;
+                _sinceReveal += ScreenClock.Delta;
                 FoldTo(Mathf.SmoothStep(_raceFold, _restFold, _sinceReveal / _unfoldSeconds));
             }
 

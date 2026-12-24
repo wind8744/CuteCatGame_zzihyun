@@ -107,7 +107,7 @@ namespace CatGames.CatMakja.UI
         private void Update()
         {
             if (!_isDone || _sinceStamp >= _stampSeconds) return;
-            _sinceStamp += Time.unscaledDeltaTime;
+            _sinceStamp += ScreenClock.Delta;
             float left = 1f - Mathf.Clamp01(_sinceStamp / _stampSeconds);
             _score.transform.localScale = Vector3.one * (1f + _stampScale * left * left);
         }

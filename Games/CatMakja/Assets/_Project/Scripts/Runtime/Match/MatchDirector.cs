@@ -177,6 +177,12 @@ namespace CatGames.CatMakja.Match
             return _brains[cat] is BrainBase brain && brain.Gazing;
         }
 
+        /// <summary>혼자 하는 경기에는 입력 지연이 없다: 누른 틱에 세계가 시동을 건다.</summary>
+        public bool IsStarting(int cat)
+        {
+            return false;
+        }
+
         /// <summary>지금 구간에 들어선 뒤의 시간 (실시간 초).</summary>
         public float StageTime => _stageTime;
 
@@ -187,6 +193,15 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>결정 장면을 늦추고 있는가.</summary>
         public bool IsSlow => _slow.IsActive;
+
+        public bool IsChargeReady
+        {
+            get
+            {
+                CatBody me = _world.GetCat(PlayerCat);
+                return me.State == CatState.Charge && me.HoldTime >= _world.Tuning.ChargeMinHold;
+            }
+        }
 
         /// <summary>판의 시간이 흐르는 배율. 기록은 틱으로 세므로 이 값과 상관없다.</summary>
         public float TimeScale => _stage == MatchStage.Run ? _slow.Scale : 1f;
