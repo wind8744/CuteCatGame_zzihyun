@@ -9,31 +9,32 @@ namespace CatGames.CatMakja.Net
     /// 예측 세계 P 는 "C 를 복사해 지금 프레임까지 예측 입력으로 다시 돈 것" 이다. 창 W 가 0 이면 예측하지 않는 지연 락스텝이다.
     /// 지키는 것: C ≤ P ≤ C + W. C 는 입력 기록만의 함수다 (도착 순서, 손실, 시계와 무관). 걷든 멈추든 갱신마다 보낸다.
     /// 한 번 보낸 프레임의 입력은 바뀌지 않는다. 시각은 밖에서 받고 (단조 시계, 초), 엔진, 설정, 저장, "나" 의 관점을 읽지 않는다.
-    /// 턴마다 하나를 만든다. 갱신마다 Update 를 한 번 부른다.
+    /// 턴마다 하나를 만든다. 채널을 스스로 끌어오지 않는다: 방이 사는 동안 사는 링크 (NetLink) 에 붙어 이 턴의 메시지만 받고, 보낼 것도 링크에 맡긴다.
+    /// 그래서 주인이 렌더 프레임마다 링크의 Pump(now) → 이 세션의 Update(now, 입력) → 링크의 Flush() 를 부른다.
+    /// 끝나면 링크에서 떨어진다: 끝 기록 같은 남은 말은 링크가 마저 보내고, 다음 턴의 메시지는 다음 세션의 것이다.
     /// </summary>
-    public sealed partial class RollbackSession
+    public sealed partial class RollbackSession : IMatchListener
     {
-        private const int MaxPeers = 16;
+        private const int MaxPeers = NetLimits.MaxPeers;
         private const int MaxWindow = 32;
         private const int UsedRing = 64;
         private const int HashRing = 64;
         private const int ReportCount = 8;
         private const int NoFrame = int.MaxValue;
-        private const int CarryBits = 3;
         private const double FramesPerSecond = 60.0;
         private const double Micro = 1e-6;
         private const double ToMicro = 1e6;
 
-        private readonly INetChannel _channel;
+        // 진전 없는 시간을 셀 때 갱신 하나가 보탤 수 있는 가장 긴 시간: 이 기기가 멎어 있던 시간은 남의 탓이 아니다
+        private const double MaxIdleStep = 0.25;
+
+        private readonly NetLink _link;
         private readonly INetSimFactory _factory;
         private readonly RollbackTuning _tuning;
-        private readonly PeerClocks _clocks;
         private readonly ISessionSink _sink;
         private readonly EventLedger _ledger;
         private readonly InputLog _log;
-        private readonly ReliableOutbox _outbox;
-        private readonly byte[] _recv;
-        private readonly byte[] _send;
+        private readonly TurnSetup _setup = new TurnSetup();
         private readonly PackedInput[] _inputs = new PackedInput[TurnSetup.MaxSeats];
         private readonly PackedInput[] _used = new PackedInput[TurnSetup.MaxSeats * UsedRing];
         private readonly int[] _ringFrames = new int[HashRing];
@@ -41,10 +42,13 @@ namespace CatGames.CatMakja.Net
         private readonly int _window;
         private readonly int _hashEvery;
         private readonly int _maxRun;
+        private readonly int _maxCatchUp;
+        private readonly int _lead;
+        private readonly double _stallFold;
+        private readonly double _endCap;
         private readonly bool _isHost;
         private readonly int _host;
 
-        private TurnSetup _setup;
         private INetSim _c;
         private INetSim _p;
         private int _turn;
@@ -54,6 +58,8 @@ namespace CatGames.CatMakja.Net
         private int _firstWrong = NoFrame;
         private int _lastHashFrame;
         private int _carry;
+        private bool _wasShoving;
+        private bool _isShovePress;
         private uint _hash0;
         private bool _hasSetup;
         private bool _isSolo;
@@ -66,35 +72,43 @@ namespace CatGames.CatMakja.Net
         private long _hostEpochMicros;
         private int _hostFrame;
 
-        // 끝
+        // 끝: 내 끝, 방장이 알려 온 끝 (끝 알림 HostEnd 나 확정 결과 TurnResult), 방장이 확정한 결과
         private bool _sentEnd;
+        private bool _hasHostEnd;
         private bool _hasResult;
-        private int _resultFrame;
-        private uint _resultHash;
+        private int _hostEndFrame;
+        private uint _hostEndHash;
         private uint _endHash;
         private TurnRecord _resultRecord;
 
-        public RollbackSession(INetChannel channel, INetSimFactory factory, RollbackTuning tuning, PeerClocks clocks, ISessionSink sink)
+        // 마지막 그물: 진전 없이 흐른 시간 (이 기기가 깨어 있던 시간만), 확정 세계가 끝난 뒤 기다린 시간
+        private double _idleStep;
+        private double _idle;
+        private double _endWait;
+        private int _progressFrame;
+        private bool _hasProgress;
+
+        public RollbackSession(NetLink link, INetSimFactory factory, RollbackTuning tuning, ISessionSink sink)
         {
-            _channel = channel ?? throw new ArgumentNullException(nameof(channel));
+            _link = link ?? throw new ArgumentNullException(nameof(link));
             _factory = factory ?? throw new ArgumentNullException(nameof(factory));
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
-            _clocks = clocks ?? throw new ArgumentNullException(nameof(clocks));
             _sink = sink;
-            _isHost = channel.IsHost;
-            _host = channel.HostId;
+            _isHost = link.IsHost;
+            _host = link.HostId;
+
+            // 수치는 여기서 한 번 쓸 수 있는 범위로 고쳐 읽는다: 0 이하의 값이 나눗셈이나 "한 프레임도 못 만든다" 로 이어지지 않는다
             _window = tuning.Window < 0 ? 0 : (tuning.Window > MaxWindow ? MaxWindow : tuning.Window);
             _hashEvery = tuning.HashEvery < 1 ? 1 : tuning.HashEvery;
-            int unreliable = channel.MaxPayload(NetDelivery.Unreliable);
-            int reliable = channel.MaxPayload(NetDelivery.Reliable);
-            _maxRun = (unreliable - BundleFixedBytes) / (PackedInput.Bytes * TurnSetup.MaxSeats);
-            if (_maxRun > tuning.MaxRunFrames) _maxRun = tuning.MaxRunFrames;
-            if (_maxRun > byte.MaxValue) _maxRun = byte.MaxValue;
-            if (_maxRun < 1 || reliable < ReliableFixedBytes) throw new ArgumentException("채널의 최대 크기가 경기 규약에 모자란다", nameof(channel));
-            _recv = new byte[unreliable > reliable ? unreliable : reliable];
-            _send = new byte[unreliable > reliable ? unreliable : reliable];
-            _outbox = new ReliableOutbox(reliable);
-            _log = new InputLog(tuning.LogFrames);
+            _maxCatchUp = tuning.MaxCatchUp < 1 ? 1 : tuning.MaxCatchUp;
+            _lead = tuning.MaxLeadFrames < 1 ? 1 : tuning.MaxLeadFrames;
+            _stallFold = Math.Max(tuning.StallFoldSeconds, 2.0 * tuning.GraceSeconds);
+            _endCap = Math.Max(tuning.EndCapSeconds, _stallFold);
+            int most = tuning.MaxRunFrames < 1 ? 1 : (tuning.MaxRunFrames > byte.MaxValue ? byte.MaxValue : tuning.MaxRunFrames);
+            _maxRun = (link.MaxUnreliable - BundleFixedBytes) / (PackedInput.Bytes * TurnSetup.MaxSeats);
+            if (_maxRun > most) _maxRun = most;
+            if (_maxRun < 1 || link.MaxReliable < ReliableFixedBytes) throw new ArgumentException("채널의 최대 크기가 경기 규약에 모자란다", nameof(link));
+            _log = new InputLog(tuning.LogFrames < 1 ? 1 : tuning.LogFrames);
             Stats = new SessionStats();
             _ledger = new EventLedger(sink, Stats);
         }
@@ -135,69 +149,88 @@ namespace CatGames.CatMakja.Net
         /// <summary>프레임 0 의 순간 (이 기기의 시계, 초). 프레임이 흐르기 시작한 뒤에 뜻이 있다.</summary>
         public double Epoch => _epoch;
 
-        /// <summary>방장으로 턴을 연다. guests 는 이 턴을 함께하는 손님의 번호다 (자리에 앉은 손님과 쉬는 손님).</summary>
+        /// <summary>
+        /// 방장으로 턴을 연다. guests 는 이 턴을 함께하는 손님의 번호다 (자리에 앉은 손님과 쉬는 손님). 차림은 옮겨 적는다 (참조로 쥐지 않는다).
+        /// 차림의 자리 주인이 guests 에 없으면 (방의 명단이 한 박자 늦었다) 그 자리는 장벽에서 빠진 손님의 자리처럼 처음부터 AI 다:
+        /// 아무도 입력을 내지 않는 사람 자리를 기다리며 서지 않는다.
+        /// </summary>
         public void Host(TurnSetup setup, int[] guests, int guestCount, double now)
         {
             if (Phase != SessionPhase.Idle) throw new InvalidOperationException("세션은 턴 하나에 한 번만 쓴다");
             if (!_isHost) throw new InvalidOperationException("방장만 턴을 연다");
             if (setup == null || !setup.IsValid()) throw new ArgumentException("차림이 규약의 범위를 벗어났다", nameof(setup));
-            _setup = setup;
+            if (guestCount < 0 || guestCount > MaxPeers || (guestCount > 0 && (guests == null || guests.Length < guestCount))) throw new ArgumentOutOfRangeException(nameof(guestCount));
+            int seen = 0;
+            for (int i = 0; i < guestCount; i++)
+            {
+                int peer = guests[i];
+                if (peer < 0 || peer >= MaxPeers || peer == _link.LocalId || (seen & (1 << peer)) != 0) throw new ArgumentOutOfRangeException(nameof(guests));
+                seen |= 1 << peer;
+            }
+
+            _setup.CopyFrom(setup);
             if (!Begin()) throw new ArgumentException("이 기기의 데이터로 차릴 수 없는 턴이다", nameof(setup));
             _now = now;
             _barrierStart = now;
             for (int i = 0; i < guestCount; i++)
             {
                 int peer = guests[i];
-                if (peer < 0 || peer >= MaxPeers || peer == _channel.LocalId) throw new ArgumentOutOfRangeException(nameof(guests));
                 _present[peer] = true;
                 _lastHeard[peer] = now;
-                var w = Message(MessageKind.TurnStart);
+                NetWriter w = Message(MessageKind.TurnStart);
                 _setup.Write(ref w);
-                _outbox.Add(peer, w.AsSpan());
+                _link.SendMatch(peer, w);
+            }
+
+            for (int s = 0; s < _log.SeatCount; s++)
+            {
+                int owner = _setup.Owner(s);
+                if (owner != TurnSetup.NoOwner && owner != _link.LocalId && !_present[owner]) HandOver(s);
             }
 
             Phase = SessionPhase.Barrier;
-            _outbox.Flush(_channel);
+            _link.Attach(this);
         }
 
-        /// <summary>손님으로 그 번호의 턴을 기다린다. 다른 턴의 메시지는 버린다.</summary>
+        /// <summary>
+        /// 손님으로 그 번호의 턴을 기다린다. 방장이 아직 열지 않았어도 된다: 링크가 살아 있는 동안은 기다린다 (그만둘 때는 Leave).
+        /// 이 세션이 생기기 전에 닿은 그 턴의 메시지 (TurnStart) 는 링크가 들고 있다가 다음 Pump 에 넘긴다.
+        /// </summary>
         public void Join(int turn, double now)
         {
             if (Phase != SessionPhase.Idle) throw new InvalidOperationException("세션은 턴 하나에 한 번만 쓴다");
             if (_isHost) throw new InvalidOperationException("방장은 Host 로 연다");
+            if (turn < 0 || turn > TurnSetup.MaxTurn) throw new ArgumentOutOfRangeException(nameof(turn));
             _turn = turn;
             _now = now;
             _lastHeard[_host] = now;
-            _setup = new TurnSetup();
             Phase = SessionPhase.Barrier;
+            _link.Attach(this);
         }
 
         /// <summary>
-        /// 갱신 하나. now 는 이 기기의 단조 시계 (초), input 은 지금 손의 입력이다. 받고, 시계가 허락하는 만큼 프레임을 만들고, 보낸다.
+        /// 갱신 하나. now 는 이 기기의 단조 시계 (초) 이고 이 프레임에 링크의 Pump 에 준 값과 같다. input 은 지금 손의 입력이다.
+        /// 받은 것은 링크의 Pump 가 이미 넘겼다. 시계가 허락하는 만큼 프레임을 만들고 보낼 것을 링크에 맡긴다 (나가는 것은 링크의 Flush 때다).
         /// 프레임을 못 만든 갱신의 누름은 다음에 찍히는 프레임에 든다.
         /// </summary>
         public void Update(double now, PackedInput input)
         {
-            if (Phase == SessionPhase.Idle) return;
-            if (Phase == SessionPhase.Ended)
-            {
-                // 남은 말 (끝 기록, 나간다는 말) 만 마저 보낸다. 받지 않는다: 다음 턴의 메시지는 다음 세션의 것이다.
-                _outbox.Flush(_channel);
-                return;
-            }
-
+            if (Phase == SessionPhase.Idle || Phase == SessionPhase.Ended) return;
             if (now < _now) now = _now;
             double dt = now - _now;
             _now = now;
-            Receive();
-            if (Phase != SessionPhase.Ended && dt > _tuning.GraceSeconds) OnAway();
-            if (Phase != SessionPhase.Ended) CheckSilence();
+            _idleStep = dt > MaxIdleStep ? MaxIdleStep : dt;
+
+            // 밀치기를 막 눌렀는가 (쥐고 있는 것과 다르다). 걷기 전부터 쥐고 있던 것은 누름이 아니다.
+            _isShovePress = input.Shove && !_wasShoving;
+            _wasShoving = input.Shove;
+            if (dt > _tuning.GraceSeconds) OnAway();
+            CheckSilence();
             if (Phase == SessionPhase.Barrier) UpdateBarrier();
             if (Phase == SessionPhase.Running) UpdateRunning(dt, input);
-            _outbox.Flush(_channel);
         }
 
-        /// <summary>나간다. 남은 기기에 알리고 끝낸다 (알림은 그 뒤의 Update 가 마저 보낸다).</summary>
+        /// <summary>나간다. 남은 기기에 알리고 끝낸다 (알림은 링크의 줄에 있다: 링크를 닫기 전에 Flush 가 보낸다).</summary>
         public void Leave()
         {
             if (Phase == SessionPhase.Idle || Phase == SessionPhase.Ended) return;
@@ -205,16 +238,15 @@ namespace CatGames.CatMakja.Net
             {
                 for (int p = 0; p < MaxPeers; p++)
                 {
-                    if (IsLive(p)) _outbox.Add(p, Message(MessageKind.Leave).AsSpan());
+                    if (IsLive(p)) _link.SendMatch(p, Message(MessageKind.Leave));
                 }
             }
             else if (!_isSolo)
             {
-                _outbox.Add(_host, Message(MessageKind.Leave).AsSpan());
+                _link.SendMatch(_host, Message(MessageKind.Leave));
             }
 
             End(SessionOutcome.Left);
-            _outbox.Flush(_channel);
         }
 
         /// <summary>
@@ -234,7 +266,7 @@ namespace CatGames.CatMakja.Net
             _c = _factory.Create(_setup);
             _p = _c == null ? null : _factory.Create(_setup);
             if (_p == null) return false;
-            _mySeat = _setup.SeatOf(_channel.LocalId);
+            _mySeat = _setup.SeatOf(_link.LocalId);
             _delay = _setup.Delay;
             _log.Begin(_setup);
             _ledger.Begin(_window);
@@ -260,7 +292,10 @@ namespace CatGames.CatMakja.Net
 
         private void UpdateRunning(double dt, PackedInput input)
         {
-            _carry |= input.Bits & CarryBits;
+            // 프레임을 못 만든 갱신의 누름은 다음에 찍히는 프레임에 든다: 소품 단추와, 밀치기를 막 누른 순간.
+            // 쥐고 있음은 들지 않는다 (찍히는 갱신의 값 그대로다): 그사이에 손을 뗐으면 뗀 것이다. 오프라인의 "누른 순간만 줄 세운다" 와 같다.
+            if (input.ItemPress) _carry |= PackedInput.ItemPressBit;
+            if (_isShovePress) _carry |= PackedInput.ShoveBit;
             if (!_c.IsDone)
             {
                 if (!OwnsClock) FollowHost(dt);
@@ -292,11 +327,11 @@ namespace CatGames.CatMakja.Net
             }
 
             if (due <= 0) return;
-            if (due > _tuning.MaxCatchUp)
+            if (due > _maxCatchUp)
             {
                 // 오래 멎었다. 방장은 넘는 시간을 버리고 (모두가 함께 잃는다), 손님은 갱신마다 이만큼씩 따라간다.
-                if (OwnsClock) Drop(due - _tuning.MaxCatchUp);
-                due = _tuning.MaxCatchUp;
+                if (OwnsClock) Drop(due - _maxCatchUp);
+                due = _maxCatchUp;
             }
 
             int made = 0;
@@ -464,6 +499,9 @@ namespace CatGames.CatMakja.Net
             EndStall();
             Phase = SessionPhase.Ended;
             Outcome = outcome;
+
+            // 남은 말은 링크가 마저 보낸다. 이 턴의 늦은 메시지는 더 받지 않고, 다음 턴의 메시지는 링크가 다음 세션에 넘긴다.
+            _link.Detach(this);
         }
     }
 }

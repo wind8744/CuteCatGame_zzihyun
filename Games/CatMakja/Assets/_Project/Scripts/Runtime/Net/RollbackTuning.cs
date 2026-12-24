@@ -34,8 +34,32 @@ namespace CatGames.CatMakja.Net
         /// <summary>장벽에서 준비가 이만큼 (초) 넘게 안 된 손님은 두고 시작한다.</summary>
         public double BarrierSeconds { get; set; } = 6.0;
 
-        /// <summary>확정 해시를 견주는 프레임 간격. 시험과 개발 빌드는 1 (어긋난 첫 프레임이 나온다), 배포는 촘촘히. 끝 프레임은 늘 견준다.</summary>
+        /// <summary>
+        /// 손님이 방장의 차림 (TurnStart) 을 기다리는 시간의 상한 (초). 링크가 살아 있으면 방장이 턴을 늦게 열어도 기다리지만, 이만큼 넘으면
+        /// 방장을 잃은 것으로 끝낸다 (세션은 유한한 시간 안에 끝난다). 방이 더 일찍 그만두려면 Leave 를 부른다.
+        /// </summary>
+        public double OpenWaitSeconds { get; set; } = 30.0;
+
+        /// <summary>
+        /// 확정 해시를 견주는 프레임 간격. 시험과 개발 빌드는 1 (어긋난 첫 프레임이 나온다), 배포는 10.
+        /// 턴의 끝은 간격과 상관없이 견준다: 방장이 제 끝 (프레임, 해시) 을 알리고 양쪽이 갱신마다 견줘, 끝만 갈리는 어긋남도 접힌다.
+        /// </summary>
         public int HashEvery { get; set; } = 10;
+
+        /// <summary>
+        /// 마지막 그물 (초): 링크는 살아 있는데 진전 (확정 프레임, 끝을 기다리는 손님의 프레임과 확인) 이 이만큼 없으면 어긋남과 같이 적고 접는다.
+        /// 느리게라도 가는 손님은 걸리지 않는다. 이 기기가 멎어 있던 시간은 세지 않는다. 유예의 두 배보다 짧게는 쓰지 않는다 (끊김은 유예가 먼저 가른다).
+        /// </summary>
+        public double StallFoldSeconds { get; set; } = 10.0;
+
+        /// <summary>방장이 끝난 뒤 손님들의 끝을 기다리는 시간의 상한 (초). 진전이 있어도 이만큼 넘으면 접는다.</summary>
+        public double EndCapSeconds { get; set; } = 30.0;
+
+        /// <summary>
+        /// 남이 보낸 입력을 지금 프레임 + D 에서 이만큼 (프레임) 앞까지만 받는다. 넘는 것은 버려도 보낸 쪽이 확인을 보고 다시 보낸다:
+        /// 먼 앞의 입력을 미리 박아 두지 못하고 기록이 한없이 자라지 않는다.
+        /// </summary>
+        public int MaxLeadFrames { get; set; } = 60;
 
         /// <summary>시작 순간을 받기 전에 시계의 차를 이만큼은 재 둔다.</summary>
         public int MinClockSamples { get; set; } = 8;

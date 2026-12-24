@@ -184,9 +184,14 @@ namespace CatGames.CatMakja.Net
             return mask;
         }
 
-        /// <summary>그 자리의 start 부터 count 프레임을 묶음에 옮겨 적는다.</summary>
+        /// <summary>
+        /// 그 자리의 start 부터 count 프레임을 묶음에 옮겨 적는다. 적힌 프레임 (0..Known−1) 안이어야 한다:
+        /// 부르는 쪽이 남이 보낸 값 (받았다고 알려 온 끝) 을 제 기록 안으로 자른 뒤에 부른다.
+        /// </summary>
         internal void CopyRun(int seat, int start, int count, ref NetWriter w)
         {
+            if (count <= 0) return;
+            if (start < 0 || start + count > _known[seat]) throw new ArgumentOutOfRangeException(nameof(start));
             w.Bytes(new ReadOnlySpan<byte>(_bytes[seat], start * PackedInput.Bytes, count * PackedInput.Bytes));
         }
 

@@ -11,6 +11,7 @@ namespace CatGames.CatMakja.Tests.Net
     {
         private readonly FakeNet _net;
         private readonly FakeDeviceClock[] _clocks;
+        private readonly NetLink[] _links;
         private readonly RollbackSession[] _sessions;
         private readonly ScriptedHand[] _hands;
 
@@ -19,6 +20,7 @@ namespace CatGames.CatMakja.Tests.Net
             _net = new FakeNet(options.Seed * 7919u + 3u);
             Setup = options.BuildSetup();
             _clocks = new FakeDeviceClock[options.Devices];
+            _links = new NetLink[options.Devices];
             _sessions = new RollbackSession[options.Devices];
             _hands = new ScriptedHand[options.Devices];
             var guests = new int[options.Devices - 1];
@@ -31,7 +33,8 @@ namespace CatGames.CatMakja.Tests.Net
                 if (i > 0) guests[i - 1] = i;
                 _clocks[i] = new FakeDeviceClock(options.Seed * 31u + (uint)i, options.Profiles[i]);
                 _hands[i] = new ScriptedHand(options.Seed * 131u + (uint)i, Setup.SeatOf(i) == 0);
-                _sessions[i] = new RollbackSession(channel, options.Factory(i), tuning, new PeerClocks(), null);
+                _links[i] = new NetLink(channel);
+                _sessions[i] = new RollbackSession(_links[i], options.Factory(i), tuning, null);
             }
 
             _sessions[0].Host(Setup, guests, guests.Length, _clocks[0].Local(0.0));
@@ -43,6 +46,7 @@ namespace CatGames.CatMakja.Tests.Net
 
         public TurnSetup Setup { get; }
         public RollbackSession[] Sessions => _sessions;
+        public NetLink[] Links => _links;
         public double Now => _net.Now;
 
         public bool IsEveryoneRunning
@@ -70,7 +74,10 @@ namespace CatGames.CatMakja.Tests.Net
                 }
 
                 _net.AdvanceTo(_clocks[next].NextUpdate);
-                _sessions[next].Update(_clocks[next].Local(_net.Now), _hands[next].Sample(_net.Now));
+                double local = _clocks[next].Local(_net.Now);
+                _links[next].Pump(local);
+                _sessions[next].Update(local, _hands[next].Sample(_net.Now));
+                _links[next].Flush();
                 _clocks[next].Advance();
             }
         }

@@ -256,6 +256,10 @@ namespace CatGames.CatMakja.Tests.Net
                 if (!main.IsStopped || !main.Walked) continue;
 
                 // 방금 멈췄다. 멈춘 첫 프레임에만 누른 판 (held), 다시 걷는 프레임에 누른 판 (late), 누르지 않은 판 (never) 을 견준다.
+                // 누름은 쥐고 있지 않던 손이 막 누르는 것이다: 멈추는 프레임에 이미 쥐고 있던 손은 이 시험에서 가만히 둔다.
+                bool canPress0 = !_inputs[0].Shove;
+                bool canPress1 = !_inputs[1].Shove;
+                if (!canPress0 && !canPress1) continue;
                 held.CopyFrom(main);
                 late.CopyFrom(main);
                 never.CopyFrom(main);
@@ -265,16 +269,22 @@ namespace CatGames.CatMakja.Tests.Net
                     _inputs[0] = quiet;
                     _inputs[1] = quiet;
                     never.Advance(_inputs, HandMask, 0);
-                    _inputs[0] = i == 0 ? press : quiet;
-                    _inputs[1] = i == 0 ? press : quiet;
+                    _inputs[0] = i == 0 && canPress0 ? press : quiet;
+                    _inputs[1] = i == 0 && canPress1 ? press : quiet;
                     held.Advance(_inputs, HandMask, 0);
-                    _inputs[0] = isWalk ? press : quiet;
-                    _inputs[1] = isWalk ? press : quiet;
+                    _inputs[0] = isWalk && canPress0 ? press : quiet;
+                    _inputs[1] = isWalk && canPress1 ? press : quiet;
                     late.Advance(_inputs, HandMask, 0);
                     Assert.AreEqual(isWalk, held.Walked);
                     if (!isWalk) Assert.AreNotEqual(never.Hash(), held.Hash(), "모아 둔 누름은 상태다 (복사가 그것을 잃으면 안 된다)");
                 }
 
+                // 한 프레임 뒤에 견준다: 걷는 프레임에 쥐고 있었는가의 기억은 두 판이 다른 것이 맞고, 세계가 받은 입력이 같아야 한다
+                _inputs[0] = quiet;
+                _inputs[1] = quiet;
+                never.Advance(_inputs, HandMask, 0);
+                held.Advance(_inputs, HandMask, 0);
+                late.Advance(_inputs, HandMask, 0);
                 Assert.AreEqual(late.Hash(), held.Hash(), "멈춘 프레임의 누름은 다음 걸음에 누른 것과 같다 (프레임 " + main.Frame + ")");
 
                 // 두 고양이가 다 묶여 있으면 (넘어짐, 뒷동작) 눌러도 달라지지 않는다. 누름이 먹는 멈춤만 센다.
@@ -282,6 +292,59 @@ namespace CatGames.CatMakja.Tests.Net
             }
 
             Assert.Greater(mattered, 0, "누름이 먹는 멈춤이 한 번도 없었다: 누름이 사라지는지 보지 못했다");
+        }
+
+        [Test]
+        public void ShoveHeldIntoAStop_AndReleasedDuringIt_IsReleasedOnTheNextWalk()
+        {
+            // 오프라인의 감독은 누른 순간만 줄 세운다 (MatchDirector.QueuePress): 쥔 채로 멈춤에 들어가 그사이에 뗐으면 다음 틱의 입력은 뗀 것이다.
+            // 온라인도 같아야 손맛이 같다 (S3a 리뷰 사소 8). 쥠을 모으면 한 걸음 늦게 뗀 것이 된다.
+            FeelTuning feel = FlatStops();
+            NetStep main = NewStep(feel);
+            NetStep released = NewStep(feel);
+            NetStep quietWalk = NewStep(feel);
+            NetStep heldWalk = NewStep(feel);
+            var quiet = new PackedInput(0, 0, 0);
+            var hold = new PackedInput(0, 0, 1);
+            int mattered = 0;
+            while (!main.IsDone && main.Frame < MaxFrames)
+            {
+                Advance(main);
+                if (!main.IsStopped || !main.Walked) continue;
+
+                // 방금 멈췄다. 그 프레임에 밀치기를 쥐고 있던 손만 본다 (쥐고 있지 않던 손이 멈춘 사이에 누르면 그것은 누름이라 모인다).
+                bool held0 = _inputs[0].Shove;
+                bool held1 = _inputs[1].Shove;
+                if (!held0 && !held1) continue;
+
+                // released: 멈춘 첫 프레임까지 쥐다가 뗀다. quietWalk: 멈추자마자 뗀다. heldWalk: 다시 걷는 프레임까지 쥔다.
+                released.CopyFrom(main);
+                quietWalk.CopyFrom(main);
+                heldWalk.CopyFrom(main);
+                for (int i = 0; i <= StopFrames; i++)
+                {
+                    _inputs[0] = i == 0 && held0 ? hold : quiet;
+                    _inputs[1] = i == 0 && held1 ? hold : quiet;
+                    released.Advance(_inputs, HandMask, 0);
+                    _inputs[0] = quiet;
+                    _inputs[1] = quiet;
+                    quietWalk.Advance(_inputs, HandMask, 0);
+                    _inputs[0] = held0 ? hold : quiet;
+                    _inputs[1] = held1 ? hold : quiet;
+                    heldWalk.Advance(_inputs, HandMask, 0);
+                }
+
+                Assert.AreEqual(quietWalk.Hash(), released.Hash(), "멈춘 사이에 뗀 쥠은 다음 걸음에서 뗀 것이다 (프레임 " + main.Frame + ")");
+
+                // 다음 걸음까지 쥔 판은 한 프레임 뒤에 견준다 (쥠의 기억만 다른 것은 세지 않는다)
+                _inputs[0] = quiet;
+                _inputs[1] = quiet;
+                quietWalk.Advance(_inputs, HandMask, 0);
+                heldWalk.Advance(_inputs, HandMask, 0);
+                if (heldWalk.Hash() != quietWalk.Hash()) mattered++;
+            }
+
+            Assert.Greater(mattered, 0, "쥠이 먹는 멈춤이 한 번도 없었다: 한 걸음 늦게 떼는지 보지 못했다");
         }
 
         [Test]

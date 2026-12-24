@@ -10,6 +10,8 @@ namespace CatGames.CatMakja.Tests.Net
     /// <summary>
     /// 가짜 방 위의 기기 여러 대 (M2 검토 5.3): 가짜 채널 × 가짜 기기 시계 × 세션. 가상 시계로 기기를 하나씩 갱신하고,
     /// 갱신마다 계약의 불변식을 본다. 깨지면 BedException 을 던진다. 턴이 끝나면 Verify 가 신탁 (입력 기록을 그대로 다시 돈 것) 과 견준다.
+    /// 기기마다 링크 하나가 판이 사는 동안 살고, 턴마다 세션을 새로 만든다 (BedOptions.Turns). 진짜 주인처럼 갱신마다
+    /// 링크의 Pump → 세션의 Update → 링크의 Flush 를 부른다.
     /// </summary>
     internal sealed class NetBed
     {
@@ -22,7 +24,12 @@ namespace CatGames.CatMakja.Tests.Net
         {
             Options = options;
             Net = new FakeNet(options.Seed * 7919u + 3u);
-            Setup = options.BuildSetup();
+            Setups = new TurnSetup[options.Turns];
+            for (int k = 0; k < Setups.Length; k++)
+            {
+                Setups[k] = options.BuildSetup(k);
+            }
+
             Devices = new BedDevice[options.Devices];
             options.Chaos.Sort((a, b) => a.Key.CompareTo(b.Key));
             for (int i = 0; i < options.Devices; i++)
@@ -33,13 +40,18 @@ namespace CatGames.CatMakja.Tests.Net
                 if (i > 0) Net.SetProfile(i, options.Links[i]);
                 var clock = new FakeDeviceClock(options.Seed * 31u + (uint)i, options.Profiles[i]);
                 var hand = new ScriptedHand(options.Seed * 131u + (uint)i, Setup.SeatOf(i) == 0) { IsQuiet = true };
-                Devices[i] = new BedDevice(i, channel, clock, options.Factory(i), tuning, hand);
+                var linkTuning = new LinkTuning();
+                options.TuneLink?.Invoke(linkTuning, i);
+                Devices[i] = new BedDevice(i, channel, clock, options.Factory(i), tuning, linkTuning, hand);
+                Devices[i].BeginTurn(0, Setups[0]);
             }
         }
 
         public BedOptions Options { get; }
         public FakeNet Net { get; }
-        public TurnSetup Setup { get; }
+        /// <summary>턴마다의 차림. Setup 은 첫 턴의 것이다.</summary>
+        public TurnSetup[] Setups { get; }
+        public TurnSetup Setup => Setups[0];
         public BedDevice[] Devices { get; }
         public BedDevice Host => Devices[0];
         public double Now => Net.Now;
@@ -53,7 +65,7 @@ namespace CatGames.CatMakja.Tests.Net
             {
                 foreach (BedDevice d in Devices)
                 {
-                    if (!d.IsDead && d.Session.Phase != SessionPhase.Ended) return false;
+                    if (!d.IsDead && (d.Turn.Number < Setups.Length - 1 || d.Session.Phase != SessionPhase.Ended)) return false;
                 }
 
                 return true;
@@ -139,47 +151,72 @@ namespace CatGames.CatMakja.Tests.Net
             // 벌어진 일이 이 기기를 죽였거나 얼렸을 수 있다
             if (d.IsDead || d.Clock.NextUpdate > Net.Now) return true;
             double local = d.Clock.Local(Net.Now);
-            RollbackSession s = d.Session;
-            if (!d.HasStarted)
+
+            // 진짜 주인의 차례: 받고 (Pump) → 턴을 돌리고 → 보낸다 (Flush)
+            d.Link.Pump(local);
+            BedTurn turn = d.Turn;
+            if (turn.Session.Phase == SessionPhase.Ended)
             {
-                d.HasStarted = true;
+                if (turn.EndedAt < 0.0) turn.EndedAt = Net.Now;
+                if (turn.Number < Setups.Length - 1 && Net.Now >= turn.EndedAt + Options.OpenGaps[d.Index])
+                {
+                    turn = d.BeginTurn(turn.Number + 1, Setups[turn.Number + 1]);
+                }
+            }
+
+            RollbackSession s = turn.Session;
+            if (!turn.HasStarted)
+            {
+                turn.HasStarted = true;
                 if (d.Index == 0)
                 {
-                    var guests = new int[Devices.Length - 1];
-                    for (int i = 1; i < Devices.Length; i++)
+                    int[] guests = Options.HostGuests;
+                    int count = guests == null ? 0 : guests.Length;
+                    if (guests == null)
                     {
-                        guests[i - 1] = i;
+                        guests = new int[Devices.Length - 1];
+                        for (int i = 1; i < Devices.Length; i++)
+                        {
+                            if (d.Link.IsConnected(i)) guests[count++] = i;
+                        }
                     }
 
-                    s.Host(Setup, guests, guests.Length, local);
+                    s.Host(turn.Setup, guests, count, local);
                 }
                 else
                 {
-                    s.Join((Setup.Turn + Options.TurnOffsets[d.Index]) & 0xFF, local);
+                    s.Join((turn.Setup.Turn + Options.TurnOffsets[d.Index]) & TurnSetup.MaxTurn, local);
                 }
             }
 
             bool wasRunning = s.Phase == SessionPhase.Running;
             int seat = wasRunning ? s.MySeat : -1;
-            int knownBefore = seat >= 0 ? s.Log.Known(seat) : 0;
+            int handSeat = s.Setup != null ? s.MySeat : -1;
+            int frameBefore = s.Frame;
+            int stampedBefore = handSeat >= 0 ? s.Log.Known(handSeat) : 0;
+            int knownBefore = seat >= 0 ? stampedBefore : 0;
             int packetsBefore = s.Stats.PacketsSent;
             d.Hand.IsQuiet = !wasRunning || seat < 0 || s.Confirmed.IsDone;
             PackedInput input = d.Hand.Sample(Net.Now);
-            if (input.ItemPress && !d.HasPendingPress)
+            if (input.ItemPress && !turn.HasPendingPress)
             {
-                d.HasPendingPress = true;
-                d.PressesIssued++;
+                turn.HasPendingPress = true;
+                turn.PressesIssued++;
             }
 
             s.Update(local, input);
+            d.Link.Flush();
+            bool wasShoving = turn.WasShoving;
+            turn.WasShoving = input.Shove;
             d.Updates++;
+            if (handSeat >= 0 && (wasRunning || s.Phase == SessionPhase.Running)) CheckStamps(d, turn, handSeat, frameBefore, stampedBefore, input, wasShoving);
             if (seat >= 0)
             {
                 for (int f = knownBefore; f < s.Log.Known(seat); f++)
                 {
                     if (!s.Log.Get(seat, f).ItemPress) continue;
-                    d.PressesStamped++;
-                    d.HasPendingPress = false;
+                    turn.PressesStamped++;
+                    turn.HasPendingPress = false;
                 }
             }
 
@@ -189,11 +226,51 @@ namespace CatGames.CatMakja.Tests.Net
                 throw new BedException("기기 " + d.Index + " 가 갱신에서 아무것도 보내지 않았다 (프레임 " + s.Frame + ")");
             }
 
+            if (s.Phase == SessionPhase.Ended && turn.EndedAt < 0.0) turn.EndedAt = Net.Now;
             Check(d);
             TraceClock(d);
             Updated?.Invoke(this, d);
             d.Clock.Advance();
             return true;
+        }
+
+        // 찍힌 입력은 "그때의 손, 그때의 프레임 + D" 다. 세션의 기록을 다시 쓰는 신탁은 기록에 무엇이 적히는가의 실수를 못 보니,
+        // 판이 손의 값과 갱신 전의 프레임을 따로 쥐고 견준다.
+        private void CheckStamps(BedDevice d, BedTurn turn, int seat, int frameBefore, int knownBefore, PackedInput input, bool wasShoving)
+        {
+            RollbackSession s = turn.Session;
+
+            // 프레임을 못 만든 갱신의 누름은 다음에 찍히는 프레임에 든다: 소품 단추와 밀치기를 막 누른 순간. 쥐고 있음은 찍히는 갱신의 값 그대로다
+            // (그사이에 뗐으면 뗀 것이다: 오프라인과 같은 손맛). 한 갱신에 여러 프레임을 만들면 누름은 첫 프레임에만 든다.
+            if (input.ItemPress) turn.CarryBits |= PackedInput.ItemPressBit;
+            if (input.Shove && !wasShoving) turn.CarryBits |= PackedInput.ShoveBit;
+            if (s.Log.AiFrom(seat) != InputLog.NoTakeOver) return;
+            int delay = s.Setup.Delay;
+            int knownAfter = s.Log.Known(seat);
+            for (int f = knownBefore; f < knownAfter; f++)
+            {
+                int bits = f == knownBefore ? input.Bits | turn.CarryBits : input.Bits & ~PackedInput.ItemPressBit;
+                PackedInput got = s.Log.Get(seat, f);
+                turn.StampsChecked++;
+                if (f < frameBefore + delay || f > s.Frame + delay)
+                {
+                    throw new BedException("기기 " + d.Index + ": 프레임 " + f + " 에 찍혔는데 그 갱신의 프레임은 " + frameBefore + " → " + s.Frame + ", D 는 " + delay + " 다");
+                }
+
+                if (got.X != input.X || got.Y != input.Y || got.Bits != bits)
+                {
+                    throw new BedException("기기 " + d.Index + ": 프레임 " + f + " 에 찍힌 값 (" + got.X + ", " + got.Y + ", " + got.Bits + ") 이 그 갱신의 손 ("
+                        + input.X + ", " + input.Y + ", " + bits + ") 과 다르다");
+                }
+            }
+
+            if (knownAfter > knownBefore) turn.CarryBits = 0;
+
+            // 찍힌 끝은 프레임 + D 이거나 (만든 프레임까지) 그보다 하나 앞이다 (창이 차서 아직 못 만든 프레임의 것)
+            if (s.Phase == SessionPhase.Running && !s.Confirmed.IsDone && knownAfter != s.Frame + delay && knownAfter != s.Frame + delay + 1)
+            {
+                throw new BedException("기기 " + d.Index + ": 찍힌 끝 " + knownAfter + " 이 프레임 " + s.Frame + " + D " + delay + " (또는 하나 앞) 이 아니다");
+            }
         }
 
         // 갱신마다 보는 불변식: C ≤ P ≤ C + W, 예측 세계 = 확정 세계를 복사해 다시 돈 것, 받은 입력이 적힌 것과 다르지 않다
@@ -215,10 +292,11 @@ namespace CatGames.CatMakja.Tests.Net
             // 예측 세계는 프레임이 흐르는 동안만 맞춘다 (메시지로 끝난 갱신과 확정 세계가 끝난 뒤에는 손대지 않는다)
             if (s.Phase != SessionPhase.Running || c.IsDone) return;
             if (Options.CheckPredictionEvery <= 0 || d.Updates % Options.CheckPredictionEvery != 0) return;
-            if (d.Scratch == null) d.Scratch = d.Factory.Create(s.Setup);
-            d.Scratch.CopyFrom(c);
-            Replay(d.Scratch, s.Log, s.Frame, true);
-            if (d.Scratch.Hash() != p.Hash())
+            BedTurn turn = d.Turn;
+            if (turn.Scratch == null) turn.Scratch = d.Factory.Create(s.Setup);
+            turn.Scratch.CopyFrom(c);
+            Replay(turn.Scratch, s.Log, s.Frame, true);
+            if (turn.Scratch.Hash() != p.Hash())
             {
                 throw new BedException("기기 " + d.Index + ": 예측 세계가 확정 세계를 복사해 다시 돈 것과 다르다 (C " + c.Frame + ", P " + p.Frame + ")");
             }
@@ -262,65 +340,74 @@ namespace CatGames.CatMakja.Tests.Net
         /// </summary>
         public void Verify()
         {
+            for (int k = 0; k < Setups.Length; k++)
+            {
+                VerifyTurn(k);
+            }
+        }
+
+        private void VerifyTurn(int number)
+        {
             foreach (BedDevice d in Devices)
             {
-                RollbackSession s = d.Session;
-                if (s.Setup == null || s.Confirmed == null) continue;
-                VerifyOracle(d);
-                VerifyEvents(d);
-                if (s.Log.Conflicts != 0) throw new BedException("기기 " + d.Index + ": 입력이 바뀌어 왔다");
-                int owed = d.HasPendingPress ? 1 : 0;
-                if (d.PressesStamped != d.PressesIssued - owed)
+                BedTurn t = d.TurnAt(number);
+                if (t == null || t.Session.Setup == null || t.Session.Confirmed == null) continue;
+                VerifyOracle(d, t);
+                VerifyEvents(d, t);
+                if (t.Session.Log.Conflicts != 0) throw new BedException("기기 " + d.Index + ": 입력이 바뀌어 왔다");
+                int owed = t.HasPendingPress ? 1 : 0;
+                if (t.PressesStamped != t.PressesIssued - owed)
                 {
-                    throw new BedException("기기 " + d.Index + ": 누름이 사라졌다 (낸 것 " + d.PressesIssued + ", 찍힌 것 " + d.PressesStamped + ")");
+                    throw new BedException("기기 " + d.Index + ": 누름이 사라졌다 (낸 것 " + t.PressesIssued + ", 찍힌 것 " + t.PressesStamped + ")");
                 }
             }
 
-            BedDevice h = Host;
+            BedTurn h = Host.TurnAt(number);
             foreach (BedDevice d in Devices)
             {
-                if (d.Index == 0 || d.Session.Setup == null || h.Session.Confirmed == null) continue;
-                SessionOutcome outcome = d.Session.Outcome;
-                if (d.Session.IsSolo || outcome == SessionOutcome.Desync) continue;
+                BedTurn t = d.TurnAt(number);
+                if (d.Index == 0 || t == null || h == null || t.Session.Setup == null || h.Session.Confirmed == null) continue;
+                SessionOutcome outcome = t.Session.Outcome;
+                if (t.Session.IsSolo || outcome == SessionOutcome.Desync) continue;
 
                 // 함께한 프레임은 방장과 같다
-                int shared = Math.Min(d.Sink.Hashes.Count, h.Sink.Hashes.Count);
+                int shared = Math.Min(t.Sink.Hashes.Count, h.Sink.Hashes.Count);
 
                 // 방장이 넘겨받은 자리의 손님은 거기까지만 함께했다: 방장에 닿지 못한 제 입력으로 더 간 프레임은 버려진 것이다
-                int seat = Setup.SeatOf(d.Index);
+                int seat = Setups[number].SeatOf(d.Index);
                 if (seat >= 0 && h.Session.Log.AiFrom(seat) < shared) shared = h.Session.Log.AiFrom(seat);
                 for (int f = 0; f < shared; f++)
                 {
-                    if (d.Sink.Hashes[f] != h.Sink.Hashes[f]) throw new BedException("기기 " + d.Index + " 의 확정 세계가 프레임 " + f + " 뒤에 방장과 다르다");
+                    if (t.Sink.Hashes[f] != h.Sink.Hashes[f]) throw new BedException("기기 " + d.Index + " 의 확정 세계가 프레임 " + f + " 뒤에 방장과 다르다");
                 }
 
                 if (outcome != SessionOutcome.Finished) continue;
                 if (h.Session.Outcome != SessionOutcome.Finished) throw new BedException("손님은 끝났다는데 방장은 아니다: " + h.Session.Outcome);
-                if (d.Sink.Hashes.Count != h.Sink.Hashes.Count) throw new BedException("기기 " + d.Index + " 의 끝 프레임이 방장과 다르다");
-                TurnRecord mine = d.Session.Result;
+                if (t.Sink.Hashes.Count != h.Sink.Hashes.Count) throw new BedException("기기 " + d.Index + " 의 끝 프레임이 방장과 다르다");
+                TurnRecord mine = t.Session.Result;
                 TurnRecord theirs = h.Session.Result;
                 if (mine.Finished != theirs.Finished || mine.Ticks != theirs.Ticks || !mine.Progress.Equals(theirs.Progress))
                 {
                     throw new BedException("기기 " + d.Index + " 의 판정 기록이 방장의 값이 아니다");
                 }
 
-                VerifySameLog(d, h, d.Sink.Hashes.Count);
+                VerifySameLog(d, t, h, t.Sink.Hashes.Count);
             }
         }
 
-        private void VerifyOracle(BedDevice d)
+        private void VerifyOracle(BedDevice d, BedTurn t)
         {
-            RollbackSession s = d.Session;
+            RollbackSession s = t.Session;
             INetSim oracle = d.Factory.Create(s.Setup);
             int at = 0;
-            for (int f = 0; f < d.Sink.Hashes.Count; f++)
+            for (int f = 0; f < t.Sink.Hashes.Count; f++)
             {
                 Replay(oracle, s.Log, f + 1, false);
                 for (int i = 0; i < oracle.EventCount; i++)
                 {
                     SimEvent e = oracle.GetEvent(i);
-                    if (at >= d.Sink.Confirmed.Count) throw new BedException("기기 " + d.Index + ": 확정 사건이 빠졌다 (프레임 " + f + ", " + e.Type + ")");
-                    Stamped got = d.Sink.Confirmed[at++];
+                    if (at >= t.Sink.Confirmed.Count) throw new BedException("기기 " + d.Index + ": 확정 사건이 빠졌다 (프레임 " + f + ", " + e.Type + ")");
+                    Stamped got = t.Sink.Confirmed[at++];
                     if (got.Frame != f || got.Tick != oracle.Tick || got.Event.Type != e.Type || got.Event.Actor != e.Actor || got.Event.Target != e.Target
                         || !got.Event.Value.Equals(e.Value) || got.Event.Flags != e.Flags)
                     {
@@ -328,33 +415,33 @@ namespace CatGames.CatMakja.Tests.Net
                     }
                 }
 
-                if (oracle.Hash() != d.Sink.Hashes[f])
+                if (oracle.Hash() != t.Sink.Hashes[f])
                 {
                     throw new BedException("기기 " + d.Index + ": 확정 세계가 입력 기록을 다시 돈 것과 프레임 " + f + " 뒤에 다르다");
                 }
             }
 
-            if (at != d.Sink.Confirmed.Count) throw new BedException("기기 " + d.Index + ": 확정 사건이 신탁보다 많다");
+            if (at != t.Sink.Confirmed.Count) throw new BedException("기기 " + d.Index + ": 확정 사건이 신탁보다 많다");
         }
 
-        private static void VerifyEvents(BedDevice d)
+        private static void VerifyEvents(BedDevice d, BedTurn t)
         {
             var balance = new Dictionary<int, int>();
             var feltVerdicts = new List<Stamped>();
             var realVerdicts = new List<Stamped>();
-            foreach (Stamped e in d.Sink.Felt)
+            foreach (Stamped e in t.Sink.Felt)
             {
                 if (EventLedger.IsVerdict(e.Event.Type)) feltVerdicts.Add(e);
                 else Add(balance, e.Key, 1);
             }
 
-            foreach (Stamped e in d.Sink.Confirmed)
+            foreach (Stamped e in t.Sink.Confirmed)
             {
                 if (EventLedger.IsVerdict(e.Event.Type)) realVerdicts.Add(e);
                 else Add(balance, e.Key, -1);
             }
 
-            foreach (Stamped e in d.Sink.Retracted)
+            foreach (Stamped e in t.Sink.Retracted)
             {
                 if (EventLedger.IsVerdict(e.Event.Type)) throw new BedException("기기 " + d.Index + ": 판정의 사건을 물렸다: " + e);
                 Add(balance, e.Key, -1);
@@ -371,7 +458,7 @@ namespace CatGames.CatMakja.Tests.Net
             }
 
             // 턴이 확정으로 끝났으면: 느낀 것 = 확정된 것 (빠짐없이 한 번) + 물린 것. 중간에 끝났으면 아직 가려지지 않은 것이 남는다.
-            SessionOutcome outcome = d.Session.Outcome;
+            SessionOutcome outcome = t.Session.Outcome;
             bool isSettled = outcome == SessionOutcome.Finished || outcome == SessionOutcome.FinishedAlone;
             foreach (KeyValuePair<int, int> pair in balance)
             {
@@ -388,9 +475,9 @@ namespace CatGames.CatMakja.Tests.Net
             balance[key] = value + by;
         }
 
-        private static void VerifySameLog(BedDevice d, BedDevice h, int frames)
+        private static void VerifySameLog(BedDevice d, BedTurn t, BedTurn h, int frames)
         {
-            InputLog a = d.Session.Log;
+            InputLog a = t.Session.Log;
             InputLog b = h.Session.Log;
             if (a.InputMask != b.InputMask) throw new BedException("입력 자리가 다르다");
             for (int seat = 0; seat < a.SeatCount; seat++)
@@ -414,10 +501,16 @@ namespace CatGames.CatMakja.Tests.Net
         {
             var text = new StringBuilder();
             text.Append("씨앗 ").Append(Options.Seed).Append(", 가상 시각 ").Append(Net.Now.ToString("F3")).Append(", D ").Append(Setup.Delay).Append('\n');
+            if (Host.Session.Outcome == SessionOutcome.Desync)
+            {
+                DesyncInfo info = Host.Session.Desync;
+                text.Append("  방장이 접은 까닭 ").Append(info.Cause).Append(", 기기 ").Append(info.Peer).Append(", 프레임 ").Append(info.Frame).Append('\n');
+            }
+
             foreach (BedDevice d in Devices)
             {
                 RollbackSession s = d.Session;
-                text.Append("  기기 ").Append(d.Index).Append(d.IsDead ? " (죽음)" : string.Empty).Append(": ").Append(s.Phase).Append('/').Append(s.Outcome);
+                text.Append("  기기 ").Append(d.Index).Append(d.IsDead ? " (죽음)" : string.Empty).Append(" 턴 ").Append(d.Turn.Number).Append(": ").Append(s.Phase).Append('/').Append(s.Outcome);
                 text.Append(" 자리 ").Append(s.MySeat).Append(" 프레임 ").Append(s.Frame);
                 if (s.Confirmed != null)
                 {

@@ -16,16 +16,22 @@ namespace CatGames.CatMakja.Net
         /// <summary>그 자리는 처음부터 AI 다.</summary>
         public const int NoOwner = -1;
 
-        private const int MaxTurn = 255;
+        /// <summary>턴 번호의 상한. 한 바이트로 실린다: 방은 턴마다 올리고 이 값을 넘으면 0 으로 감는다.</summary>
+        public const int MaxTurn = 255;
+
         private const int MaxDelay = 15;
         private const int MaxIndex = 255;
+        private const ItemKind MaxItem = ItemKind.Vacuum;
 
         private readonly int[] _owner = new int[MaxSeats];
         private readonly int[] _persona = new int[MaxSeats];
         private readonly int[] _level = new int[MaxSeats];
         private readonly ItemKind[] _item = new ItemKind[MaxSeats];
 
-        /// <summary>턴 번호 (0..255). 턴 안의 모든 메시지가 싣는다.</summary>
+        /// <summary>
+        /// 턴 번호 (0..MaxTurn). 턴 안의 모든 메시지가 싣는다. 방이 턴마다 올리고 감는다: 링크가 다른 턴의 메시지를 잠깐 들고 있으니
+        /// 같은 번호를 곧바로 (LinkTuning.HoldSeconds 안에) 다시 쓰지 않는다.
+        /// </summary>
         public int Turn { get; set; }
 
         /// <summary>이 턴의 씨앗 (경기, 판, 반을 섞은 값).</summary>
@@ -100,7 +106,8 @@ namespace CatGames.CatMakja.Net
             if (SeatCount < 1 || SeatCount > MaxSeats || Course < 0 || Course > MaxIndex) return false;
             for (int i = 0; i < SeatCount; i++)
             {
-                if (_owner[i] < NoOwner || _owner[i] > sbyte.MaxValue) return false;
+                if (_owner[i] < NoOwner || _owner[i] >= NetLimits.MaxPeers) return false;
+                if (_item[i] > MaxItem) return false;
                 if (_persona[i] < 0 || _persona[i] > MaxIndex || _level[i] < 0 || _level[i] > MaxIndex) return false;
                 for (int k = 0; k < i; k++)
                 {
@@ -110,6 +117,23 @@ namespace CatGames.CatMakja.Net
             }
 
             return true;
+        }
+
+        /// <summary>source 의 값을 옮겨 받는다. 세션은 받은 차림을 참조로 쥐지 않는다: 턴 중에 밖에서 고쳐도 판이 그대로다.</summary>
+        public void CopyFrom(TurnSetup source)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            Turn = source.Turn;
+            Seed = source.Seed;
+            Delay = source.Delay;
+            SeatCount = source.SeatCount;
+            Course = source.Course;
+            HasChallenge = source.HasChallenge;
+            Challenge = source.Challenge;
+            Array.Copy(source._owner, _owner, MaxSeats);
+            Array.Copy(source._persona, _persona, MaxSeats);
+            Array.Copy(source._level, _level, MaxSeats);
+            Array.Copy(source._item, _item, MaxSeats);
         }
 
         internal void Write(ref NetWriter w)

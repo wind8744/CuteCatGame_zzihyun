@@ -29,7 +29,7 @@ namespace CatGames.CatMakja.Tests.Net
 
         private static readonly string[] StepState =
         {
-            "_heldShove", "_heldItem", "_frame", "_stopLeft", "_sinceStop", "_slowLeft", "_slowRest", "_slowUsed", "_slowSum", "_lastY", "_isRising",
+            "_heldShove", "_heldItem", "_lastShove", "_frame", "_stopLeft", "_sinceStop", "_slowLeft", "_slowRest", "_slowUsed", "_slowSum", "_lastY", "_isRising",
         };
 
         private static readonly string[] StepNotState =

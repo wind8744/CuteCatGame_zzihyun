@@ -63,6 +63,44 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void ForgedEcho_FromTheFuture_IsNotTakenAsTheBestSample()
+        {
+            // 상대가 되돌려 준 "내가 보낸 시각" 이 지금보다 뒤다: 왕복이 음수다. 0 으로 고쳐 쓰면 그 하나가 가장 좋은 표본이 되어 시계의 차를 틀어 놓는다.
+            var a = new PeerClock();
+            var b = new PeerClock();
+            Exchange(a, b, 0.040, 10, _ => 0.0);
+            var bytes = new byte[PeerClock.HeaderBytes];
+            var w = new NetWriter(bytes);
+            w.Long((long)((200.0 + Skew + 999.0) * 1e6));
+            w.Long((long)(5000.0 * 1e6));
+            w.Int(0);
+            var r = new NetReader(bytes, w.Length);
+
+            a.ReadHeader(ref r, 200.0);
+
+            Assert.AreEqual(1, a.Rejected);
+            Assert.AreEqual(0.080, a.Rtt, Tolerance, "지어낸 값에 끌려가지 않는다");
+            Assert.AreEqual(Skew, a.Offset, Tolerance);
+        }
+
+        [Test]
+        public void AbsurdlyLongRoundTrip_IsNotASample()
+        {
+            var a = new PeerClock();
+            var bytes = new byte[PeerClock.HeaderBytes];
+            var w = new NetWriter(bytes);
+            w.Long(1L);
+            w.Long(1L);
+            w.Int(0);
+            var r = new NetReader(bytes, w.Length);
+
+            a.ReadHeader(ref r, 5000.0);
+
+            Assert.AreEqual(0, a.Samples);
+            Assert.AreEqual(1, a.Rejected);
+        }
+
+        [Test]
         public void NoSample_UntilThePeerEchoesMySend()
         {
             var a = new PeerClock();

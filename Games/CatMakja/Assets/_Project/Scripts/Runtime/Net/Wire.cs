@@ -1,0 +1,30 @@
+namespace CatGames.CatMakja.Net
+{
+    /// <summary>
+    /// 링크를 지나는 메시지의 첫 바이트 (M2 §3.6): 위 두 비트가 층, 아래 여섯 비트가 그 층 안의 종류다.
+    /// 층이 받는 주인을 가른다: 링크의 것은 링크가 스스로 쓰고, 경기의 것은 그 턴의 세션에, 방의 것은 방에 간다.
+    /// 비신뢰 길로 온 메시지는 첫 바이트 뒤에 시각 머리 (PeerClock.HeaderBytes) 가 있고, 경기의 메시지는 그 뒤에 턴 번호 한 바이트가 있다.
+    /// </summary>
+    internal static class Wire
+    {
+        public const int LayerShift = 6;
+        public const int KindMask = 0x3F;
+
+        /// <summary>링크: 살아 있음과 시계 (Probe).</summary>
+        public const int LinkLayer = 0;
+
+        /// <summary>경기: 턴 안의 규약 (MessageKind). 턴 번호를 싣는다.</summary>
+        public const int MatchLayer = 1;
+
+        /// <summary>방: 자리, 준비, 이모트 (S6). 턴 중에도 방에 닿는다.</summary>
+        public const int RoomLayer = 2;
+
+        /// <summary>링크 층의 종류: 시각 머리만 있는 빈 묶음 (비신뢰).</summary>
+        public const int LinkProbe = 1;
+
+        public static int Head(int layer, int kind)
+        {
+            return (layer << LayerShift) | (kind & KindMask);
+        }
+    }
+}

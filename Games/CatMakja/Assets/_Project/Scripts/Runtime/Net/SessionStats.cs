@@ -39,9 +39,11 @@ namespace CatGames.CatMakja.Net
         public long BytesSent { get; internal set; }
         public int LongestUnacked { get; internal set; }
 
-        /// <summary>버린 메시지: 턴 번호가 다른 것, 망가진 것. 견주지 못하고 넘어간 해시 보고.</summary>
-        public int WrongTurn { get; internal set; }
+        /// <summary>버린 메시지: 망가졌거나 규약의 범위를 벗어난 것. 견주지 못하고 넘어간 해시 보고. (다른 턴의 메시지는 링크가 가른다: LinkStats.)</summary>
         public int Broken { get; internal set; }
+
+        /// <summary>너무 먼 앞이라 이번에는 받지 않은 입력 프레임의 수 (보낸 쪽이 다시 보낸다).</summary>
+        public int InputsDeferred { get; internal set; }
         public int HashesChecked { get; internal set; }
         public int HashesSkipped { get; internal set; }
 

@@ -17,6 +17,12 @@ namespace CatGames.CatMakja.Net
         private const double ToMicro = 1e6;
         private const int MaxHoldMicros = int.MaxValue;
 
+        // 이보다 긴 왕복은 표본으로 쓰지 않는다 (유예를 넘긴 링크는 이미 끊긴 것이다)
+        private const double MaxRtt = 10.0;
+
+        // 시각을 마이크로초로 자르는 오차와 두 시계가 쥐고 있던 동안 벌어지는 차의 여유. 이 안의 음수는 0 으로 본다.
+        private const double RttSlack = 0.002;
+
         private readonly double[] _rtt = new double[SampleCount];
         private readonly double[] _offset = new double[SampleCount];
         private int _next;
@@ -26,6 +32,9 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>모은 표본의 수 (SampleCount 까지).</summary>
         public int Samples { get; private set; }
+
+        /// <summary>버린 표본의 수 (왕복이 음수이거나 터무니없이 길다).</summary>
+        public int Rejected { get; private set; }
 
         /// <summary>왕복 시간 (초). 최근 표본의 가장 짧은 값.</summary>
         public double Rtt { get; private set; }
@@ -45,6 +54,7 @@ namespace CatGames.CatMakja.Net
         public void Reset()
         {
             Samples = 0;
+            Rejected = 0;
             _next = 0;
             _hasTheirs = false;
             _theirLastSend = 0;
@@ -79,6 +89,23 @@ namespace CatGames.CatMakja.Net
             // echo 가 0 이면 상대가 아직 내 묶음을 받지 못했다
             if (echo == 0L || hold < 0) return isNewest;
             double rtt = now - echo * Micro - hold * Micro;
+
+            if (rtt > MaxRtt)
+            {
+                Rejected++;
+                return isNewest;
+            }
+
+            if (!(rtt >= -RttSlack))
+            {
+                // 왕복이 음수다: 내 시계가 상대의 시계만큼 흐르지 않았거나 (잠든 동안 선 시계) 망가진 묶음이다. 0 으로 고쳐 쓰면 지어낸 값 하나가
+                // 가장 좋은 표본이 되니 쓰지 않는다. 대신 모아 둔 표본도 믿을 수 없으니 비우고 다음 왕복부터 다시 잰다 (그동안은 앞의 값을 쓴다).
+                Rejected++;
+                Samples = 0;
+                _next = 0;
+                return isNewest;
+            }
+
             if (rtt < 0.0) rtt = 0.0;
             _rtt[_next] = rtt;
             _offset[_next] = theirSend * Micro + rtt * 0.5 - now;

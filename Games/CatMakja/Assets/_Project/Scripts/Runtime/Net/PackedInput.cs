@@ -12,10 +12,12 @@ namespace CatGames.CatMakja.Net
         /// <summary>묶음에 실리는 바이트 수.</summary>
         public const int Bytes = 3;
 
+        /// <summary>단추 비트: 밀치기를 쥐고 있다, 소품 단추를 막 눌렀다, 조준 보정을 켰다.</summary>
+        public const int ShoveBit = 1;
+        public const int ItemPressBit = 2;
+        public const int AimAssistBit = 4;
+
         private const int Scale = 127;
-        private const int ShoveBit = 1;
-        private const int ItemPressBit = 2;
-        private const int AimAssistBit = 4;
 
         public PackedInput(sbyte x, sbyte y, byte bits)
         {

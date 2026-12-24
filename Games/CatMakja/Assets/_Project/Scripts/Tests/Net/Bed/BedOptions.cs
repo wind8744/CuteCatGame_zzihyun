@@ -10,6 +10,8 @@ namespace CatGames.CatMakja.Tests.Net
     internal sealed class BedOptions
     {
         public const int MaxDevices = 4;
+        private const int MinRunFrames = 12;
+        private const int MinCatchUp = 4;
 
         public uint Seed { get; set; } = 1;
 
@@ -32,8 +34,20 @@ namespace CatGames.CatMakja.Tests.Net
         public ItemKind[] Items { get; } = new ItemKind[TurnSetup.MaxSeats];
         public TurnRecord? Challenge { get; set; }
 
+        /// <summary>한 채널 위에서 잇달아 도는 턴의 수. 링크는 그대로고 턴마다 세션을 새로 만든다.</summary>
+        public int Turns { get; set; } = 1;
+
+        /// <summary>기기마다: 제 세션이 끝난 뒤 다음 턴을 열기 (방장) 나 기다리기 (손님) 까지의 틈 (초).</summary>
+        public double[] OpenGaps { get; } = new double[MaxDevices];
+
+        /// <summary>방장이 턴을 열 때 넘기는 손님 목록. null 이면 링크가 이어져 있다고 아는 손님 모두.</summary>
+        public int[] HostGuests { get; set; }
+
         /// <summary>기기마다의 세션 수치를 만진다 (창, 해시 간격, 늘 다시 돌기).</summary>
         public Action<RollbackTuning, int> Tune { get; set; }
+
+        /// <summary>기기마다의 링크 수치를 만진다.</summary>
+        public Action<LinkTuning, int> TuneLink { get; set; }
 
         /// <summary>기기마다의 시뮬 공장.</summary>
         public Func<int, INetSimFactory> Factory { get; set; } = _ => new ToySimFactory();
@@ -77,9 +91,16 @@ namespace CatGames.CatMakja.Tests.Net
             return this;
         }
 
-        public TurnSetup BuildSetup()
+        public TurnSetup BuildSetup(int number = 0)
         {
-            var setup = new TurnSetup { Turn = Turn, Seed = Seed * 2654435761u + 17u, Delay = Delay, SeatCount = SeatCount, Course = Course };
+            var setup = new TurnSetup
+            {
+                Turn = (Turn + number) & TurnSetup.MaxTurn,
+                Seed = (Seed * 2654435761u) + 17u + ((uint)number * 7919u),
+                Delay = Delay,
+                SeatCount = SeatCount,
+                Course = Course,
+            };
             if (Challenge.HasValue)
             {
                 setup.HasChallenge = true;
@@ -109,12 +130,50 @@ namespace CatGames.CatMakja.Tests.Net
             int window = r.Chance(0.15) ? 0 : (r.Chance(0.6) ? 8 : 1 + r.Below(12));
             bool always = r.Chance(0.3);
             int hashEvery = r.Chance(0.7) ? 1 : 1 + r.Below(10);
-            o.Tune = (t, _) =>
+
+            // 시뮬이 모르는 수치는 기기마다 달라도 판이 같아야 한다. 따로 뽑는다 (앞의 일정이 씨앗마다 그대로다).
+            // 넷 중 하나는 기기마다 창, 다시 돌기, 묶음의 길이, 따라잡기가 다르고, 절반은 입력 기록을 작게 잡아 턴 중에 늘린다.
+            var each = new FakeRandom(seed ^ 0x5EEDu);
+            bool varies = each.Chance(0.25);
+            var windows = new int[MaxDevices];
+            var always2 = new bool[MaxDevices];
+            var logFrames = new int[MaxDevices];
+            var maxRun = new int[MaxDevices];
+            var catchUp = new int[MaxDevices];
+            int narrowest = window;
+            for (int i = 0; i < MaxDevices; i++)
             {
-                t.Window = window;
-                t.AlwaysResimulate = always;
+                windows[i] = varies && each.Chance(0.6) ? (each.Chance(0.15) ? 0 : 1 + each.Below(12)) : window;
+                always2[i] = varies ? each.Chance(0.3) : always;
+                logFrames[i] = each.Chance(0.5) ? 6000 : 1 + each.Below(400);
+
+                // 묶음의 길이와 따라잡기는 30 Hz 기기도 60 프레임을 따라갈 만큼은 둔다: 그보다 작으면 판이 같아도 한없이 느려지는 다른 문제다 (느린 손님, 리뷰 보통 3)
+                maxRun[i] = varies ? MinRunFrames + each.Below(49) : 40;
+                catchUp[i] = varies ? MinCatchUp + each.Below(13) : 8;
+                if (windows[i] < narrowest) narrowest = windows[i];
+            }
+
+            o.Tune = (t, i) =>
+            {
+                t.Window = windows[i];
+                t.AlwaysResimulate = always2[i];
                 t.HashEvery = hashEvery;
+                t.LogFrames = logFrames[i];
+                t.MaxRunFrames = maxRun[i];
+                t.MaxCatchUp = catchUp[i];
             };
+
+            // 넷 중 하나는 같은 채널에서 턴을 둘 잇는다 (턴 사이의 틈도 기기마다 다르다)
+            if (each.Chance(0.25))
+            {
+                o.Turns = 2;
+                for (int i = 0; i < MaxDevices; i++)
+                {
+                    o.OpenGaps[i] = each.Chance(0.5) ? 0.0 : each.Range(0.0, 1.5);
+                }
+            }
+
+            window = narrowest;
 
             // 기기를 자리에 흩는다. 자리가 모자라면 쉬는 기기가, 남으면 AI 자리가 생긴다. 가끔은 방장도 쉰다.
             var order = new int[o.SeatCount];

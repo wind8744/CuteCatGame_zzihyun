@@ -34,6 +34,9 @@ namespace CatGames.CatMakja.Net
         // 프레임 일정 (상태)
         private readonly bool[] _heldShove = new bool[World.MaxCats];
         private readonly bool[] _heldItem = new bool[World.MaxCats];
+
+        // 앞 프레임에 밀치기를 쥐고 있었는가: 멈춘 프레임에서 "막 눌렀다" 와 "쥐고 있다" 를 가른다
+        private readonly bool[] _lastShove = new bool[World.MaxCats];
         private int _frame;
         private int _stopLeft;
         private int _sinceStop;
@@ -97,6 +100,7 @@ namespace CatGames.CatMakja.Net
             _walked = false;
             Array.Clear(_heldShove, 0, _heldShove.Length);
             Array.Clear(_heldItem, 0, _heldItem.Length);
+            Array.Clear(_lastShove, 0, _lastShove.Length);
         }
 
         public SimEvent GetEvent(int index)
@@ -128,6 +132,7 @@ namespace CatGames.CatMakja.Net
             {
                 _heldShove[i] = v.Bool(_heldShove[i]);
                 _heldItem[i] = v.Bool(_heldItem[i]);
+                _lastShove[i] = v.Bool(_lastShove[i]);
             }
         }
 
@@ -171,7 +176,8 @@ namespace CatGames.CatMakja.Net
                 if ((handMask & (1 << i)) == 0) continue;
                 SimInput input = inputs[i].Unpack();
 
-                // 멈춘 프레임의 누름은 이 걸음에 든다. 스틱은 이 프레임의 값이다.
+                // 멈춘 프레임의 누름은 이 걸음에 든다. 스틱과 쥠은 이 프레임의 값이다.
+                _lastShove[i] = input.Shove;
                 if (_heldShove[i]) input.Shove = true;
                 if (_heldItem[i]) input.ItemPress = true;
                 _heldShove[i] = false;
@@ -206,15 +212,20 @@ namespace CatGames.CatMakja.Net
                 _runner.TakeOver(i, seed);
                 _heldShove[i] = false;
                 _heldItem[i] = false;
+                _lastShove[i] = false;
             }
         }
 
+        // 멈춘 프레임: 누른 순간만 모은다. 쥐고 있던 밀치기를 멈춘 사이에 뗐으면 다음 걸음에서는 뗀 것이다
+        // (오프라인의 감독도 누른 순간만 줄 세운다: MatchDirector.QueuePress).
         private void Hold(PackedInput[] inputs, int handMask, int cats)
         {
             for (int i = 0; i < cats; i++)
             {
                 if ((handMask & (1 << i)) == 0) continue;
-                if (inputs[i].Shove) _heldShove[i] = true;
+                bool isShoving = inputs[i].Shove;
+                if (isShoving && !_lastShove[i]) _heldShove[i] = true;
+                _lastShove[i] = isShoving;
                 if (inputs[i].ItemPress) _heldItem[i] = true;
             }
         }

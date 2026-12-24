@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
+using CatGames.Net;
 using CatGames.Net.TestSupport;
 
 namespace CatGames.CatMakja.Tests.Net
@@ -128,7 +129,7 @@ namespace CatGames.CatMakja.Tests.Net
         public void Update_BeforeHostOrJoin_DoesNothing()
         {
             var net = new FakeNet(1);
-            var session = new RollbackSession(net.AddPeer(), new ToySimFactory(), new RollbackTuning(), new PeerClocks(), null);
+            var session = new RollbackSession(new NetLink(net.AddPeer()), new ToySimFactory(), new RollbackTuning(), null);
 
             session.Update(1.0, default);
 
@@ -140,10 +141,113 @@ namespace CatGames.CatMakja.Tests.Net
         public void Session_IsForOneTurnOnly()
         {
             var net = new FakeNet(1);
-            var session = new RollbackSession(net.AddPeer(), new ToySimFactory(), new RollbackTuning(), new PeerClocks(), null);
+            var session = new RollbackSession(new NetLink(net.AddPeer()), new ToySimFactory(), new RollbackTuning(), null);
             session.Host(Beds.Toy(1, 1).BuildSetup(), new int[0], 0, 0.0);
 
             Assert.Throws<System.InvalidOperationException>(() => session.Host(Beds.Toy(1, 1).BuildSetup(), new int[0], 0, 0.0));
+        }
+
+        [Test]
+        public void SeatOwnerMissingFromTheGuestList_StartsAsAi_InsteadOfWaitingForever([Values(0, 8)] int window)
+        {
+            // 방의 명단이 한 박자 늦었다: 차림에는 기기 2 가 앉아 있는데 방장이 넘긴 손님 목록에는 없다. 아무도 그 자리의 입력을 내지 않는다.
+            BedOptions o = Beds.Toy(81, 3, window);
+            o.MaxSeconds = 60.0;
+            o.HostGuests = new[] { 1 };
+            o.TurnOffsets[2] = 1;
+
+            var bed = new NetBed(o);
+            bed.RunUntil(() => Beds.Outcome(bed, 0) != SessionOutcome.None && Beds.Outcome(bed, 1) != SessionOutcome.None, "방장과 남은 손님이 턴을 끝낸다");
+            bed.Verify();
+
+            Assert.AreEqual(SessionOutcome.Finished, Beds.Outcome(bed, 0), bed.Dump());
+            Assert.AreEqual(SessionOutcome.Finished, Beds.Outcome(bed, 1));
+            Assert.AreEqual(o.Delay, bed.Host.Session.Log.AiFrom(2), "주인 없는 자리는 처음부터 AI 다");
+            Assert.AreEqual(o.Delay, bed.Devices[1].Session.Log.AiFrom(2), "손님도 같은 프레임부터 AI 로 안다");
+        }
+
+        [Test]
+        public void Host_RefusesAGuestListItCannotUse()
+        {
+            TurnSetup setup = Beds.Toy(1, 3).BuildSetup();
+            var net = new FakeNet(1);
+            var link = new NetLink(net.AddPeer());
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh(link).Host(setup, new[] { 1, 1 }, 2, 0.0), "같은 손님이 두 번");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh(link).Host(setup, new[] { 0 }, 1, 0.0), "방장 자신");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh(link).Host(setup, new[] { NetLimits.MaxPeers }, 1, 0.0), "범위 밖의 번호");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh(link).Host(setup, new[] { 1 }, 2, 0.0), "목록보다 긴 수");
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => Fresh(link).Host(setup, null, 1, 0.0));
+            Assert.DoesNotThrow(() => Fresh(link).Host(setup, null, 0, 0.0), "손님 없이 여는 것은 된다 (자리는 AI 가 맡는다)");
+        }
+
+        [Test]
+        public void Host_CopiesTheSetup_SoLaterEditsDoNotReachTheTurn()
+        {
+            BedOptions o = Beds.Toy(82, 2);
+            var bed = new NetBed(o);
+            bed.RunUntil(() => bed.Host.Session.Frame > 30, "프레임이 흐른다");
+            uint seedBefore = bed.Host.Session.Setup.Seed;
+
+            // 방이 다음 턴을 차리느라 같은 객체를 고쳐 쓴다
+            bed.Setup.Seed = 12345u;
+            bed.Setup.Turn = o.Turn + 1;
+            bed.Setup.SetSeat(1, TurnSetup.NoOwner, 0, 0, ItemKind.None);
+
+            bed.Run();
+            bed.Verify();
+
+            Assert.AreEqual(seedBefore, bed.Host.Session.Setup.Seed);
+            Assert.AreEqual(SessionOutcome.Finished, Beds.Outcome(bed, 0), bed.Dump());
+            Assert.AreEqual(SessionOutcome.Finished, Beds.Outcome(bed, 1));
+        }
+
+        [Test]
+        public void NonsenseTuning_IsReadAsTheNearestUsableValue()
+        {
+            // 0 이하의 값이 0 으로 나누기나 "한 프레임도 못 만든다" 로 이어지지 않는다
+            BedOptions o = Beds.Toy(83, 3);
+            o.Tune = (t, i) =>
+            {
+                t.MaxCatchUp = i == 0 ? 0 : -3;
+                t.HashEvery = i == 1 ? 0 : -1;
+                t.MaxRunFrames = i == 2 ? 0 : 100000;
+                t.LogFrames = i - 1;
+                t.MaxLeadFrames = -1;
+                t.StallFoldSeconds = -1.0;
+                t.EndCapSeconds = 0.0;
+            };
+
+            NetBed bed = Beds.Play(o);
+
+            foreach (BedDevice d in bed.Devices)
+            {
+                Assert.AreEqual(SessionOutcome.Finished, d.Session.Outcome, bed.Dump());
+            }
+        }
+
+        [Test]
+        public void StampedInput_IsTheHandOfThatUpdate_AtThatFramePlusDelay([Values(0, 1, 3)] int delay, [Values(0, 8)] int window)
+        {
+            // 판이 갱신마다 견준다 (NetBed.CheckStamps): 세션의 기록을 다시 쓰는 신탁은 기록에 무엇이 적히는가의 실수를 못 본다
+            BedOptions o = Beds.Toy(84, 3, window, delay);
+            o.WithLinks(FakeLinkProfile.Lossy(window == 0 ? 0.008 : 0.05, 0.01, 0.03));
+            o.Profiles[1] = new FakeDeviceProfile { Hz = 120.0, StartSkew = 0.11 };
+            o.Profiles[2] = new FakeDeviceProfile { Hz = 30.0, StartSkew = 0.05, PeriodJitter = 0.3, HiccupChance = 0.01, HiccupMin = 0.05, HiccupMax = 0.3 };
+
+            NetBed bed = Beds.Play(o);
+
+            foreach (BedDevice d in bed.Devices)
+            {
+                Assert.AreEqual(SessionOutcome.Finished, d.Session.Outcome, bed.Dump());
+                Assert.Greater(d.Turn.StampsChecked, 100, "기기 " + d.Index + " 의 찍힌 프레임을 손과 견줬어야 한다");
+                Assert.AreEqual(d.Session.Log.Known(d.Session.MySeat) - delay, d.Turn.StampsChecked, "찍힌 프레임을 하나도 빼놓지 않고 봤다");
+            }
+        }
+
+        private static RollbackSession Fresh(NetLink link)
+        {
+            return new RollbackSession(link, new ToySimFactory(), new RollbackTuning(), null);
         }
 
         [Test]

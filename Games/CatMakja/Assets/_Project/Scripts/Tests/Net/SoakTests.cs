@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Tests.Net
     /// <summary>
     /// 담금 (M2 검토 5.2): 씨앗으로 정해지는 넓은 일정을 많이 돌린다. 판이 갱신마다 불변식을, 턴 뒤에 신탁 (입력 기록만으로 다시 돈 것) 과의
     /// 같음을 본다. 어긋남 (Desync, SetupMismatch) 은 한 번도 없어야 한다. 평소에는 짧게, CATMAKJA_NET_SOAK=1 이면 수천 판이다.
+    /// 일정에는 기기마다 다른 수치, 턴 중에 늘어나는 작은 입력 기록, 한 채널에 잇단 두 턴이 섞인다.
     /// 잰 숫자는 net-soak-*.txt 에 남긴다.
     /// </summary>
     public sealed class SoakTests
@@ -59,11 +60,16 @@ namespace CatGames.CatMakja.Tests.Net
                     bed.Verify();
                     foreach (BedDevice d in bed.Devices)
                     {
-                        SessionOutcome outcome = d.Session.Outcome;
-                        outcomes[(int)outcome]++;
-                        if (outcome == SessionOutcome.Desync || outcome == SessionOutcome.SetupMismatch)
+                        foreach (BedTurn t in d.Turns)
                         {
-                            throw new BedException("어긋남이 잡혔다: 기기 " + d.Index + " " + outcome + " 프레임 " + d.Session.Desync.Frame);
+                            SessionOutcome outcome = t.Session.Outcome;
+                            outcomes[(int)outcome]++;
+                            if (outcome == SessionOutcome.Desync || outcome == SessionOutcome.SetupMismatch)
+                            {
+                                // 기한으로 접은 것 (Stalled) 도 여기 걸린다: 정상인 일정에서 마지막 그물이 닿으면 안 된다
+                                DesyncInfo info = t.Session.Desync;
+                                throw new BedException("어긋남이 잡혔다: 기기 " + d.Index + " 턴 " + t.Number + " " + outcome + " (" + info.Cause + ") 프레임 " + info.Frame);
+                            }
                         }
                     }
 
