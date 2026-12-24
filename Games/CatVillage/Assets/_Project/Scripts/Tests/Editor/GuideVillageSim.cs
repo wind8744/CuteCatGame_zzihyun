@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 안내를 따라 지내 보는 작은 마을 (M10f 고침 3). 씬 없이 밭, 가방의 칸, 상자, 게시판, 가게, 세 지역만 있고, 값과 철과 날씨와 난 것은 모두 진짜 에셋에서 읽는다.
-    /// 사실은 GuideController.ReadFacts 와 같은 뜻으로 채운다. 의뢰는 진짜 QuestProgress 다. 상자는 진짜처럼 하나라도 냈거나 정해진 날 (QuestDefinition.KeepFromDay) 이 된 뒤에 의뢰의 것을 남긴다.
+    /// 사실은 GuideController.ReadFacts 와 같은 뜻으로 채운다. 의뢰는 진짜 QuestProgress 다. 상자는 진짜처럼 하나라도 냈거나, 게시판을 보고 그 줄의 날 (QuestDefinition.GetKeepFromDay) 이 된 뒤에 의뢰의 것을 남긴다.
     /// </summary>
     internal sealed class GuideVillageSim
     {
@@ -60,6 +60,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private int _errandDay;
         private int _villageTrips;
         private int _nightsHeld;
+        private int _gathers;
         private int _box;
         private bool _isBoxFilled;
         private bool _hasShipped;
@@ -135,6 +136,18 @@ namespace CatGames.CatVillage.Editor.Tests
         /// <summary>스스로 게시판을 열어 보는 날 (아침). 0 이면 안내가 시킬 때 연다.</summary>
         public int BoardOpenedOn { get; set; }
 
+        /// <summary>마을에서 의뢰의 것을 모으다 말고 농장으로 돌아가는 날. 0 이면 시킨 대로 마저 한다.</summary>
+        public int LeavesVillageOn { get; set; }
+
+        /// <summary>그날 몇 개를 모은 뒤에 돌아가는지.</summary>
+        public int LeavesAfter { get; set; }
+
+        /// <summary>돌아가자마자 시키지 않아도 상자를 한 번 누르면 true.</summary>
+        public bool PressesBoxOnLeaving { get; set; }
+
+        /// <summary>모으다 말고 돌아갔으면 true.</summary>
+        public bool HasLeftVillage { get; private set; }
+
         /// <summary>지역을 건넌 횟수.</summary>
         public int Crossings { get; private set; }
 
@@ -161,12 +174,6 @@ namespace CatGames.CatVillage.Editor.Tests
         private bool IsRaining => _seasons.GetWeather(Day) == Weather.Rain;
 
         private bool IsDone => _progress.IsSatisfied;
-
-        // 의뢰를 아는지: 진짜는 장부와 의뢰가 안다 (QuestController.IsKnown).
-        private bool IsQuestKnown => _hasOpenedBoard || HasDelivered();
-
-        // 상자가 의뢰의 것을 남기는지 (QuestController.IsKeepingGoods).
-        private bool IsBoxKeeping => HasDelivered() || (_hasOpenedBoard && Day >= _quest.KeepFromDay);
 
         /// <summary>첫날의 거두기를 마치고 그 씨앗들을 심은 채로 시작한다.</summary>
         public GuideVillageSim PlantOnDayOne(string firstSeedId, int firstCount, string secondSeedId, int secondCount)
@@ -381,6 +388,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private void PlayDay()
         {
             _hasOpenedBoard |= Day == BoardOpenedOn;
+            _gathers = 0;
             GuidePick last = GuidePick.None;
             for (int step = 0; step < MaxStepsADay && !IsDone; step++)
             {
@@ -400,6 +408,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 if (pick.Goal == GuideGoalKind.None || pick.Goal == GuideGoalKind.Farewell || pick.Target == GuideTarget.Bed)
                 {
                     return;
+                }
+
+                if (IsLeavingVillage(pick))
+                {
+                    LeaveVillage();
+                    continue;
                 }
 
                 int region = FindRegion(pick);
@@ -424,6 +438,22 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 throw new InvalidOperationException("하루가 끝나지 않는다" + Log);
             }
+        }
+
+        // 모을 것이나 낼 것이 남았는데 돌아선다. 하루에 한 번만이다.
+        private bool IsLeavingVillage(GuidePick pick)
+        {
+            return Day == LeavesVillageOn && !HasLeftVillage && _here == Village && _gathers >= LeavesAfter
+                && (pick.Goal == GuideGoalKind.Forage || pick.Goal == GuideGoalKind.Fish || pick.Goal == GuideGoalKind.Deliver);
+        }
+
+        private void LeaveVillage()
+        {
+            HasLeftVillage = true;
+            _log.Append(" [모으다 말고]");
+            Go(Farm);
+            Crossings++;
+            _ = PressesBoxOnLeaving && ShipProduce();
         }
 
         // ------------------------------------------------------------------ 하는 일
@@ -548,7 +578,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 if (_bag.GetCount(i) > 0 && ItemAt(i).Kind == ItemKind.Produce)
                 {
                     string id = _bag.GetItemId(i);
-                    int kept = IsBoxKeeping ? _progress.CountWanted(id) : 0;
+                    int kept = CountKept(id);
                     int count = Math.Min(_bag.GetCount(i), _bag.CountOf(id) - kept);
                     isAny |= count > 0 && Ship(i, count);
                 }
@@ -609,6 +639,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private bool Gather(int entry, bool isDone)
         {
             _gathered[entry] += isDone ? 1 : 0;
+            _gathers += isDone && _here == Village ? 1 : 0;
             ForgetGathered();
             return isDone;
         }
@@ -798,7 +829,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 게시판에 다녀온 뒤 농장에 남은 의뢰의 것은 팔 것이 아니다.
             string id = _wild.GetForageItem(spot, Day, Now).Id;
-            return RegionOfSpot(spot) == Village || _errandDay != Day || !IsBoxKeeping || _bag.CountOf(id) >= _progress.CountWanted(id);
+            return RegionOfSpot(spot) == Village || _errandDay != Day || _bag.CountOf(id) >= CountKept(id);
         }
 
         // 지금 지역에서 그것이 난 자리 (wanted 가 null 이면 무엇이든). 없으면 -1.
@@ -862,8 +893,6 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.HasCheapestSeedRoom = cheapest != null && CanAdd(cheapest, 1);
             _facts.RequiredQuestCoins = _quest.Coins;
             _facts.RemainingQuestCoins = _progress.RemainingCoins;
-            _facts.IsQuestKnown = IsQuestKnown;
-            _facts.IsBoxKeeping = IsBoxKeeping;
             _facts.IsQuestComplete = IsDone;
             ReadBag();
             ReadQuest();
@@ -913,6 +942,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 GuideQuestEntry entry = _facts.GetEntry(i);
                 entry.Required = _quest.GetCount(i);
                 entry.Delivered = _progress.GetDelivered(i);
+                entry.IsKept = IsKept(i);
                 entry.SellPrice = item.SellPrice;
                 entry.InBag = _bag.CountOf(item.Id);
                 entry.HasRoom = CanAdd(item, 1);
@@ -1024,7 +1054,7 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < _quest.EntryCount; i++)
             {
                 ItemDefinition item = _quest.GetItem(i);
-                coins -= IsBoxKeeping ? Math.Min(_bag.CountOf(item.Id), Remaining(i)) * item.SellPrice : 0;
+                coins -= Math.Min(_bag.CountOf(item.Id), CountKept(item.Id)) * item.SellPrice;
             }
 
             _nightsHeld = coins >= HeldGoodsCoins ? _nightsHeld + 1 : 0;
@@ -1040,6 +1070,19 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             return text.Append(_progress.DeliveredCoins).ToString();
+        }
+
+        // 상자가 그 줄의 것을 남기는지 (QuestController.IsKeeping).
+        private bool IsKept(int entry)
+        {
+            return HasDelivered() || (_hasOpenedBoard && Day >= _quest.GetKeepFromDay(entry));
+        }
+
+        // 상자가 남기는 수 (QuestController.CountWanted).
+        private int CountKept(string itemId)
+        {
+            int wanted = _progress.CountWanted(itemId);
+            return wanted > 0 && IsKept(_progress.IndexOf(itemId)) ? wanted : 0;
         }
 
         private bool HasDelivered()

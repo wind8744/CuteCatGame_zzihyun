@@ -274,7 +274,7 @@ namespace CatGames.CatVillage.Gameplay
                         && TryGather(goal, row, GuideTarget.FishingWater, facts, out pick);
                 case GuideGoalKind.Deliver:
                     pick = Plain(goal, row, GuideTarget.Board);
-                    return facts.CountForBoard() > 0 || (facts.AreItemsDelivered() && facts.Coins >= facts.RemainingQuestCoins);
+                    return facts.CountKept() > 0 || (facts.AreItemsDelivered() && facts.Coins >= facts.RemainingQuestCoins);
                 case GuideGoalKind.Rest:
                     return TryRest(goal, row, facts, out pick);
                 case GuideGoalKind.VisitRanch:
@@ -288,15 +288,15 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 들에서 얻는 의뢰의 줄 (의뢰의 것을 모을 때만): 철이 먼저 끝나는 줄부터 (남은 날이 같으면 의뢰의 순서). 오늘 나지 않았거나 가방에 다 모은 줄은 건너뛴다.
+        // 들에서 얻는 의뢰의 줄 (상자가 남기는 것만. 아니면 모으게 한 것을 상자에 팔게 된다): 철이 먼저 끝나는 줄부터 (남은 날이 같으면 의뢰의 순서). 오늘 나지 않았거나 가방에 다 모은 줄은 건너뛴다.
         private bool TryGather(GuideGoal goal, int row, GuideTarget wild, GuideFacts facts, out GuidePick pick)
         {
             pick = GuidePick.None;
             int best = GuidePick.NoIndex;
-            for (int i = 0; i < facts.EntryCount && facts.IsCollecting && (facts.IsBoxKeeping || KnowsDelivering(facts)); i++)
+            for (int i = 0; i < facts.EntryCount; i++)
             {
                 GuideQuestEntry candidate = facts.GetEntry(i);
-                if (candidate.WildTarget == wild && candidate.IsFoundNow && candidate.InBag < candidate.Remaining
+                if (candidate.IsKept && candidate.WildTarget == wild && candidate.IsFoundNow && candidate.InBag < candidate.Remaining
                     && (best == GuidePick.NoIndex || candidate.DaysLeft < facts.GetEntry(best).DaysLeft))
                 {
                     best = i;
@@ -452,13 +452,6 @@ namespace CatGames.CatVillage.Gameplay
             return KnowsForaging(facts) && facts.ForageHere > 0 && facts.HasEmptySlot && IsShortOfCoins(facts);
         }
 
-        // 내기를 시키는 날이 됐다. 그 전에 모으게 하면 그날 저녁 상자에 팔게 된다 (상자가 남기기 시작했으면 두었다 낸다).
-        private bool KnowsDelivering(GuideFacts facts)
-        {
-            int deliver = FindRow(GuideGoalKind.Deliver);
-            return deliver != GuidePick.NoIndex && facts.Day >= _goals[deliver].FromDay;
-        }
-
         private bool KnowsForaging(GuideFacts facts)
         {
             int forage = FindRow(GuideGoalKind.Forage);
@@ -509,7 +502,7 @@ namespace CatGames.CatVillage.Gameplay
         // 가방의 것을 어디에 풀지. 상자는 의뢰의 것을 남기므로, 의뢰의 것뿐이면 게시판이다. 게시판이 있는 지역에 와 있으면 먼저 거기에 낸다.
         private static GuideTarget FindOutlet(GuideFacts facts)
         {
-            return facts.CountForBoard() > 0 && (facts.IsErrandHere || !CanSell(facts)) ? GuideTarget.Board : GuideTarget.ShippingBox;
+            return facts.CountKept() > 0 && (facts.IsErrandHere || !CanSell(facts)) ? GuideTarget.Board : GuideTarget.ShippingBox;
         }
 
         // 오늘 할 일이 끝났다. 아직 넣지 않은 팔 것이 있으면 자러 가는 길에 넣고, 내일 올 것이 있으면 잔다. 기다릴 것이 없으면 팔 것을 찾고, 그것도 없으면 철을 기다린다 (보이지 않는다).

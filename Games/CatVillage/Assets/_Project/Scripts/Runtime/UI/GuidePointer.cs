@@ -76,6 +76,8 @@ namespace CatGames.CatVillage.UI
         // 대상의 어느 쪽에 서 있는가와 그때의 대상. 고양이가 경계에 서 있어도 자리를 오가지 않게 지금 쪽을 조금 봐준다.
         private Side _side;
         private Vector3 _drawnTarget;
+
+        // 고양이의 곁에 설 자리가 없어 숨었다.
         private bool _isCrowded;
 
         /// <summary>가리킴이 보이면 true (나타나고 사라지는 중도 든다).</summary>
@@ -130,8 +132,8 @@ namespace CatGames.CatVillage.UI
             bool canShow = _target.HasTarget && !_target.IsMuted && !_isLocked && _plate.IsVisible && !_plate.IsStamping;
             bool isWanted = canShow && (_remaining > 0f || _settings.IsSteady(_plate.Goal));
 
-            // 가려진 동안에는 보이는 시간이 닳지 않는다. 가려야 할 때는 서서히가 아니라 바로 숨는다: 크림 꺾쇠나 창과 겹쳐 보이지 않는다.
-            _remaining -= canShow ? realSeconds : 0f;
+            // 가려진 동안에는 보이는 시간이 닳지 않는다 (설 자리가 없어 숨은 동안도 같다). 가려야 할 때는 서서히가 아니라 바로 숨는다: 크림 꺾쇠나 창과 겹쳐 보이지 않는다.
+            _remaining -= canShow && !_isCrowded ? realSeconds : 0f;
             float step = realSeconds / _settings.PointerFadeSeconds;
             _group.alpha = canShow ? Mathf.MoveTowards(_group.alpha, isWanted ? 1f : 0f, step) : 0f;
             if (_group.alpha <= 0f)
@@ -200,7 +202,7 @@ namespace CatGames.CatVillage.UI
         }
 
         // 대상의 네 쪽 가운데 화면에 들고 고양이를 덮지 않는 첫 자리. 지금 쪽은 비어 있기만 하면 되고, 다른 쪽은 여유가 있어야 옮긴다.
-        // 다 막혔으면 대상의 위에 바짝 붙고, 그것도 고양이를 덮으면 숨는다.
+        // 다 막혔으면 대상의 위에 바짝 붙고, 그것도 고양이를 덮으면 숨는다. 그 자리도 거기 서 있던 것이 아니면 여유가 있어야 한다: 숨은 핀이 경계에서 깜박이지 않는다.
         private Vector2 PlaceBy(Vector3 middle, Rect area, Rect frame, Rect cat, ref Side side, out float angle)
         {
             for (int i = 0; i < SideCount; i++)
@@ -214,9 +216,10 @@ namespace CatGames.CatVillage.UI
                 }
             }
 
+            bool isStanding = _wasShown && side == Side.Above;
             side = Side.Above;
             TryStand(side, middle, area, frame, out Vector2 place, out angle);
-            _isCrowded = Covers(place, angle, cat);
+            _isCrowded = Covers(place, angle, isStanding ? cat : Grow(cat, _settings.PointerGap));
             return place;
         }
 

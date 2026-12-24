@@ -31,6 +31,8 @@ namespace CatGames.CatVillage.Tests
         private const string FarmId = PlayModeTestHelpers.FarmRegionId;
         private const string VillageId = PlayModeTestHelpers.VillageRegionId;
         private const string CatnipId = "Catnip";
+        private const string CloverId = "Clover";
+        private const string MinnowId = "Minnow";
         private const string OpeningIds = "\"harvest\",\"plant\",\"water\",\"ship\",\"sleep\",\"waterAgain\",\"buySeeds\"";
         private const string MetIds = OpeningIds + ",\"greet\",\"seeBoard\"";
         private const float HelpStep = 0.05f;
@@ -59,6 +61,9 @@ namespace CatGames.CatVillage.Tests
 
         private static readonly Vector2Int s_farmSpot = new Vector2Int(4, 11);
         private static readonly Vector2Int s_villageSpot = new Vector2Int(6, 16);
+
+        // 상자의 아래 칸. 위를 보면 상자다.
+        private static readonly Vector2Int s_boxFront = new Vector2Int(24, 3);
 
         private readonly List<GuideGoalChanged> _goals = new List<GuideGoalChanged>();
         private readonly List<GuidePointerChanged> _pointers = new List<GuidePointerChanged>();
@@ -437,7 +442,64 @@ namespace CatGames.CatVillage.Tests
             StringAssert.Contains("\"" + GuideGoal.BoardSeenId + "\"", Section());
             yield return Relaunch(SceneNames.Game);
             Assert.IsTrue(Quests.IsKnown, "껐다 켰더니 의뢰를 잊었다");
-            Assert.IsFalse(Quests.IsKeepingGoods, "게시판을 일찍 본 것만으로 상자가 남긴다");
+            for (int i = 0; i < Quests.EntryCount; i++)
+            {
+                Assert.IsFalse(Quests.IsKeeping(i), "게시판을 일찍 본 것만으로 상자가 남긴다: 줄 " + i);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Gather_LeftHalfway_TheFarmBoxKeepsIt([Values(true, false)] bool isBoardSeenEarly)
+        {
+            // 넷째 날에 피라미를 낚아 온 사람이 안내대로 클로버를 하나 줍고, 내기 전에 농장의 상자 앞에 선다. 게시판을 스스로 먼저 본 사람도 같다.
+            // 다른 자리의 것은 이미 주웠다. 남은 것이 있으면 농장에서도 모으기가 먼저다.
+            yield return LoadGameFrozen();
+            int spot = FindClover(VillageId, CloverDay, out int day);
+            Assert.AreEqual(CloverDay, day, "전제: 안내가 게시판을 보이는 날에 마을에 클로버가 난다");
+            yield return LoadWild(
+                false, VillageId, s_villageSpot, day, Morning,
+                PlayModeTestHelpers.InventoryJson(
+                    Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1),
+                    PlayModeTestHelpers.SlotJson(MinnowId, PlayModeTestHelpers.QuestMinnow)),
+                "economy", PlayModeTestHelpers.EconomyJson(0), "forage", OnlyGrowsAt(spot, day), SectionId,
+                GuideJson(true, isBoardSeenEarly ? MetIds : OpeningIds + ",\"greet\"", "\"walk\",\"press\",\"map\",\"board\",\"forage\""));
+            if (!isBoardSeenEarly)
+            {
+                yield return WaitForGoal(GuideGoalKind.SeeBoard);
+                yield return OpenBoard();
+                yield return CloseBoard();
+            }
+
+            yield return WaitForGoal(GuideGoalKind.Forage);
+            yield return PlayModeTestHelpers.WaitUntil(() => Pointer().HasTarget, "클로버를 가리킴");
+            Assert.IsTrue(UseCell(World.CurrentRegion.WorldToCell(Pointer().Position)), "가리킨 것을 줍지 못했다");
+            Assert.AreEqual(1, Bag.CountOf(CloverId), "전제: 하나를 주웠다");
+
+            yield return OpenMapAndPick(FarmId);
+            yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion.Id == FarmId && !World.IsTransitioning, "농장으로 돌아옴");
+            yield return WaitForGoal(GuideGoalKind.Deliver);
+            yield return PressBox();
+            Assert.AreEqual(0, Economy.ShippedCount, "모으라 한 것이 한 번에 팔렸다");
+            Assert.AreEqual(1, Bag.CountOf(CloverId));
+            Assert.AreEqual(PlayModeTestHelpers.QuestMinnow, Bag.CountOf(MinnowId));
+
+            // 껐다 켜도 같다. 저장에는 게시판을 본 것과 날이 있을 뿐이다.
+            Assert.IsTrue(Saver.SaveNow());
+            yield return Relaunch(SceneNames.Game);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(GuideGoalKind.Deliver, Guide.Shown.Goal, "껐다 켰더니 다른 것을 시킨다");
+            yield return PressBox();
+            Assert.AreEqual(0, Economy.ShippedCount, "껐다 켰더니 팔렸다");
+
+            // 그날 거둔 작물은 아직 첫 수입이다. 그것만 간다.
+            Assert.IsTrue(PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem(CatnipId, out ItemDefinition catnip));
+            Assert.IsTrue(Bag.TryAdd(catnip, 2), "전제");
+            yield return WaitForGoal(GuideGoalKind.SellGoods);
+            yield return PressBox();
+            Assert.AreEqual(2, Economy.CountShipped(CatnipId));
+            Assert.AreEqual(2, Economy.ShippedCount, "작물과 함께 팔렸다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.SellGoods, "넣은 뒤의 목표");
         }
 
         [UnityTest]
@@ -445,14 +507,14 @@ namespace CatGames.CatVillage.Tests
         {
             // 농장에 클로버 하나만 남은 날이다. 마을에 가기 전에는 가는 길의 것이고, 다녀온 저녁에는 의뢰의 것으로도 팔 것으로도 세지 않는다: 그 하나를 내러 다시 가게 된다.
             yield return LoadGameFrozen();
-            int spot = FindFarmClover(out int day);
+            int spot = FindClover(FarmId, LaterDay, out int day);
             yield return LoadWild(
                 false, FarmId, s_farmSpot, day, Morning,
                 PlayModeTestHelpers.InventoryJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RodItemId, 1)),
                 "economy", PlayModeTestHelpers.EconomyJson(0), "forage", OnlyGrowsAt(spot, day), SectionId, GuideJson(true, MetIds, "\"walk\",\"press\",\"map\""));
             yield return WaitForGoal(GuideGoalKind.Forage);
             var facts = (GuideFacts)Field("_facts").GetValue(Guide);
-            Assert.IsTrue(facts.IsBoxKeeping, "전제: 상자가 의뢰의 것을 남긴다");
+            Assert.IsTrue(facts.GetEntry(CloverEntry).IsKept, "전제: 상자가 의뢰의 것을 남긴다");
             Assert.AreEqual(1, facts.ForageHere);
             Assert.IsTrue(facts.GetEntry(MinnowEntry).IsFoundNow, "전제: 낚을 수 있다");
 
@@ -950,22 +1012,22 @@ namespace CatGames.CatVillage.Tests
             return PlayModeTestHelpers.ForageJson(spots.ToArray());
         }
 
-        // 봄에 농장에 클로버가 나는 자리와, 상자가 의뢰의 것을 남기기 시작한 뒤의 그날.
-        private int FindFarmClover(out int day)
+        // 봄에 그 지역에 클로버가 나는 자리와, fromDay 부터 처음인 그날.
+        private int FindClover(string regionId, int fromDay, out int day)
         {
-            for (day = LaterDay; day < DaysPerSeason; day++)
+            for (day = fromDay; day < DaysPerSeason; day++)
             {
                 for (int i = 0; i < Wilds.ForageSpotCount; i++)
                 {
                     ItemDefinition item = Wilds.GetForageItem(i, day, Season.Spring);
-                    if (item != null && item.Id == "Clover" && Wilds.GetForageRegionId(i) == FarmId)
+                    if (item != null && item.Id == CloverId && Wilds.GetForageRegionId(i) == regionId)
                     {
                         return i;
                     }
                 }
             }
 
-            Assert.Fail("봄의 농장에 클로버가 나는 날이 없다");
+            Assert.Fail("봄에 클로버가 나는 날이 없다: " + regionId);
             return GuidePick.NoIndex;
         }
 
@@ -1006,6 +1068,17 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadWild(
                 true, regionId, cell, day, Morning, null, "economy", PlayModeTestHelpers.EconomyJson(coins), SectionId, guideJson);
+        }
+
+        // 상자 앞에 서서 동작 버튼과 같은 길로 한 번 누른다.
+        private IEnumerator PressBox()
+        {
+            StandFacing(s_boxFront, Vector2Int.up);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(ActionKind.Ship, Player.Offer.Kind, "전제: 상자를 본다");
+            Act();
+            yield return null;
         }
 
         private bool HasSeeds()

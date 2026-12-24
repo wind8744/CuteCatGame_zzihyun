@@ -806,8 +806,6 @@ namespace CatGames.CatVillage.Gameplay
             _facts.HasShipped = _hasShipped || _facts.IsBoxFilled;
             _facts.HasOpenedShop = _hasOpenedShop;
             _facts.HasOpenedBoard = _hasOpenedBoard;
-            _facts.IsQuestKnown = _quests.IsKnown;
-            _facts.IsBoxKeeping = _quests.IsKeepingGoods;
             _facts.HasGreeted = _residents.HasTalkedToAnyone();
             _facts.HasGifted = _residents.HasGiftedAnyone();
             _facts.NeighborsOutdoors = CountNeighborsOutdoors();
@@ -836,6 +834,7 @@ namespace CatGames.CatVillage.Gameplay
                 EntrySource source = _sources[i];
                 GuideQuestEntry entry = _facts.GetEntry(i);
                 entry.Delivered = _quests.GetDelivered(i);
+                entry.IsKept = _quests.IsKeeping(i);
                 entry.InBag = _inventory.CountOf(source.Item.Id);
                 entry.IsFoundNow = false;
                 entry.Ripe = 0;
@@ -1120,11 +1119,12 @@ namespace CatGames.CatVillage.Gameplay
         // 게시판에 이미 다녀왔는데 여기 남은 의뢰의 것이다. 상자가 남기므로 팔 것이 아니고, 주우면 그것을 내러 다시 마을에 가게 된다.
         private bool IsLeftForQuest(ItemDefinition item, string regionId)
         {
-            for (int i = 0; i < _sources.Length && _facts.IsBoxKeeping && !IsOnTheWay(regionId); i++)
+            for (int i = 0; i < _sources.Length && !IsOnTheWay(regionId); i++)
             {
                 if (_sources[i].Item == item)
                 {
-                    return _facts.GetEntry(i).InBag < _facts.GetEntry(i).Remaining;
+                    GuideQuestEntry entry = _facts.GetEntry(i);
+                    return entry.IsKept && entry.InBag < entry.Remaining;
                 }
             }
 

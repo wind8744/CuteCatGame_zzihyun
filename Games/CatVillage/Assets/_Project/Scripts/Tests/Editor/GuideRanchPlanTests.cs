@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int QuestCoins = 500;
         private const int NotFull = -1;
 
+        // 안내가 게시판을 보이고 의뢰의 것을 모으라 하기 시작하는 날.
+        private const int BoardDay = 4;
+
         [TestCase(CatnipSeeds, 9)]
         [TestCase(CarrotSeeds, 9)]
         public void FollowingTheGuide_OpensTheRanchInTime(string firstSeedId, int latestDay)
@@ -38,10 +41,32 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void BoardOpenedEarly_LosesNoTime([Values(1, 2, 3)] int openedOn, [Values(CatnipSeeds, CarrotSeeds)] string firstSeedId)
         {
-            // 안내보다 먼저 게시판을 열어 본 사람이다. 본 순간부터 상자가 의뢰의 것을 남기면 첫 수입이 없어 11–12일이 걸렸다.
+            // 안내보다 먼저 게시판을 열어 본 사람이다. 본 순간부터 상자가 의뢰의 것을 남기면 첫 수입이 없어 11–12일이 걸렸다. 작물까지 넷째 날부터 남겨도 10일이다.
             var village = new GuideVillageSim(1) { FirstSeedId = firstSeedId, BoardOpenedOn = openedOn };
             Assert.LessOrEqual(village.Play(DaysPerSeason), 9, village.Log);
             AssertNothingWasted(village);
+        }
+
+        [Test]
+        public void LeavingTheVillageHalfway_NeverSellsWhatWasGathered(
+            [Values(0, 1, 2, 3)] int openedOn, [Values(CatnipSeeds, CarrotSeeds)] string firstSeedId, [Values] bool isPressingBox)
+        {
+            // 넷째 날에 안내대로 게시판을 보고 클로버나 피라미를 몇 개 모으다 말고 농장으로 돌아온다. 게시판을 며칠 먼저 스스로 본 사람도 같다.
+            // 앞 규칙에서는 상자가 다섯째 날부터 남겨, 돌아온 농장의 목표가 "출하 상자에 넣기" 였고 모은 것이 한 번에 다 팔렸다 (고침 7).
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                for (int gathers = 1; gathers <= 6; gathers++)
+                {
+                    var village = new GuideVillageSim(seed)
+                    {
+                        FirstSeedId = firstSeedId, BoardOpenedOn = openedOn, LeavesVillageOn = BoardDay, LeavesAfter = gathers, PressesBoxOnLeaving = isPressingBox,
+                    };
+                    Assert.LessOrEqual(village.Play(DaysPerSeason), 9, village.Log);
+                    Assert.IsTrue(village.HasLeftVillage, "전제: 모으다 말고 돌아왔다\n" + village.Log);
+                    Assert.LessOrEqual(village.MostVillageTrips, 2, "마을과 농장을 여러 번 오갔다\n" + village.Log);
+                    AssertNothingWasted(village);
+                }
+            }
         }
 
         [Test]

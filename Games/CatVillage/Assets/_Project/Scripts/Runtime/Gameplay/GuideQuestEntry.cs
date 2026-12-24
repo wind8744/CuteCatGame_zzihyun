@@ -12,6 +12,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>가방에 든 수.</summary>
         public int InBag { get; set; }
 
+        /// <summary>출하 상자가 이것을 남기면 true (QuestController.IsKeeping). 그때부터만 의뢰의 것으로 모으고 내게 한다.</summary>
+        public bool IsKept { get; set; }
+
         /// <summary>들에서 얻는 것이면 어디를 가리킬지 (ForageSpot, FishingWater). 작물이면 None 이다.</summary>
         public GuideTarget WildTarget { get; set; }
 

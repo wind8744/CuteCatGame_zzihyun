@@ -22,8 +22,9 @@ namespace CatGames.CatVillage.Editor
 
         // 새것을 하루에 몰지 않는다: 둘째 날은 밭과 가게와 이웃, 셋째 날은 줍기, 넷째 날은 게시판과 낚시다.
         // 하나라도 낸 뒤에는 상자가 의뢰의 것을 남기므로, 하루 일찍 보이고 내게 하면 씨앗 밑천이 모이기 전에 돈길이 막혀 축사가 이틀쯤 늦는다 (모형).
+        // 상자가 들의 것을 남기기 시작하는 날이 이날보다 늦지 않아야 한다 (PlaceholderRanch.ValidateQuest).
         private const int ForageDay = 3;
-        private const int BoardDay = 4;
+        internal const int BoardDay = 4;
 
         // 줍기를 배운 날부터 이틀. 들의 꽃이 처음 가방에 들어오는 때다 (결정 200).
         private const int GiftLastDay = 4;

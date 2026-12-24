@@ -96,7 +96,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.DryCrops = 0;
             AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
             _facts.HasOpenedBoard = true;
-            _facts.IsQuestKnown = true;
+            SetKept(true);
             _facts.IsErrandHere = true;
             AssertGather(GuideGoalKind.Forage, Clover, 0);
         }
@@ -122,13 +122,13 @@ namespace CatGames.CatVillage.Editor.Tests
             // 스스로 먼저 본 사람은 그대로 이룬 것이고, 넷째 날에 다시 시키지 않는다.
             SetDay(2);
             _facts.HasOpenedBoard = true;
-            _facts.IsQuestKnown = true;
             Judge();
 
-            // 내기는 넷째 날에 배운다. 그 전에 의뢰의 것으로 모으게 하면 그날 저녁 상자에 팔게 된다: 셋째 날의 줍기는 여전히 밑천이다.
+            // 들의 것을 상자가 남기는 것은 넷째 날부터다. 그 전에 의뢰의 것으로 모으게 하면 그날 저녁 상자에 팔게 된다: 셋째 날의 줍기는 여전히 밑천이다.
             SetDay(3);
             AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
             SetDay(4);
+            SetKept(true);
             AssertGather(GuideGoalKind.Forage, Clover, 0);
             _facts.GetEntry(Clover).IsFoundNow = false;
             AssertGather(GuideGoalKind.Fish, Minnow, 0);
@@ -268,8 +268,7 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
 
             // 의뢰의 것이 섞여 있어도 상자가 남기므로 그대로 넣는다. 의뢰의 것뿐이면 팔 것을 더 찾는다.
-            _facts.IsQuestKnown = true;
-            _facts.IsBoxKeeping = true;
+            SetKept(true);
             _facts.ProduceInBag = 2;
             _facts.GetEntry(Clover).InBag = 1;
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
@@ -479,11 +478,9 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.ProduceInBag = 3;
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
 
-            // 남기기 시작하기 전에는 상자가 다 가져간다. 의뢰를 알아도 같다.
-            _facts.IsBoxKeeping = false;
+            // 남기기 시작하기 전에는 상자가 다 가져간다.
+            SetKept(false);
             _facts.ProduceInBag = 2;
-            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
-            _facts.IsQuestKnown = false;
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
         }
 
@@ -542,7 +539,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             MakeGiftDay(3);
             AssertShown(GuideGoalKind.Gift, 0, 0, GuideTarget.Neighbor);
-            _facts.IsQuestKnown = isQuestKnown;
+            SetKept(isQuestKnown);
             _facts.GetEntry(Catnip).InBag = 1;
             _facts.PlantableSeeds = 4;
             Assert.AreNotEqual(GuideGoalKind.Gift, Judge().Goal, "의뢰에 낼 것을 선물하라고 했다");
@@ -720,24 +717,47 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Board_SeenBeforeTheBoxKeeps_CollectsOnlyInTheVillage()
+        public void Board_WhatTheBoxStillTakes_IsNeverCollected([Values] bool isErrandHere)
         {
-            // 게시판을 일찍 본 며칠이다. 농장에서 모으라 하면 바로 옆의 상자가 다 가져간다. 마을에서는 모은 자리에서 낸다.
+            // 게시판을 일찍 본 며칠이다. 상자가 아직 다 가져가는 것은 어디에 있든 모으라고도 내라고도 하지 않는다: 집에 오는 순간 그것을 팔라고 하게 된다.
             FinishFirstMeetings(LaterDay);
-            _facts.IsBoxKeeping = false;
+            SetKept(false);
+            _facts.IsErrandHere = isErrandHere;
             _facts.IsBoxFilled = true;
             _facts.Coins = 0;
             _facts.PromisingCrops = 1;
             AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
-            _facts.IsErrandHere = true;
-            AssertGather(GuideGoalKind.Forage, Clover, 0);
-            WaitForWild();
             _facts.ProduceInBag = 1;
             _facts.GetEntry(Clover).InBag = 1;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-            _facts.IsErrandHere = false;
-            _facts.IsBoxFilled = false;
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void Collecting_LeftHalfway_IsNeverSold()
+        {
+            // 넷째 날이다: 들의 것은 남기고 작물은 아직 다 간다. 마을에서 모으다 말고 집에 와도 모은 것은 상자의 것이 아니다.
+            FinishFirstMeetings(4);
+            _facts.GetEntry(Catnip).IsKept = false;
+            _facts.GetEntry(Carrot).IsKept = false;
+            _facts.IsErrandHere = true;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
+            _facts.GetEntry(Clover).InBag = 2;
+            _facts.ProduceInBag = 2;
+            AssertGather(GuideGoalKind.Forage, Clover, 2);
+
+            // 다녀온 날의 농장에서는 더 모으지 않는다 (GuideController.IsOnTheWay). 낼 것이 있으니 게시판이다.
+            _facts.IsErrandHere = false;
+            _facts.IsBoxHere = true;
+            WaitForWild();
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+
+            // 딴 것이 섞여 있으면 그것만 넣고 (작물은 아직 첫 수입이다) 다시 게시판이다.
+            _facts.GetEntry(Catnip).InBag = 3;
+            _facts.ProduceInBag = 5;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+            _facts.GetEntry(Catnip).InBag = 0;
+            _facts.ProduceInBag = 2;
+            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
         }
 
         [Test]
@@ -874,8 +894,7 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Ship_OnlyQuestGoodsInTheBag_IsNotAsked()
         {
             FinishOpeningExcept("ship");
-            _facts.IsQuestKnown = true;
-            _facts.IsBoxKeeping = true;
+            SetKept(true);
             _facts.GetEntry(Clover).InBag = 2;
             _facts.ProduceInBag = 2;
             Assert.AreNotEqual(GuideGoalKind.Ship, Judge().Goal);
@@ -1355,9 +1374,17 @@ namespace CatGames.CatVillage.Editor.Tests
             _ledger.MarkGoal(GuideGoal.BoardSeenId);
             MakeBroke();
             _facts.Coins = 100;
-            _facts.IsQuestKnown = true;
-            _facts.IsBoxKeeping = true;
+            SetKept(true);
             SetDay(day);
+        }
+
+        // 출하 상자가 의뢰의 것을 남기기 시작했는지. 진짜는 줄마다 다르다 (QuestController.IsKeeping).
+        private void SetKept(bool isKept)
+        {
+            for (int i = 0; i < _facts.EntryCount; i++)
+            {
+                _facts.GetEntry(i).IsKept = isKept;
+            }
         }
 
         private void CompleteQuest()

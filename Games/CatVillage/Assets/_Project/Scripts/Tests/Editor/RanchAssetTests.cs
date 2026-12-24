@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -44,7 +45,8 @@ namespace CatGames.CatVillage.Editor.Tests
         // 의뢰 묶음 하나: 줄마다 아이템과 수, 그리고 재화. 게시판 창의 줄은 넷이다.
         private const string QuestId = "Barn";
         private const int QuestCoins = 500;
-        private const int QuestKeepFromDay = 5;
+        private const int QuestCropKeepFromDay = 5;
+        private const int QuestWildKeepFromDay = 4;
         private const int QuestRowCount = 4;
 
         // 게시판은 Village 의 왼쪽 집 벽 (6, 17) 에 있고 고양이는 그 아래 (6, 16) 에 선다.
@@ -143,6 +145,7 @@ namespace CatGames.CatVillage.Editor.Tests
             QuestDefinition quest = LoadQuest();
             string[] itemIds = { "Catnip", "Carrot", "Minnow", "Clover" };
             int[] counts = { 10, 10, 5, 5 };
+            int[] keepFromDays = { QuestCropKeepFromDay, QuestCropKeepFromDay, QuestWildKeepFromDay, QuestWildKeepFromDay };
 
             Assert.AreEqual(QuestId, quest.Id);
             Assert.AreEqual(itemIds.Length, quest.EntryCount, "의뢰의 줄 수");
@@ -152,10 +155,58 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(item != null, "의뢰의 줄에 아이템이 없다: " + itemIds[i]);
                 Assert.AreEqual(itemIds[i], item.Id, "의뢰의 줄 순서나 아이템이 다르다");
                 Assert.AreEqual(counts[i], quest.GetCount(i), itemIds[i] + " 의 필요 수");
+                Assert.AreEqual(keepFromDays[i], quest.GetKeepFromDay(i), "게시판을 보기만 한 사람의 상자가 남기기 시작하는 날: " + itemIds[i]);
             }
 
             Assert.AreEqual(QuestCoins, quest.Coins, "의뢰의 재화");
-            Assert.AreEqual(QuestKeepFromDay, quest.KeepFromDay, "게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날");
+        }
+
+        [Test]
+        public void Quest_WildGoods_AreKeptByTheDayTheGuideShowsTheBoard()
+        {
+            // 안내는 그날부터 들의 것을 모으라 한다. 상자가 하루라도 늦게 남기면 모으다 말고 농장에 온 사람의 것을 다 판다 (고침 7).
+            QuestDefinition quest = LoadQuest();
+            WildSettings wild = AssetDatabase.LoadAssetAtPath<WildSettings>(PlaceholderWorldBuilder.DataFolder + "/SO_WildSettings_Main.asset");
+            GuideSettings guide = AssetDatabase.LoadAssetAtPath<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
+            int boardDay = 0;
+            for (int i = 0; i < guide.GoalCount; i++)
+            {
+                boardDay = guide.GetGoal(i).Kind == GuideGoalKind.SeeBoard ? guide.GetGoal(i).FromDay : boardDay;
+            }
+
+            Assert.Greater(boardDay, 0, "전제: 게시판을 보이는 날이 있다");
+            int wilds = 0;
+            for (int i = 0; i < quest.EntryCount; i++)
+            {
+                if (wild.TryFindWild(quest.GetItem(i).Id, out _, out _))
+                {
+                    wilds++;
+                    Assert.LessOrEqual(quest.GetKeepFromDay(i), boardDay, quest.GetItem(i).Id);
+                }
+            }
+
+            Assert.Greater(wilds, 0, "전제: 의뢰에 들의 것이 있다");
+        }
+
+        [TestCase(new[] { 5, 5, 4, 4 }, true)]
+        [TestCase(new[] { 0, 0, 0, 0 }, true)]
+        [TestCase(new[] { 5, 5, 5, 4 }, false, TestName = "ValidateQuest_FishKeptTooLate_Throws")]
+        [TestCase(new[] { 5, 5, 4, 5 }, false, TestName = "ValidateQuest_ForageKeptTooLate_Throws")]
+        [TestCase(new[] { -1, 5, 4, 4 }, false, TestName = "ValidateQuest_NegativeDay_Throws")]
+        [TestCase(new[] { 5, 5, 4 }, false, TestName = "ValidateQuest_MissingDay_Throws")]
+        public void ValidateQuest_KeepingDays(int[] keepFromDays, bool isValid)
+        {
+            PlaceholderRanch.QuestSpec real = PlaceholderRanch.CreateQuest();
+            var spec = new PlaceholderRanch.QuestSpec(real.Id, real.ItemIds, real.Counts, real.Coins, keepFromDays);
+            TestDelegate validate = () => PlaceholderRanch.ValidateQuest(spec, PlaceholderRanch.CreateProducts());
+            if (isValid)
+            {
+                Assert.DoesNotThrow(validate);
+            }
+            else
+            {
+                Assert.Throws<InvalidOperationException>(validate);
+            }
         }
 
         [Test]

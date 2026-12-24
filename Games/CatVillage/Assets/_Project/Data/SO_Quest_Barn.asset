@@ -20,4 +20,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ac2c5f84e11bd496f9309be60473f3a5, type: 2}
   _counts: 0a0000000a0000000500000005000000i
   _coins: 500
-  _keepFromDay: 5
+  _keepFromDays: 05000000050000000400000004000000i

@@ -47,9 +47,11 @@ namespace CatGames.CatVillage.Editor
         private const string QuestId = "Barn";
         private const int QuestCoins = 500;
 
-        // 게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날. 안내가 게시판을 보이는 날의 이튿날이다. 하루라도 이르면 씨앗 밑천이 모이기 전에 돈길이 막혀 축사가 이틀쯤 늦는다 (모형).
-        // 0 이면 게시판을 본 순간부터 남긴다.
-        private const int QuestKeepFromDay = 5;
+        // 게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날 (고침 5·7). 0 이면 본 순간부터 남긴다.
+        // 작물은 안내가 게시판을 보이는 날의 이튿날이다. 하루라도 이르면 그날 아침에 거둔 것이 씨앗 값이 되지 못해, 게시판을 스스로 먼저 본 사람의 축사가 이틀쯤 늦는다 (모형).
+        // 들의 것은 게시판을 보이는 날 그대로다. 그날 안내가 모으라 하므로, 하루라도 늦으면 모으다 말고 농장에 온 사람의 것을 상자가 다 가져간다. 값이 싸 날은 늦어지지 않는다.
+        private const int QuestCropKeepFromDay = 5;
+        private const int QuestWildKeepFromDay = 4;
         private const string ItemAssetPrefix = "/SO_Item_";
         internal const string ChickenId = "Chicken";
         internal const string CowId = "Cow";
@@ -106,7 +108,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 의뢰 묶음의 표: 달라는 아이템과 수량, 재화, 상자가 남기기 시작하는 날. 줄의 순서가 게시판 창의 줄 순서다.
+        /// 의뢰 묶음의 표: 달라는 아이템과 수량, 재화, 상자가 줄마다 남기기 시작하는 날. 줄의 순서가 게시판 창의 줄 순서다.
         /// 아이템 id 는 저장 파일에 들어가므로 바꾸지 않는다.
         /// </summary>
         internal static QuestSpec CreateQuest()
@@ -116,7 +118,7 @@ namespace CatGames.CatVillage.Editor
                 new[] { "Catnip", "Carrot", "Minnow", "Clover" },
                 new[] { 10, 10, 5, 5 },
                 QuestCoins,
-                QuestKeepFromDay);
+                new[] { QuestCropKeepFromDay, QuestCropKeepFromDay, QuestWildKeepFromDay, QuestWildKeepFromDay });
         }
 
         /// <summary>동물의 종의 표: id, 산출물, 보이는 키 (칸). id 는 에셋 이름에 들어간다.</summary>
@@ -305,7 +307,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(quest, "_items", items);
             SetIntArray(quest, "_counts", spec.Counts);
             SetInt(quest, "_coins", spec.Coins);
-            SetInt(quest, "_keepFromDay", spec.KeepFromDay);
+            SetIntArray(quest, "_keepFromDays", spec.KeepFromDays);
         }
 
         private static void BuildRanchAssets()
@@ -386,13 +388,16 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 의뢰의 것은 완수 전에 얻을 수 있어야 한다: 아이템 표의 수확물이고 축사의 산출물이 아니다.
-        private static void ValidateQuest(QuestSpec quest, ProductSpec[] products)
+        /// <summary>
+        /// 의뢰의 표를 본다. 어긋나면 InvalidOperationException 이다. 테스트가 틀린 표를 넣어 본다.
+        /// 의뢰의 것은 완수 전에 얻을 수 있어야 하고 (아이템 표의 수확물이고 축사의 산출물이 아니다), 들의 것은 안내가 게시판을 보이는 날에는 상자가 이미 남겨야 한다.
+        /// </summary>
+        internal static void ValidateQuest(QuestSpec quest, ProductSpec[] products)
         {
             RequireAsciiId(quest.Id, 0);
-            if (quest.ItemIds.Length != quest.Counts.Length)
+            if (quest.ItemIds.Length != quest.Counts.Length || quest.ItemIds.Length != quest.KeepFromDays.Length)
             {
-                throw Invalid("의뢰의 아이템과 수의 길이가 다르다: " + quest.ItemIds.Length + ", " + quest.Counts.Length);
+                throw Invalid("의뢰의 아이템과 수와 남기는 날의 길이가 다르다: " + quest.ItemIds.Length + ", " + quest.Counts.Length + ", " + quest.KeepFromDays.Length);
             }
 
             if (quest.ItemIds.Length < 1 || quest.ItemIds.Length > QuestRowCount)
@@ -403,11 +408,6 @@ namespace CatGames.CatVillage.Editor
             if (quest.Coins < 0 || quest.Coins > PlaceholderFarming.MaxCoins)
             {
                 throw Invalid("의뢰의 재화가 0 이상 " + PlaceholderFarming.MaxCoins + " 이하가 아니다: " + quest.Coins);
-            }
-
-            if (quest.KeepFromDay < 0)
-            {
-                throw Invalid("상자가 의뢰의 것을 남기기 시작하는 날이 음수다: " + quest.KeepFromDay);
             }
 
             PlaceholderFarming.ItemSpec[] items = PlaceholderFarming.CreateItemSpecs();
@@ -439,6 +439,18 @@ namespace CatGames.CatVillage.Editor
                 if (FindProduct(products, itemId) != null)
                 {
                     throw Invalid("의뢰의 아이템이 축사의 산출물이다 (완수 전에 얻을 수 없다): " + itemId);
+                }
+
+                int keepFromDay = quest.KeepFromDays[i];
+                if (keepFromDay < 0)
+                {
+                    throw Invalid("상자가 남기기 시작하는 날이 음수다: " + itemId + " = " + keepFromDay);
+                }
+
+                // 안내는 게시판을 보인 그날부터 들의 것을 모으라 한다 (상자가 남기는 것만이라, 늦으면 게시판만 보이고 할 일이 없다).
+                if (PlaceholderWilds.IsWild(itemId) && keepFromDay > PlaceholderGuide.BoardDay)
+                {
+                    throw Invalid("상자가 들의 것을 안내가 게시판을 보이는 날 (" + PlaceholderGuide.BoardDay + ") 보다 늦게 남긴다: " + itemId + " = " + keepFromDay);
                 }
             }
         }
@@ -869,23 +881,23 @@ namespace CatGames.CatVillage.Editor
             public int SellPrice { get; }
         }
 
-        /// <summary>의뢰 묶음의 표. 아이템과 수는 같은 번호끼리 한 줄이다.</summary>
+        /// <summary>의뢰 묶음의 표. 아이템과 수와 남기는 날은 같은 번호끼리 한 줄이다.</summary>
         internal sealed class QuestSpec
         {
-            public QuestSpec(string id, string[] itemIds, int[] counts, int coins, int keepFromDay)
+            public QuestSpec(string id, string[] itemIds, int[] counts, int coins, int[] keepFromDays)
             {
                 Id = id;
                 ItemIds = itemIds;
                 Counts = counts;
                 Coins = coins;
-                KeepFromDay = keepFromDay;
+                KeepFromDays = keepFromDays;
             }
 
             public string Id { get; }
             public string[] ItemIds { get; }
             public int[] Counts { get; }
             public int Coins { get; }
-            public int KeepFromDay { get; }
+            public int[] KeepFromDays { get; }
         }
 
         /// <summary>동물의 종의 표의 한 줄.</summary>

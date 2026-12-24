@@ -286,6 +286,67 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Pointer_NoRoomByTheCat_HidesWithoutUsingItsTime()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.SeeBoard, 0, 0, false);
+            Assert.IsTrue(TryFindCrowded(out Vector3 target, out Vector3 cat), "전제: 설 자리가 없는 때가 있다");
+            Services.Get<EventBus>().Publish(new GuideHint(true, null));
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown, "전제: 그동안 숨어 있다");
+
+            // 고양이가 비키면 숨어 있던 동안은 없던 것과 같다.
+            Player.transform.position = cat + (cat - target).normalized * 6f;
+            Tick();
+            Tick();
+            Assert.IsTrue(Pointer.IsShown, "숨어 있는 동안 보일 시간이 닳았다");
+            PassPointerSeconds();
+            Assert.IsFalse(Pointer.IsShown, "보인 뒤에도 시간이 닳지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Pointer_AtTheEdgeOfNoRoom_NeverFlickers()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            var failures = new List<string>();
+            int hidden = 0;
+            int shown = 0;
+            foreach (Vector3 target in EdgeTargets())
+            {
+                PointAt(target, false);
+                for (float y = -1.5f; y <= 1f; y += 0.125f)
+                {
+                    for (float x = -1.5f; x <= 1.5f; x += 0.02f)
+                    {
+                        // 고양이가 제자리에서 조금씩 떤다. 보였다 숨는 일은 한 번까지다.
+                        int changes = 0;
+                        bool wasShown = false;
+                        for (int i = 0; i < 6; i++)
+                        {
+                            Player.transform.position = target + new Vector3(x + (i % 2 == 0 ? 0.01f : -0.01f), y, 0f);
+                            Tick();
+                            changes += i > 0 && Pointer.IsShown != wasShown ? 1 : 0;
+                            wasShown = Pointer.IsShown;
+                        }
+
+                        hidden += wasShown ? 0 : 1;
+                        shown += wasShown ? 1 : 0;
+                        if (changes > 1)
+                        {
+                            failures.Add(target + " 에서 " + x + ", " + y);
+                        }
+                    }
+                }
+            }
+
+            TestContext.Out.WriteLine("보임 " + shown + ", 숨음 " + hidden);
+            Assert.Greater(hidden, 0, "전제: 설 자리가 없는 때가 있다");
+            Assert.Greater(shown, hidden, "거의 숨기만 한다");
+            Assert.IsEmpty(failures, failures.Count + " 곳에서 깜박인다: " + string.Join(" / ", failures.GetRange(0, Mathf.Min(8, failures.Count))));
+        }
+
+        [UnityTest]
         public IEnumerator Pointer_HidesWhenItWouldGetInTheWay()
         {
             yield return LoadGameFrozen();
@@ -515,7 +576,8 @@ namespace CatGames.CatVillage.Tests
                         view.Save(Path.Combine(folder, "m10f-fix6-pin-" + id + "-" + screen.x + ".png"));
                     }
 
-                    Assert.IsTrue(!Pointer.IsShown || !PinRect().Overlaps(CatRect()), "핀이 고양이를 덮는다: " + screen.x);
+                    Assert.IsTrue(Pointer.IsShown, "설 자리가 있는데 숨었다: " + screen.x);
+                    Assert.IsFalse(PinRect().Overlaps(CatRect()), "핀이 고양이를 덮는다: " + screen.x);
                 }
                 finally
                 {
@@ -875,13 +937,65 @@ namespace CatGames.CatVillage.Tests
             Services.Get<EventBus>().Publish(new GuidePointerChanged(true, world, world.y + 0.5f, false, isMuted, 0));
         }
 
-        // 핀의 둥근 쪽과 고양이의 그림이 화면에서 덮는 자리 (픽셀).
+        // 화면의 가장자리와 모서리에 가까운 대상들. 네 쪽 가운데 몇이 화면 밖이라 고양이가 나머지를 막을 수 있다.
+        private static List<Vector3> EdgeTargets()
+        {
+            Camera view = Camera.main;
+            var targets = new List<Vector3>();
+            foreach (float y in new[] { 0.15f, 0.25f, 0.7f, 0.8f, 0.9f })
+            {
+                foreach (float x in new[] { 0.05f, 0.1f, 0.5f, 0.9f, 0.95f })
+                {
+                    Vector3 spot = view.ViewportToWorldPoint(new Vector3(x, y, 0f));
+                    targets.Add(new Vector3(spot.x, spot.y, 0f));
+                }
+            }
+
+            return targets;
+        }
+
+        // 핀이 설 자리가 없어 숨는 대상과 고양이의 자리. 찾으면 그대로 세워 둔다.
+        private bool TryFindCrowded(out Vector3 target, out Vector3 cat)
+        {
+            foreach (Vector3 spot in EdgeTargets())
+            {
+                target = spot;
+                PointAt(target, false);
+                for (float y = -1.5f; y <= 1f; y += 0.125f)
+                {
+                    for (float x = -1.5f; x <= 1.5f; x += 0.125f)
+                    {
+                        cat = target + new Vector3(x, y, 0f);
+                        Player.transform.position = cat;
+                        Services.Get<EventBus>().Publish(new GuideHint(true, null));
+                        Tick();
+                        Tick();
+                        if (!Pointer.IsShown)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            target = cat = Vector3.zero;
+            return false;
+        }
+
+        // 핀이 화면에서 덮는 자리 (픽셀): 둥근 쪽에 뾰족한 끝까지 더한 것.
         private static Rect PinRect()
         {
             var corners = new Vector3[4];
-            ((RectTransform)Hud.Find(DiscPath)).GetWorldCorners(corners);
+            var disc = (RectTransform)Hud.Find(DiscPath);
+            disc.GetWorldCorners(corners);
+            FieldInfo reach = typeof(GuidePointer).GetField("_reach", BindingFlags.Instance | BindingFlags.NonPublic);
+            Vector3 tipAt = Hud.Find(DiscPath + "/Tail").TransformPoint(Vector3.right * (float)reach.GetValue(Pointer));
             Vector2 low = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
-            return Rect.MinMaxRect(low.x, low.y, RectTransformUtility.WorldToScreenPoint(null, corners[2]).x, RectTransformUtility.WorldToScreenPoint(null, corners[2]).y);
+            Vector2 high = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+            Vector2 tip = RectTransformUtility.WorldToScreenPoint(null, tipAt);
+            low = Vector2.Min(low, tip);
+            high = Vector2.Max(high, tip);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
         private Rect CatRect()

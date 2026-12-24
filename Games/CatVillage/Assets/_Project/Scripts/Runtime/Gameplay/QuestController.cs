@@ -34,7 +34,7 @@ namespace CatGames.CatVillage.Gameplay
         private SaveSystem _saves;
         private QuestProgress _progress;
 
-        // 마지막 ClockChanged 의 날짜. 완수한 날로 적히고, 상자가 남기기 시작하는 날을 본다.
+        // 마지막 ClockChanged 의 날짜. 완수한 날로 적히고, 상자가 줄마다 남기기 시작하는 날을 본다.
         private int _day = GameClock.FirstDay;
 
         // 게임을 연 뒤 게시판 창을 띄웠다. 저장하지 않는다: 껐다 켠 뒤에는 안내의 장부가 안다.
@@ -45,12 +45,6 @@ namespace CatGames.CatVillage.Gameplay
         /// 장부가 없는 저장 (안내가 생기기 전의 것) 은 게시판을 열어 봤는지 적지 않으므로 아는 것으로 친다.
         /// </summary>
         public bool IsKnown => _hasShownBoard || _guide.RemembersQuest || HasDelivered();
-
-        /// <summary>
-        /// 출하 상자가 의뢰의 것을 남기면 true (결정 201): 무엇이든 냈거나, 의뢰를 알고 QuestDefinition.KeepFromDay 가 됐다. 게시판을 일찍 본 것만으로 첫 수입이 막히지 않게 며칠을 둔다.
-        /// 안내가 생기기 전의 저장은 날을 보지 않고 남긴다. 되돌아가지 않는다. 할당이 없다.
-        /// </summary>
-        public bool IsKeepingGoods => HasDelivered() || _guide.IsFromBeforeGuide || (IsKnown && _day >= _quest.KeepFromDay);
 
         /// <summary>의뢰를 완수했으면 true. 되돌아가지 않는다.</summary>
         public bool IsComplete => _progress.IsComplete;
@@ -105,11 +99,21 @@ namespace CatGames.CatVillage.Gameplay
             return _progress.GetDelivered(index);
         }
 
-        /// <summary>출하 상자가 남길 수: 의뢰가 그 아이템을 더 바라는 만큼 (결정 201). 아직 남기지 않거나 (IsKeepingGoods) 의뢰의 것이 아니거나 완수했으면 0. 할당이 없다.</summary>
+        /// <summary>
+        /// 출하 상자가 index 번째 줄의 아이템을 남기면 true (결정 201): 무엇이든 냈거나, 의뢰를 알고 그 줄의 날 (QuestDefinition.GetKeepFromDay) 이 됐다.
+        /// 게시판을 일찍 본 것만으로 첫 수입이 막히지 않게 작물은 며칠을 둔다. 안내는 이것이 true 인 줄만 모으고 내게 한다: 모으라 한 것을 상자가 가져가는 때가 없다.
+        /// 안내가 생기기 전의 저장은 날을 보지 않고 남긴다. 되돌아가지 않는다. 할당이 없다. 범위 밖이면 ArgumentOutOfRangeException.
+        /// </summary>
+        public bool IsKeeping(int index)
+        {
+            return HasDelivered() || _guide.IsFromBeforeGuide || (IsKnown && _day >= _quest.GetKeepFromDay(index));
+        }
+
+        /// <summary>출하 상자가 남길 수: 의뢰가 그 아이템을 더 바라는 만큼 (결정 201). 아직 남기지 않거나 (IsKeeping) 의뢰의 것이 아니거나 완수했으면 0. 할당이 없다.</summary>
         public int CountWanted(string itemId)
         {
             int wanted = _progress.CountWanted(itemId);
-            return wanted > 0 && IsKeepingGoods ? wanted : 0;
+            return wanted > 0 && IsKeeping(_progress.IndexOf(itemId)) ? wanted : 0;
         }
 
         /// <summary>게시판 창을 지금의 진행으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 게시판 흐름만 부른다 (잠근 뒤에).</summary>

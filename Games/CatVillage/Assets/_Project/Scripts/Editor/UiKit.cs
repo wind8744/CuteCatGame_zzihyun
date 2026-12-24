@@ -520,7 +520,6 @@ namespace CatGames.CatVillage.Editor
             return new Piece(HudTab, TabWidth, TabHeight, pixels, Vector4.zero);
         }
 
-        // 크림 원판과 갈색 테. 늘리지 않는다 (HudDiscSize 그대로 놓는다).
         // 핀의 바탕 (M10f 고침 6, 추천안. 답 기다림): 옅은 민트. 노란 바탕에서는 달이 묻히고 풀밭에서 동전으로 보였고, 크림은 누르는 버튼과 같다.
         // 되돌리려면 이 값을 (255, 222, 133) 으로 바꾸고 빌더를 돌린다.
         private static readonly Color32 s_guidePinFill = new Color32(196, 240, 224, 255);
@@ -557,6 +556,7 @@ namespace CatGames.CatVillage.Editor
             return new Piece(GuidePin, GuidePinWidth, GuidePinHeight, pixels, Vector4.zero);
         }
 
+        // 크림 원판과 갈색 테. 늘리지 않는다 (HudDiscSize 그대로 놓는다).
         private static Piece HudDiscPiece(UiStyle style)
         {
             float r = HudDiscSize * 0.5f;
