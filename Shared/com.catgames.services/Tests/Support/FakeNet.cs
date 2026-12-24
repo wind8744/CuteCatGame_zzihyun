@@ -6,6 +6,8 @@ namespace CatGames.Net.TestSupport
     /// <summary>
     /// 한 프로세스 안의 가짜 방 (M2 §3.6). 가상 시계 위에서 지연, 흔들림, 손실, 중복, 순서 바뀜, 한 방향이나 양쪽의 끊김, 조용히 죽는 연결,
     /// 신뢰 창의 거절을 씨앗으로 재현한다. 별 모양만 허락한다 (손님끼리 보내면 NotAllowed). 방장을 먼저 더한다.
+    /// 진짜 전송처럼 주인이 돌려야 움직인다: 보낸 것은 그 자리의 Flush 때 떠나고, 닿은 것은 그 자리의 Pump 뒤에야 Poll 에 나온다
+    /// (INetChannel 의 "Pump → Poll → Send → Flush" 를 빼먹은 주인은 이 위에서 아무것도 주고받지 못한다).
     /// 꾸준한 상태에서 할당하지 않는다 (묶음은 돌려 쓴다): 세션의 할당 시험이 이 위에서 돈다.
     /// </summary>
     public sealed class FakeNet
@@ -16,7 +18,7 @@ namespace CatGames.Net.TestSupport
         /// <summary>신뢰 묶음 하나가 다시 보내지는 횟수의 상한. 손실 1 인 링크 (비신뢰는 모두 사라진다) 에서도 신뢰 묶음은 늦게나마 닿는다.</summary>
         public const int MaxResends = 8;
 
-        private const int MaxPeers = 8;
+        private const int MaxPeers = NetLimits.MaxPeers;
         private const int DefaultMaxPayload = 1200;
         private const int DefaultReliableWindow = 32;
 
@@ -33,6 +35,16 @@ namespace CatGames.Net.TestSupport
         private readonly int[,] _reliableFlying = new int[MaxPeers, MaxPeers];
         private readonly bool[] _gone = new bool[MaxPeers];
         private readonly bool[] _knownGone = new bool[MaxPeers];
+
+        // 그 자리가 마지막으로 Pump 한 가상 시각: 그때까지 닿은 것만 Poll 에 나온다
+        private readonly double[] _pumpedAt = new double[MaxPeers];
+
+        // Pump 와 Flush 가 일어난 차례: 같은 가상 시각이어도 마지막 Pump 뒤에 떠난 것은 다음 Pump 에야 보인다
+        private readonly long[] _pumpedTurn = new long[MaxPeers];
+        private long _turn = 1;
+        private readonly int[] _unflushed = new int[MaxPeers];
+        private readonly int[] _pumps = new int[MaxPeers];
+        private readonly int[] _flushes = new int[MaxPeers];
         private FakeRandom _random;
         private long _order;
 
@@ -42,6 +54,7 @@ namespace CatGames.Net.TestSupport
             for (int i = 0; i < MaxPeers; i++)
             {
                 _profiles[i] = FakeLinkProfile.Perfect;
+                _pumpedAt[i] = double.NegativeInfinity;
             }
         }
 
@@ -58,6 +71,17 @@ namespace CatGames.Net.TestSupport
         public int SentUnreliable { get; private set; }
         public int Lost { get; private set; }
         public int Duplicated { get; private set; }
+
+        /// <summary>그 자리가 Pump 와 Flush 를 부른 횟수 (주인이 프레임마다 한 번씩 부르는지 볼 때).</summary>
+        public int Pumps(int peer)
+        {
+            return _pumps[peer];
+        }
+
+        public int Flushes(int peer)
+        {
+            return _flushes[peer];
+        }
 
         /// <summary>자리를 하나 더한다. 처음 더한 것이 방장 (번호 0), 그 뒤는 손님 (1, 2, …) 이다. 서로에게 PeerJoined 가 간다.</summary>
         public FakeNetChannel AddPeer()
@@ -106,6 +130,52 @@ namespace CatGames.Net.TestSupport
         /// </summary>
         public void Kill(int peer, bool notify)
         {
+            Kill(peer, notify, NetLeaveReason.TimedOut);
+        }
+
+        internal bool IsGone(int peer)
+        {
+            return _gone[peer];
+        }
+
+        internal void Pump(int peer)
+        {
+            _pumps[peer]++;
+            if (_gone[peer]) return;
+            _pumpedAt[peer] = Now;
+            _pumpedTurn[peer] = _turn++;
+        }
+
+        // 그 자리가 이 프레임에 보낸 것이 이제 떠난다. Send 한 때보다 늦게 밀어냈으면 그만큼 늦게 닿는다.
+        internal void Flush(int peer)
+        {
+            _flushes[peer]++;
+            if (_unflushed[peer] == 0) return;
+            _unflushed[peer] = 0;
+
+            // 가장 먼저 Send 한 것이 기다린 만큼 모두를 늦춘다 (같은 만큼 늦춰야 신뢰 길의 차례가 그대로다)
+            double late = 0.0;
+            for (int i = 0; i < _flying.Count; i++)
+            {
+                Packet p = _flying[i];
+                if (p.IsQueued && p.From == peer && p.Kind == NetEventKind.Data && Now - p.SentAt > late) late = Now - p.SentAt;
+            }
+
+            for (int i = 0; i < _flying.Count; i++)
+            {
+                Packet p = _flying[i];
+                if (!p.IsQueued || p.From != peer || p.Kind != NetEventKind.Data) continue;
+                p.IsQueued = false;
+                p.LeftTurn = _turn;
+                p.At += late;
+                if (p.Delivery == NetDelivery.Reliable && p.At > _reliableTail[p.From, p.To]) _reliableTail[p.From, p.To] = p.At;
+            }
+
+            _turn++;
+        }
+
+        private void Kill(int peer, bool notify, NetLeaveReason reason)
+        {
             if (_gone[peer]) return;
             _gone[peer] = true;
             if (!notify) return;
@@ -114,12 +184,12 @@ namespace CatGames.Net.TestSupport
             {
                 for (int i = 1; i < _peers.Count; i++)
                 {
-                    Notify(NetEventKind.PeerLeft, 0, i);
+                    Notify(NetEventKind.PeerLeft, 0, i, reason);
                 }
             }
             else
             {
-                Notify(NetEventKind.PeerLeft, peer, 0);
+                Notify(NetEventKind.PeerLeft, peer, 0, reason);
             }
         }
 
@@ -183,7 +253,7 @@ namespace CatGames.Net.TestSupport
             for (int i = 0; i < _flying.Count; i++)
             {
                 Packet p = _flying[i];
-                if (p.To != to || p.At > Now) continue;
+                if (p.To != to || p.IsQueued || p.At > _pumpedAt[to] || p.LeftTurn >= _pumpedTurn[to]) continue;
                 if (best < 0 || p.At < _flying[best].At || (p.At == _flying[best].At && p.Order < _flying[best].Order)) best = i;
             }
 
@@ -197,7 +267,7 @@ namespace CatGames.Net.TestSupport
                 Buffer.BlockCopy(packet.Data, 0, buffer, 0, packet.Length);
             }
 
-            netEvent = new NetEvent(packet.Kind, packet.From, packet.Length, packet.Delivery);
+            netEvent = new NetEvent(packet.Kind, packet.From, packet.Length, packet.Delivery, packet.Reason);
             _pool.Push(packet);
 
             // 죽은 자리가 죽기 전에 보낸 것은 닿는다. 죽은 뒤에는 Send 가 막는다.
@@ -206,15 +276,31 @@ namespace CatGames.Net.TestSupport
 
         internal void Close(int peer)
         {
-            Kill(peer, true);
+            // 닫는 쪽이 아직 밀어내지 않은 것은 사라진다 (진짜 전송도 그렇다). 이미 떠난 것은 닿는다.
+            for (int i = _flying.Count - 1; i >= 0; i--)
+            {
+                Packet p = _flying[i];
+                if (!p.IsQueued || p.From != peer || p.Kind != NetEventKind.Data) continue;
+                if (p.Delivery == NetDelivery.Reliable) _reliableFlying[p.From, p.To]--;
+                _flying[i] = _flying[_flying.Count - 1];
+                _flying.RemoveAt(_flying.Count - 1);
+                _pool.Push(p);
+            }
+
+            _unflushed[peer] = 0;
+            Kill(peer, true, NetLeaveReason.Closed);
         }
 
-        private void Notify(NetEventKind kind, int about, int to)
+        private void Notify(NetEventKind kind, int about, int to, NetLeaveReason reason = NetLeaveReason.Unknown)
         {
-            Launch(kind, about, to, NetDelivery.Reliable, ReadOnlySpan<byte>.Empty, Now);
+            Packet packet = Launch(kind, about, to, NetDelivery.Reliable, ReadOnlySpan<byte>.Empty, Now);
+            packet.IsQueued = false;
+            packet.LeftTurn = _turn++;
+            packet.Reason = reason;
+            _unflushed[about]--;
         }
 
-        private void Launch(NetEventKind kind, int from, int to, NetDelivery delivery, ReadOnlySpan<byte> payload, double at)
+        private Packet Launch(NetEventKind kind, int from, int to, NetDelivery delivery, ReadOnlySpan<byte> payload, double at)
         {
             Packet packet = _pool.Count > 0 ? _pool.Pop() : new Packet();
             if (packet.Data == null || packet.Data.Length < payload.Length) packet.Data = new byte[Math.Max(payload.Length, MaxPayload)];
@@ -225,8 +311,13 @@ namespace CatGames.Net.TestSupport
             packet.Delivery = delivery;
             packet.Length = payload.Length;
             packet.At = at;
+            packet.SentAt = Now;
+            packet.IsQueued = true;
+            packet.Reason = NetLeaveReason.Unknown;
             packet.Order = _order++;
             _flying.Add(packet);
+            _unflushed[from]++;
+            return packet;
         }
 
         private sealed class Packet
@@ -238,6 +329,12 @@ namespace CatGames.Net.TestSupport
             public byte[] Data { get; set; }
             public int Length { get; set; }
             public double At { get; set; }
+
+            /// <summary>Send 한 가상 시각과, 보낸 쪽이 아직 Flush 하지 않았는가.</summary>
+            public double SentAt { get; set; }
+            public bool IsQueued { get; set; }
+            public long LeftTurn { get; set; }
+            public NetLeaveReason Reason { get; set; }
             public long Order { get; set; }
         }
     }
