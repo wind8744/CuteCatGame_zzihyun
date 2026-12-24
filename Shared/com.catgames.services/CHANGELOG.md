@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0] - 2026-12-25
+- `INetChannel` 의 Unity Transport 구현 `TransportChannel` (어셈블리 `CatGames.Net.Transport`, `Runtime/Net/Transport`): 직접 UDP, 지금은 개발용이라 127.0.0.1 에만 묶고 맺는다 (입구 `HostLoopback`·`JoinLoopback`). 번호는 채널 안의 첫 인사로 주고 (규약이 다르거나 방이 차면 까닭을 답하고 끊는다), `Pump` 가 드라이버의 사건을 채널의 줄로 옮기고, 최대 크기는 두 길 모두 1100 바이트로 정해 두었다. 차림 `TransportSettings`, 흉내 지연·손실 `TransportLinkSim` (전송의 시뮬레이터 단계), 세는 것 `TransportStats`. 살아 있는 채널은 플레이 모드를 드나들 때와 스크립트를 다시 읽기 직전에 닫힌다. 꾸준한 상태의 할당 0
+- 그 어셈블리는 `com.unity.transport` (6.6.0 이상) 를 매니페스트에 넣은 프로젝트에서만 컴파일된다 (versionDefines `CATGAMES_HAS_TRANSPORT`, `autoReferenced` 꺼짐). 패키지의 의존에는 넣지 않았다: 온라인을 쓰지 않는 게임에 전송이 딸려 가지 않는다 (`TransportOptInTests` 가 본다)
+- 열리지 못한 까닭 `NetOpenFailure` (`CatGames.Net`: 닿지 않음, 거절, 방이 참, 버전이 다름, 이 기기의 문제). 인터페이스 `INetChannel` 의 멤버는 그대로다
+- 계약 문서 `Documentation~/net-channel.md` 의 틀린 두 곳을 진짜 전송에 대 보고 고쳤다: 최대 크기는 맺기 전에도 아는 고정 값이다 (경로의 MTU 찾기는 기본이 꺼짐), `Flush` 하지 않은 것은 진짜 전송에서 다음 `Pump` 때 나간다 (가짜 채널은 내보내지 않는다. 더 엄한 쪽으로 그대로 둔다). 신뢰 창과 홉의 잰 값, 전송 구현의 구조를 더했다
+- 시험 `Tests/Transport` (그 패키지가 있는 프로젝트에서만): 첫 인사와 번호, 두 길, 최대 크기, 신뢰 창이 찬 때 (받는 앱이 멈춘 동안 포함), 닫음과 시간 초과의 까닭, 쓰레기와 다른 규약, 같은 포트를 다시 열기, 플레이 모드와 스크립트 다시 읽기, 실제 60 Hz 에서 방장을 거치는 홉이 프레임을 더하지 않음, 할당 0
+
 ## [0.6.0] - 2026-12-25
 - `INetChannel` 의 계약을 적고 그만큼 인터페이스에 넣었다 (CatMakja S3a 리뷰). 바뀐 것: `State` (`NetChannelState`: 번호와 최대 크기는 `Open` 일 때만 뜻이 있다), `Pump()` 와 `Flush()` (주인 하나가 프레임마다 Pump → Poll → Send → Flush. 받은 프레임의 답이 그 프레임에 나간다), `PeerLeft` 의 까닭 `NetEvent.Reason` (`NetLeaveReason`: 닫음, 시간 초과, 실패), 번호의 한도 `NetLimits.MaxPeers` (16, 한 곳의 상수). `Close` 는 끊는다는 말을 한 번 보내고 기다리지 않는다 (확인받지 못한 신뢰 메시지는 보장이 없다). **깨지는 변경**: 구현은 새 멤버 셋을 가져야 하고, 쓰는 쪽은 `Pump` 와 `Flush` 를 불러야 받고 보낸다
 - 계약과 Unity Transport 6.6.0 에서 확인한 사실 (출처와 함께): `Documentation~/net-channel.md`

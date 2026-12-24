@@ -1,0 +1,26 @@
+{
+  "name": "CatGames.Net.Transport",
+  "rootNamespace": "CatGames.Net.Transport",
+  "references": [
+    "CatGames.Net",
+    "Unity.Networking.Transport",
+    "Unity.Collections"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "CATGAMES_HAS_TRANSPORT"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.transport",
+      "expression": "6.6.0",
+      "define": "CATGAMES_HAS_TRANSPORT"
+    }
+  ],
+  "noEngineReferences": false
+}
