@@ -19,7 +19,6 @@ namespace CatGames.CatGolf.View
         private const float WaitingAlpha = 0.55f;
         private const float LeastShaft = 0.08f;
         private const float ContactPawScale = 0.72f;
-        // 화살촉까지 가리지 않게 조금 작게
         private const float LandingScale = 0.8f;
         private const float LeadScale = 0.8f;
         private const float TailScale = 1.05f;
@@ -31,8 +30,8 @@ namespace CatGames.CatGolf.View
         private const float ReachAlpha = 0.55f;
         private const float ShaftHeight = 0.24f;
 
-        // 화살촉의 피벗에서 끝까지 (u). 좁은 데서는 촉을 줄여 길보다 앞서지 않게 한다.
-        private const float HeadLength = 0.47f;
+        // 좁은 데서는 촉을 줄여 길보다 앞서지 않게 한다
+        private const float HeadLength = ArrowMarks.HeadLength;
         private const float LeastHead = 0.6f;
 
         private readonly HolePlay _play;
@@ -49,17 +48,18 @@ namespace CatGames.CatGolf.View
         private readonly SpriteRenderer _landing;
         private float _darkness;
 
-        public PounceView(PlayArtAsset art, ShapeSprites shapes, Transform parent, HolePlay play, Camera camera)
+        public PounceView(PlayArtAsset art, Sprite dark, Transform parent, HolePlay play, Camera camera)
         {
             _play = play;
             _camera = camera;
             _marks = new ArrowMarks(play.Field);
             var pen = new SpritePen(parent, art.SpriteMaterial, "Pounce");
-            _dark = pen.Add("Dark", shapes.Vignette, ViewOrder.Dim);
-            _dark.color = Color.clear;
+            _dark = pen.Add("Dark", dark, ViewOrder.Dim);
+            _dark.color = Ink;
+            SpritePen.Show(_dark, false);
             _reach = pen.Add("Reach", art.PounceReach, ViewOrder.Reach);
             SpritePen.Fade(_reach, ReachAlpha);
-            _ring = pen.Add("Ready", art.PounceRing, ViewOrder.Ball + 1);
+            _ring = pen.Add("Ready", art.PounceRing, ViewOrder.Ring);
             _contactPaw = pen.Add("Contact", art.PouncePaw, ViewOrder.Arrow + 1);
             _leads = pen.AddMany("Lead", art.AimDot, ViewOrder.Arrow, ArrowMarks.MostLeads);
             _tails = pen.AddMany("Tail", art.AimDot, ViewOrder.Arrow, ArrowMarks.MostTails);
@@ -69,6 +69,8 @@ namespace CatGames.CatGolf.View
             _head = pen.Add("ArrowHead", art.ArrowHead, ViewOrder.Arrow);
             _landing = pen.Add("Landing", art.ArrowLanding, ViewOrder.Arrow + 1);
         }
+
+        private static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
 
         /// <summary>지금 화살이 보이는가.</summary>
         public bool IsArrowShown => _head.gameObject.activeSelf;
@@ -108,7 +110,7 @@ namespace CatGames.CatGolf.View
             _darkness = Mathf.MoveTowards(_darkness, target, seconds / DarkTime * DarkAlpha);
             SpritePen.Show(_dark, _darkness > 0f);
             if (_darkness <= 0f) return;
-            _dark.color = ShapePalette.Fade(ShapePalette.Ink, _darkness);
+            SpritePen.Fade(_dark, _darkness);
             float height = 2f * _camera.orthographicSize * DarkMargin;
             _dark.transform.position = (Vector2)_camera.transform.position;
             _dark.transform.localScale = new Vector3(height * _camera.aspect, height, 1f);

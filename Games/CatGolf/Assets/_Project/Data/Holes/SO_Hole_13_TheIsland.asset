@@ -15,5 +15,5 @@ MonoBehaviour:
   _number: 13
   _showsWholePath: 0
   _stamp: 0xC6A1CC76B249945E
-  _picture: {fileID: 0}
+  _picture: {fileID: 21300000, guid: cddade10801ca41869f99e5f269c7bd1, type: 3}
   _text: "# \uC12C / The Island\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 14\npar 3\ntee -1.4 1.4\ncup -0.8 10.2\nwall high -3.8 0.4 3.8 0.4 3.8 13 -3.8 13 close\nwater rect -3.8 6.6 1.1 7.5\nwater rect 2.3 6.6 3.8 7.5\nwater rect -3.8 7.5 -2.4 13\nwater rect 2.4 7.5 3.8 13\nwater rect -2.4 11.9 2.4 13\n"

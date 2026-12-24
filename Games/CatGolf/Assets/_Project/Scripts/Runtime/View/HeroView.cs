@@ -50,6 +50,12 @@ namespace CatGames.CatGolf.View
         private const float CupSide = 0.85f;
         private const float NarrowCupSide = 0.62f;
         private const float CupBelow = 0.1f;
+        private const float BehindCup = 0.5f;
+
+        // 앉은 몸의 반폭. 이만큼 벽에서 떨어져야 벽에 걸치지 않는다.
+        private const float BodyRoom = 0.6f;
+        private const float GlowAlpha = 0.5f;
+        private const float GlowHeight = 0.55f;
         private const float ApproachScale = 1.4f;
 
         // 발바닥에서 잰 얼굴 가운데 (u, 줄이기 전, 오른쪽을 볼 때)
@@ -66,6 +72,7 @@ namespace CatGames.CatGolf.View
         private readonly CatPlace _place;
         private readonly CatAnimator _animator;
         private readonly SpriteRenderer _shadow;
+        private readonly SpriteRenderer _glow;
         private readonly Transform _body;
         private readonly Vector2 _cup;
         private readonly float _speed;
@@ -89,13 +96,17 @@ namespace CatGames.CatGolf.View
         private bool _isPlaced;
         private bool _hasCheered;
 
-        public HeroView(PlayArtAsset art, HeroLookAsset look, CatAnimator animator, Transform parent, HolePlay play)
+        /// <param name="glow">어두운 홀에서 고양이 뒤에 까는 옅은 자리. 밝은 홀은 null 이다.</param>
+        public HeroView(PlayArtAsset art, HeroLookAsset look, Sprite glow, CatAnimator animator, Transform parent, HolePlay play)
         {
             _play = play;
             _place = new CatPlace(play);
             _animator = animator;
             _body = animator.transform;
-            _shadow = new SpritePen(parent, art.SpriteMaterial, "Hero").Add("Shadow", art.CatShadow, ViewOrder.CatShadow);
+            var pen = new SpritePen(parent, art.SpriteMaterial, "Hero");
+            _shadow = pen.Add("Shadow", art.CatShadow, ViewOrder.CatShadow);
+            _glow = pen.Add("Glow", glow, ViewOrder.CatGlow);
+            SpritePen.Fade(_glow, GlowAlpha);
             HoleData hole = play.Field.Hole;
             _cup = new Vector2((float)hole.CupX, (float)hole.CupY);
             _speed = (float)play.Field.Tuning.CatSpeed;
@@ -227,6 +238,7 @@ namespace CatGames.CatGolf.View
             bool isInBox = _play.Session.IsRolling && pose.CatMode == CatMode.InBox;
             _animator.Renderer.enabled = !isInBox;
             _shadow.enabled = !isInBox;
+            _glow.enabled = !isInBox;
         }
 
         private void Put(in PlayPose pose, Vector2 ball, float degrees, float squat, float seconds)
@@ -260,6 +272,7 @@ namespace CatGames.CatGolf.View
             SpritePen.Put(_body, body, scale);
             _body.localRotation = Quaternion.Euler(0f, 0f, degrees);
             SpritePen.Put(_shadow.transform, Feet + _shift + Vector2.up * FeetLift, Scale * (1f - lift * ShadowLiftScale));
+            SpritePen.Put(_glow.transform, body + Vector2.up * GlowHeight, Scale);
         }
 
         // 뻗은 앞발이 공의 뒤에 닿게 그림을 옮긴다. 친 뒤에는 공을 따라가지 않고 친 자리에 둔다.
@@ -403,16 +416,25 @@ namespace CatGames.CatGolf.View
             _hasCheered = false;
             _finishFrom = _place.Position;
 
-            // 낚싯대가 오른쪽으로 기울어 있어 왼쪽에 앉아야 얼굴이 보인다
-            if (!TryStandBy(-CupSide) && !TryStandBy(CupSide) && !TryStandBy(-NarrowCupSide) && !TryStandBy(NarrowCupSide)) _finishTo = _finishFrom;
+            // 낚싯대가 오른쪽으로 기울어 있어 왼쪽에 앉아야 얼굴이 보인다. 복도가 좁으면 컵 뒤에 앉는다.
+            if (!TryStandBesideCup(BodyRoom) && !TryStandBy(new Vector2(0f, BehindCup), BodyRoom) && !TryStandBesideCup(0f)) _finishTo = _finishFrom;
             _finishTime = Mathf.Min(Vector2.Distance(_finishFrom, _finishTo) / (_speed * ApproachScale), LongestApproach);
         }
 
-        private bool TryStandBy(float side)
+        private bool TryStandBesideCup(float room)
         {
-            _finishTo = _cup + new Vector2(side, -CupBelow);
+            return TryStandBy(new Vector2(-CupSide, -CupBelow), room) || TryStandBy(new Vector2(CupSide, -CupBelow), room)
+                || TryStandBy(new Vector2(-NarrowCupSide, -CupBelow), room) || TryStandBy(new Vector2(NarrowCupSide, -CupBelow), room);
+        }
+
+        // 거기까지 벽이 없고 양옆으로 room 만큼 비어 있으면 거기 앉는다
+        private bool TryStandBy(Vector2 fromCup, float room)
+        {
+            _finishTo = _cup + fromCup;
             Field field = _play.Field;
-            return field.CanWalk(_finishFrom.x, _finishFrom.y, _finishTo.x, _finishTo.y) && field.CanWalk(_cup.x, _cup.y, _finishTo.x, _finishTo.y);
+            return field.CanWalk(_finishFrom.x, _finishFrom.y, _finishTo.x, _finishTo.y)
+                && field.CanWalk(_cup.x, _cup.y, _finishTo.x, _finishTo.y)
+                && field.CanWalk(_finishTo.x - room, _finishTo.y, _finishTo.x + room, _finishTo.y);
         }
 
         private Vector2 Finish(float seconds)

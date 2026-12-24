@@ -16,7 +16,7 @@ namespace CatGames.CatGolf.Editor
 {
     /// <summary>
     /// 그림을 표(`GolfArt.json`)대로 들여오고 아틀라스로 묶고, 뷰가 읽는 에셋(SO_PlayArt_Main, SO_HeroLook_…)을 채운다. 설정이 이미 같은 그림은 다시 들여오지 않는다.
-    /// 홀의 바닥은 홀의 묶음에만 있어야 하고 되풀이하는 그림은 제 텍스처라야 해서 아틀라스에 넣지 않는다. 고양이는 한 마리가 아틀라스 하나다: 쓰는 털만 메모리에 오른다.
+    /// 홀의 바닥은 홀의 묶음에만 있어야 하고 되풀이하는 그림은 제 텍스처라야 하고 규칙집과 이야기의 큰 그림은 볼 때만 읽어야 해서 아틀라스에 넣지 않는다. 고양이는 한 마리가 아틀라스 하나다: 쓰는 털만 메모리에 오른다.
     /// </summary>
     internal static class GolfArtBuilder
     {
@@ -38,12 +38,11 @@ namespace CatGames.CatGolf.Editor
         private const string DefaultPlatform = "DefaultTexturePlatform";
         private const string UiGroup = "UI";
         private const string PlayGroup = "Play";
-        private const string Backdrop = "SPR_Living_Backdrop";
+        private const string CourseGroup = "Course";
         private const string TrailTile = "SPR_Trail_Chalk";
         private const string UnlitShader = "Universal Render Pipeline/2D/Sprite-Unlit-Default";
         private const float LogoPixelsPerUnit = 100f;
-        private const int RollCount = 4;
-        private const int DustCount = 3;
+        private const int StepCount = 3;
 
         public static void Build()
         {
@@ -204,7 +203,6 @@ namespace CatGames.CatGolf.Editor
                 art,
                 ("_spriteMaterial", Load<Material>(GolfPaths.UnlitMaterial)),
                 ("_trailMaterial", TileMaterial(GolfPaths.TrailMaterial, TrailTile)),
-                ("_backdrop", Load<Sprite>(GolfPaths.ArtFolder + "/Course/" + Backdrop + ".png")),
                 ("_teeMat", Play("SPR_Tee_Mat")),
                 ("_cupHole", Play("SPR_Cup_Hole")),
                 ("_cupWand", Play("SPR_Cup_Wand")),
@@ -225,44 +223,65 @@ namespace CatGames.CatGolf.Editor
                 ("_sparkle", Play("SPR_Fx_Sparkle")),
                 ("_ring", Play("SPR_Fx_Ring")),
                 ("_feather", Play("SPR_Fx_Feather")));
-            SceneFields.FillArray(art, "_ballRolls", Enumerable.Range(0, RollCount).Select(i => (Object)Play("SPR_BallBell_Roll" + i)).ToArray());
-            SceneFields.FillArray(art, "_dust", Enumerable.Range(0, DustCount).Select(i => (Object)Play("SPR_Fx_Dust" + i)).ToArray());
+            SceneFields.FillArray(art, "_ballRolls", Enum.GetNames(typeof(BallKind)).SelectMany(ball => Steps("SPR_Ball" + ball + "_Roll", PlayArtAsset.BallRollCount)).ToArray());
+            SceneFields.FillArray(art, "_dust", Steps("SPR_Fx_Dust", StepCount));
         }
 
-        // 아직 그리지 않은 장치는 비워 둔다: 도형으로 그린다. 그림이 이 이름으로 표에 들어오면 다음 빌드부터 쓴다.
         private static void FillGimmickArt()
         {
             GimmickArtAsset art = GolfDataBuilder.LoadOrCreate<GimmickArtAsset>(GolfPaths.GimmickArt);
-            string[] courses = { "Living", "Backyard", "Alley", "Lawn" };
-            SceneFields.FillArray(art, "_backdrops", courses.Select(course => (Object)Find("Course/SPR_" + course + "_Backdrop")).ToArray());
-            var serialized = new SerializedObject(art);
-            foreach ((string field, string name) in new[]
-            {
-                ("_boxIn", "SPR_Box_In"),
-                ("_boxOut", "SPR_Box_Out"),
-                ("_boxArrow", "SPR_Box_Arrow"),
-                ("_catnip", "SPR_Catnip_Patch"),
-                ("_nabiPrint", "SPR_Nabi_Print"),
-                ("_nabiRing", "SPR_Nabi_Ring"),
-                ("_nabiCushion", "SPR_Nabi_Cushion"),
-                ("_kkamiPrint", "SPR_Kkami_Print"),
-                ("_kkamiRing", "SPR_Kkami_Ring"),
-                ("_kkamiCushion", "SPR_Kkami_Cushion"),
-                ("_waterDrop", "SPR_Fx_Drop"),
-                ("_sandGrain", "SPR_Fx_Grain"),
-                ("_catnipLeaf", "SPR_Fx_Leaf"),
-            })
-            {
-                SceneFields.Find(serialized, field).objectReferenceValue = Find(PlayGroup + "/" + name);
-            }
+            SceneFields.Fill(
+                art,
+                ("_boxArrow", Play("SPR_Box_Arrow")),
+                ("_catnip", Play("SPR_Catnip_Patch")),
+                ("_catnipTrampled", Play("SPR_Catnip_Trampled")),
+                ("_catnipPrint", Play("SPR_PawPrint_Nip")),
+                ("_catnipLeaf", Play("SPR_Fx_Leaf")),
+                ("_waterDrop", Play("SPR_Fx_Drop")),
+                ("_sandGrain", Play("SPR_Fx_Grain")),
+                ("_catGlow", Play("SPR_Cat_Glow")));
+            FillBox(art, "_boxIn", "SPR_Box_In");
+            FillBox(art, "_boxOut", "SPR_Box_Out");
+            FillBox(art, "_wheeledIn", "SPR_Box_In_Wheels");
+            FillBox(art, "_wheeledOut", "SPR_Box_Out_Wheels");
+            FillPusher(art, "_nabi", Nabi);
+            FillPusher(art, "_kkami", Kkami);
+            SceneFields.FillArray(art, "_ripples", Steps("SPR_Water_Ripple", StepCount));
+            SceneFields.FillArray(art, "_splashes", Steps("SPR_Fx_Splash", StepCount));
+            SceneFields.FillArray(art, "_sandBursts", Steps("SPR_Fx_Sand", StepCount));
+            SceneFields.FillArray(art, "_backdrops", Enumerable.Range(HoleNumbers.First, HoleNumbers.Last).Select(number => (Object)Load<Sprite>(BackdropPath(number))).ToArray());
 
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            // 값이 그대로여도 다시 쓴다: 코드에서 지운 칸이 파일에 남아 없는 그림을 가리키지 않게
+            EditorUtility.SetDirty(art);
         }
 
-        // 없으면 null
-        private static Sprite Find(string picture)
+        private static void FillBox(GimmickArtAsset art, string field, string picture)
         {
-            return AssetDatabase.LoadAssetAtPath<Sprite>(GolfPaths.ArtFolder + "/" + picture + ".png");
+            SceneFields.Fill(art, (field + "._still", Play(picture)), (field + "._bump", Play(picture + "_Bump")), (field + "._front", Play(picture + "_Front")));
+        }
+
+        private static void FillPusher(GimmickArtAsset art, string field, string cat)
+        {
+            SceneFields.Fill(
+                art,
+                (field + "._print", Play("SPR_" + cat + "_Print")),
+                (field + "._ring", Play("SPR_" + cat + "_Ring")),
+                (field + "._cushion", Play("SPR_" + cat + "_Cushion")));
+        }
+
+        // 홀마다의 배경이 있으면 그것을 (새벽 골프장은 홀마다 밝기가 다르다), 없으면 코스의 것을 쓴다
+        private static string BackdropPath(int holeNumber)
+        {
+            string[] courses = { "Living", "Backyard", "Alley", "Lawn" };
+            string path = GolfPaths.ArtFolder + "/" + CourseGroup + "/SPR_" + courses[HoleNumbers.CourseOf(holeNumber)] + "_Backdrop";
+            string own = path + holeNumber + ".png";
+            return File.Exists(own) ? own : path + ".png";
+        }
+
+        // 이름 뒤에 0 부터 번호가 붙는 그림
+        private static Object[] Steps(string name, int count)
+        {
+            return Enumerable.Range(0, count).Select(i => (Object)Play(name + i)).ToArray();
         }
 
         private static void FillHeroLook(string fur)

@@ -96,6 +96,13 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return Save("h9_card");
             yield return new WaitForSeconds(1.8f);
             yield return Save("h9");
+            foreach (int number in new[] { 18, 21, 27, 34, 35, 36 })
+            {
+                Game.Open(number);
+                yield return new WaitForSeconds(3.2f);
+                yield return Save("h" + number);
+            }
+
             Game.Open(4);
             yield return new WaitForSeconds(2.5f);
             yield return PlayToHole(4, SavePounce);
@@ -105,7 +112,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return Save("pause");
         }
 
-        /// <summary>타이틀, 카드, 결과, 일시정지, 서른여섯 홀의 치기 전 모습. 도형이 빠진 장치와 넘치는 글을 눈으로 찾는다.</summary>
+        /// <summary>타이틀, 카드, 결과, 일시정지, 서른여섯 홀의 치기 전 모습. 빠진 그림과 넘치는 글을 눈으로 찾는다.</summary>
         [UnityTest]
         public IEnumerator Capture_TitleAndEveryHole_AtRest([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
         {

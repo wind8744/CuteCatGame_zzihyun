@@ -15,5 +15,5 @@ MonoBehaviour:
   _number: 21
   _showsWholePath: 0
   _stamp: 0xB86E9BF7C5B39A64
-  _picture: {fileID: 0}
+  _picture: {fileID: 21300000, guid: b1fba139f0565471c86fdf12c9ce7865, type: 3}
   _text: "# \uAE4C\uBBF8 / Kkami\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 13\npar 4\ntee -2.6 1.4\ncup 2.8 9.8\nwall high -3.8 0.4 3.8 0.4 3.8 11.2 -3.8 11.2 close\nwall high -0.8 0.4 -0.8 7.4\nwall high 0.8 11.2 0.8 8.6\n! kkami -2.3 8.6 0.8 0 6.4\nwater rect 0.8 5.4 3.8 7.4\n"

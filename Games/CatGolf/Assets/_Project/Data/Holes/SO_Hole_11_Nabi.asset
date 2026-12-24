@@ -15,5 +15,5 @@ MonoBehaviour:
   _number: 11
   _showsWholePath: 0
   _stamp: 0x32C35809C6D3BC54
-  _picture: {fileID: 0}
+  _picture: {fileID: 21300000, guid: 4c24e7f4eb0e64a4f9f2a9bf611bf2a8, type: 3}
   _text: "# \uB098\uBE44 / Nabi\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 13\npar 3\ntee -2.4 1.4\ncup 2.6 1.6\nwall high -3.8 0.4 3.8 0.4 3.8 8.2 -3.8 8.2 close\nwall high 0 0.4 0 5.6\n! nabi -2.4 6.9 0.8 0 5.5\n"

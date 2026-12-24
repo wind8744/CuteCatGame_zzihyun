@@ -9,6 +9,10 @@ namespace CatGames.CatGolf.View
     internal sealed class MochiView
     {
         private const float Scale = 0.72f;
+
+        // 규칙의 자리에서 그림의 발바닥까지. 배가 규칙의 동그라미 가운데에 온다.
+        private const float BellyAside = 0.16f;
+        private const float BellyUp = 0.5f;
         private const float SinkScale = 0.07f;
         private const float SinkSpeed = 0.7f;
         private const float NudgeLift = 0.12f;
@@ -33,9 +37,11 @@ namespace CatGames.CatGolf.View
                 cat.SetState(CatAnimState.Sleep);
                 cat.gameObject.SetActive(true);
 
-                // 그림의 배가 규칙의 동그라미 가운데에 온다. 얼굴은 바깥벽 쪽이다.
-                _places[i] = new Vector2((float)hole.Mochis[i].X - 0.16f, (float)hole.Mochis[i].Y - 0.5f);
-                cat.SetFacingLeft(true);
+                // 얼굴은 방 안쪽이다: 구석에 자는 모찌의 얼굴이 벽에 붙지 않는다.
+                bool isLeft = hole.Mochis[i].X > 0.0;
+                float aside = isLeft ? -BellyAside : BellyAside;
+                _places[i] = new Vector2((float)hole.Mochis[i].X + aside, (float)hole.Mochis[i].Y - BellyUp);
+                cat.SetFacingLeft(isLeft);
                 SpritePen.Put(cat.transform, _places[i], Scale);
                 _cats[i] = cat;
             }

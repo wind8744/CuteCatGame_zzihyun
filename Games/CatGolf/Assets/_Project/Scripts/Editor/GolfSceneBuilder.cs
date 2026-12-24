@@ -45,6 +45,11 @@ namespace CatGames.CatGolf.Editor
         // 아래의 줄
         private const float BottomLine = 30f;
 
+        // 방의 테는 단추에서 이만큼 떨어진다
+        private const float RoomGap = 6f;
+        private const float RoomTop = ButtonHeight * 0.5f - TopLine + RoomGap;
+        private const float RoomBottom = BottomLine + ButtonHeight * 0.5f + RoomGap;
+
         private const float RuleSize = 15f;
         private const float LeastRuleSize = 11f;
         private const float ChoiceSize = 21f;
@@ -105,13 +110,13 @@ namespace CatGames.CatGolf.Editor
             camera.orthographicSize = HalfHeight;
             var art = GolfArtBuilder.Load<PlayArtAsset>(GolfPaths.PlayArt);
             Transform room = new GameObject("Room").transform;
-            SpriteRenderer backdrop = AddSprite(room, "Backdrop", art.Backdrop, Vector2.zero, ViewOrder.Backdrop);
+            SpriteRenderer backdrop = AddSprite(room, "Backdrop", GolfArtBuilder.Load<GimmickArtAsset>(GolfPaths.GimmickArt).GetBackdrop(HoleNumbers.First), Vector2.zero, ViewOrder.Backdrop);
             backdrop.drawMode = SpriteDrawMode.Tiled;
             backdrop.size = Vector2.one * RoomSize;
             AddSprite(room, "Mat", art.TeeMat, ballPlace, ViewOrder.Mat);
             AddSprite(room, "CatShadow", art.CatShadow, catPlace, ViewOrder.CatShadow).transform.localScale = Vector3.one * CatScale;
             AddSprite(room, "BallShadow", art.BallShadow, ballPlace, ViewOrder.BallShadow);
-            AddSprite(room, "Ball", art.GetBallRoll(0), ballPlace, ViewOrder.Ball);
+            AddSprite(room, "Ball", art.GetBallRoll(BallKind.Bell, 0), ballPlace, ViewOrder.Ball);
             CatAnimator cat = AddCat("Hero", Look().Poses, ViewOrder.Cat);
             cat.transform.SetParent(room, false);
             cat.transform.localPosition = catPlace;
@@ -143,7 +148,11 @@ namespace CatGames.CatGolf.Editor
             HoleHud hud = AddHud(canvas);
             ResultBand result = AddResult(canvas, out RectTransform resultArea);
             PausePanel pause = AddPause(canvas, out RectTransform pauseArea);
-            UiSceneKit.FitSafeArea(canvas, cardArea, (RectTransform)hud.transform, resultArea, pauseArea);
+            RectTransform room = UiSceneKit.CreateFill(canvas, "Room");
+            room.offsetMin = new Vector2(0f, RoomBottom);
+            room.offsetMax = new Vector2(0f, -RoomTop);
+            SceneFields.Fill(framing, ("_room", room));
+            UiSceneKit.FitSafeArea(canvas, cardArea, (RectTransform)hud.transform, resultArea, pauseArea, room);
 
             // 씬을 연 뒤에 불러온다: 열면 앞서 불러온 참조가 무효가 된다
             var feel = GolfArtBuilder.Load<FeelSettingsAsset>(GolfPaths.FeelSettings);

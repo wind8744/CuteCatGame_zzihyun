@@ -14,7 +14,7 @@ namespace CatGames.CatGolf.Data
         [SerializeField] private bool _showsWholePath;
         [Tooltip("Hash of the layout and the tuning that the bots solved.")]
         [SerializeField] private string _stamp;
-        [Tooltip("The painted room. Empty until the course is painted: then the room is drawn with plain shapes.")]
+        [Tooltip("The painted room. The pivot is the origin of the hole.")]
         [SerializeField] private Sprite _picture;
         [TextArea(3, 30)]
         [SerializeField] private string _text;
@@ -27,7 +27,7 @@ namespace CatGames.CatGolf.Data
         /// <summary>검증 도장: 봇이 푼 배치와 수치의 해시 (허브 §16.2).</summary>
         public string Stamp => _stamp;
 
-        /// <summary>구운 방의 그림. 피벗이 홀의 원점이다. 아직 그리지 않은 홀은 null 이고 도형으로 그린다.</summary>
+        /// <summary>구운 방의 그림. 피벗이 홀의 원점이다.</summary>
         public Sprite Picture => _picture;
 
         /// <summary>배치의 글. 저장소의 파일과 같다.</summary>

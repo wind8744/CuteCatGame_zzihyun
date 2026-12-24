@@ -50,14 +50,16 @@ namespace CatGames.CatGolf.View
         private Vector2 _hitDirection;
         private Vector2 _lastGround;
         private bool _isPlaced;
+        private BallKind _kind;
 
-        public BallView(PlayArtAsset art, Transform parent, HolePlay play)
+        public BallView(PlayArtAsset art, BallKind kind, Transform parent, HolePlay play)
         {
+            _kind = kind;
             _play = play;
             _art = art;
             var pen = new SpritePen(parent, art.SpriteMaterial, "Ball");
             _shadow = pen.Add("Shadow", art.BallShadow, ViewOrder.BallShadow);
-            _ball = pen.Add("Ball", art.GetBallRoll(0), ViewOrder.Ball);
+            _ball = pen.Add("Ball", art.GetBallRoll(kind, 0), ViewOrder.Ball);
             HoleData hole = play.Field.Hole;
             _cup = new Vector2((float)hole.CupX, (float)hole.CupY);
             _cupRadius = (float)play.Field.Tuning.CupRadius;
@@ -70,6 +72,19 @@ namespace CatGames.CatGolf.View
         public Vector2 Ground { get; private set; }
 
         public SpriteRenderer Renderer => _ball;
+
+        /// <summary>어느 공의 그림인가. 굴러가는 성질은 모두 같다.</summary>
+        public BallKind Kind
+        {
+            set
+            {
+                _kind = value;
+                _ball.sprite = _art.GetBallRoll(value, Step);
+            }
+        }
+
+        // 지금까지 구른 걸음의 수
+        private int Step => (int)(_rolled / RollStep);
 
         /// <summary>들어오거나 되감는 중이다. 아직 규칙의 자리에 있지 않다.</summary>
         public bool IsArriving => _enterLeft > 0f || _rewindLeft > 0f || _splashLeft > 0f;
@@ -205,7 +220,7 @@ namespace CatGames.CatGolf.View
             if (moved.sqrMagnitude < 1e-8f) return;
             _lastGround = ground;
             _rolled += moved.magnitude;
-            _ball.sprite = _art.GetBallRoll((int)(_rolled / RollStep) % _art.BallRollCount);
+            _ball.sprite = _art.GetBallRoll(_kind, Step);
             SpritePen.Turn(_ball.transform, moved, RollsUp);
         }
 

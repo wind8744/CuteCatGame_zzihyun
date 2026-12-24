@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatGolf.Data;
@@ -29,6 +30,13 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const int Tries = 10;
         private const float WideEnough = 15f;
 
+        // 공은 가장 작은 화면에서도 이보다 크다 (허브 §11)
+        private const float LeastBallPixels = 28f;
+
+        // 방의 테와 단추 사이 (세로 844 pt 의 화면에서 pt)
+        private const float LeastGap = 4f;
+        private const float PhoneHeightPoints = 844f;
+
         private PhoneScreen _screen;
 
         [TearDown]
@@ -50,7 +58,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
             {
                 Game.Open(number);
                 yield return null;
-                Rect hole = ScreenRectOf(HoleFraming.BoundsOf(Play.Field.Hole));
+                Rect hole = ScreenRectOf(HoleFraming.FrameOf(Play.Field.Hole));
+                float ball = 2f * (float)Play.Field.Tuning.BallRadius * size.y / (2f * _screen.Camera.orthographicSize);
+                Assert.GreaterOrEqual(ball, LeastBallPixels, "홀 " + number + " 의 공");
                 Assert.GreaterOrEqual(hole.xMin, -1f, "홀 " + number);
                 Assert.GreaterOrEqual(hole.yMin, -1f, "홀 " + number);
                 Assert.LessOrEqual(hole.xMax, size.x + 1f, "홀 " + number);
@@ -58,7 +68,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 foreach (string name in new[] { "NamePlate", "HoleBadge", "StrokePlate", "ParPlate", "PauseButton", "RestartButton" })
                 {
                     Rect shown = ScreenRectOf(GameObject.Find(name));
-                    Assert.IsFalse(shown.Overlaps(hole), name + " 이 홀 " + number + " 을 덮는다: " + shown + ", " + hole);
+                    float gap = LeastGap * size.y / PhoneHeightPoints;
+                    var around = new Rect(shown.x - gap, shown.y - gap, shown.width + 2f * gap, shown.height + 2f * gap);
+                    Assert.IsFalse(around.Overlaps(hole), name + " 이 홀 " + number + " 에 붙는다: " + shown + ", " + hole);
                 }
             }
         }
@@ -112,7 +124,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Views_WithEveryEffect_DoNotChangeTheResult([Values(2, 4, 7)] int number)
+        public IEnumerator Views_WithEveryEffect_DoNotChangeTheResult([Values(2, 4, 7, 12, 19, 22, 28, 34)] int number)
         {
             yield return LoadHole(number);
             yield return PlayToHole(number);
@@ -180,6 +192,28 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.Less(Play.TimeScale, 1f, "느려지는 것은 규칙이라 그대로다");
             if (isReduced) Assert.AreEqual(still, camera.orthographicSize, 0.0001f);
             else Assert.Less(camera.orthographicSize, still);
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_PushedToTheCup_KeepsTheSidesOfTheRoom([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
+        {
+            const float Closest = 1.15f;
+            yield return LoadHole(1);
+            _screen = PhoneScreen.Of(size.x, size.y);
+            _screen.Attach();
+            yield return null;
+            _screen.Fit();
+            var framing = Object.FindAnyObjectByType<HoleFraming>();
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                Game.Open(number);
+                yield return null;
+                HoleData hole = Play.Field.Hole;
+                framing.Push(Closest, new Vector2((float)hole.CupX, (float)hole.CupY));
+                Rect room = ScreenRectOf(HoleFraming.FrameOf(hole));
+                Assert.GreaterOrEqual(room.xMin, -1f, "홀 " + number);
+                Assert.LessOrEqual(room.xMax, size.x + 1f, "홀 " + number);
+            }
         }
 
         [UnityTest]
@@ -366,28 +400,75 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SixHundredFrames_InAHole_AllocateNothing()
+        public IEnumerator SixHundredFrames_InAHole_AllocateNothing([Values(2, 10, 11, 19)] int number)
         {
-            yield return LoadHole(2);
+            yield return LoadHole(number);
             yield return new WaitForSeconds(2.5f);
 
             // 처음 한 판은 코드와 글자를 준비하느라 할당한다
-            for (int i = 0; i < 2; i++) yield return PlayOneRoll(null);
+            for (int i = 0; i < 2; i++) yield return PlayOneRoll(number, null);
             Runner.Restart();
             yield return new WaitForSeconds(0.5f);
 
             var probe = new GameObject("Probe").AddComponent<FrameAllocations>();
             Runner.Happened += moment => probe.LastMoment = moment.Kind;
-            yield return PlayOneRoll(probe);
+            yield return PlayOneRoll(number, probe);
             while (probe.Frames < 600) yield return null;
             TestContext.WriteLine(probe.Report);
             Assert.AreEqual(0, probe.Count, probe.Report);
         }
 
-        private IEnumerator PlayOneRoll(FrameAllocations probe)
+        /// <summary>그리는 양 (허브 §16.5). 장치가 많은 홀에서 굴리고 덮칠 곳을 고르는 동안 가장 많았던 프레임을 잰다.</summary>
+        [UnityTest]
+        public IEnumerator Drawing_WhilePlaying_StaysInTheBudget([Values(4, 13, 24, 26, 34)] int number)
         {
+            const int MostSetPasses = 40;
+            const int MostDraws = 80;
+            yield return LoadHole(number);
+            _screen = PhoneScreen.Of(1170, 2532);
+            _screen.Attach();
+            yield return null;
+            _screen.Fit();
+            yield return new WaitForSeconds(0.5f);
+
+            using ProfilerRecorder setPasses = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            using ProfilerRecorder plain = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Standard Draw Calls Count");
+            using ProfilerRecorder batched = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SRP Batcher Draw Calls Count");
+            long mostSetPasses = 0;
+            long mostDraws = 0;
+            Coroutine roll = Runner.StartCoroutine(PlayOneRoll(number, null));
+            float until = Time.realtimeSinceStartup + 6f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return null;
+                mostSetPasses = Math.Max(mostSetPasses, setPasses.LastValue);
+                mostDraws = Math.Max(mostDraws, plain.LastValue + batched.LastValue);
+            }
+
+            Runner.StopCoroutine(roll);
+            string report = "홀 " + number + ": SetPass " + mostSetPasses + ", 그리기 " + mostDraws;
+            TestContext.WriteLine(report);
+            Assert.Greater(mostDraws, 0, "전제: 그리는 횟수를 읽을 수 있다");
+            Assert.LessOrEqual(mostSetPasses, MostSetPasses, report);
+            Assert.LessOrEqual(mostDraws, MostDraws, report);
+        }
+
+        // 두 벽을 도는 긴 톡, 물에 빠지는 톡, 캣닢과 상자를 지나는 톡
+        private static (double Degrees, double Range) RollOf(int number)
+        {
+            switch (number)
+            {
+                case 2: return (LongDegrees, LongRange);
+                case 10: return (90.0, 4.5);
+                default: return HoleBot.RouteOf(number);
+            }
+        }
+
+        private IEnumerator PlayOneRoll(int number, FrameAllocations probe)
+        {
+            (double degrees, double range) = RollOf(number);
             Runner.Restart();
-            yield return Pull(PullFor(LongDegrees, LongRange));
+            yield return Pull(PullFor(degrees, range));
             yield return Touch(First, TouchPhase.Began, Vector2.zero);
             yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
             if (probe != null) probe.IsOn = true;

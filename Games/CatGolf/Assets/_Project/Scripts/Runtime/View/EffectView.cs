@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
@@ -25,21 +26,23 @@ namespace CatGames.CatGolf.View
         private const int HitSparkles = 5;
         private const float HitSparkleSpeed = 2.6f;
         private const float WallDustScale = 0.5f;
+        private const float RippleTime = 0.36f;
+        private const float SplashTime = 0.21f;
         private const int DropCount = 7;
         private const float DropTime = 0.5f;
         private const float DropRise = 3.4f;
         private const float DropSpread = 1.3f;
         private const float DropFall = 11f;
-        private const float DropSize = 0.17f;
-        private const int RippleCount = 2;
         private const int GrainCount = 5;
         private const float GrainTime = 0.35f;
         private const float GrainRise = 2f;
-        private const float GrainSize = 0.11f;
         private const float DigGap = 0.09f;
         private const int LeafCount = 6;
         private const float LeafTime = 0.6f;
-        private const float LeafSize = 0.2f;
+        private const float ThrownShrink = 0.6f;
+
+        // 발자국은 가는 길의 왼쪽과 오른쪽에 번갈아 찍힌다
+        private const float PrintSide = 0.13f;
 
         // 이웃한 조각이 서로 다른 쪽으로 가게 하는 각 (황금각)
         private const float GoldenDegrees = 137.5f;
@@ -47,7 +50,6 @@ namespace CatGames.CatGolf.View
         private readonly HolePlay _play;
         private readonly PlayArtAsset _art;
         private readonly GimmickArtAsset _gimmicks;
-        private readonly ShapeSprites _shapes;
         private readonly HeroLookAsset _look;
         private readonly SpriteRenderer[] _renderers;
         private readonly Bit[] _bits = new Bit[Count];
@@ -55,14 +57,14 @@ namespace CatGames.CatGolf.View
         private float _sinceStep;
         private float _sinceDig;
         private int _thrown;
+        private int _steps;
         private Vector2 _lastFeet;
 
-        public EffectView(PlayArtAsset art, GimmickArtAsset gimmicks, ShapeSprites shapes, HeroLookAsset look, Transform parent, HolePlay play)
+        public EffectView(PlayArtAsset art, GimmickArtAsset gimmicks, HeroLookAsset look, Transform parent, HolePlay play)
         {
             _play = play;
             _art = art;
             _gimmicks = gimmicks;
-            _shapes = shapes;
             _look = look;
             var pen = new SpritePen(parent, art.SpriteMaterial, "Effects");
             _renderers = pen.AddMany("Bit", null, ViewOrder.Effect, Count);
@@ -74,7 +76,7 @@ namespace CatGames.CatGolf.View
             {
                 case MomentKind.Tapped:
                     AddDust(moment.Place - moment.Direction * 0.3f, DustScale * (0.7f + 0.5f * moment.Power));
-                    AddPrint(moment.Place - moment.Direction * 0.5f, moment.Direction);
+                    AddPrint(moment.Place - moment.Direction * 0.5f, moment.Direction, _look.PawPrint);
                     break;
                 case MomentKind.Leaped:
                     AddDust(feet, DustScale);
@@ -100,6 +102,7 @@ namespace CatGames.CatGolf.View
                     AddSplash(moment.Place);
                     break;
                 case MomentKind.SandEntered:
+                    AddFrames(moment.Place, _gimmicks.SandBursts, SplashTime, ViewOrder.Effect);
                     for (int i = 0; i < GrainCount; i++) AddGrain(moment.Place);
                     break;
                 case MomentKind.NabiBatted:
@@ -123,7 +126,7 @@ namespace CatGames.CatGolf.View
             }
         }
 
-        /// <summary>feet 는 고양이의 발. isDigging 이면 모래를 파고, hasCatnip 이면 달리는 자국이 초록이다.</summary>
+        /// <summary>feet 는 고양이의 발. isDigging 이면 모래를 파고, hasCatnip 이면 달리는 자국이 초록 발바닥이다.</summary>
         public void Draw(Vector2 feet, bool isDigging, bool hasCatnip, float seconds)
         {
             StepDust(feet, hasCatnip);
@@ -138,7 +141,8 @@ namespace CatGames.CatGolf.View
         // 쫓는 발밑의 먼지
         private void StepDust(Vector2 feet, bool hasCatnip)
         {
-            _sinceStep += Vector2.Distance(feet, _lastFeet);
+            Vector2 moved = feet - _lastFeet;
+            _sinceStep += moved.magnitude;
             _lastFeet = feet;
             if (!_play.Session.IsRolling)
             {
@@ -148,7 +152,7 @@ namespace CatGames.CatGolf.View
 
             if (_sinceStep < StepGap) return;
             _sinceStep = 0f;
-            if (hasCatnip) AddLeaf(feet, 0f);
+            if (hasCatnip) AddCatnipStep(feet, moved.normalized);
             else AddDust(feet, StepDustScale);
         }
 
@@ -176,19 +180,33 @@ namespace CatGames.CatGolf.View
             Transform target = renderer.transform;
             SpritePen.Put(target, bit.Place, Mathf.Lerp(bit.FromScale, bit.ToScale, 1f - (1f - part) * (1f - part)));
             target.localRotation = Quaternion.Euler(0f, 0f, bit.Degrees);
-            if (bit.IsDust) renderer.sprite = _art.GetDust(Mathf.Min((int)(part * _art.DustCount), _art.DustCount - 1));
+            if (bit.Frames != null) renderer.sprite = bit.Frames[Mathf.Min((int)(part * bit.Frames.Count), bit.Frames.Count - 1)];
             SpritePen.Fade(renderer, Mathf.Clamp01(2f * (1f - part)));
         }
 
         private void AddDust(Vector2 place, float scale)
         {
-            Add(new Bit { Place = place, FromScale = scale * 0.7f, ToScale = scale, Life = DustTime, IsDust = true }, _art.GetDust(0), ViewOrder.CatShadow);
+            Add(new Bit { Place = place, FromScale = scale * 0.7f, ToScale = scale, Life = DustTime, Frames = _art.Dust }, _art.Dust[0], ViewOrder.CatShadow);
         }
 
-        private void AddPrint(Vector2 place, Vector2 toward)
+        // 제자리에서 차례로 넘어가는 그림
+        private void AddFrames(Vector2 place, IReadOnlyList<Sprite> frames, float life, int order)
+        {
+            Add(new Bit { Place = place, FromScale = 1f, ToScale = 1f, Life = life, Frames = frames }, frames[0], order);
+        }
+
+        private void AddPrint(Vector2 place, Vector2 toward, Sprite print)
         {
             float degrees = Mathf.Atan2(toward.y, toward.x) * Mathf.Rad2Deg - 90f;
-            Add(new Bit { Place = place, FromScale = 1f, ToScale = 1f, Life = PrintTime, Degrees = degrees }, _look.PawPrint, ViewOrder.Foot);
+            Add(new Bit { Place = place, FromScale = 1f, ToScale = 1f, Life = PrintTime, Degrees = degrees }, print, ViewOrder.Foot);
+        }
+
+        // 캣닢을 밟은 고양이는 초록 발자국을 남기고 잎을 흘린다
+        private void AddCatnipStep(Vector2 feet, Vector2 toward)
+        {
+            float side = _steps++ % 2 == 0 ? PrintSide : -PrintSide;
+            AddPrint(feet + new Vector2(-toward.y, toward.x) * side, toward, _gimmicks.CatnipPrint);
+            AddLeaf(feet, 0f);
         }
 
         private void AddRing(Vector2 place, float scale, int order)
@@ -231,47 +249,33 @@ namespace CatGames.CatGolf.View
             }
         }
 
-        // 물방울이 튀고 물결 고리가 두 겹 번진다. 그림의 고리는 노란색이라 물빛을 입히면 탁해져서 흰 도형을 쓴다.
+        // 물기둥과 물방울이 튀고 물결이 번진다
         private void AddSplash(Vector2 place)
         {
-            for (int i = 0; i < RippleCount; i++)
-            {
-                Add(new Bit { Place = place, FromScale = RingFrom * (1 + i), ToScale = RingTo * (1f - 0.35f * i), Life = RingTime * (1.4f + 0.5f * i) }, _shapes.Ring, ViewOrder.ZoneMark);
-                Tint(ShapePalette.Wave);
-            }
-
+            AddFrames(place, _gimmicks.Ripples, RippleTime, ViewOrder.ZoneMark);
+            AddFrames(place, _gimmicks.Splashes, SplashTime, ViewOrder.Effect);
             for (int i = 0; i < DropCount; i++)
             {
                 float side = Mathf.Lerp(-DropSpread, DropSpread, i / (DropCount - 1f));
-                var velocity = new Vector2(side, DropRise * (i % 2 == 0 ? 1f : 0.7f));
-                Throw(place, velocity, DropFall, DropSize, DropTime, _gimmicks.WaterDrop, ShapePalette.Wave);
+                Throw(place, new Vector2(side, DropRise * (i % 2 == 0 ? 1f : 0.7f)), DropFall, DropTime, _gimmicks.WaterDrop);
             }
         }
 
         private void AddGrain(Vector2 place)
         {
             Vector2 way = Quaternion.Euler(0f, 0f, _thrown++ * GoldenDegrees) * Vector2.up;
-            Throw(place, new Vector2(way.x * GrainRise * 0.6f, GrainRise * (0.6f + 0.4f * Mathf.Abs(way.y))), DropFall, GrainSize, GrainTime, _gimmicks.SandGrain, ShapePalette.SandGrain);
+            Throw(place, new Vector2(way.x * GrainRise * 0.6f, GrainRise * (0.6f + 0.4f * Mathf.Abs(way.y))), DropFall, GrainTime, _gimmicks.SandGrain);
         }
 
         private void AddLeaf(Vector2 place, float speed)
         {
             Vector2 way = Quaternion.Euler(0f, 0f, _thrown++ * GoldenDegrees) * Vector2.up;
-            Throw(place + way * 0.15f, way * speed, 0f, LeafSize, LeafTime, _gimmicks.CatnipLeaf, ShapePalette.Leaf);
+            Throw(place + way * 0.15f, way * speed, 0f, LeafTime, _gimmicks.CatnipLeaf);
         }
 
-        // 그림이 아직 없으면 색을 입힌 동그라미다. 도형은 지름이 1 u 라 크기를 그대로 준다.
-        private void Throw(Vector2 place, Vector2 velocity, float fall, float size, float life, Sprite picture, Color color)
+        private void Throw(Vector2 place, Vector2 velocity, float fall, float life, Sprite picture)
         {
-            float scale = picture != null ? 1f : size;
-            Add(new Bit { Place = place, Velocity = velocity, Fall = fall, FromScale = scale, ToScale = scale * 0.6f, Life = life }, picture != null ? picture : _shapes.Disc, ViewOrder.Effect);
-            if (picture == null) Tint(color);
-        }
-
-        // 막 더한 조각의 색
-        private void Tint(Color color)
-        {
-            _renderers[(_next + Count - 1) % Count].color = color;
+            Add(new Bit { Place = place, Velocity = velocity, Fall = fall, FromScale = 1f, ToScale = ThrownShrink, Life = life }, picture, ViewOrder.Effect);
         }
 
         private void Add(Bit bit, Sprite sprite, int order)
@@ -309,7 +313,9 @@ namespace CatGames.CatGolf.View
             public float ToScale;
             public float Life;
             public float Left;
-            public bool IsDust;
+
+            /// <summary>사는 동안 차례로 보이는 그림. 한 장이면 null 이다.</summary>
+            public IReadOnlyList<Sprite> Frames;
         }
     }
 }

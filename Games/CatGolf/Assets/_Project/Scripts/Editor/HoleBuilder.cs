@@ -60,9 +60,7 @@ namespace CatGames.CatGolf.Editor
             SceneFields.Find(serialized, "_showsWholePath").boolValue = Array.IndexOf(TeachingHoles, hole.Number) >= 0;
             SceneFields.Find(serialized, "_stamp").stringValue = stamp;
             SceneFields.Find(serialized, "_text").stringValue = hole.Text;
-
-            // 아직 그리지 않은 홀은 비워 둔다: 도형으로 그린다
-            SceneFields.Find(serialized, "_picture").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(GolfPaths.HolePicture(hole.Number));
+            SceneFields.Find(serialized, "_picture").objectReferenceValue = GolfArtBuilder.Load<Sprite>(GolfPaths.HolePicture(hole.Number));
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

@@ -1,18 +1,20 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.U2D;
 using UnityEngine;
+using UnityEngine.U2D;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Editor;
+using CatGames.CatGolf.Sim;
+using CatGames.CatGolf.View;
 
 namespace CatGames.CatGolf.Tests.Editor
 {
     /// <summary>들여온 그림이 표(GolfArt.json)와 같은지, 뷰가 읽는 에셋이 다 찼는지 본다.</summary>
     public sealed class GolfArtTests
     {
-        // 거실은 그림이 있어야 한다. 다른 코스는 그려지는 대로 붙는다.
-        private const int LivingRoomHoles = 9;
-
         [Test]
         public void Sprites_AreImportedAsTheTableSays()
         {
@@ -46,7 +48,7 @@ namespace CatGames.CatGolf.Tests.Editor
         [Test]
         public void LookAssets_HaveNoEmptyField()
         {
-            foreach (string path in new[] { GolfPaths.PlayArt, GolfPaths.HeroLook("CheeseTabby"), GolfPaths.HeroLook("GreyTabby"), GolfPaths.HeroLook("Tuxedo"), GolfPaths.SoundSet })
+            foreach (string path in new[] { GolfPaths.PlayArt, GolfPaths.GimmickArt, GolfPaths.HeroLook("CheeseTabby"), GolfPaths.HeroLook("GreyTabby"), GolfPaths.HeroLook("Tuxedo"), GolfPaths.SoundSet })
             {
                 var asset = AssetDatabase.LoadMainAssetAtPath(path);
                 Assert.IsNotNull(asset, path);
@@ -60,14 +62,76 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         [Test]
-        public void Holes_HaveThePictureThatIsPainted()
+        public void Holes_All_HaveTheirOwnPicture()
         {
             foreach (HoleSource hole in HoleSource.ReadAll())
             {
                 var asset = AssetDatabase.LoadAssetAtPath<HoleAsset>(hole.AssetPath);
-                bool isPainted = System.IO.File.Exists(GolfPaths.HolePicture(hole.Number));
-                Assert.AreEqual(isPainted, asset.Picture != null, hole.FileName);
-                if (hole.Number <= LivingRoomHoles) Assert.IsTrue(isPainted, hole.FileName);
+                Assert.IsNotNull(asset.Picture, hole.FileName);
+                Assert.AreEqual(GolfPaths.HolePicture(hole.Number), AssetDatabase.GetAssetPath(asset.Picture), hole.FileName);
+            }
+        }
+
+        [Test]
+        public void HolePictures_CoverTheFrameOfTheRoom()
+        {
+            // 홀의 글을 고치고 그림을 다시 굽지 않으면 여기서 걸린다: 카메라가 맞추는 테가 그림 밖으로 나간다
+            const float Close = 0.02f;
+            foreach (HoleSource hole in HoleSource.ReadAll())
+            {
+                Bounds picture = AssetDatabase.LoadAssetAtPath<HoleAsset>(hole.AssetPath).Picture.bounds;
+                Rect frame = HoleFraming.FrameOf(HoleText.Parse(hole.Text));
+                Assert.LessOrEqual(frame.yMax, picture.max.y + Close, hole.FileName);
+                Assert.GreaterOrEqual(frame.yMin, picture.min.y - Close, hole.FileName);
+                Assert.Less(picture.max.y - frame.yMax, 1f, hole.FileName);
+                Assert.Less(frame.yMin - picture.min.y, 1f, hole.FileName);
+                Assert.LessOrEqual(frame.xMax, picture.max.x + Close, hole.FileName);
+                Assert.GreaterOrEqual(frame.xMin, picture.min.x - Close, hole.FileName);
+            }
+        }
+
+        [Test]
+        public void Balls_All_HaveFourPicturesOfTheirOwn()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<PlayArtAsset>(GolfPaths.PlayArt);
+            foreach (BallKind kind in Enum.GetValues(typeof(BallKind)))
+            {
+                for (int step = 0; step < 2 * PlayArtAsset.BallRollCount; step++)
+                {
+                    Assert.AreEqual("SPR_Ball" + kind + "_Roll" + step % PlayArtAsset.BallRollCount, art.GetBallRoll(kind, step).name);
+                }
+            }
+        }
+
+        [Test]
+        public void Backdrops_OfEveryHole_BelongToItsCourse()
+        {
+            string[] courses = { "Living", "Backyard", "Alley", "Lawn" };
+            var art = AssetDatabase.LoadAssetAtPath<GimmickArtAsset>(GolfPaths.GimmickArt);
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                string own = number < 28 ? string.Empty : number.ToString();
+                Assert.AreEqual("SPR_" + courses[HoleNumbers.CourseOf(number)] + "_Backdrop" + own, art.GetBackdrop(number).name);
+            }
+        }
+
+        /// <summary>한 묶음이 두 장으로 갈리면 홀 안에서 그림을 번갈아 묶느라 그리는 횟수가 는다.</summary>
+        [Test]
+        public void Atlases_AllFitOnOnePage()
+        {
+            string[] paths = AssetDatabase.FindAssets("t:SpriteAtlas", new[] { GolfPaths.AtlasFolder }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+            SpriteAtlas[] atlases = paths.Select(AssetDatabase.LoadAssetAtPath<SpriteAtlas>).ToArray();
+            Assert.Greater(atlases.Length, 0);
+            SpriteAtlasUtility.PackAtlases(atlases, EditorUserBuildSettings.activeBuildTarget);
+            foreach (SpriteAtlas atlas in atlases)
+            {
+                var sprites = new Sprite[atlas.spriteCount];
+                atlas.GetSprites(sprites);
+                Texture2D[] pages = sprites.Select(sprite => sprite.texture).Distinct().ToArray();
+                string sizes = string.Join(", ", pages.Select(page => page.width + "x" + page.height));
+                foreach (Sprite sprite in sprites) UnityEngine.Object.DestroyImmediate(sprite);
+                TestContext.WriteLine(atlas.name + " " + sizes);
+                Assert.AreEqual(1, pages.Length, atlas.name + ": " + sizes);
             }
         }
 
@@ -75,7 +139,7 @@ namespace CatGames.CatGolf.Tests.Editor
         public void Build_Twice_ReimportsNothing()
         {
             string[] paths = GolfArtManifest.Load().Sprites.Select(entry => entry.Path)
-                .Append(GolfPaths.PlayArt).Append(GolfPaths.SoundSet).Append(GolfPaths.HeroLook("CheeseTabby"))
+                .Append(GolfPaths.PlayArt).Append(GolfPaths.GimmickArt).Append(GolfPaths.SoundSet).Append(GolfPaths.HeroLook("CheeseTabby"))
                 .Append(GolfArtBuilder.AtlasPath(GolfArtBuilder.PlayAtlas)).ToArray();
             Hash128[] before = paths.Select(path => AssetDatabase.GetAssetDependencyHash(path)).ToArray();
             GolfArtBuilder.Build();

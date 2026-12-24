@@ -149,6 +149,23 @@ namespace CatGames.CatGolf.Tests.Editor
         }
 
         // 여러 톡으로 굴리며 덮칠 수 있는 틱마다 여러 쪽으로 쳐 본다
+        [Test]
+        public void Arrowhead_WhenThereIsRoom_DoesNotCoverTheLandingRing([Values(4, 10, 18, 30)] int number)
+        {
+            // 고리의 반지름과 화살촉의 길이. 이보다 짧게 날면 비킬 자리가 없다.
+            const float Ring = 0.3f;
+            const float NoRoom = 0.34f + ArrowMarks.HeadLength;
+            int seen = 0;
+            ForEveryPounce(number, (stroke, track, marks) =>
+            {
+                marks.ReadArrow(track);
+                if (!marks.HasLanding || Vector2.Distance(At(track[0]), marks.Landing) <= NoRoom + Close) return;
+                seen++;
+                Assert.Greater(Vector2.Distance(marks.Tip, marks.Landing), Ring);
+            });
+            Assert.Greater(seen, 0, "전제: 넘어가 내려앉는 때가 있었다");
+        }
+
         private static void ForEveryPounce(int number, Action<Stroke, BallTrack, ArrowMarks> look)
         {
             const int TapStep = 20;

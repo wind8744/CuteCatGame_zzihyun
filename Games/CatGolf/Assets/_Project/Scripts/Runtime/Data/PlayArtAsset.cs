@@ -1,23 +1,27 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CatGames.CatGolf.Data
 {
-    /// <summary>홀 위에 그리는 그림 전부 (`SO_PlayArt_Main`). 빌더가 채운다: 여기서 고치지 않는다. 홀의 바닥 그림은 HoleAsset 에, 고양이의 것은 HeroLookAsset 에 있다.</summary>
+    /// <summary>홀 위에 그리는 그림 전부 (`SO_PlayArt_Main`). 빌더가 채운다: 여기서 고치지 않는다. 홀의 바닥 그림은 HoleAsset 에, 배경과 장치의 것은 GimmickArtAsset 에, 고양이의 것은 HeroLookAsset 에 있다.</summary>
     public sealed class PlayArtAsset : ScriptableObject
     {
+        /// <summary>공 하나가 구르는 그림의 수.</summary>
+        public const int BallRollCount = 4;
+
         [Header("Materials")]
         [SerializeField] private Material _spriteMaterial;
         [SerializeField] private Material _trailMaterial;
 
         [Header("Course")]
-        [SerializeField] private Sprite _backdrop;
         [SerializeField] private Sprite _teeMat;
         [SerializeField] private Sprite _cupHole;
         [SerializeField] private Sprite _cupWand;
         [SerializeField] private Sprite _mochiCushion;
 
         [Header("Ball and cat")]
+        [Tooltip("Every ball in the order of BallKind, the four rolling pictures of each one after another.")]
         [SerializeField] private Sprite[] _ballRolls = Array.Empty<Sprite>();
         [SerializeField] private Sprite _ballShadow;
         [SerializeField] private Sprite _catShadow;
@@ -43,7 +47,6 @@ namespace CatGames.CatGolf.Data
 
         public Material SpriteMaterial => _spriteMaterial;
         public Material TrailMaterial => _trailMaterial;
-        public Sprite Backdrop => _backdrop;
         public Sprite TeeMat => _teeMat;
         public Sprite CupHole => _cupHole;
         public Sprite CupWand => _cupWand;
@@ -65,21 +68,13 @@ namespace CatGames.CatGolf.Data
         public Sprite Ring => _ring;
         public Sprite Feather => _feather;
 
-        /// <summary>구르는 그림의 수.</summary>
-        public int BallRollCount => _ballRolls.Length;
+        /// <summary>먼지가 옅어지는 차례의 그림.</summary>
+        public IReadOnlyList<Sprite> Dust => _dust;
 
-        /// <summary>먼지가 옅어지는 그림의 수.</summary>
-        public int DustCount => _dust.Length;
-
-        /// <summary>위로 구를 때의 그림. 가는 쪽으로 돌려 쓴다.</summary>
-        public Sprite GetBallRoll(int index)
+        /// <summary>그 공이 위로 step 걸음 굴렀을 때의 그림. 넉 장이 되풀이된다. 가는 쪽으로 돌려 쓴다.</summary>
+        public Sprite GetBallRoll(BallKind kind, int step)
         {
-            return _ballRolls[index];
-        }
-
-        public Sprite GetDust(int index)
-        {
-            return _dust[index];
+            return _ballRolls[(int)kind * BallRollCount + step % BallRollCount];
         }
     }
 }

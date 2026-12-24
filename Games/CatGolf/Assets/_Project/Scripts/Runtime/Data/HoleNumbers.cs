@@ -9,6 +9,13 @@ namespace CatGames.CatGolf.Data
         /// <summary>한 코스의 홀 수.</summary>
         public const int CourseLength = 9;
 
+        // 바닥이 어두운 홀. 그림의 대비를 재는 golf_check.py 의 NIGHT 와 같다: 골목 전부와 골프장의 앞 셋이다.
+        private const int FirstNight = 19;
+        private const int LastNight = 30;
+
+        // 바퀴 달린 상자를 쓰는 코스 (새벽 골프장)
+        private const int WheeledCourse = 3;
+
         // 코스의 마지막 긴 홀 넷은 두 타가 가장 좋은 수다 (허브 §6.5)
         private const int BestOfLong = 2;
 
@@ -31,6 +38,18 @@ namespace CatGames.CatGolf.Data
         public static int CourseOf(int number)
         {
             return (number - First) / CourseLength;
+        }
+
+        /// <summary>바닥이 어두워 고양이 뒤에 옅은 자리를 까는 홀인가.</summary>
+        public static bool IsNight(int number)
+        {
+            return number >= FirstNight && number <= LastNight;
+        }
+
+        /// <summary>상자에 바퀴가 달린 홀인가.</summary>
+        public static bool HasWheeledBoxes(int number)
+        {
+            return CourseOf(number) == WheeledCourse;
         }
 
         /// <summary>그 번호에서 shift 만큼 간 홀. 끝에서 넘으면 처음으로 돈다.</summary>

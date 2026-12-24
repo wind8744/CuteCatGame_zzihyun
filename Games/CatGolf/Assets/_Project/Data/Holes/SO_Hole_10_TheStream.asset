@@ -15,5 +15,5 @@ MonoBehaviour:
   _number: 10
   _showsWholePath: 0
   _stamp: 0xEDE0B8EC5E4FF32B
-  _picture: {fileID: 0}
+  _picture: {fileID: 21300000, guid: f5e1691d308d049f1a6b416dbd10f869, type: 3}
   _text: "# \uAC1C\uC6B8 / The Stream\n# \uC815\uD558\uB294 \uAC83: \uB118\uC744 \uACF3\nsize 9 14\npar 3\ntee -1.6 1.4\ncup -2.0 8.6\nwall high -3.8 0.4 3.8 0.4 3.8 10 -3.8 10 close\n! water rect -3.8 5.2 2.4 5.9\n? wall high -3.8 5.5 2.4 5.5\n"

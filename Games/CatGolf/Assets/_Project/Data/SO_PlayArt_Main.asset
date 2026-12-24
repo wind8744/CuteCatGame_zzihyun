@@ -14,7 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.PlayArtAsset
   _spriteMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   _trailMaterial: {fileID: 2100000, guid: 667fc9a93d58e49a08b2a2a536d56f08, type: 2}
-  _backdrop: {fileID: 21300000, guid: c0139cfd80fbf430cb9c1346bccaa619, type: 3}
   _teeMat: {fileID: 21300000, guid: 0225f32e2db6d4a74aaaadddafc1c014, type: 3}
   _cupHole: {fileID: 21300000, guid: f5b0c37954dd7426e8e8092271652103, type: 3}
   _cupWand: {fileID: 21300000, guid: 75d5c9a52cd0c46bba0f57aa3a456872, type: 3}
@@ -24,6 +23,50 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 620ffbe5f249d4cfe9116bb19749d552, type: 3}
   - {fileID: 21300000, guid: 845e2381d37ec4d01a6fe40f70078251, type: 3}
   - {fileID: 21300000, guid: 7b6d6ae8c286041e281f9459df5d9085, type: 3}
+  - {fileID: 21300000, guid: d243685e450b04f4dab86c7c57f411c0, type: 3}
+  - {fileID: 21300000, guid: 19ba2b974029d4ee995906cf17a5b6f8, type: 3}
+  - {fileID: 21300000, guid: 9a52c3906c67a4b2fb9cf3270f7f5ee1, type: 3}
+  - {fileID: 21300000, guid: 874bb2d6f419e486fad914e005720fba, type: 3}
+  - {fileID: 21300000, guid: 6a423146ed50f4980b5ddc0444209901, type: 3}
+  - {fileID: 21300000, guid: 1977d496149844f09a4fec08eb16b637, type: 3}
+  - {fileID: 21300000, guid: 2f8c5d148b2144923a70fd13f323a2a3, type: 3}
+  - {fileID: 21300000, guid: 2e4f8f5bf3902477787e5fa671d35105, type: 3}
+  - {fileID: 21300000, guid: 805b1118cac9844abbd8d0ddc6b6cb64, type: 3}
+  - {fileID: 21300000, guid: 0afc05181dfe14734b70c91641e8e741, type: 3}
+  - {fileID: 21300000, guid: bfe2b38c4b10041a590b882438439032, type: 3}
+  - {fileID: 21300000, guid: 88bfa151749b7440fb36c726caca0373, type: 3}
+  - {fileID: 21300000, guid: a5984beb4d2e446269c1e1b55dcfc157, type: 3}
+  - {fileID: 21300000, guid: 67581f1ae72164c1c83e1e51be699658, type: 3}
+  - {fileID: 21300000, guid: 72c378547c1d74395bf2faad8a58ddeb, type: 3}
+  - {fileID: 21300000, guid: 4df2fe059b8c54738a47f622ce7359c9, type: 3}
+  - {fileID: 21300000, guid: bc79e931429144929a6ac86f470e2132, type: 3}
+  - {fileID: 21300000, guid: 4a0cb1da15b30487eb1cbf53df2a10c7, type: 3}
+  - {fileID: 21300000, guid: a566e05d7c9684168b3b9f34b6773c7e, type: 3}
+  - {fileID: 21300000, guid: 039a9bfe65e1049958f8ba04f85f91f8, type: 3}
+  - {fileID: 21300000, guid: 464c0cea61be14da09876d9df06d78d0, type: 3}
+  - {fileID: 21300000, guid: 11ebbfd289527476eb77332c2112b42e, type: 3}
+  - {fileID: 21300000, guid: 887f4a4c9730a4cfe95a4d1931228793, type: 3}
+  - {fileID: 21300000, guid: d2a419de5852f427ea970c704cf967b1, type: 3}
+  - {fileID: 21300000, guid: c54299afeebc64096b4386241113d21e, type: 3}
+  - {fileID: 21300000, guid: ffed9a3d60495425cb28ba0a75291a1d, type: 3}
+  - {fileID: 21300000, guid: 7d3df0b15edf64393b657f5727ff0d91, type: 3}
+  - {fileID: 21300000, guid: c0d5f57629bf14b14b582e4b39e4ec78, type: 3}
+  - {fileID: 21300000, guid: 803bdd0a8db7a4827b627fa912732222, type: 3}
+  - {fileID: 21300000, guid: e4da6ff019a9142f68f0a3cc0697eda5, type: 3}
+  - {fileID: 21300000, guid: 53b2336c803da4c3c94626ffe693d50e, type: 3}
+  - {fileID: 21300000, guid: c623ab1896f224ab585bdd93af8f324e, type: 3}
+  - {fileID: 21300000, guid: 95273f383199b467790ba1f8c9bcb02d, type: 3}
+  - {fileID: 21300000, guid: f9a51a93365c94d598f53b4002e7fa52, type: 3}
+  - {fileID: 21300000, guid: e88fd8cbc035342c884053a2cf3ab6e9, type: 3}
+  - {fileID: 21300000, guid: 4d717ad873a924cf3810ac37173e57f4, type: 3}
+  - {fileID: 21300000, guid: 7a377d2dea24e406ea9d41eba2e12f9d, type: 3}
+  - {fileID: 21300000, guid: 2d82ebc8a9b8046b48f6c29c82e1897b, type: 3}
+  - {fileID: 21300000, guid: 9ff81a12604fe4b4bbf70ab36703347b, type: 3}
+  - {fileID: 21300000, guid: edfb927b5696f481e8aff557f5ea2f21, type: 3}
+  - {fileID: 21300000, guid: c512cd4dadb3b49a8a4cede8ceb44a9a, type: 3}
+  - {fileID: 21300000, guid: 55a5553fda66c45e1a95e203bc1d4539, type: 3}
+  - {fileID: 21300000, guid: 4b2b232df65ce42edb3eaed17fa0645d, type: 3}
+  - {fileID: 21300000, guid: 1c226fc831476426f864749263ef4547, type: 3}
   _ballShadow: {fileID: 21300000, guid: f835c553fd08d48509cba5349d01fded, type: 3}
   _catShadow: {fileID: 21300000, guid: 38c8be5036da54c89be74b0e7bbf168b, type: 3}
   _aimDot: {fileID: 21300000, guid: 9e2c6718c99ca4a818798470a6c7f842, type: 3}

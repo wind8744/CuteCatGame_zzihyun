@@ -1,55 +1,83 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CatGames.CatGolf.Data
 {
-    /// <summary>
-    /// 코스마다의 배경과 장치의 그림 (`SO_GimmickArt_Main`). 그림 표에 있는 것만 빌더가 채운다: 빈 칸은 뷰가 도형으로 그리므로, 그림이 하나씩 들어와도 코드를 고치지 않는다.
-    /// 이름은 빌더(GolfArtBuilder.FillGimmickArt)에 있다.
-    /// </summary>
+    /// <summary>홀마다의 배경과 장치의 그림 (`SO_GimmickArt_Main`). 빌더(GolfArtBuilder.FillGimmickArt)가 채운다: 여기서 고치지 않는다.</summary>
     public sealed class GimmickArtAsset : ScriptableObject
     {
-        [Tooltip("Tiled pattern outside the room, one per course. Empty: the living room's.")]
+        [Tooltip("Tiled pattern outside the room, one per hole. Holes of a course may share one.")]
         [SerializeField] private Sprite[] _backdrops = Array.Empty<Sprite>();
-        [Tooltip("The box that the ball enters. Drawn upright.")]
-        [SerializeField] private Sprite _boxIn;
-        [Tooltip("The box that the ball leaves. Drawn upright.")]
-        [SerializeField] private Sprite _boxOut;
+
+        [Header("Boxes. Drawn upright.")]
+        [SerializeField] private BoxArt _boxIn;
+        [SerializeField] private BoxArt _boxOut;
+        [SerializeField] private BoxArt _wheeledIn;
+        [SerializeField] private BoxArt _wheeledOut;
         [Tooltip("Points up. Turned to where the ball leaves the box.")]
         [SerializeField] private Sprite _boxArrow;
-        [Tooltip("A catnip patch of radius 0.5 u. Scaled to the patch.")]
+
+        [Header("Catnip")]
+        [Tooltip("A patch of radius 0.5 u. Scaled to the patch.")]
         [SerializeField] private Sprite _catnip;
-        [Tooltip("Points up. The marks on the floor where Nabi sends the ball.")]
-        [SerializeField] private Sprite _nabiPrint;
-        [Tooltip("A ring of radius 0.5 u. Scaled to where Nabi reaches.")]
-        [SerializeField] private Sprite _nabiRing;
-        [Tooltip("Under Nabi's feet.")]
-        [SerializeField] private Sprite _nabiCushion;
-        [SerializeField] private Sprite _kkamiPrint;
-        [SerializeField] private Sprite _kkamiRing;
-        [SerializeField] private Sprite _kkamiCushion;
-        [SerializeField] private Sprite _waterDrop;
-        [SerializeField] private Sprite _sandGrain;
+        [Tooltip("After the cat has stepped on it. The same size.")]
+        [SerializeField] private Sprite _catnipTrampled;
+        [Tooltip("Points up. The track of a cat that runs on catnip.")]
+        [SerializeField] private Sprite _catnipPrint;
         [SerializeField] private Sprite _catnipLeaf;
 
-        public Sprite BoxIn => _boxIn;
-        public Sprite BoxOut => _boxOut;
+        [Header("Other cats")]
+        [SerializeField] private PusherArt _nabi;
+        [SerializeField] private PusherArt _kkami;
+
+        [Header("Water, sand and night")]
+        [SerializeField] private Sprite[] _ripples = Array.Empty<Sprite>();
+        [Tooltip("The pivot is where the ball touched the water.")]
+        [SerializeField] private Sprite[] _splashes = Array.Empty<Sprite>();
+        [SerializeField] private Sprite _waterDrop;
+        [Tooltip("The pivot is where the ball touched the sand.")]
+        [SerializeField] private Sprite[] _sandBursts = Array.Empty<Sprite>();
+        [SerializeField] private Sprite _sandGrain;
+        [Tooltip("Behind the cat on the dark holes.")]
+        [SerializeField] private Sprite _catGlow;
+
         public Sprite BoxArrow => _boxArrow;
         public Sprite Catnip => _catnip;
-        public Sprite NabiPrint => _nabiPrint;
-        public Sprite NabiRing => _nabiRing;
-        public Sprite NabiCushion => _nabiCushion;
-        public Sprite KkamiPrint => _kkamiPrint;
-        public Sprite KkamiRing => _kkamiRing;
-        public Sprite KkamiCushion => _kkamiCushion;
+        public Sprite CatnipTrampled => _catnipTrampled;
+        public Sprite CatnipPrint => _catnipPrint;
+        public Sprite CatnipLeaf => _catnipLeaf;
+        public PusherArt Nabi => _nabi;
+        public PusherArt Kkami => _kkami;
         public Sprite WaterDrop => _waterDrop;
         public Sprite SandGrain => _sandGrain;
-        public Sprite CatnipLeaf => _catnipLeaf;
+        public Sprite CatGlow => _catGlow;
 
-        /// <summary>그 코스의 배경 무늬. 아직 없으면 null 이다.</summary>
-        public Sprite GetBackdrop(int course)
+        /// <summary>물결이 번지는 차례의 그림.</summary>
+        public IReadOnlyList<Sprite> Ripples => _ripples;
+
+        /// <summary>물이 튀는 차례의 그림.</summary>
+        public IReadOnlyList<Sprite> Splashes => _splashes;
+
+        /// <summary>모래가 튀는 차례의 그림.</summary>
+        public IReadOnlyList<Sprite> SandBursts => _sandBursts;
+
+        /// <summary>그 홀의 배경 무늬.</summary>
+        public Sprite GetBackdrop(int holeNumber)
         {
-            return course >= 0 && course < _backdrops.Length ? _backdrops[course] : null;
+            return _backdrops[holeNumber - HoleNumbers.First];
+        }
+
+        /// <summary>공과 고양이가 들어가는 상자.</summary>
+        public BoxArt GetBoxIn(bool hasWheels)
+        {
+            return hasWheels ? _wheeledIn : _boxIn;
+        }
+
+        /// <summary>공과 고양이가 나오는 상자.</summary>
+        public BoxArt GetBoxOut(bool hasWheels)
+        {
+            return hasWheels ? _wheeledOut : _boxOut;
         }
     }
 }

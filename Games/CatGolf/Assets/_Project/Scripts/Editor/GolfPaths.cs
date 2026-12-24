@@ -50,7 +50,7 @@ namespace CatGames.CatGolf.Editor
         public const string ArtManifest = "../../Art/Pipeline/golf/GolfArt.json";
         public const string SoundManifest = "../../Art/Pipeline/golf/sound/sounds.json";
 
-        /// <summary>그 홀의 구운 바닥 그림. 아직 그리지 않은 홀은 파일이 없다.</summary>
+        /// <summary>그 홀의 구운 바닥 그림.</summary>
         public static string HolePicture(int number)
         {
             return ArtFolder + "/Holes/SPR_Hole_" + number.ToString("00") + ".png";

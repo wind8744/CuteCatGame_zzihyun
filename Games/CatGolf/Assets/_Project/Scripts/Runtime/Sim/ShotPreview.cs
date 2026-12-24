@@ -68,7 +68,7 @@ namespace CatGames.CatGolf.Sim
             return _stroke.CatAt(tick);
         }
 
-        /// <summary>분홍 구간: 덮친 발이 그 틱의 공에 닿을 수 있는가.</summary>
+        /// <summary>길 위 분홍 발바닥을 놓을 자리: 덮친 발이 그 틱의 공에 닿을 수 있는가.</summary>
         public bool CanContactAt(int tick)
         {
             return tick >= _stroke.LeapTicks && _stroke.CanPounceAt(tick - _stroke.LeapTicks);

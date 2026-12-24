@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
@@ -6,24 +7,20 @@ using CatGames.CatGolf.Sim;
 namespace CatGames.CatGolf.View
 {
     /// <summary>
-    /// 놓인 장치 가운데 움직이는 것 (허브 §7, §12): 공과 고양이가 드나들면 들썩이는 상자 둘, 밟으면 흔들리는 캣닢, 나비와 까미 앞의 발자국.
-    /// 구운 방 위에도 그린다. 그림이 있으면 그림을, 아직 없으면 도형을 쓴다 (GimmickArtAsset).
+    /// 구운 방 위에 놓인 장치 (허브 §7, §12): 공과 고양이가 드나들면 들썩이는 상자 둘, 밟으면 흔들리고 눌리는 캣닢, 이따금 번지는 물결, 나비와 까미의 둘레와 보낼 쪽의 발자국.
+    /// 고양이들은 PusherView 와 MochiView 가 그린다.
     /// </summary>
     internal sealed class GimmickView
     {
-        private const float BoxSize = 0.95f;
-        private const float BoxHole = 0.66f;
         private const float BoxArrowDistance = 0.62f;
-        private const float BoxArrowSize = 0.4f;
-        private const float ShakeTime = 0.35f;
-        private const float BoxStretch = 0.2f;
         private const float LeafStretch = 0.14f;
-        private const float ShakeTurns = 2.5f;
         private const float Reach = 1.2f;
         private const int Prints = 3;
         private const float PrintFrom = 0.35f;
         private const float PrintGap = 0.5f;
-        private const float RingAlpha = 0.8f;
+
+        // 그림은 위를 보고, 규칙의 0 도는 오른쪽이다
+        private const float ArtDegrees = -90f;
 
         // 나비와 까미의 발은 규칙의 가운데보다 0.6 u 아래다. 방석은 발보다 조금 위에 가운데를 둔다.
         private const float CushionAt = -0.5f;
@@ -32,180 +29,133 @@ namespace CatGames.CatGolf.View
         private const float PictureRadius = 0.5f;
 
         private readonly GimmickArtAsset _art;
-        private readonly ShapePen _pen;
-        private readonly Shaker[] _shakers;
+        private readonly SpritePen _pen;
+        private readonly List<BoxView> _boxes = new List<BoxView>();
+        private readonly List<SpriteRenderer> _catnips = new List<SpriteRenderer>();
+        private readonly List<Shaker> _leaves = new List<Shaker>();
+        private readonly List<RippleView> _waters = new List<RippleView>();
 
-        public GimmickView(Material material, GimmickArtAsset art, ShapeSprites shapes, Transform parent, HoleData hole)
+        public GimmickView(Material material, GimmickArtAsset art, Transform parent, HoleData hole, bool hasWheels)
         {
             _art = art;
-            _pen = new ShapePen(shapes, parent, material, "Gimmicks");
-            int patches = 0;
-            foreach (ZoneData zone in hole.Zones)
-            {
-                if (zone.Kind == ZoneKind.Catnip) patches++;
-            }
-
-            _shakers = new Shaker[2 * hole.Boxes.Length + patches];
-            int next = 0;
+            _pen = new SpritePen(parent, material, "Gimmicks");
             foreach (BoxData box in hole.Boxes)
             {
-                _shakers[next++] = new Shaker(AddBox("BoxIn", _art.BoxIn, new Vector2((float)box.InX, (float)box.InY)), BoxStretch);
-                _shakers[next++] = new Shaker(AddBox("BoxOut", _art.BoxOut, new Vector2((float)box.OutX, (float)box.OutY)), BoxStretch);
+                _boxes.Add(new BoxView("BoxIn", _pen, art.GetBoxIn(hasWheels), new Vector2((float)box.InX, (float)box.InY)));
+                _boxes.Add(new BoxView("BoxOut", _pen, art.GetBoxOut(hasWheels), new Vector2((float)box.OutX, (float)box.OutY)));
                 AddBoxArrow(box);
             }
 
             foreach (ZoneData zone in hole.Zones)
             {
-                if (zone.Kind == ZoneKind.Catnip) _shakers[next++] = new Shaker(AddCatnip(zone), LeafStretch);
+                if (zone.Kind == ZoneKind.Catnip) AddCatnip(zone);
+                else if (zone.Kind == ZoneKind.Water) _waters.Add(new RippleView(_pen, art.Ripples, zone, _waters.Count));
             }
 
-            foreach (PusherData nabi in hole.Nabis) AddPusher(nabi, ShapePalette.Nabi, _art.NabiRing, _art.NabiPrint, _art.NabiCushion);
-            foreach (PusherData kkami in hole.Kkamis) AddPusher(kkami, ShapePalette.Kkami, _art.KkamiRing, _art.KkamiPrint, _art.KkamiCushion);
+            foreach (PusherData nabi in hole.Nabis) AddPusher(nabi, art.Nabi);
+            foreach (PusherData kkami in hole.Kkamis) AddPusher(kkami, art.Kkami);
         }
 
-        public void Hear(in GolfMoment moment)
+        /// <summary>ball 은 지금 그려진 공의 그림.</summary>
+        public void Hear(in GolfMoment moment, Sprite ball)
         {
             switch (moment.Kind)
             {
                 case MomentKind.BoxEntered:
+                    BoxAt(moment.Place)?.Swallow(moment.Place, ball);
+                    break;
                 case MomentKind.BoxLeft:
                 case MomentKind.CatBoxed:
                 case MomentKind.CatUnboxed:
+                    BoxAt(moment.Place)?.Bump();
+                    break;
                 case MomentKind.CatnipStepped:
-                    Shake(moment.Place);
+                    Trample(moment.Place);
+                    break;
+                case MomentKind.Tapped:
+                    // 캣닢의 힘은 한 타뿐이고, 다음 타에 다시 밟을 수 있다
+                    FreshenCatnip();
                     break;
                 case MomentKind.Restarted:
-                    for (int i = 0; i < _shakers.Length; i++) _shakers[i].Stop();
+                    FreshenCatnip();
+                    foreach (Shaker leaf in _leaves) leaf.Stop();
+                    foreach (BoxView box in _boxes) box.Stop();
                     break;
             }
         }
 
-        public void Draw(float seconds)
+        /// <summary>feet 는 고양이의 발.</summary>
+        public void Draw(Vector2 feet, float seconds)
         {
-            for (int i = 0; i < _shakers.Length; i++) _shakers[i].Draw(seconds);
+            foreach (BoxView box in _boxes) box.Draw(feet, seconds);
+            foreach (Shaker leaf in _leaves) leaf.Draw(seconds);
+            foreach (RippleView water in _waters) water.Draw(seconds);
         }
 
-        private void Shake(Vector2 place)
+        private BoxView BoxAt(Vector2 place)
         {
-            int nearest = -1;
+            BoxView nearest = null;
             float least = Reach * Reach;
-            for (int i = 0; i < _shakers.Length; i++)
+            foreach (BoxView box in _boxes)
             {
-                float distance = (_shakers[i].Place - place).sqrMagnitude;
+                float distance = (box.Place - place).sqrMagnitude;
                 if (distance >= least) continue;
                 least = distance;
-                nearest = i;
+                nearest = box;
             }
 
-            if (nearest >= 0) _shakers[nearest].Start();
+            return nearest;
         }
 
-        // 들어가는 상자와 나오는 상자는 화살로 갈린다. 상자의 그림은 돌리지 않는다.
-        private Transform AddBox(string name, Sprite picture, Vector2 place)
+        private void Trample(Vector2 place)
         {
-            if (picture != null) return AddPicture(name, picture, ViewOrder.Cup, place, 1f, 0f);
-            Transform root = AddRoot(name, place);
-            _pen.Stamp("Side", _pen.Shapes.Square, ShapePalette.Box, ViewOrder.Cup, Vector2.zero, Vector2.one * BoxSize, 0f, root);
-            _pen.Stamp("Mouth", _pen.Shapes.Disc, ShapePalette.BoxMouth, ViewOrder.BoxMouth, Vector2.zero, Vector2.one * BoxHole, 0f, root);
-            return root;
+            int nearest = 0;
+            for (int i = 1; i < _catnips.Count; i++)
+            {
+                if (SquaredTo(i, place) < SquaredTo(nearest, place)) nearest = i;
+            }
+
+            _catnips[nearest].sprite = _art.CatnipTrampled;
+            _leaves[nearest].Start();
         }
 
+        private float SquaredTo(int catnip, Vector2 place)
+        {
+            return ((Vector2)_catnips[catnip].transform.localPosition - place).sqrMagnitude;
+        }
+
+        private void FreshenCatnip()
+        {
+            foreach (SpriteRenderer catnip in _catnips) catnip.sprite = _art.Catnip;
+        }
+
+        // 들어가는 상자와 나오는 상자는 화살로도 갈린다. 상자의 그림은 돌리지 않는다.
         private void AddBoxArrow(BoxData box)
         {
             var toward = new Vector2((float)box.DirectionX, (float)box.DirectionY);
             Vector2 place = new Vector2((float)box.OutX, (float)box.OutY) + toward * BoxArrowDistance;
-            float degrees = (float)box.OutDegrees - 90f;
-            if (_art.BoxArrow != null) AddPicture("BoxArrow", _art.BoxArrow, ViewOrder.BoxMouth, place, 1f, degrees);
-            else _pen.Stamp("BoxArrow", _pen.Shapes.Triangle, ShapePalette.BoxMouth, ViewOrder.BoxMouth, place, Vector2.one * BoxArrowSize, degrees);
+            _pen.Stamp("BoxArrow", _art.BoxArrow, ViewOrder.BoxArrow, place, 1f, (float)box.OutDegrees + ArtDegrees);
         }
 
-        private Transform AddCatnip(ZoneData zone)
+        private void AddCatnip(ZoneData zone)
         {
-            const int Leaves = 5;
-            var center = new Vector2((float)zone.X1, (float)zone.Y1);
-            var radius = (float)zone.X2;
-            if (_art.Catnip != null) return AddPicture("Catnip", _art.Catnip, ViewOrder.Zone, center, radius / PictureRadius, 0f);
-            _pen.Stamp("Patch", _pen.Shapes.Disc, ShapePalette.Catnip, ViewOrder.Zone, center, Vector2.one * (radius * 2f));
-            Transform root = AddRoot("Catnip", center);
-            for (int i = 0; i < Leaves; i++)
-            {
-                float degrees = i * 360f / Leaves;
-                Vector2 place = (Vector2)(Quaternion.Euler(0f, 0f, degrees) * Vector2.up) * (radius * 0.5f);
-                _pen.Stamp("Leaf", _pen.Shapes.Disc, ShapePalette.Leaf, ViewOrder.ZoneMark, place, new Vector2(radius * 0.32f, radius * 0.72f), degrees, root);
-            }
-
-            return root;
+            SpriteRenderer patch = _pen.Stamp("Catnip", _art.Catnip, ViewOrder.Zone, new Vector2((float)zone.X1, (float)zone.Y1), (float)zone.X2 / PictureRadius);
+            _catnips.Add(patch);
+            _leaves.Add(new Shaker(patch.transform, LeafStretch));
         }
 
-        // 앞발이 닿는 테두리와 방석, 보낼 쪽의 발자국 셋. 방석은 그림이 있을 때만 깐다.
-        private void AddPusher(PusherData cat, Color color, Sprite ring, Sprite print, Sprite cushion)
+        // 앞발이 닿는 테두리와 방석, 보낼 쪽의 발자국 셋
+        private void AddPusher(PusherData cat, PusherArt art)
         {
             var place = new Vector2((float)cat.X, (float)cat.Y);
             var radius = (float)cat.Radius;
-            if (ring != null) AddPicture("PushRing", ring, ViewOrder.ZoneMark, place, radius / PictureRadius, 0f);
-            else _pen.Stamp("PushRing", _pen.Shapes.Ring, ShapePalette.Fade(color, RingAlpha), ViewOrder.ZoneMark, place, Vector2.one * (radius * 2f));
-            if (cushion != null) AddPicture("Cushion", cushion, ViewOrder.Cup, place + Vector2.up * CushionAt, 1f, 0f);
-
             var degrees = (float)cat.DirectionDegrees;
+            _pen.Stamp("PushRing", art.Ring, ViewOrder.ZoneMark, place, radius / PictureRadius);
+            _pen.Stamp("Cushion", art.Cushion, ViewOrder.Mat, place + Vector2.up * CushionAt);
             Vector2 toward = Quaternion.Euler(0f, 0f, degrees) * Vector2.right;
             for (int i = 0; i < Prints; i++)
             {
-                Vector2 at = place + toward * (radius + PrintFrom + i * PrintGap);
-                if (print != null) AddPicture("Print", print, ViewOrder.ZoneMark, at, 1f, degrees - 90f);
-                else _pen.Stamp("Print", _pen.Shapes.Triangle, color, ViewOrder.ZoneMark, at, new Vector2(0.42f, 0.3f), degrees - 90f);
-            }
-        }
-
-        private Transform AddPicture(string name, Sprite picture, int order, Vector2 place, float scale, float degrees)
-        {
-            return _pen.Stamp(name, picture, Color.white, order, place, Vector2.one * scale, degrees).transform;
-        }
-
-        private Transform AddRoot(string name, Vector2 place)
-        {
-            Transform root = new GameObject(name).transform;
-            root.SetParent(_pen.Root, false);
-            root.localPosition = place;
-            return root;
-        }
-
-        // 눌렸다 늘어나며 잦아드는 것 하나
-        private struct Shaker
-        {
-            private readonly Transform _target;
-            private readonly float _scale;
-            private readonly float _stretch;
-            private float _left;
-
-            public Shaker(Transform target, float stretch)
-            {
-                _target = target;
-                _scale = target.localScale.x;
-                _stretch = stretch;
-                _left = 0f;
-                Place = target.localPosition;
-            }
-
-            public Vector2 Place { get; }
-
-            public void Start()
-            {
-                _left = ShakeTime;
-            }
-
-            public void Stop()
-            {
-                _left = 0f;
-                _target.localScale = new Vector3(_scale, _scale, 1f);
-            }
-
-            public void Draw(float seconds)
-            {
-                if (_left <= 0f) return;
-                _left = Mathf.Max(0f, _left - seconds);
-                float part = _left / ShakeTime;
-                float swing = _stretch * part * Mathf.Sin((1f - part) * ShakeTurns * 2f * Mathf.PI);
-                _target.localScale = new Vector3(_scale * (1f + swing), _scale * (1f - swing), 1f);
+                _pen.Stamp("Print", art.Print, ViewOrder.ZoneMark, place + toward * (radius + PrintFrom + i * PrintGap), 1f, degrees + ArtDegrees);
             }
         }
     }

@@ -15,6 +15,13 @@ namespace CatGames.CatGolf.View
         /// <summary>맞는 자리부터 보이는 길이.</summary>
         public const float Length = 3f;
 
+        /// <summary>화살촉의 길이.</summary>
+        public const float HeadLength = 0.47f;
+
+        // 내려앉을 자리의 고리와 화살촉이 떨어질 거리
+        private const float LandingRoom = 0.34f;
+        private const float Rounding = 0.001f;
+
         // 고리와 발바닥에 가리지 않는 데부터 찍는다
         private const float LeadGap = 0.24f;
         private const float LeadFromContact = 0.32f;
@@ -89,22 +96,43 @@ namespace CatGames.CatGolf.View
         public void ReadArrow(BallTrack track)
         {
             float length = 0f;
+            float landed = 0f;
             int landing = -1;
             for (int tick = 1; tick <= track.LastTick && length < Length; tick++)
             {
                 if ((track[tick].Touch & BallTouch.Box) != 0) break;
                 length += Vector2.Distance(At(track[tick - 1]), At(track[tick]));
-                if (landing < 0 && track[tick].AirTicks == 0) landing = tick;
+                if (landing < 0 && track[tick].AirTicks == 0)
+                {
+                    landing = tick;
+                    landed = length;
+                }
+
                 if (track[tick].Touch != BallTouch.None) break;
             }
 
             length = Mathf.Min(length, Length);
-            TailCount = Mathf.Clamp((int)((length - LeastArrow) / TailGap), 0, MostTails);
-            float tip = length - TailCount * TailGap;
-            Tip = Along(track, tip);
-            for (int i = 0; i < TailCount; i++) _tails[i] = Along(track, tip + (i + 1) * TailGap);
             HasLanding = landing >= 0 && FliesOver(track, landing);
             if (HasLanding) Landing = At(track[landing]);
+            float tip = length - Mathf.Clamp((int)((length - LeastArrow) / TailGap), 0, MostTails) * TailGap;
+            if (HasLanding) tip = ClearOfLanding(tip, landed, length);
+            Tip = Along(track, tip);
+            TailCount = 0;
+            for (float at = tip + TailGap; at <= length + Rounding && TailCount < MostTails; at += TailGap)
+            {
+                if (HasLanding && Mathf.Abs(at - landed) < LandingRoom) continue;
+                _tails[TailCount++] = Along(track, at);
+            }
+        }
+
+        // 화살촉이 내려앉을 자리의 고리와 겹치면 고리 너머로 보내고, 길이 모자라면 고리 앞에서 끝낸다
+        private static float ClearOfLanding(float tip, float landed, float length)
+        {
+            if (tip <= landed - LandingRoom || tip - HeadLength >= landed + LandingRoom) return tip;
+            float beyond = landed + LandingRoom + HeadLength;
+            if (beyond <= length) return beyond;
+            float before = landed - LandingRoom;
+            return before >= HeadLength ? before : tip;
         }
 
         private bool FliesOver(BallTrack track, int landing)

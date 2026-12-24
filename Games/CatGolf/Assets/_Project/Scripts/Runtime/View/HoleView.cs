@@ -2,6 +2,7 @@ using UnityEngine;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
+using CatGames.CatGolf.Sim;
 using CatGames.Cats;
 using CatGames.Core;
 using CatGames.Core.Settings;
@@ -38,7 +39,7 @@ namespace CatGames.CatGolf.View
         [SerializeField] private CatActionSet _nabiActions;
         [SerializeField] private CatActionSet _kkamiActions;
 
-        private ShapeSprites _shapes;
+        private Vignette _dark;
         private Camera _camera;
         private DeviceSettings _settings;
         private FingerView _finger;
@@ -59,6 +60,18 @@ namespace CatGames.CatGolf.View
         private float _zoom = 1f;
         private float _aceLeft;
         private Vector2 _focus;
+        private BallKind _ballKind;
+
+        /// <summary>그릴 공. 구르는 중에도 바꿀 수 있고 다음 홀에도 이어진다.</summary>
+        public BallKind BallKind
+        {
+            get => _ballKind;
+            set
+            {
+                _ballKind = value;
+                if (_ball != null) _ball.Kind = value;
+            }
+        }
 
         /// <summary>안내 손이 보이는가.</summary>
         public bool IsGuideShown => _finger.IsGuideShown;
@@ -81,7 +94,7 @@ namespace CatGames.CatGolf.View
 
         private void Awake()
         {
-            _shapes = new ShapeSprites();
+            _dark = new Vignette();
             _camera = _framing.GetComponent<Camera>();
             _finger = new FingerView(_art, transform, _camera, _feel.CancelDistance);
         }
@@ -105,7 +118,7 @@ namespace CatGames.CatGolf.View
             _ball.Draw(pose, seconds);
             _cat.Draw(pose, _ball.Ground, seconds);
             _mochis.Draw(seconds);
-            _gimmicks.Draw(seconds);
+            _gimmicks.Draw(_cat.Feet, seconds);
             _nabis.Draw(seconds);
             _kkamis.Draw(seconds);
             _wand.Draw(seconds);
@@ -121,10 +134,11 @@ namespace CatGames.CatGolf.View
 
         private void OnDestroy()
         {
-            _shapes.Dispose();
+            _dark.Dispose();
         }
 
-        /// <summary>막 연 홀을 그리기 시작한다. picture 가 없으면 방을 도형으로 그린다.</summary>
+        /// <summary>막 연 홀을 그리기 시작한다.</summary>
+        /// <param name="picture">그 홀의 구운 방.</param>
         public void Show(int holeNumber, Sprite picture)
         {
             if (_root != null) Destroy(_root.gameObject);
@@ -132,22 +146,22 @@ namespace CatGames.CatGolf.View
             _play = _runner.Play;
             _root = new GameObject("Hole").transform;
             _root.SetParent(transform, false);
-            _camera.backgroundColor = ShapePalette.Outside;
-            _framing.LookAt(_play.Field.Hole);
+            HoleData hole = _play.Field.Hole;
+            _framing.LookAt(hole);
             _zoom = 1f;
             _aceLeft = 0f;
-            new RoomView(_art, _shapes, _root, _play.Field.Hole, _play.Field.Tuning, picture, _gimmickArt.GetBackdrop(HoleNumbers.CourseOf(holeNumber)));
-            _gimmicks = new GimmickView(_art.SpriteMaterial, _gimmickArt, _shapes, _root, _play.Field.Hole);
-            _nabis = new PusherView(_nabi, _nabiActions, MomentKind.NabiBatted, _root, _play.Field.Hole.Nabis);
-            _kkamis = new PusherView(_kkami, _kkamiActions, MomentKind.KkamiPushed, _root, _play.Field.Hole.Kkamis);
+            new RoomView(_art, _root, hole, picture, _gimmickArt.GetBackdrop(holeNumber));
+            _gimmicks = new GimmickView(_art.SpriteMaterial, _gimmickArt, _root, hole, HoleNumbers.HasWheeledBoxes(holeNumber));
+            _nabis = new PusherView(_nabi, _nabiActions, MomentKind.NabiBatted, _root, hole.Nabis);
+            _kkamis = new PusherView(_kkami, _kkamiActions, MomentKind.KkamiPushed, _root, hole.Kkamis);
             _aim = new AimView(_art, _look, _root, _play);
-            _ball = new BallView(_art, _root, _play);
-            _cat = new HeroView(_art, _look, _hero, _root, _play);
-            _mochis = new MochiView(_mochi, _root, _play.Field.Hole);
-            _wand = new WandView(_art, _root, _play.Field.Hole);
-            _pounce = new PounceView(_art, _shapes, _root, _play, _camera);
+            _ball = new BallView(_art, _ballKind, _root, _play);
+            _cat = new HeroView(_art, _look, HoleNumbers.IsNight(holeNumber) ? _gimmickArt.CatGlow : null, _hero, _root, _play);
+            _mochis = new MochiView(_mochi, _root, hole);
+            _wand = new WandView(_art, _root, hole);
+            _pounce = new PounceView(_art, _dark.Sprite, _root, _play, _camera);
             _ghosts = new GhostView(_art, _root);
-            _effects = new EffectView(_art, _gimmickArt, _shapes, _look, _root, _play);
+            _effects = new EffectView(_art, _gimmickArt, _look, _root, _play);
             _coach = new GuideCoach(_play, Services.Get<GameFlow>(), holeNumber);
         }
 
@@ -159,7 +173,7 @@ namespace CatGames.CatGolf.View
             _ball.Hear(moment);
             _cat.Hear(moment);
             _mochis.Hear(moment);
-            _gimmicks.Hear(moment);
+            _gimmicks.Hear(moment, _ball.Renderer.sprite);
             _nabis.Hear(moment);
             _kkamis.Hear(moment);
             _wand.Hear(moment);
@@ -171,7 +185,7 @@ namespace CatGames.CatGolf.View
         {
             if (isPouncing) _focus = _ball.Ground;
             else if (isAce) _focus = new Vector2((float)_play.Field.Hole.CupX, (float)_play.Field.Hole.CupY);
-            float target = isAce ? AceZoom : isPouncing ? PounceZoom : 1f;
+            float target = Mathf.Min(isAce ? AceZoom : isPouncing ? PounceZoom : 1f, _framing.MostZoom);
             _zoom = Mathf.Lerp(_zoom, target, 1f - Mathf.Exp(-(isAce ? AceZoomSharpness : ZoomSharpness) * seconds));
             if (Mathf.Abs(_zoom - target) < ZoomRest) _zoom = target;
             _framing.Push(_zoom, _focus);

@@ -27,6 +27,15 @@ namespace CatGames.CatGolf.View
             return renderer;
         }
 
+        /// <summary>한 번 놓고 잊는 그림 하나.</summary>
+        public SpriteRenderer Stamp(string name, Sprite sprite, int order, Vector2 place, float scale = 1f, float degrees = 0f)
+        {
+            SpriteRenderer renderer = Add(name, sprite, order);
+            Put(renderer.transform, place, scale);
+            renderer.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
+            return renderer;
+        }
+
         /// <summary>같은 그림 여럿. 꺼진 채로 만든다.</summary>
         public SpriteRenderer[] AddMany(string name, Sprite sprite, int order, int count)
         {

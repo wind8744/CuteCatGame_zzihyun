@@ -15,5 +15,5 @@ MonoBehaviour:
   _number: 26
   _showsWholePath: 0
   _stamp: 0xB187666FEB0ADCDB
-  _picture: {fileID: 0}
+  _picture: {fileID: 21300000, guid: 3eb12481dcfaf4a9294fa4b27d9973b5, type: 3}
   _text: "# \uB9B4\uB808\uC774 / Relay\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 14\npar 3\ntee -2.6 1.4\ncup 3 9.4\nwall high -3.8 0.4 3.8 0.4 3.8 12 -3.8 12 close\nwall high -1.4 0.4 -1.4 4.4\nwall high -3.8 7.4 1.0 7.4\nwall high 2.8 7.4 3.8 7.4\n! nabi -2.6 6.2 0.8 0 6.0\nkkami 1.8 5.5 0.8 90 5.7\n"
