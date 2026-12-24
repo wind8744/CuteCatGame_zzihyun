@@ -57,6 +57,11 @@ namespace CatGames.CatGolf.UI
         private const float OutsideGap = 40f;
         private const float RollVolume = 0.5f;
 
+        // 공의 고리가 들리는 빠르기 (u/s). 손이 굴린 공은 여기서 느려지고, 친 공은 그대로 간다.
+        private const float HandSpeed = 2.4f;
+        private const float TapSpeed = 3.4f;
+        private const float KeepTime = 0.3f;
+
         [Header("The lawn at dawn")]
         [SerializeField] private CanvasGroup _scene;
         [SerializeField] private Image _picture;
@@ -86,7 +91,7 @@ namespace CatGames.CatGolf.UI
 
         private readonly PictureShelf _shelf = new PictureShelf();
         private SoundPlayer _player;
-        private SoundHandle _roll;
+        private RollingBallSound _rolling;
         private BallKind _ballKind;
         private Beat _beat;
         private float _time;
@@ -108,6 +113,7 @@ namespace CatGames.CatGolf.UI
             Fly,
             Read,
             Turn,
+            Keep,
             Return,
             PageWait,
             Send,
@@ -125,7 +131,7 @@ namespace CatGames.CatGolf.UI
         public bool IsWaiting => isActiveAndEnabled && (_beat == Beat.Wait || _beat == Beat.PageWait);
 
         /// <summary>크레딧의 장이 보인다.</summary>
-        public bool IsOnPages => isActiveAndEnabled && _beat >= Beat.Return;
+        public bool IsOnPages => isActiveAndEnabled && _beat >= Beat.Keep;
 
         /// <summary>보이는 크레딧의 장.</summary>
         public int CreditsPage => _sheet.Page;
@@ -164,6 +170,9 @@ namespace CatGames.CatGolf.UI
             HeroLookAsset look = Services.Get<HeroWardrobe>().Take(choice.Fur);
             _player = Services.Get<SoundPlayer>();
             _ballKind = choice.Ball;
+            _rolling ??= new RollingBallSound(_player, _sounds);
+            LayeredSong song = _sounds.EndingSong;
+            _player.PlayLayeredMusic(song.Low, song.Top, _sounds.MusicVolume, _sounds.EndingFadeSeconds);
             gameObject.SetActive(true);
             _picture.sprite = _shelf.Take(PictureShelf.Story(PictureShelf.EndingStory));
             _shoes.sprite = _shelf.Take(PictureShelf.Shoes);
@@ -235,7 +244,7 @@ namespace CatGames.CatGolf.UI
                 case Beat.Reach:
                     PutHand(_pickHand, CupX, Mathf.Lerp(AboveY, CupY, Ease(_time / ReachTime)));
                     if (_time < ReachTime) break;
-                    Sound(GolfSoundId.CupLip);
+                    Sound(GolfSoundId.HandPick);
                     Go(Beat.Grip);
                     break;
                 case Beat.Grip:
@@ -262,11 +271,13 @@ namespace CatGames.CatGolf.UI
                     PutHand(_rollHand, x, OfferY);
                     _sceneBall.Carry(InFrame(x, OfferY));
                     if (_time < OfferTime) break;
+                    Sound(GolfSoundId.HandRoll);
                     StartRoll();
                     Go(Beat.Roll);
                     break;
                 case Beat.Roll:
                     _sceneBall.RollTo(InFrame(Mathf.Lerp(OfferX, CaughtX, Slow(_time / RollTime)), OfferY));
+                    FollowHandRoll(RollTime);
                     _firstLine.alpha = _time / LineFade;
                     if (_time < RollTime) break;
                     StopRoll();
@@ -283,7 +294,14 @@ namespace CatGames.CatGolf.UI
                     _pages.alpha = _time / TurnTime;
                     if (_time >= TurnTime) GiveBack();
                     break;
+                case Beat.Keep:
+                    if (_time < KeepTime) break;
+                    Sound(GolfSoundId.HandRoll);
+                    StartRoll();
+                    Go(Beat.Return);
+                    break;
                 case Beat.Return:
+                    FollowHandRoll(ReturnTime);
                     _ball.RollTo(OnStage(Mathf.Lerp(StageHandX, StageBallX, Slow(_time / ReturnTime))));
                     if (_time < ReturnTime) break;
                     StopRoll();
@@ -320,11 +338,15 @@ namespace CatGames.CatGolf.UI
         {
             _cat.Bat();
             HitSound();
+
+            // 가락은 공을 칠 때 들어온다
+            _player.SetMusicLayer(1f, _sounds.EndingTuneSeconds);
             _sceneBall.gameObject.SetActive(false);
             _ball.gameObject.SetActive(true);
             _from = _ball.transform.parent.InverseTransformPoint(_sceneBall.transform.position);
             _ball.Put(_ballKind, _from);
             StartRoll();
+            _rolling.Follow(TapSpeed, RollVolume);
             Go(Beat.Fly);
         }
 
@@ -346,6 +368,8 @@ namespace CatGames.CatGolf.UI
             _sheet.Show(0);
             _stageCat.Hop();
             PutStageHand(1f);
+            Sound(GolfSoundId.PageTurn);
+            _player.PlayMusic(_sounds.CreditsSong, _sounds.MusicVolume, true, _sounds.CreditsFadeSeconds);
             Go(Beat.Turn);
             CreditsOpened?.Invoke();
         }
@@ -357,6 +381,7 @@ namespace CatGames.CatGolf.UI
             _pages.alpha = 1f;
             PutStageHand(0f);
             _ball.Put(_ballKind, OnStage(StageHandX));
+            Sound(GolfSoundId.HandRoll);
             StartRoll();
             Go(Beat.Return);
         }
@@ -366,6 +391,7 @@ namespace CatGames.CatGolf.UI
             _stageCat.Bat();
             HitSound();
             StartRoll();
+            _rolling.Follow(TapSpeed, RollVolume);
             Go(_sheet.Page < CreditsSheet.PageCount - 1 ? Beat.Send : Beat.Last);
         }
 
@@ -373,10 +399,12 @@ namespace CatGames.CatGolf.UI
         {
             _ball.RollTo(OnStage(Mathf.Lerp(StageBallX, StageHandX, _time / SendTime)));
             if (_time < SendTime) return;
-            Sound(GolfSoundId.PounceCatch);
+            StopRoll();
+            Sound(GolfSoundId.HandCatch);
+            Sound(GolfSoundId.PageTurn);
             _sheet.Show(_sheet.Page + 1);
             _turn.Turn(1);
-            Go(Beat.Return);
+            Go(Beat.Keep);
         }
 
         private Vector2 OnStage(float x)
@@ -417,13 +445,18 @@ namespace CatGames.CatGolf.UI
 
         private void StartRoll()
         {
-            StopRoll();
-            _roll = _player.Play(_sounds.Get(GolfSoundId.BellSlow), RollVolume);
+            _rolling.Start(_ballKind);
+        }
+
+        // Slow 로 느려지는 공의 빠르기
+        private void FollowHandRoll(float rollTime)
+        {
+            _rolling.Follow(HandSpeed * (1f - Mathf.Clamp01(_time / rollTime)), RollVolume);
         }
 
         private void StopRoll()
         {
-            if (_player != null) _player.Stop(_roll, _sounds.RollStopSeconds);
+            _rolling?.Stop();
         }
 
         private void Sound(GolfSoundId id)

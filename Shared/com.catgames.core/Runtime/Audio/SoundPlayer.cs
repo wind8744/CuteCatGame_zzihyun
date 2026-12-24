@@ -341,19 +341,20 @@ namespace CatGames.Core.Audio
         /// </summary>
         public void PlayLayeredMusic(AudioClip clip, AudioClip layer, float volume, float fadeSeconds, float startSeconds = 0f)
         {
-            if (clip == null) throw new ArgumentNullException(nameof(clip));
-            if (layer == null) throw new ArgumentNullException(nameof(layer));
-            if (layer.samples != clip.samples) throw new ArgumentException($"층의 길이가 곡과 다르다: {layer.name} {layer.samples}, {clip.name} {clip.samples}", nameof(layer));
+            CheckLayer(clip, layer);
             if (CurrentMusic == clip && IsMusicPlaying) return;
-            ref MusicVoice next = ref NextMusic(clip, volume, true, fadeSeconds);
-            next.Layer.clip = layer;
-            next.Layer.loop = true;
-            next.Layer.volume = 0f;
-            next.Start = (int)(Mathf.Max(0f, startSeconds) * clip.frequency) % clip.samples;
-            next.IsPending = true;
-            clip.LoadAudioData();
-            layer.LoadAudioData();
-            TryStart(ref next);
+            StartLayered(clip, layer, volume, fadeSeconds, (int)(Mathf.Max(0f, startSeconds) * clip.frequency) % clip.samples, false);
+        }
+
+        /// <summary>
+        /// 층이 있는 곡으로 바꾸되 앞 곡이 가 있는 자리에서 잇는다 (빠르기와 화음이 같은 편곡끼리: 겹치는 동안 마디가 어긋나지 않는다).
+        /// 앞 곡이 없거나, 두 파일을 읽는 사이에 앞 곡이 끝났으면 처음부터 시작한다. 나머지는 PlayLayeredMusic 과 같다.
+        /// </summary>
+        public void ContinueLayeredMusic(AudioClip clip, AudioClip layer, float volume, float fadeSeconds)
+        {
+            CheckLayer(clip, layer);
+            if (CurrentMusic == clip && IsMusicPlaying) return;
+            StartLayered(clip, layer, volume, fadeSeconds, 0, true);
         }
 
         /// <summary>지금 곡의 층을 seconds 동안 level (0..1) 로 올리거나 내린다. 층이 없는 곡이면 들리는 것이 없다.</summary>
@@ -541,10 +542,33 @@ namespace CatGames.Core.Audio
             _dip = _dipReturnSpeed > 0f ? Mathf.MoveTowards(_dip, 1f, _dipReturnSpeed * deltaTime) : 1f;
         }
 
-        // 앞 곡을 줄이고 다음 자리를 비워 새 곡을 앉힌다. 트는 것은 부른 쪽이 한다.
+        private static void CheckLayer(AudioClip clip, AudioClip layer)
+        {
+            if (clip == null) throw new ArgumentNullException(nameof(clip));
+            if (layer == null) throw new ArgumentNullException(nameof(layer));
+            if (layer.samples != clip.samples) throw new ArgumentException($"층의 길이가 곡과 다르다: {layer.name} {layer.samples}, {clip.name} {clip.samples}", nameof(layer));
+        }
+
+        private void StartLayered(AudioClip clip, AudioClip layer, float volume, float fadeSeconds, int start, bool isFollowing)
+        {
+            ref MusicVoice next = ref NextMusic(clip, volume, true, fadeSeconds);
+            next.Layer.clip = layer;
+            next.Layer.loop = true;
+            next.Layer.volume = 0f;
+            next.Start = start;
+            next.IsFollowing = isFollowing;
+            next.IsPending = true;
+            clip.LoadAudioData();
+            layer.LoadAudioData();
+            TryStart(ref next);
+        }
+
+        // 앞 곡을 줄이고 다음 자리를 비워 새 곡을 앉힌다. 트는 것은 부른 쪽이 한다. 이미 더 빨리 끝나는 중인 앞 곡(StopMusic)은 그대로 둔다.
         private ref MusicVoice NextMusic(AudioClip clip, float volume, bool loop, float fadeSeconds)
         {
-            StopMusic(fadeSeconds);
+            ref MusicVoice last = ref _music[_currentMusic];
+            bool isEndingSooner = fadeSeconds > 0f && last.Target <= 0f && last.Speed * fadeSeconds > 1f;
+            if (!isEndingSooner) StopMusic(fadeSeconds);
             _currentMusic = (_currentMusic + 1) % MusicSources;
             ref MusicVoice next = ref _music[_currentMusic];
             ReleaseMusic(ref next);
@@ -561,6 +585,7 @@ namespace CatGames.Core.Audio
             next.PitchTarget = 1f;
             next.PitchSpeed = 0f;
             next.Start = 0;
+            next.IsFollowing = false;
             next.Sample = 0;
             next.IsSounding = true;
             next.Source.clip = clip;
@@ -570,14 +595,23 @@ namespace CatGames.Core.Audio
         }
 
         // 곡과 층이 다 읽혔으면 같은 때에 시작하도록 예약한다
-        private static bool TryStart(ref MusicVoice music)
+        private bool TryStart(ref MusicVoice music)
         {
             AudioClip clip = music.Source.clip;
             AudioClip layer = music.Layer.clip;
             if (clip.loadState == AudioDataLoadState.Loading || layer.loadState == AudioDataLoadState.Loading) return false;
             music.IsPending = false;
-            StartTogether(music, music.Start);
+            StartTogether(music, music.IsFollowing ? PlaceAfterLast(clip) : music.Start);
             return true;
+        }
+
+        // 예약한 때에 앞 곡이 가 있을 표본. 앞 곡이 이미 끝났으면 처음이다.
+        private int PlaceAfterLast(AudioClip clip)
+        {
+            AudioSource last = _music[(_currentMusic + 1) % MusicSources].Source;
+            if (last.clip == null || !last.isPlaying) return 0;
+            double seconds = (double)last.timeSamples / last.clip.frequency + ScheduleLead * last.pitch;
+            return (int)(seconds * clip.frequency) % clip.samples;
         }
 
         private static void StartTogether(in MusicVoice music, int sample)
@@ -741,6 +775,7 @@ namespace CatGames.Core.Audio
             public int Start;
             public int Sample;
             public bool IsPending;
+            public bool IsFollowing;
             public bool IsSounding;
         }
 

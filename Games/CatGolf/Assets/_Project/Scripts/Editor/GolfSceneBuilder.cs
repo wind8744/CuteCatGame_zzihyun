@@ -56,6 +56,8 @@ namespace CatGames.CatGolf.Editor
         // 띠가 홈 표시줄 밑까지 이어지고, 튀어 올라도 아래가 비지 않는다
         private const float BandDepth = 80f;
 
+        // 새 공과 부칙이 함께 왔을 때 둘째 줄이 서는 곳
+        private static Vector2 NewsStep => new Vector2(0f, -48f);
         private static Vector2 CatPlace => new Vector2(-0.25f, -1.55f);
         private static Vector2 BallPlace => new Vector2(0.95f, -1.5f);
         private static Color Background => new Color32(0x9C, 0xB6, 0xA0, 0xFF);
@@ -106,7 +108,9 @@ namespace CatGames.CatGolf.Editor
             Button daily = AddCaptioned(menu, "DailyButton", Bottom, new Vector2(118f, 62f), "SPR_DailyButton", GolfStrings.TitleDaily, "오늘의 홀");
             RectTransform dailyMark = AddPicture(daily.transform, "DailyNew", "SPR_New_Mark", Vector2.one, new Vector2(-3f, -3f));
             SceneFields.FillArray(menu.gameObject.AddComponent<HandMirror>(), "_targets", settings.transform, daily.transform);
-            NewsTag news = AddNews(content, Bottom, new Vector2(0f, 140f));
+
+            // 아래쪽은 홀의 이름표와 단추의 자리다. 로고 위에 뜬다.
+            NewsTag news = AddNews(content, Top, new Vector2(0f, -30f), NewsStep);
             SaveNotice notice = AddSaveNotice(content);
             UiSceneKit.FitSafeArea(canvas, content);
 
@@ -176,7 +180,7 @@ namespace CatGames.CatGolf.Editor
             CatAnimator hero = AddHero(root);
             hero.transform.localPosition = CatPlace;
             hero.transform.localScale = Vector3.one * CatScale;
-            SceneFields.Fill(room, ("_camera", camera), ("_art", art), ("_hero", hero), ("_ball", ball), ("_ballShadow", shadow.transform));
+            SceneFields.Fill(room, ("_camera", camera), ("_art", art), ("_hero", hero), ("_ball", ball), ("_ballShadow", shadow.transform), ("_sounds", Sounds()));
             return room;
         }
 
@@ -248,6 +252,7 @@ namespace CatGames.CatGolf.Editor
             SceneFields.Fill(sound, ("_runner", runner), ("_set", Sounds()));
 
             var view = new GameObject(nameof(HoleView)).AddComponent<HoleView>();
+            SceneFields.Fill(sound, ("_view", view));
             CatAnimator hero = AddHero(view.transform);
             CatAnimator mochi = AddResident(GolfArtBuilder.Mochi, view.transform);
             CatAnimator nabi = AddResident(GolfArtBuilder.Nabi, view.transform);
@@ -348,7 +353,7 @@ namespace CatGames.CatGolf.Editor
             RectTransform plate = AddPlate(band, "Plate", Middle, new Vector2(0f, -BandDepth * 0.5f), new Vector2(ReferenceWidth - 6f, BandHeight + BandDepth), "SPR_Result_Band");
             plate.SetAsFirstSibling();
             // 새 소식은 조문이 뜨던 자리다: 띠 위에 두면 컵 곁의 고양이를 덮는다
-            NewsTag news = AddNews(area, Top, new Vector2(0f, CardLine));
+            NewsTag news = AddNews(area, Top, new Vector2(0f, CardLine), NewsStep);
             RectTransform ribbon = UiSceneKit.CreateRect(band, "Ribbon", Left, new Vector2(108f, 27f), new Vector2(188f, 52f));
             Slice(ribbon, "SPR_Result_Ribbon", 1.3f);
             TMP_Text score = AddLine(UiSceneKit.CreateRect(ribbon, "Score", Middle, new Vector2(0f, 3f), new Vector2(140f, 34f)), GameText.Score(ScoreName.Par), "파", 26f, 13f);
@@ -382,7 +387,7 @@ namespace CatGames.CatGolf.Editor
                 ("_handle", handle),
                 ("_dailyRow", dailyRow),
                 ("_dailyPaw", dailyPaw),
-                ("_news", news),
+                ("_newsTag", news),
                 ("_restart", restart),
                 ("_next", next),
                 ("_sounds", Sounds()));

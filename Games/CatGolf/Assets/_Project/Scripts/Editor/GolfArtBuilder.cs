@@ -235,7 +235,10 @@ namespace CatGames.CatGolf.Editor
                 ("_guideHand", Play("SPR_Guide_Hand")),
                 ("_sparkle", Play("SPR_Fx_Sparkle")),
                 ("_ring", Play("SPR_Fx_Ring")),
-                ("_feather", Play("SPR_Fx_Feather")));
+                ("_feather", Play("SPR_Fx_Feather")),
+                ("_impact", Play("SPR_Fx_Impact")),
+                ("_groom", Play("SPR_Fx_Groom")));
+            SceneFields.FillArray(art, "_breaths", Steps("SPR_Fx_Breath", StepCount));
             SceneFields.FillArray(art, "_ballRolls", Enum.GetNames(typeof(BallKind)).SelectMany(ball => Steps("SPR_Ball" + ball + "_Roll", PlayArtAsset.BallRollCount)).ToArray());
             SceneFields.FillArray(art, "_dust", Steps("SPR_Fx_Dust", StepCount));
         }
@@ -252,6 +255,9 @@ namespace CatGames.CatGolf.Editor
                 ("_catnipLeaf", Play("SPR_Fx_Leaf")),
                 ("_waterDrop", Play("SPR_Fx_Drop")),
                 ("_sandGrain", Play("SPR_Fx_Grain")),
+                ("_pushRing", Play("SPR_Push_Ring")),
+                ("_pushPrint", Play("SPR_Push_Print")),
+                ("_mote", Play("SPR_Fx_Mote")),
                 ("_catGlow", Play("SPR_Cat_Glow")));
             FillBox(art, "_boxIn", "SPR_Box_In");
             FillBox(art, "_boxOut", "SPR_Box_Out");

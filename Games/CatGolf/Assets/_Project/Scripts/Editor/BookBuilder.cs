@@ -47,8 +47,8 @@ namespace CatGames.CatGolf.Editor
             RectTransform titleRect = UiSceneKit.CreateRect(bar, "BookTitle", Middle, new Vector2(-28f, 0f), new Vector2(180f, 34f));
             TMP_Text title = AddLine(titleRect, GameText.BookRules, "조문", 21f);
             RectTransform turning = UiSceneKit.CreateRect(bar, "Turning", Middle, new Vector2(122f, 0f), new Vector2(120f, BarHeight));
-            Button previous = AddArtButton(turning, "BookPreviousButton", Middle, new Vector2(-32f, 0f), "SPR_BackButton", GolfSoundId.UiTap);
-            Button next = AddArtButton(turning, "BookNextButton", Middle, new Vector2(32f, 0f), "SPR_BackButton", GolfSoundId.UiTap);
+            Button previous = AddArtButton(turning, "BookPreviousButton", Middle, new Vector2(-32f, 0f), "SPR_BackButton");
+            Button next = AddArtButton(turning, "BookNextButton", Middle, new Vector2(32f, 0f), "SPR_BackButton");
             next.transform.localScale = new Vector3(-1f, 1f, 1f);
             foreach (Button button in new[] { previous, next }) FadeWhenOff(button);
             SceneFields.FillArray(bar.gameObject.AddComponent<HandMirror>(), "_targets", close.transform, titleRect, turning);
@@ -234,7 +234,7 @@ namespace CatGames.CatGolf.Editor
             {
                 string art = "SPR_Book_Tab_" + arts[i];
                 RectTransform tab = AddPicture(body, "Tab" + arts[i], art, Bottom, new Vector2((i - (arts.Length - 1) * 0.5f) * 52f, Line));
-                tabs[i] = AddChoice(tab, art, art, 5f);
+                tabs[i] = AddChoice(tab, art, art, 5f, false);
                 if (i == ProgressRules.CourseCount) newMark = AddTabMark(tab, "TabNew");
                 if (i == ProgressRules.CourseCount + 1) newBallMark = AddTabMark(tab, "TabBallsNew");
             }

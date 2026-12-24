@@ -45,6 +45,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private CanvasGroup _content;
         [SerializeField] private Image _picture;
         [SerializeField] private Image _cat;
+        [Tooltip("What moves in each picture, in the order of StoryPage.")]
+        [SerializeField] private StoryLife[] _lives = Array.Empty<StoryLife>();
         [SerializeField] private LocalizeStringEvent _line;
         [Tooltip("Breathes once the page may be turned.")]
         [SerializeField] private CanvasGroup _hint;
@@ -52,6 +54,10 @@ namespace CatGames.CatGolf.UI
 
         private readonly PictureShelf _shelf = new PictureShelf();
         private CanvasGroup _group;
+        private SoundPlayer _player;
+        private SoundHandle _sound;
+        private StoryPage _page;
+        private bool _hasSounded;
         private Vector3 _catScale;
         private float _time;
         private bool _isLeaving;
@@ -77,6 +83,12 @@ namespace CatGames.CatGolf.UI
                 return;
             }
 
+            if (!_hasSounded && _time >= _sounds.StorySoundDelay)
+            {
+                _hasSounded = true;
+                _sound = _player.Play(_sounds.Get(SoundOf(_page)));
+            }
+
             _content.alpha = Mathf.Clamp01(_time / FadeInTime);
             _hint.alpha = _time < HintTime ? 0f : 0.5f - 0.5f * Mathf.Cos((_time - HintTime) * HintSpeed);
             _cat.transform.localScale = Vector3.Scale(_catScale, new Vector3(1f, 1f + BreathSize * Mathf.Sin(_time * BreathSpeed), 1f));
@@ -93,6 +105,10 @@ namespace CatGames.CatGolf.UI
         {
             _isLeaving = false;
             _time = 0f;
+            _page = page;
+            _hasSounded = false;
+            _player = Services.Get<SoundPlayer>();
+            _player.PlayMusic(_sounds.GetStorySong(page), _sounds.MusicVolume, false, _sounds.StoryFadeSeconds);
             HeroLookAsset look = Services.Get<HeroWardrobe>().Take(Services.Get<BallChoice>().Fur);
             Vector3 place = CatPlaces[(int)page];
             var cat = (RectTransform)_cat.transform;
@@ -106,6 +122,7 @@ namespace CatGames.CatGolf.UI
             _cat.enabled = look != null;
             if (look != null) _cat.sprite = page == StoryPage.AfterBackyard ? look.RunBack.GetSprite(CatRunBackStep.Left) : look.Poses.GetSprite(CatPose.Stand);
             _picture.sprite = _shelf.Take(PictureShelf.Story((int)page));
+            for (int i = 0; i < _lives.Length; i++) _lives[i].gameObject.SetActive(i == (int)page);
             LabelText.Show(_line, GameText.Story(page));
             gameObject.SetActive(true);
             _group.alpha = 1f;
@@ -116,14 +133,33 @@ namespace CatGames.CatGolf.UI
         public void OnPointerClick(PointerEventData eventData)
         {
             if (_isLeaving || _time < DeafTime) return;
-            Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.UiTap));
+            _player.Play(_sounds.Get(GolfSoundId.UiTap));
             Leave();
+        }
+
+        private static GolfSoundId SoundOf(StoryPage page)
+        {
+            switch (page)
+            {
+                case StoryPage.Start:
+                    return GolfSoundId.StoryStart;
+                case StoryPage.AfterLiving:
+                    return GolfSoundId.StoryAfterLiving;
+                case StoryPage.AfterBackyard:
+                    return GolfSoundId.StoryAfterBackyard;
+                default:
+                    return GolfSoundId.StoryAfterAlley;
+            }
         }
 
         private void Leave()
         {
             _isLeaving = true;
             _time = 0f;
+
+            // 다음 홀의 곡은 이보다 천천히 들어온다
+            _player.StopMusic(_sounds.StoryStopSeconds);
+            if (_hasSounded) _player.Stop(_sound, _sounds.StoryStopSeconds);
             Finished?.Invoke();
         }
     }

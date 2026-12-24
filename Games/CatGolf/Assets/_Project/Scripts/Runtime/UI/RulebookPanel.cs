@@ -108,6 +108,7 @@ namespace CatGames.CatGolf.UI
             Page = page;
             ShowPage();
             _turn.Turn(side);
+            Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.PageTurn));
         }
 
         private void ShowPage()
@@ -172,9 +173,7 @@ namespace CatGames.CatGolf.UI
 
         private void OnSwiped(int side)
         {
-            int page = Page;
             Turn(Page + side);
-            if (page != Page) Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.UiTap));
         }
 
         private void OnHolePicked(int number)

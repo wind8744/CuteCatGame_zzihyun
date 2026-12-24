@@ -91,6 +91,12 @@ namespace CatGames.CatGolf.View
         /// <summary>공이 아직 티로 들어오거나 되감기는 중이다.</summary>
         internal bool IsBallArriving => _ball.IsArriving;
         internal CatAnimator Hero => _hero;
+
+        /// <summary>내 고양이의 발 (u). 발소리가 이것을 따른다.</summary>
+        internal Vector2 HeroFeet => _cat?.Feet ?? default;
+
+        /// <summary>내 고양이가 모래를 파고 있다.</summary>
+        internal bool IsHeroDigging => _cat != null && _cat.IsDigging;
         internal AimView Aim => _aim;
         internal PounceView Pounce => _pounce;
         internal FingerView Finger => _finger;
@@ -118,22 +124,22 @@ namespace CatGames.CatGolf.View
             if (_play == null) return;
             float seconds = Time.deltaTime;
             PlayPose pose = PlayPose.Read(_play);
+            bool isCalm = _settings.IsReduceShakeOn;
             _yesterday.Draw(_runner.Ghost, _golf.IsGhostOn && !_play.Session.IsHoled, seconds);
             _aim.Draw();
             _ball.Draw(pose, seconds);
             _cat.Draw(pose, _ball.Ground, _ball.Shown, seconds);
             _mochis.Draw(seconds);
-            _gimmicks.Draw(_cat.Feet, seconds);
+            _gimmicks.Draw(_cat.Feet, isCalm, seconds);
             _nabis.Draw(seconds);
             _kkamis.Draw(seconds);
             _wand.Draw(seconds);
             _effects.Draw(_cat.Feet, _cat.IsDigging, pose.HasCatnip, seconds);
-            bool isCalm = _settings.IsReduceShakeOn;
-            bool isSlow = _play.TimeScale < 1f || _play.IsHitStopped;
-            _ghosts.Draw(isSlow && !isCalm, _hero.Renderer, _ball.Renderer, seconds);
+            bool isTense = _play.IsTense;
+            _ghosts.Draw(isTense && !isCalm, _hero.Renderer, _ball.Renderer, seconds);
             _pounce.Draw(pose, _cat.Feet, _ball.Shown, seconds);
             _aceLeft = _play.Session.IsHoled ? Mathf.Max(0f, _aceLeft - seconds) : 0f;
-            Push(isSlow && !isCalm, !isCalm && _aceLeft > 0f, seconds);
+            Push(isTense && !isCalm, !isCalm && _aceLeft > 0f, seconds);
             _finger.Draw(_runner, _pad, _coach.Read(pose.Ball, seconds), seconds);
         }
 
@@ -170,7 +176,7 @@ namespace CatGames.CatGolf.View
             _aim = new AimView(_art, _look, _root, _play);
             _ball = new BallView(_art, _ballKind, _root, _play);
             _cat = new HeroView(_art, _look, HoleNumbers.IsNight(holeNumber) ? _gimmickArt.CatGlow : null, _hero, _root, _play);
-            _mochis = new MochiView(_mochi, _root, hole);
+            _mochis = new MochiView(_art, _mochi, _root, hole);
             _wand = new WandView(_art, _root, hole);
             _pounce = new PounceView(_art, _dark.Sprite, _root, _play, _camera);
             _ghosts = new GhostView(_art, _root);

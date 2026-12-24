@@ -30,6 +30,10 @@ namespace CatGames.CatGolf.Data
         [Header("Other cats")]
         [SerializeField] private PusherArt _nabi;
         [SerializeField] private PusherArt _kkami;
+        [Tooltip("Radius 0.5 u. Flashes when either of them hits the ball.")]
+        [SerializeField] private Sprite _pushRing;
+        [Tooltip("Points up. Slides off with the ball.")]
+        [SerializeField] private Sprite _pushPrint;
 
         [Header("Water, sand and night")]
         [SerializeField] private Sprite[] _ripples = Array.Empty<Sprite>();
@@ -39,6 +43,8 @@ namespace CatGames.CatGolf.Data
         [Tooltip("The pivot is where the ball touched the sand.")]
         [SerializeField] private Sprite[] _sandBursts = Array.Empty<Sprite>();
         [SerializeField] private Sprite _sandGrain;
+        [Tooltip("Floats up in a sunny spot.")]
+        [SerializeField] private Sprite _mote;
         [Tooltip("Behind the cat on the dark holes.")]
         [SerializeField] private Sprite _catGlow;
 
@@ -49,6 +55,9 @@ namespace CatGames.CatGolf.Data
         public Sprite CatnipLeaf => _catnipLeaf;
         public PusherArt Nabi => _nabi;
         public PusherArt Kkami => _kkami;
+        public Sprite PushRing => _pushRing;
+        public Sprite PushPrint => _pushPrint;
+        public Sprite Mote => _mote;
         public Sprite WaterDrop => _waterDrop;
         public Sprite SandGrain => _sandGrain;
         public Sprite CatGlow => _catGlow;

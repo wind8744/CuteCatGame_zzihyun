@@ -34,6 +34,7 @@ namespace CatGames.CatGolf.View
         private readonly List<SpriteRenderer> _catnips = new List<SpriteRenderer>();
         private readonly List<Shaker> _leaves = new List<Shaker>();
         private readonly List<RippleView> _waters = new List<RippleView>();
+        private readonly List<SunMotes> _suns = new List<SunMotes>();
 
         public GimmickView(Material material, GimmickArtAsset art, Transform parent, HoleData hole, bool hasWheels)
         {
@@ -50,6 +51,7 @@ namespace CatGames.CatGolf.View
             {
                 if (zone.Kind == ZoneKind.Catnip) AddCatnip(zone);
                 else if (zone.Kind == ZoneKind.Water) _waters.Add(new RippleView(_pen, art.Ripples, zone, _waters.Count));
+                else if (zone.Kind == ZoneKind.Sun) _suns.Add(new SunMotes(_pen, art.Mote, zone));
             }
 
             foreach (PusherData nabi in hole.Nabis) AddPusher(nabi, art.Nabi);
@@ -84,9 +86,10 @@ namespace CatGames.CatGolf.View
             }
         }
 
-        /// <summary>feet 는 고양이의 발.</summary>
-        public void Draw(Vector2 feet, float seconds)
+        /// <summary>feet 는 고양이의 발. isCalm 이면 저절로 움직이는 것을 세운다.</summary>
+        public void Draw(Vector2 feet, bool isCalm, float seconds)
         {
+            foreach (SunMotes sun in _suns) sun.Draw(isCalm, seconds);
             foreach (BoxView box in _boxes) box.Draw(feet, seconds);
             foreach (Shaker leaf in _leaves) leaf.Draw(seconds);
             foreach (RippleView water in _waters) water.Draw(seconds);

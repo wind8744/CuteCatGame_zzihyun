@@ -78,6 +78,8 @@ MonoBehaviour:
     _print: {fileID: 21300000, guid: 84f9521142ff64111b6e5d7f6a2b4c55, type: 3}
     _ring: {fileID: 21300000, guid: 5590ba88baf5e43aaa2c6f4a60c0fdd3, type: 3}
     _cushion: {fileID: 21300000, guid: 34a53f81c64724c05b6ddaeca4cc0d57, type: 3}
+  _pushRing: {fileID: 21300000, guid: 56c327b5c9df743979b662f5b605d17d, type: 3}
+  _pushPrint: {fileID: 21300000, guid: d713038ba075d43ed8a0d0f12fba78ca, type: 3}
   _ripples:
   - {fileID: 21300000, guid: 5733f60befd824d2f8df0dc561b97e9a, type: 3}
   - {fileID: 21300000, guid: b378dc72aa6ef4a379b88cf2f53cef77, type: 3}
@@ -92,4 +94,5 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 4cb674b9350be4248be453ef5a8e6c07, type: 3}
   - {fileID: 21300000, guid: 683f789e7e7ca4cf19aa0e2c70b7612c, type: 3}
   _sandGrain: {fileID: 21300000, guid: 8b1ec7f837ae442e891368da0dab7fa9, type: 3}
+  _mote: {fileID: 21300000, guid: e748c7f6246e54768b60a24447d088bd, type: 3}
   _catGlow: {fileID: 21300000, guid: 7f0a995a3bdfc49389a2fb057f46a226, type: 3}

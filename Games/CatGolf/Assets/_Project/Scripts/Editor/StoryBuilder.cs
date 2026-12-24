@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatGolf.Audio;
@@ -25,6 +26,16 @@ namespace CatGames.CatGolf.Editor
         private const float BallSize = 120f * 0.8f * PixelToPoint;
         private const float ShoesScale = 0.7f;
 
+        // 낚싯대 그림의 배율은 컵의 크기의 0.87 배다 (golf_story.py 의 1.16 / WAND_K)
+        private const float WandScale = 0.87f;
+        private const float WandDegrees = 5f;
+        private const float TuftDegrees = 7f;
+        private const float DustRise = 34f;
+        private const float LampSize = 190f;
+        private const string ArtPrefix = "SPR_";
+
+        private static Color LampLight => new Color32(0xFF, 0xDF, 0x8E, 0x90);
+
         private static Vector2 CatPivot => new Vector2(0.5f, 4f / 256f);
         private static Vector2 PickPivot => new Vector2(0.357143f, 0.191304f);
         private static Vector2 RollPivot => new Vector2(0.148936f, 0.313333f);
@@ -35,7 +46,8 @@ namespace CatGames.CatGolf.Editor
             area = UiSceneKit.CreateFill(root, "Area");
             var content = area.gameObject.AddComponent<CanvasGroup>();
             RectTransform frame = AddFrame(area, "StoryFrame", out Image picture);
-            Image cat = AddCat(frame, "StoryCat", new Vector2(0.24f, 0.09f));
+            StoryLife[] lives = AddLives(picture.rectTransform);
+            Image cat = AddCat(picture.rectTransform, "StoryCat", new Vector2(0.24f, 0.09f));
             TMP_Text line = AddText(UiSceneKit.CreateRect(area, "StoryLine", Top, new Vector2(0f, -FrameTop - FrameHeight - 80f), new Vector2(336f, 128f)), GameText.Story(StoryPage.Start), "토요일.", 23f, TextAlignmentOptions.Center);
             line.gameObject.AddComponent<EvenLines>();
             RectTransform hint = AddPicture(area, "StoryHint", "SPR_NextButton_Normal", Bottom, new Vector2(0f, 46f));
@@ -48,6 +60,7 @@ namespace CatGames.CatGolf.Editor
                 ("_line", EventOf(line)),
                 ("_hint", hint.gameObject.AddComponent<CanvasGroup>()),
                 ("_sounds", Sounds()));
+            SceneFields.FillArray(story, "_lives", lives);
             root.gameObject.SetActive(false);
             return story;
         }
@@ -58,6 +71,7 @@ namespace CatGames.CatGolf.Editor
             area = UiSceneKit.CreateFill(root, "Area");
             RectTransform scene = UiSceneKit.CreateFill(area, "Scene");
             RectTransform frame = AddFrame(scene, "EndingFrame", out Image picture);
+            AddEndingLife(picture.rectTransform);
             RectTransform shoesRect = UiSceneKit.CreateRect(frame, "Shoes", new Vector2(0.43f, 0.31f), Vector2.zero, new Vector2(360f, 190f) * (PixelToPoint * ShoesScale));
             shoesRect.pivot = new Vector2(0.5f, 0.115789f);
             Image shoes = AddEmptyPicture(shoesRect);
@@ -114,6 +128,98 @@ namespace CatGames.CatGolf.Editor
                 ("_sounds", Sounds()));
             root.gameObject.SetActive(false);
             return ending;
+        }
+
+        // 그림마다 하나. StoryPage 의 차례다. 자리는 그림의 px 다 (golf_story.py 와 같은 좌표).
+        private static StoryLife[] AddLives(RectTransform picture)
+        {
+            RectTransform door = AddLife(picture, "LifeStart");
+            StoryLife start = Fill(door, 0f, new Object[0], AddMotes(door, new Rect(480f, 380f, 420f, 700f), 8), DustRise);
+
+            RectTransform flap = AddLife(picture, "LifeAfterLiving");
+            StoryLife living = Fill(flap, 0f, new Object[0], AddMotes(flap, new Rect(250f, 620f, 520f, 560f), 8), DustRise);
+
+            RectTransform fence = AddLife(picture, "LifeAfterBackyard");
+            Image lamp = AddPicture(UiSceneKit.CreateRect(fence, "Lamp", AnchorOf(534f, 632f), Vector2.zero, Vector2.one * (LampSize * PixelToPoint)), GolfArtBuilder.Load<GimmickArtAsset>(GolfPaths.GimmickArt).CatGlow);
+            lamp.color = LampLight;
+            var dusk = new[] { new Vector3(300f, 1030f, 1f), new Vector3(90f, 1120f, 1f), new Vector3(930f, 1160f, 1f), new Vector3(180f, 1230f, 1f), new Vector3(420f, 1230f, 1f), new Vector3(700f, 1250f, 1f) };
+            StoryLife backyard = Fill(fence, TuftDegrees, AddProps(fence, "SPR_Story_Tuft_Dusk", dusk), AddMotes(fence, new Rect(60f, 40f, 900f, 190f), 5), 0f);
+            SceneFields.Fill(backyard, ("_glow", lamp));
+
+            RectTransform hill = AddLife(picture, "LifeAfterAlley");
+            var cups = new[] { new Vector3(520f, 722f, 0.36f), new Vector3(300f, 746f, 0.42f), new Vector3(748f, 752f, 0.42f), new Vector3(150f, 850f, 0.62f), new Vector3(620f, 862f, 0.72f), new Vector3(900f, 886f, 0.72f), new Vector3(690f, 1086f, 1.15f) };
+            StoryLife alley = Fill(hill, WandDegrees, AddWands(hill, cups), AddMotes(hill, new Rect(60f, 60f, 700f, 330f), 9), 0f);
+            return new[] { start, living, backyard, alley };
+        }
+
+        private static void AddEndingLife(RectTransform picture)
+        {
+            RectTransform lawn = AddLife(picture, "LifeEnding");
+            var cups = new[] { new Vector3(420f, 752f, 0.4f), new Vector3(190f, 790f, 0.5f) };
+            var dawn = new[] { new Vector3(250f, 1040f, 1f), new Vector3(560f, 1100f, 1f), new Vector3(90f, 1130f, 1f), new Vector3(880f, 1180f, 1f), new Vector3(420f, 1200f, 1f) };
+            Object[] swaying = AddWands(lawn, cups).Concat(AddProps(lawn, "SPR_Story_Tuft_Dawn", dawn)).ToArray();
+            Fill(lawn, WandDegrees, swaying, AddMotes(lawn, new Rect(120f, 480f, 700f, 560f), 9), DustRise);
+        }
+
+        private static RectTransform AddLife(RectTransform picture, string name)
+        {
+            RectTransform root = UiSceneKit.CreateFill(picture, name);
+            root.gameObject.AddComponent<StoryLife>();
+            return root;
+        }
+
+        private static StoryLife Fill(RectTransform root, float degrees, Object[] swaying, Object[] motes, float rise)
+        {
+            var life = root.GetComponent<StoryLife>();
+            SceneFields.FillArray(life, "_swaying", swaying);
+            SceneFields.FillArray(life, "_motes", motes);
+            SetNumber(life, "_swayDegrees", degrees);
+            SetNumber(life, "_moteRise", rise);
+            return life;
+        }
+
+        // 컵마다의 낚싯대. z 는 컵의 크기다.
+        private static Object[] AddWands(RectTransform root, Vector3[] cups)
+        {
+            return AddProps(root, "SPR_Story_Wand", System.Array.ConvertAll(cups, cup => new Vector3(cup.x - 1f, cup.y + 4f * cup.z, WandScale * cup.z)));
+        }
+
+        /// <param name="places">그림의 px 와 배율 (z).</param>
+        private static Object[] AddProps(RectTransform root, string art, Vector3[] places)
+        {
+            var sprite = GolfArtBuilder.Load<Sprite>(GolfPaths.ArtFolder + "/Story/" + art + ".png");
+            return System.Array.ConvertAll(places, place =>
+            {
+                RectTransform rect = UiSceneKit.CreateRect(root, art.Substring(ArtPrefix.Length), AnchorOf(place.x, place.y), Vector2.zero, sprite.rect.size * (place.z * PixelToPoint));
+                rect.pivot = sprite.pivot / sprite.rect.size;
+                AddPicture(rect, sprite);
+                return (Object)rect;
+            });
+        }
+
+        // 네모 안에 고르게 흩어 놓는다 (황금비와 그 제곱의 역수)
+        private static Object[] AddMotes(RectTransform root, Rect area, int count)
+        {
+            const float AcrossStep = 0.618034f;
+            const float AlongStep = 0.381966f;
+            const float Size = 14f;
+            Sprite mote = GolfArtBuilder.Load<GimmickArtAsset>(GolfPaths.GimmickArt).Mote;
+            var motes = new Object[count];
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 anchor = AnchorOf(area.x + area.width * ((i + 1) * AcrossStep % 1f), area.y + area.height * ((i * 2 + 1) * AlongStep % 1f));
+                Image image = AddPicture(UiSceneKit.CreateRect(root, "Mote", anchor, Vector2.zero, Vector2.one * Size), mote);
+                image.color = new Color(1f, 1f, 1f, 0f);
+                motes[i] = image;
+            }
+
+            return motes;
+        }
+
+        // 그림의 px (왼쪽 위에서) 를 앵커로
+        private static Vector2 AnchorOf(float x, float y)
+        {
+            return new Vector2(x * PixelToPoint / FrameWidth, 1f - y * PixelToPoint / FrameHeight);
         }
 
         private static RectTransform AddPaper(RectTransform canvas, string name)

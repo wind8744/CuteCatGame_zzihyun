@@ -20,11 +20,14 @@ namespace CatGames.CatGolf.UI
     /// </summary>
     public sealed class GameScreen : MonoBehaviour
     {
-        // 넣은 뒤 이만큼 지나야 누름이 다음 홀로 넘긴다 (허브 §4.1)
-        private const float NextDelay = 1.2f;
+        // 덮치던 손가락이 결과까지 넘기지 않게 잠깐 듣지 않는다 (허브 §4.1)
+        private const float DeafTime = 0.3f;
 
         // 컵 소리와 고양이가 먼저다. 띠는 그 뒤에 올라온다.
         private const float ResultDelay = 0.45f;
+
+        // 도장이 남았어도 이때부터는 한 번에 넘어간다. 그 앞에서는 첫 누름이 남은 도장을 찍고 다음 누름이 넘긴다.
+        private const float NextDelay = 1.2f;
 
         [SerializeField] private HoleRunner _runner;
         [SerializeField] private HoleView _view;
@@ -71,7 +74,7 @@ namespace CatGames.CatGolf.UI
         /// <summary>해 보는 동안의 도구를 보인다. 테스트가 출시 빌드의 모습으로 바꿔 끼운다.</summary>
         internal bool HasTools { get; set; }
 
-        private bool CanGoOn => _sinceHoled >= NextDelay;
+        private bool CanGoOn => _result.IsSettled || (_result.IsShown && _sinceHoled >= NextDelay);
 
         private void Awake()
         {
@@ -233,6 +236,7 @@ namespace CatGames.CatGolf.UI
         // 홀을 떠난다. 구르던 공이 그림이나 타이틀로 가는 사이에 들어가거나 소리를 남기지 않게 되돌리고, 쥔 손가락은 놓는다.
         private void StopRound()
         {
+            _audio.Close();
             if (_runner.Play == null) return;
             _runner.Drop();
             if (_runner.Play.Session.IsRolling) _runner.Restart();
@@ -259,6 +263,7 @@ namespace CatGames.CatGolf.UI
             _runner.Open(variant == null ? room : variant.Apply(room), hole.ShowsWholePath);
             FollowYesterday();
             _view.Show(number, hole.Picture, variant != null && variant.IsFlipped);
+            _audio.Open(number);
             _hud.ShowHole(number);
             _card.Show(number, _runner.Play);
         }
@@ -332,12 +337,16 @@ namespace CatGames.CatGolf.UI
             Settle();
             _sinceHoled += Time.deltaTime;
             _result.SetCanGoOn(CanGoOn);
-            if (_result.IsShown || _sinceHoled < ResultDelay) return;
+            if (!_result.IsShown && _sinceHoled >= ResultDelay) ShowResult();
+        }
+
+        private void ShowResult()
+        {
             _hud.ShowBottom(false);
 
             // 새 소식이 카드의 자리에 뜬다
             _card.Hide();
-            _result.Show(ResultOf(_runner.Play), Services.Get<CourseProgress>().MarkOf(HoleNumber), News, _flow.IsDaily);
+            _result.Show(ResultOf(_runner.Play), Services.Get<CourseProgress>().MarkOf(HoleNumber), News, _flow.IsDaily, !_flow.IsDaily && HoleNumbers.IsCourseEnd(HoleNumber));
         }
 
         private void ClearResult()
@@ -453,7 +462,16 @@ namespace CatGames.CatGolf.UI
 
         private void OnTouchedAfterHole()
         {
-            if (CanGoOn) OnNextPressed();
+            if (_flow.Step != FlowStep.Hole || _sinceHoled < DeafTime) return;
+            if (CanGoOn)
+            {
+                OnNextPressed();
+                return;
+            }
+
+            // 첫 누름은 남은 것을 곧장 보이고, 다음 누름이 넘긴다
+            if (!_result.IsShown) ShowResult();
+            _result.Hurry();
         }
     }
 }

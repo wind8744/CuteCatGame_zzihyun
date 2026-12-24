@@ -10,6 +10,7 @@ using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
+using CatGames.Core.Settings;
 using TMPro;
 
 namespace CatGames.CatGolf.UI
@@ -23,6 +24,10 @@ namespace CatGames.CatGolf.UI
         // 굴러 들어온 공이 선 뒤에 소식을 말한다
         private const float NewsDelay = 1.5f;
         private const float FadeTime = 0.15f;
+        private const float DailyDelay = 0.6f;
+        private const float DailyPopTime = 0.35f;
+        private const float DailyPopGrow = 0.12f;
+        private const float NotYet = -1f;
 
         [SerializeField] private TitleRoom _room;
         [SerializeField] private BallTouch _start;
@@ -59,6 +64,8 @@ namespace CatGames.CatGolf.UI
         private SoundPlayer _player;
         private float _leaveLeft;
         private bool _isLeaving;
+        private float _dailyTime = NotYet;
+        private bool _isDailyTold;
 
         /// <summary>창이 하나라도 떠 있다.</summary>
         public bool IsWindowOpen => _settingsPanel.Window.IsOpen || _bookPanel.Window.IsOpen || _dailyPanel.Window.IsOpen || _furPanel.Window.IsOpen;
@@ -75,7 +82,8 @@ namespace CatGames.CatGolf.UI
             _rules = Services.Get<Rulebook>();
             _seen = Services.Get<SeenNews>();
             _player = GameAudio.EnsureStarted();
-            HoleAudio.PlayMusic(_player, _sounds);
+            _sounds.Prepare(_player);
+            HoleAudio.PlayTitleMusic(_player, _sounds);
         }
 
         private void OnEnable()
@@ -106,8 +114,9 @@ namespace CatGames.CatGolf.UI
             _number.text = _flow.ResumeHole.ToString();
             LabelText.Show(_label, isFirst ? GameText.TitleStart : GameText.HoleName(_flow.ResumeHole));
             _daily.gameObject.SetActive(_flow.IsDailyOpen);
-            ShowArrival(_flow.TakeArrival());
+            if (_flow.IsDailyOpen && _seen.TryTellDaily()) _dailyTime = 0f;
             _notice.Refresh();
+            ShowArrival(_flow.TakeArrival());
         }
 
         private void Update()
@@ -115,6 +124,7 @@ namespace CatGames.CatGolf.UI
             ShowMark(_bookMark, _rules.HasNew || _seen.HasNewBall);
             ShowMark(_dailyMark, _seen.IsDailyNew);
             FadeUnderWindows();
+            TellDaily(Time.deltaTime);
             if (!_isLeaving || _leaveLeft <= 0f) return;
             _leaveLeft -= Time.deltaTime;
             if (_leaveLeft <= 0f) LoadGame();
@@ -160,12 +170,33 @@ namespace CatGames.CatGolf.UI
             }
         }
 
+        // 오늘의 홀이 처음 열렸다: 단추가 한 번 부푼다
+        private void TellDaily(float seconds)
+        {
+            if (_dailyTime < 0f) return;
+            _dailyTime += seconds;
+            if (_dailyTime < DailyDelay) return;
+            if (!_isDailyTold)
+            {
+                _isDailyTold = true;
+                _player.Play(_sounds.Get(GolfSoundId.NewsDaily));
+                _player.DipMusic(_sounds.NewsDip, _sounds.NewsDipHold, _sounds.NewsDipReturn);
+            }
+
+            float part = Mathf.Clamp01((_dailyTime - DailyDelay) / DailyPopTime);
+            float size = 1f + DailyPopGrow * 4f * part * (1f - part);
+            if (!Services.Get<DeviceSettings>().IsReduceShakeOn) _daily.transform.localScale = new Vector3(size, size, 1f);
+            if (part >= 1f) _dailyTime = NotYet;
+        }
+
         private void ShowArrival(TitleArrival arrival)
         {
             if (arrival.IsFromDaily) _dailyPanel.Open(arrival);
             if (arrival.EndingNews == null) return;
             _room.RollIn();
-            _news.Show(arrival.EndingNews, 0, NewsDelay);
+
+            // 같은 자리다. 저장이 안 된다는 말이 먼저이고, 새 공은 규칙서 단추의 새 표시로 남는다.
+            if (!_notice.isActiveAndEnabled) _news.Show(arrival.EndingNews, 0, NewsDelay);
         }
 
         private void OnBallHeld()

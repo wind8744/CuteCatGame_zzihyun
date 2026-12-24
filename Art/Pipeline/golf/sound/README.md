@@ -27,10 +27,10 @@ python3 make_sketches.py --out <폴더>            # 취향 시안 (저장소에
 
 ## 새 소리를 게임에 넣는 차례
 
-`sounds.json` 은 게임의 소리 표를 만드는 코드 (`GolfAudioBuilder`) 가 그대로 읽는다. 거기에 적힌 cue 가 `GolfSoundId` 에 없으면 그 코드가 멈춘다. 그래서 거실 뒤에 만든 소리 107개는 아직 `sounds.json` 에도 게임 폴더에도 없다.
+`sounds.json` 은 게임의 소리 표를 만드는 코드 (`GolfAudioBuilder`) 가 그대로 읽는다. 거기에 적힌 cue 가 `GolfSoundId` 에 없으면 그 코드가 멈춘다. 지금은 157개가 모두 들어가 있다. 새 소리를 더할 때의 차례는 이렇다.
 
 1. `GolfSoundId` 의 **끝에** 새 cue 를 더한다 (이름은 cue 에서 밑줄을 뺀 것).
-2. `python3 make_sounds.py` 를 옵션 없이 돌린다. 파일과 표가 함께 들어간다. 있던 50개는 같은 바이트다.
+2. `python3 make_sounds.py` 를 옵션 없이 돌린다. 파일과 표가 함께 들어간다. 있던 것은 같은 바이트다.
 3. `python3 check_sounds.py --repeat` 가 통과하는지 본다. 1, 2 를 하기 전에는 옵션 없는 검사가 "파일과 목록이 다르다" 로 끝난다.
 
 ## 구르는 소리는 겹쳐 튼다

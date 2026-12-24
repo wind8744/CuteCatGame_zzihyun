@@ -106,7 +106,7 @@ namespace CatGames.CatGolf.View
 
         private void DrawDark(float seconds)
         {
-            float target = _play.TimeScale < 1f || _play.IsHitStopped ? DarkAlpha : 0f;
+            float target = _play.IsTense ? DarkAlpha : 0f;
             _darkness = Mathf.MoveTowards(_darkness, target, seconds / DarkTime * DarkAlpha);
             SpritePen.Show(_dark, _darkness > 0f);
             if (_darkness <= 0f) return;

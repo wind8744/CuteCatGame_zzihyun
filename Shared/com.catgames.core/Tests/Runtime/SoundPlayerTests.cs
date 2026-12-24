@@ -218,6 +218,47 @@ namespace CatGames.Core.Tests
             Assert.IsNotNull(SourceOf(next));
         }
 
+        [UnityTest]
+        public IEnumerator ContinueLayeredMusic_WhileTheLastSongFades_StartsWhereItIs()
+        {
+            AudioClip last = Clip(Long);
+            _player.PlayMusic(last, 0.6f, true, 0f);
+            SourceOf(last).time = 2f;
+            yield return null;
+
+            // 새 곡이 짧으면 그 안에서 돈다
+            AudioClip song = Clip(3f);
+            _player.ContinueLayeredMusic(song, Clip(3f), 0.6f, 1f);
+            yield return Wait(0.4f);
+            AudioSource from = SourceOf(last);
+            AudioSource to = SourceOf(song);
+            Assert.AreSame(song, _player.CurrentMusic);
+            Assert.Greater(from.time, 2f);
+            Assert.Less(Mathf.Abs(from.timeSamples - to.timeSamples), 2 * StepTolerance, "앞 곡과 같은 자리를 지난다");
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueLayeredMusic_WithNothingPlaying_StartsAtTheBeginning()
+        {
+            AudioClip song = Clip(Long);
+            _player.ContinueLayeredMusic(song, Clip(Long), 0.6f, 0f);
+            yield return Wait(0.3f);
+            Assert.Less(SourceOf(song).time, 1f);
+            Assert.IsTrue(_player.IsMusicPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator Music_StoppedFastThenChangedSlowly_EndsAsFastAsItWasStopped()
+        {
+            AudioClip first = Clip(Long);
+            _player.PlayMusic(first, 0.6f, true, 0f);
+            yield return null;
+            _player.StopMusic(0.1f);
+            _player.PlayMusic(Clip(Long), 0.6f, true, 3f);
+            yield return Wait(0.4f);
+            Assert.AreEqual(1, PlayingSources(), "먼저 끝내라고 한 곡은 새 곡이 천천히 커져도 제때 끝난다");
+        }
+
         [Test]
         public void LayeredMusic_LengthsDiffer_Throws()
         {

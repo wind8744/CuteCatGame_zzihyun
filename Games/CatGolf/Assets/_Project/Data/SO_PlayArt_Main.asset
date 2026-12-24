@@ -88,3 +88,9 @@ MonoBehaviour:
   _sparkle: {fileID: 21300000, guid: 60c95eac22a6b42029bec3f53140c416, type: 3}
   _ring: {fileID: 21300000, guid: fe2367e16721e47ab8509d4db21264ec, type: 3}
   _feather: {fileID: 21300000, guid: 7270d0152dc974c3a8941e99e5707882, type: 3}
+  _impact: {fileID: 21300000, guid: df771b6982211469c8211fbea008e205, type: 3}
+  _groom: {fileID: 21300000, guid: 393106513eb1d4cdb861b0a653cc5f67, type: 3}
+  _breaths:
+  - {fileID: 21300000, guid: a8af8597e5058426ab357b2122eee5e5, type: 3}
+  - {fileID: 21300000, guid: 0a829036bbb034a48914d520e6343cbd, type: 3}
+  - {fileID: 21300000, guid: 128cc4b264a3e4e8dbd730c8eee42acb, type: 3}

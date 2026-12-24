@@ -39,6 +39,12 @@ namespace CatGames.CatGolf.Data
             return (number - First) / CourseLength;
         }
 
+        /// <summary>코스의 마지막 홀인가.</summary>
+        public static bool IsCourseEnd(int number)
+        {
+            return number % CourseLength == 0;
+        }
+
         /// <summary>바닥이 어두워 고양이 뒤에 옅은 자리를 까는 홀인가.</summary>
         public static bool IsNight(int number)
         {

@@ -274,6 +274,30 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EndingNews_WhileASaveFails_LeavesThePlaceToTheNotice([Values(false, true)] bool isFailing)
+        {
+            PassHoles(HoleNumbers.Last);
+            yield return OpenTitle();
+            var saves = Services.Get<SaveSystem>();
+            string blocked = saves.FilePath + ".tmp";
+            if (isFailing)
+            {
+                LogAssert.ignoreFailingMessages = true;
+                Directory.CreateDirectory(blocked);
+            }
+
+            Flow.GoTo(HoleNumbers.Last);
+            Flow.Next();
+            Assert.AreEqual(FlowStep.Ending, Flow.Step, "전제");
+            Flow.EndEnding();
+            yield return OpenTitle();
+            yield return new WaitForSeconds(2.2f);
+            Assert.AreEqual(isFailing, GameObject.Find("SaveNotice") != null);
+            Assert.AreEqual(isFailing ? 0f : 1f, GameObject.Find("NewsRow1").GetComponent<CanvasGroup>().alpha);
+            if (isFailing) Directory.Delete(blocked);
+        }
+
+        [UnityTest]
         public IEnumerator Story_AfterOneVeryLongFrame_IsStillThere()
         {
             yield return LoadHole(1);

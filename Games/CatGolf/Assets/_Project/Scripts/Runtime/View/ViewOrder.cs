@@ -32,6 +32,9 @@ namespace CatGames.CatGolf.View
         public const int BoxedBall = 21;
         public const int BoxFront = 22;
         public const int Arrow = 23;
+
+        /// <summary>고양이에게 붙는 표시: 숨방울, 털 고르는 선. 공보다는 뒤다.</summary>
+        public const int CatMark = 24;
         public const int BallShadow = 25;
         public const int BallGhost = 26;
         public const int Ball = 27;

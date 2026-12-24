@@ -74,7 +74,7 @@ namespace CatGames.CatGolf.UI
             if (part < 1f) return;
             _stamped = NoStamp;
             _stampDay = null;
-            Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.StampBest));
+            Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.DailyPaw));
         }
 
         private void OnDisable()

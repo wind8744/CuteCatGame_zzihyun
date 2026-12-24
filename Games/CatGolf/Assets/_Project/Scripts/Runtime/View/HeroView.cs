@@ -39,6 +39,8 @@ namespace CatGames.CatGolf.View
         private const float AlertTime = 0.22f;
         private const float EarDegrees = 5f;
         private const float LookAwayTime = 0.9f;
+        private const float GroomSpeed = 14f;
+        private const float GroomSwing = 0.06f;
         private const float SadTime = 0.6f;
         private const float DigTime = 0.8f;
         private const float DigDistance = 0.9f;
@@ -58,12 +60,18 @@ namespace CatGames.CatGolf.View
         private const float GlowHeight = 0.55f;
         private const float ApproachScale = 1.4f;
 
+        // 잠 자세의 발바닥에서 코끝까지 (u, 줄이기 전, 그려진 그대로일 때)
+        private static Vector2 Nose => new Vector2(0.1f, 0.94f);
+
         // 발바닥에서 잰 얼굴 가운데 (u, 줄이기 전, 오른쪽을 볼 때)
         private static Vector2 StandFace => new Vector2(0f, 1.0f);
         private static Vector2 SideFace => new Vector2(0.2f, 1.04f);
         private static Vector2 ShoveFace => new Vector2(0.32f, 1.02f);
         private static Vector2 TearFace => new Vector2(0f, 0.72f);
         private static Vector2 HappyFace => new Vector2(0f, 1.2f);
+
+        // 털을 고르는 앞발이 스치는 볼 (오른쪽을 볼 때)
+        private static Vector2 GroomPlace => new Vector2(0.62f, 0.85f);
 
         // 옆으로 뻗은 앞발의 끝
         private static Vector2 ShovePaw => new Vector2(0.96f, 0.73f);
@@ -73,6 +81,8 @@ namespace CatGames.CatGolf.View
         private readonly CatAnimator _animator;
         private readonly SpriteRenderer _shadow;
         private readonly SpriteRenderer _glow;
+        private readonly SpriteRenderer _groom;
+        private readonly BreathMark _breath;
         private readonly Transform _body;
         private readonly Vector2 _cup;
         private readonly float _speed;
@@ -95,6 +105,7 @@ namespace CatGames.CatGolf.View
         private bool _isRunningUp;
         private bool _isPlaced;
         private bool _hasCheered;
+        private bool _isGrooming;
 
         /// <param name="glow">어두운 홀에서 고양이 뒤에 까는 옅은 자리. 밝은 홀은 null 이다.</param>
         public HeroView(PlayArtAsset art, HeroLookAsset look, Sprite glow, CatAnimator animator, Transform parent, HolePlay play)
@@ -107,6 +118,9 @@ namespace CatGames.CatGolf.View
             _shadow = pen.Add("Shadow", art.CatShadow, ViewOrder.CatShadow);
             _glow = pen.Add("Glow", glow, ViewOrder.CatGlow);
             SpritePen.Fade(_glow, GlowAlpha);
+            _groom = pen.Add("Groom", art.Groom, ViewOrder.CatMark);
+            SpritePen.Show(_groom, false);
+            _breath = new BreathMark(pen, art.Breaths, Nose, 0f);
             HoleData hole = play.Field.Hole;
             _cup = new Vector2((float)hole.CupX, (float)hole.CupY);
             _speed = (float)play.Field.Tuning.CatSpeed;
@@ -217,11 +231,11 @@ namespace CatGames.CatGolf.View
             if (_play.IsHitStopped) seconds = 0f;
             _tapLeft = Mathf.Max(0f, _tapLeft - seconds);
             _landLeft = Mathf.Max(0f, _landLeft - seconds);
-            _lookAwayLeft = Mathf.Max(0f, _lookAwayLeft - seconds);
 
             float degrees = 0f;
             float crouch = 0f;
             IsDigging = false;
+            _isGrooming = false;
             bool isMoving = seconds > 0f && moved.magnitude > MovingSpeed * _play.TimeScale * seconds;
             if (_play.Session.IsHoled) ShowFinish(isMoving, moved);
             else if (pose.CatMode == CatMode.Leaping && _play.Session.IsRolling) degrees = ShowLeap(ball);
@@ -232,7 +246,7 @@ namespace CatGames.CatGolf.View
             else if (isMoving) ShowRun(moved);
             else if (_play.IsAiming && _play.HasShot) degrees = ShowAim(seconds, out crouch);
             else if (_digLeft > 0f && (ball - Feet).sqrMagnitude < DigDistance * DigDistance) degrees = ShowDig(ball, seconds);
-            else ShowRest(ball);
+            else ShowRest(ball, seconds);
 
             Put(pose, ball, shown, degrees, 1f - crouch, seconds);
 
@@ -241,6 +255,8 @@ namespace CatGames.CatGolf.View
             _animator.Renderer.enabled = !isInBox;
             _shadow.enabled = !isInBox;
             _glow.enabled = !isInBox;
+            _breath.Draw(_body.localPosition, _animator.Renderer.flipX, Scale, _animator.State == CatAnimState.Sleep, seconds);
+            ShowGroom();
         }
 
         private void Put(in PlayPose pose, Vector2 ball, Vector2 shown, float degrees, float squat, float seconds)
@@ -315,13 +331,27 @@ namespace CatGames.CatGolf.View
             return true;
         }
 
-        private void ShowRest(Vector2 ball)
+        private void ShowRest(Vector2 ball, float seconds)
         {
             Pose(CatAnimState.Idle, CatRunBackStep.None, CatActionPose.None);
 
-            // 스쳐 나갔다. 못 본 척한다.
+            // 스쳐 나갔다. 다 쫓아가 앉고 나서 못 본 척 털을 고른다.
             bool isBallLeft = ball.x < Feet.x;
-            Face(_lookAwayLeft > 0f ? !isBallLeft : isBallLeft);
+            _isGrooming = _lookAwayLeft > 0f;
+            _lookAwayLeft = Mathf.Max(0f, _lookAwayLeft - seconds);
+            Face(_isGrooming ? !isBallLeft : isBallLeft);
+        }
+
+        // 볼 앞에서 앞발이 오가는 선. 옅어지며 끝난다.
+        private void ShowGroom()
+        {
+            SpritePen.Show(_groom, _isGrooming);
+            if (!_isGrooming) return;
+            Vector2 place = GroomPlace + Vector2.right * (GroomSwing * Mathf.Sin(_lookAwayLeft * GroomSpeed));
+            if (_animator.IsFacingLeft) place.x = -place.x;
+            SpritePen.Put(_groom.transform, _body.TransformPoint(place), Scale);
+            _groom.flipX = _animator.IsFacingLeft;
+            SpritePen.Fade(_groom, Mathf.Clamp01(2f * _lookAwayLeft / LookAwayTime));
         }
 
         private void ShowSad()

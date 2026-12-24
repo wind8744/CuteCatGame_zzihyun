@@ -46,6 +46,12 @@ namespace CatGames.CatGolf.Data
         [SerializeField] private Sprite _sparkle;
         [SerializeField] private Sprite _ring;
         [SerializeField] private Sprite _feather;
+        [Tooltip("Around the ball at the moment of the pounce.")]
+        [SerializeField] private Sprite _impact;
+        [Tooltip("Beside the cat that looks away and licks its paw.")]
+        [SerializeField] private Sprite _groom;
+        [Tooltip("At the nose of a sleeping cat: small, middle, big.")]
+        [SerializeField] private Sprite[] _breaths = Array.Empty<Sprite>();
 
         public Material SpriteMaterial => _spriteMaterial;
         public Material TrailMaterial => _trailMaterial;
@@ -70,6 +76,11 @@ namespace CatGames.CatGolf.Data
         public Sprite Sparkle => _sparkle;
         public Sprite Ring => _ring;
         public Sprite Feather => _feather;
+        public Sprite Impact => _impact;
+        public Sprite Groom => _groom;
+
+        /// <summary>자는 고양이의 숨방울. 작은 것부터다.</summary>
+        public IReadOnlyList<Sprite> Breaths => _breaths;
 
         /// <summary>먼지가 옅어지는 차례의 그림.</summary>
         public IReadOnlyList<Sprite> Dust => _dust;

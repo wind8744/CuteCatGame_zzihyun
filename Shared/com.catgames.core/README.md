@@ -37,7 +37,7 @@
 - 경기 전에 `Prepare(cue)` 를 부르면 처음 트는 순간에도 할당이 없습니다.
 - `Play` 가 준 손잡이로 `Stop(handle, 줄이는 시간)`, `Adjust(handle, 음량, 높이)`, `SetSoundVolume` (시간을 두고 크기 옮기기) 을 부릅니다. 낡은 손잡이는 아무 일도 하지 않습니다.
 - 일시정지는 `PauseSounds`/`ResumeSounds` (그동안 트는 단추 소리는 납니다), 음악은 `SetMusicDuck` 으로 낮춥니다.
-- 막판처럼 겹치는 층이 있는 곡은 `PlayLayeredMusic(곡, 층, 음량, 겹치는 시간, 시작 초)` 로 틉니다. 두 파일은 표본 수가 같아야 하고 처음부터 함께 흐릅니다. 층은 `SetMusicLayer`, 높이와 빠르기는 `SetMusicPitch` 로 올립니다. 둘 다 메모리에 올라가므로 Compressed In Memory 에 미리 읽기를 끄기를 권합니다 (곡이 끝나면 재생기가 내립니다).
+- 막판처럼 겹치는 층이 있는 곡은 `PlayLayeredMusic(곡, 층, 음량, 겹치는 시간, 시작 초)` 로 틉니다. 두 파일은 표본 수가 같아야 하고 처음부터 함께 흐릅니다. 층은 `SetMusicLayer`, 높이와 빠르기는 `SetMusicPitch` 로 올립니다. 둘 다 메모리에 올라가므로 Compressed In Memory 에 미리 읽기를 끄기를 권합니다 (곡이 끝나면 재생기가 내립니다). 빠르기와 화음이 같은 편곡으로 바꿀 때는 `ContinueLayeredMusic` 이 앞 곡이 가 있는 자리에서 잇습니다.
 - 큰 소리 앞에서 음악을 잠깐 낮추려면 `DipMusic(배율, 머무는 시간, 돌아오는 시간)` 을 부릅니다. 저절로 돌아옵니다.
 - 곡만 작게 할 때(실내)는 `SetMusicVolume(크기, 시간)` 입니다. 배경을 함께 물리는 길(`SetMusicDuck`, `DipMusic`, `SetBackdropScale`)과 따로 곱합니다.
 - 환경음은 자리(기본 셋)마다 고리 하나를 깝니다. `PlayAmbient(자리, 소리, 크기, 겹치는 시간)` 로 바꾸고, 같은 소리를 다시 부르면 크기만 옮깁니다. 거리를 따르는 크기는 `SetAmbientVolume`, 끝내기는 `StopAmbient` 입니다. 효과음의 음량을 따릅니다 (음악을 꺼도 남습니다). 미리 읽기를 끈 파일은 다 읽힌 뒤에 커지고, 끝나면 재생기가 내립니다.

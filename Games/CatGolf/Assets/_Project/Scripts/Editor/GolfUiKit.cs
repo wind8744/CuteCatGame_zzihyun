@@ -175,36 +175,47 @@ namespace CatGames.CatGolf.Editor
         }
 
         /// <summary>여럿 가운데 하나를 고르는 단추. rect 의 그림이 바탕이다.</summary>
-        public static ChoiceButton AddChoice(RectTransform rect, string plain, string chosen, float lift)
+        /// <param name="hasSound">false 면 소리를 고르는 쪽이 낸다.</param>
+        public static ChoiceButton AddChoice(RectTransform rect, string plain, string chosen, float lift, bool hasSound = true)
         {
             Image plate = rect.GetComponent<Image>();
-            AddSound(UiSceneKit.AddButton(plate), GolfSoundId.UiTap);
+            Button button = UiSceneKit.AddButton(plate);
+            if (hasSound) AddSound(button, GolfSoundId.UiTap);
             var choice = rect.gameObject.AddComponent<ChoiceButton>();
             SceneFields.Fill(choice, ("_plate", plate), ("_plain", GolfArtBuilder.Ui(plain)), ("_chosen", GolfArtBuilder.Ui(chosen)));
             SetNumber(choice, "_lift", lift);
             return choice;
         }
 
-        /// <summary>새로 얻은 것을 말하는 딱지.</summary>
-        public static NewsTag AddNews(Transform parent, Vector2 anchor, Vector2 position)
+        /// <summary>새로 얻은 것을 말하는 딱지 둘. 번갈아 쓴다.</summary>
+        /// <param name="step">둘째 딱지가 첫째에서 떨어진 자리.</param>
+        public static NewsTag AddNews(Transform parent, Vector2 anchor, Vector2 position, Vector2 step)
         {
-            RectTransform plate = AddPlate(parent, "NewsTag", anchor, position, new Vector2(306f, 44f));
+            RectTransform root = UiSceneKit.CreateRect(parent, "NewsTag", anchor, position, new Vector2(306f, 44f));
+            var tag = root.gameObject.AddComponent<NewsTag>();
+            SceneFields.Fill(
+                tag,
+                ("_best", GolfArtBuilder.Ui("SPR_Stamp_Flag")),
+                ("_rule", GolfArtBuilder.Ui("SPR_BookButton_Normal")),
+                ("_daily", GolfArtBuilder.Ui("SPR_DailyButton_Normal")),
+                ("_sounds", Sounds()));
+            SceneFields.FillArray(tag, "_balls", BallIcons());
+            SceneFields.FillArray(tag, "_rows", AddNewsRow(root, "NewsRow1", Vector2.zero), AddNewsRow(root, "NewsRow2", step));
+            return tag;
+        }
+
+        private static NewsRow AddNewsRow(RectTransform parent, string name, Vector2 position)
+        {
+            RectTransform plate = AddPlate(parent, name, Middle, position, new Vector2(306f, 44f));
             Image icon = AddPicture(UiSceneKit.CreateRect(plate, "NewsIcon", Left, new Vector2(28f, 0f), Vector2.one * 34f), GolfArtBuilder.Ui("SPR_Stamp_Flag"));
             icon.preserveAspect = true;
             TMP_Text line = AddLine(UiSceneKit.CreateRect(plate, "NewsLine", Middle, new Vector2(18f, 0f), new Vector2(246f, 32f)), GameText.NewsRule, "규칙서에 부칙이 늘었다", 18f);
-            var tag = plate.gameObject.AddComponent<NewsTag>();
+            var row = plate.gameObject.AddComponent<NewsRow>();
             var group = plate.GetComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
-            SceneFields.Fill(
-                tag,
-                ("_icon", icon),
-                ("_line", EventOf(line)),
-                ("_best", GolfArtBuilder.Ui("SPR_Stamp_Flag")),
-                ("_rule", GolfArtBuilder.Ui("SPR_BookButton_Normal")),
-                ("_daily", GolfArtBuilder.Ui("SPR_DailyButton_Normal")));
-            SceneFields.FillArray(tag, "_balls", BallIcons());
-            return tag;
+            SceneFields.Fill(row, ("_icon", icon), ("_line", EventOf(line)));
+            return row;
         }
 
         /// <summary>공마다의 그림. BallKind 의 차례다.</summary>

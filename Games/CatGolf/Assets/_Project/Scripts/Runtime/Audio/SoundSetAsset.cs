@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.Data;
 using CatGames.Cats;
 using CatGames.Core.Audio;
 
@@ -15,9 +17,38 @@ namespace CatGames.CatGolf.Audio
         [SerializeField] private SoundCue[] _cues = Array.Empty<SoundCue>();
         [SerializeField] private CatVoice _heroVoice;
 
+        [Header("What each course and each ball sounds like")]
+        [Tooltip("Living room, backyard, alley, lawn.")]
+        [SerializeField] private CourseSounds[] _courses =
+        {
+            new CourseSounds(GolfSoundId.WallBounce, GolfSoundId.WallBounce, GolfSoundId.BooksBounce, GolfSoundId.RollWood, GolfSoundId.StepWood),
+            new CourseSounds(GolfSoundId.FenceBounce, GolfSoundId.HedgeBounce, GolfSoundId.BrickBounce, GolfSoundId.RollGrass, GolfSoundId.StepGrass),
+            new CourseSounds(GolfSoundId.StoneBounce, GolfSoundId.StoneBounce, GolfSoundId.BrickBounce, GolfSoundId.RollAsphalt, GolfSoundId.StepStone),
+            new CourseSounds(GolfSoundId.HedgeBounce, GolfSoundId.StoneBounce, GolfSoundId.LogBounce, GolfSoundId.RollGrass, GolfSoundId.StepGrass),
+        };
+        [Tooltip("In the order of BallKind.")]
+        [SerializeField] private BallSounds[] _balls =
+        {
+            new BallSounds(GolfSoundId.BellMid, GolfSoundId.CupIn, true),
+            new BallSounds(GolfSoundId.BallYarn, GolfSoundId.CupSoft),
+            new BallSounds(GolfSoundId.BallPingPong, GolfSoundId.CupHard),
+            new BallSounds(GolfSoundId.BallWalnut, GolfSoundId.CupHard),
+            new BallSounds(GolfSoundId.BallTomato, GolfSoundId.CupSoft),
+            new BallSounds(GolfSoundId.BallFoil, GolfSoundId.CupTin),
+            new BallSounds(GolfSoundId.BallMouse, GolfSoundId.CupSoft),
+            new BallSounds(GolfSoundId.BallBottleCap, GolfSoundId.CupTin),
+            new BallSounds(GolfSoundId.BallAcorn, GolfSoundId.CupHard),
+            new BallSounds(GolfSoundId.BallSnowball, GolfSoundId.CupSoft),
+            new BallSounds(GolfSoundId.BallGolf, GolfSoundId.CupHard),
+            new BallSounds(GolfSoundId.BallMoon, GolfSoundId.CupIn, true),
+        };
+
         [Header("Music: two layers of one song")]
-        [SerializeField] private AudioClip _musicLow;
-        [SerializeField] private AudioClip _musicTop;
+        [Tooltip("Waits as the low layer. The tune comes in when the player taps.")]
+        [SerializeField] private LayeredSong _endingSong;
+        [SerializeField] private AudioClip _creditsSong;
+        [Tooltip("In the order of StoryPage.")]
+        [SerializeField] private AudioClip[] _storySongs = Array.Empty<AudioClip>();
         [Range(0f, 1f)]
         [SerializeField] private float _musicVolume = 0.42f;
         [SerializeField] private float _musicFadeSeconds = 0.6f;
@@ -25,6 +56,14 @@ namespace CatGames.CatGolf.Audio
         [SerializeField] private float _musicSlowSeconds = 0.12f;
         [SerializeField] private float _musicReturnSeconds = 0.4f;
         [SerializeField] private float _pausedMusicScale = 0.35f;
+        [SerializeField] private float _endingFadeSeconds = 1.5f;
+        [SerializeField] private float _endingTuneSeconds = 0.5f;
+        [SerializeField] private float _creditsFadeSeconds = 1.2f;
+
+        [Header("Story pictures")]
+        [SerializeField] private float _storyFadeSeconds = 0.3f;
+        [SerializeField] private float _storySoundDelay = 0.15f;
+        [SerializeField] private float _storyStopSeconds = 0.2f;
 
         [Header("The rolling ball")]
         [SerializeField] private float _rollPitchSpeed = 4f;
@@ -40,6 +79,18 @@ namespace CatGames.CatGolf.Audio
         [SerializeField] private float _bellSlowSpeed = 1.4f;
         [SerializeField] private float _bellMidSpeed = 3.4f;
         [SerializeField] private float _bellFastSpeed = 6.2f;
+        [Tooltip("The other balls have one loop, made at this speed.")]
+        [SerializeField] private float _ballPitchSpeed = 3.4f;
+        [SerializeField] private float _ballLeastPitch = 0.75f;
+        [SerializeField] private float _ballMostPitch = 1.25f;
+        [Tooltip("Slower than this and the ball's own sound dies away.")]
+        [SerializeField] private float _ballFullSpeed = 0.9f;
+
+        [Header("The running cat")]
+        [Tooltip("One step in this many units.")]
+        [SerializeField] private float _stepLength = 1f;
+        [Tooltip("No steps for this long after anything else happened.")]
+        [SerializeField] private float _stepQuietSeconds = 0.2f;
 
         [Header("Taps")]
         [SerializeField] private float _midTapStrength = 0.34f;
@@ -63,20 +114,45 @@ namespace CatGames.CatGolf.Audio
         [SerializeField] private float _jingleDip = 0.35f;
         [SerializeField] private float _jingleDipHold = 1.6f;
         [SerializeField] private float _jingleDipReturn = 0.8f;
+        [SerializeField] private float _courseDipHold = 2.2f;
+
+        [Header("News")]
+        [SerializeField] private float _newsDip = 0.6f;
+        [SerializeField] private float _newsDipHold = 0.8f;
+        [SerializeField] private float _newsDipReturn = 0.5f;
 
         [Header("Mochi")]
         [SerializeField] private float _bellyHitVolume = 0.6f;
         [SerializeField] private float _sleepTalkDelay = 0.5f;
         [SerializeField] private int _sleepTalkEvery = 3;
 
+        [Header("Things in the room")]
+        [Tooltip("The ball leaves the water this long after the splash. The same as in BallView.")]
+        [SerializeField] private float _waterBackDelay = 0.25f;
+        [Tooltip("The rules carry the ball from box to box at once. It is heard inside for this long.")]
+        [SerializeField] private float _boxSeconds = 0.16f;
+        [SerializeField] private float _catnipVoiceDelay = 0.1f;
+        [SerializeField] private float _yawnDelay = 0.35f;
+
         public CatVoice HeroVoice => _heroVoice;
-        public AudioClip MusicLow => _musicLow;
-        public AudioClip MusicTop => _musicTop;
+
+        /// <summary>타이틀의 곡. 거실의 것이다.</summary>
+        public LayeredSong TitleSong => _courses[0].Song;
+        public LayeredSong EndingSong => _endingSong;
+        public AudioClip CreditsSong => _creditsSong;
         public float MusicVolume => _musicVolume;
         public float MusicFadeSeconds => _musicFadeSeconds;
         public float MusicSlowSeconds => _musicSlowSeconds;
         public float MusicReturnSeconds => _musicReturnSeconds;
         public float PausedMusicScale => _pausedMusicScale;
+        public float EndingFadeSeconds => _endingFadeSeconds;
+        public float EndingTuneSeconds => _endingTuneSeconds;
+        public float CreditsFadeSeconds => _creditsFadeSeconds;
+        public float StoryFadeSeconds => _storyFadeSeconds;
+        public float StorySoundDelay => _storySoundDelay;
+        public float StoryStopSeconds => _storyStopSeconds;
+        public float StepLength => _stepLength;
+        public float StepQuietSeconds => _stepQuietSeconds;
         public float SlowRollScale => _slowRollScale;
         public float RollStopSeconds => _rollStopSeconds;
         public float FloorChangeSeconds => _floorChangeSeconds;
@@ -90,13 +166,38 @@ namespace CatGames.CatGolf.Audio
         public float JingleDip => _jingleDip;
         public float JingleDipHold => _jingleDipHold;
         public float JingleDipReturn => _jingleDipReturn;
+        public float CourseDipHold => _courseDipHold;
+        public float NewsDip => _newsDip;
+        public float NewsDipHold => _newsDipHold;
+        public float NewsDipReturn => _newsDipReturn;
         public float BellyHitVolume => _bellyHitVolume;
         public float SleepTalkDelay => _sleepTalkDelay;
         public int SleepTalkEvery => _sleepTalkEvery;
+        public float WaterBackDelay => _waterBackDelay;
+        public float BoxSeconds => _boxSeconds;
+        public float CatnipVoiceDelay => _catnipVoiceDelay;
+        public float YawnDelay => _yawnDelay;
 
         public SoundCue Get(GolfSoundId id)
         {
             return _cues[(int)id];
+        }
+
+        /// <summary>그 코스(0 거실 … 3 골프장)의 벽, 바닥, 발, 곡.</summary>
+        public CourseSounds GetCourse(int course)
+        {
+            return _courses[course];
+        }
+
+        public BallSounds GetBall(BallKind kind)
+        {
+            return _balls[(int)kind];
+        }
+
+        /// <summary>이야기의 그림과 함께 한 번 나는 곡.</summary>
+        public AudioClip GetStorySong(StoryPage page)
+        {
+            return _storySongs[(int)page];
         }
 
         /// <summary>처음 트는 순간의 할당을 미리 치른다.</summary>
@@ -129,6 +230,18 @@ namespace CatGames.CatGolf.Audio
         public float RollVolumeOf(float speed)
         {
             return Mathf.Pow(Mathf.Clamp01(speed / _rollFullSpeed), _rollVolumePower);
+        }
+
+        /// <summary>공마다의 고리의 높이. 음이 있는 고리는 그대로다.</summary>
+        public float BallPitchOf(BallKind kind, float speed)
+        {
+            return GetBall(kind).KeepsPitch ? 1f : Mathf.Clamp(speed / _ballPitchSpeed, _ballLeastPitch, _ballMostPitch);
+        }
+
+        /// <summary>공이 스스로 내는 소리의 크기. 서기 직전에만 잦아든다.</summary>
+        public float BallVolumeOf(float speed)
+        {
+            return Mathf.Sqrt(Mathf.Clamp01(speed / _ballFullSpeed));
         }
 
         /// <summary>방울 고리 셋의 크기. 이웃한 둘을 제곱근으로 섞어, 어느 빠르기에서나 전체가 같은 크기다.</summary>

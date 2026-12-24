@@ -22,6 +22,7 @@ namespace CatGames.CatGolf.Progress
         private readonly CourseProgress _course;
         private readonly bool[] _balls = new bool[(int)BallKind.Moon + 1];
         private bool _hasSeenDaily;
+        private bool _isDailyTold;
 
         /// <summary>saves 에 자신을 등록한다. 등록이 저장된 값을 복원한다.</summary>
         public SeenNews(SaveSystem saves, CourseProgress course)
@@ -69,6 +70,14 @@ namespace CatGames.CatGolf.Progress
             }
 
             if (isChanged) _saves.Save();
+        }
+
+        /// <summary>오늘의 홀이 새로 열린 것을 알릴 때면 true. 앱을 켠 동안 한 번이고, 저장하지 않는다.</summary>
+        public bool TryTellDaily()
+        {
+            if (_isDailyTold || !IsDailyNew) return false;
+            _isDailyTold = true;
+            return true;
         }
 
         /// <summary>오늘의 홀의 창을 열었다.</summary>

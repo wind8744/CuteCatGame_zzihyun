@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.14.0] - 2026-12-24
+- `SoundPlayer.ContinueLayeredMusic`: 층이 있는 곡으로 바꾸되 앞 곡이 가 있는 자리에서 잇는다 (빠르기와 화음이 같은 편곡끼리)
+- `SoundPlayer`: `StopMusic` 으로 먼저 끝내던 곡은 새 곡이 더 천천히 들어와도 제때 끝난다. 전에는 새 곡의 넘어가는 시간으로 늘어났다
+
 ## [0.13.0] - 2026-12-24
 - 에디터 어셈블리 `CatGames.Core.Localization.Editor` (Localization·Addressables·TMP 가 있을 때만): 현지화 설정·Locale·표·글꼴 표를 한 번에 갖추는 `LocalizationProject` 와 `LocalizationPlan`·`LocaleFont`, 표를 채우는 `TextTables` (`AddMissing` 은 없는 키만, `Write` 는 원천이 표 밖에 있는 글을 덮어쓴다)와 `TextLine`
 - 에디터 `KeptFiles`: 빌드가 멋대로 바꾸는 설정 파일을 끝난 뒤 되돌린다

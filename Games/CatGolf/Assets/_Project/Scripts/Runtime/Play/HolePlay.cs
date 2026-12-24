@@ -94,6 +94,11 @@ namespace CatGames.CatGolf.Play
         /// <summary>치는 발이 공에 닿은 순간의 짧은 멈춤이다 (허브 §12). 화면의 시간만 서고 틱은 그대로다.</summary>
         public bool IsHitStopped => _hitStopLeft > 0f;
 
+        /// <summary>
+        /// 덮치기에 숨을 죽인 동안이다: 느려졌거나, 뛰어 있거나, 닿은 멈춤이다. 뛰는 동안 시간은 제 빠르기지만 화면이 어두웠다 밝았다 하지 않게 한 덩어리로 본다.
+        /// </summary>
+        public bool IsTense => TimeScale < 1f || IsHitStopped || (Session.IsRolling && Session.Stroke.HasPounced && Session.Stroke.CurrentTick < Session.Stroke.ContactTick);
+
         /// <summary>다시 한 수. 첫 타의 수가 같은 두 판을 가려낸다.</summary>
         public int Restarts { get; private set; }
 

@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
+using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.View
 {
-    /// <summary>잠깐 났다 사라지는 것 (허브 §12): 먼지, 톡의 발자국, 반짝, 고리, 날리는 깃털, 물방울과 물결, 튀는 모래, 캣닢 잎. 정해 둔 수를 돌려 쓴다. 흩어지는 자리는 차례로 정해져 있어 무작위가 없다.</summary>
+    /// <summary>잠깐 났다 사라지는 것 (허브 §12): 먼지, 톡의 발자국, 반짝, 고리, 날리는 깃털, 물방울과 물결, 튀는 모래, 캣닢 잎, 치는 순간의 별, 나비와 까미가 민 자국. 정해 둔 수를 돌려 쓴다. 흩어지는 자리는 차례로 정해져 있어 무작위가 없다.</summary>
     internal sealed class EffectView
     {
         private const int Count = 56;
@@ -40,6 +41,16 @@ namespace CatGames.CatGolf.View
         private const int LeafCount = 6;
         private const float LeafTime = 0.6f;
         private const float ThrownShrink = 0.6f;
+        private const float ImpactTime = 0.1f;
+        private const float ImpactGrow = 1.2f;
+        private const float PushRingTime = 0.3f;
+        private const float PushRingGrow = 1.3f;
+        private const float PushPrintTime = 0.5f;
+        private const float PushPrintAhead = 0.5f;
+        private const float PushPrintSpeed = 1.4f;
+
+        // 앞발이 닿는 둘레의 그림은 반지름이 이만하다
+        private const float PushRingRadius = 0.5f;
 
         // 발자국은 가는 길의 왼쪽과 오른쪽에 번갈아 찍힌다
         private const float PrintSide = 0.13f;
@@ -83,6 +94,7 @@ namespace CatGames.CatGolf.View
                     break;
                 case MomentKind.BallHit:
                 case MomentKind.BellyHit:
+                    Add(new Bit { Place = moment.Place, FromScale = 1f, ToScale = ImpactGrow, Life = ImpactTime }, _art.Impact, ViewOrder.Ring);
                     AddRing(moment.Place, 0.8f, ViewOrder.Effect);
                     AddSparkles(moment.Place, moment.Direction);
                     break;
@@ -106,8 +118,10 @@ namespace CatGames.CatGolf.View
                     for (int i = 0; i < GrainCount; i++) AddGrain(moment.Place);
                     break;
                 case MomentKind.NabiBatted:
+                    AddPush(_play.Field.Hole.Nabis, moment);
+                    break;
                 case MomentKind.KkamiPushed:
-                    AddRing(moment.Place, 0.6f, ViewOrder.Effect);
+                    AddPush(_play.Field.Hole.Kkamis, moment);
                     break;
                 case MomentKind.BoxEntered:
                 case MomentKind.BoxLeft:
@@ -212,6 +226,32 @@ namespace CatGames.CatGolf.View
         private void AddRing(Vector2 place, float scale, int order)
         {
             Add(new Bit { Place = place, FromScale = RingFrom * scale, ToScale = RingTo * scale, Life = RingTime }, _art.Ring, order);
+        }
+
+        // 친 고양이의 둘레가 번쩍이고, 보낸 쪽으로 발자국 하나가 미끄러진다
+        private void AddPush(PusherData[] cats, in GolfMoment moment)
+        {
+            PusherData hitter = default;
+            Vector2 middle = moment.Place;
+            float least = float.MaxValue;
+            foreach (PusherData cat in cats)
+            {
+                var place = new Vector2((float)cat.X, (float)cat.Y);
+                float distance = (place - moment.Place).sqrMagnitude;
+                if (distance >= least) continue;
+                least = distance;
+                hitter = cat;
+                middle = place;
+            }
+
+            float scale = (float)hitter.Radius / PushRingRadius;
+            Vector2 toward = moment.Direction;
+            Add(new Bit { Place = middle, FromScale = scale, ToScale = scale * PushRingGrow, Life = PushRingTime }, _gimmicks.PushRing, ViewOrder.Mark);
+            float degrees = Mathf.Atan2(toward.y, toward.x) * Mathf.Rad2Deg - 90f;
+            Add(
+                new Bit { Place = moment.Place + toward * PushPrintAhead, Velocity = toward * PushPrintSpeed, FromScale = 1f, ToScale = 1f, Life = PushPrintTime, Degrees = degrees },
+                _gimmicks.PushPrint,
+                ViewOrder.Mark);
         }
 
         // 맞은 쪽으로 부채꼴로 튄다

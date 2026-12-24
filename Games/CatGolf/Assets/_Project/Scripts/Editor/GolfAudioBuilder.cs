@@ -6,6 +6,7 @@ using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
 using CatGames.CatGolf.Audio;
+using CatGames.CatGolf.Core;
 using CatGames.Cats;
 using CatGames.Cats.Editor;
 using CatGames.Core.Editor;
@@ -19,8 +20,8 @@ namespace CatGames.CatGolf.Editor
     /// </summary>
     internal static class GolfAudioBuilder
     {
-        private const string LowLayer = "BGM_LivingRoom_Low";
-        private const string TopLayer = "BGM_LivingRoom_Top";
+        private const string EndingSong = "Ending";
+        private const string CreditsSong = "BGM_Credits";
         private const string HeroVoice = "Hero";
         private const float FullQuality = 1f;
 
@@ -50,11 +51,45 @@ namespace CatGames.CatGolf.Editor
             }
 
             SceneFields.Find(set, "_heroVoice").objectReferenceValue = GolfArtBuilder.Load<CatVoice>(CatVoiceBuilder.VoicePath(HeroVoice));
-            SceneFields.Find(set, "_musicLow").objectReferenceValue = Clip((JObject)sounds[LowLayer]);
-            SceneFields.Find(set, "_musicTop").objectReferenceValue = Clip((JObject)sounds[TopLayer]);
-            SceneFields.Find(set, "_musicVolume").floatValue = (float)sounds[LowLayer]["volume"];
+            FillSongs(set, sounds);
             set.ApplyModifiedPropertiesWithoutUndo();
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>코스마다의 곡의 이름. 코스의 차례다.</summary>
+        internal static string[] CourseSongs => new[] { "LivingRoom", "Backyard", "Alley", "Lawn" };
+
+        // 곡의 음량은 모두 같다: 듣는 크기는 만들 때 맞췄다
+        private static void FillSongs(SerializedObject set, JObject sounds)
+        {
+            SerializedProperty courses = SceneFields.Find(set, "_courses");
+            for (int i = 0; i < CourseSongs.Length; i++) FillLayers(courses.GetArrayElementAtIndex(i).FindPropertyRelative("_song"), sounds, CourseSongs[i]);
+            FillLayers(SceneFields.Find(set, "_endingSong"), sounds, EndingSong);
+            SceneFields.Find(set, "_creditsSong").objectReferenceValue = Song(sounds, CreditsSong);
+            string[] pages = Enum.GetNames(typeof(StoryPage));
+            SerializedProperty stories = SceneFields.Find(set, "_storySongs");
+            stories.arraySize = pages.Length;
+            for (int i = 0; i < pages.Length; i++) stories.GetArrayElementAtIndex(i).objectReferenceValue = Song(sounds, "BGM_Story_" + pages[i]);
+
+            var volumes = new HashSet<float>();
+            foreach (KeyValuePair<string, JToken> pair in sounds)
+            {
+                if ((string)pair.Value["cue"] == null) volumes.Add((float)pair.Value["volume"]);
+            }
+
+            if (volumes.Count != 1) throw new InvalidDataException("곡의 음량이 서로 다르다: " + string.Join(", ", volumes));
+            SceneFields.Find(set, "_musicVolume").floatValue = volumes.First();
+        }
+
+        private static void FillLayers(SerializedProperty song, JObject sounds, string name)
+        {
+            song.FindPropertyRelative("_low").objectReferenceValue = Song(sounds, "BGM_" + name + "_Low");
+            song.FindPropertyRelative("_top").objectReferenceValue = Song(sounds, "BGM_" + name + "_Top");
+        }
+
+        private static AudioClip Song(JObject sounds, string name)
+        {
+            return Clip((JObject)sounds[name] ?? throw new InvalidDataException("소리 표에 없는 곡이다: " + name));
         }
 
         internal static JObject ReadSounds()

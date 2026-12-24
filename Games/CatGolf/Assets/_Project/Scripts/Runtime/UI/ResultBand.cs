@@ -9,12 +9,13 @@ using CatGames.CatGolf.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Settings;
+using CatGames.Haptics;
 
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
     /// 넣은 뒤 아래에서 올라오는 결과 띠 (허브 §11): 타수의 이름, 도장 셋, 다시, 다음. 새로 받은 도장만 손잡이가 내려와 하나씩 꾹 찍고, 전에 받은 것은 처음부터 찍혀 있다.
-    /// 오늘의 홀은 도장 대신 발자국 하나와 "내일도 한다." 다. 찍는 동안에도 다시와 다음이 눌리고, 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 다음 홀로 간다.
+    /// 오늘의 홀은 도장 대신 발자국 하나와 "내일도 한다." 다. 찍는 동안에도 다시와 다음이 눌리고, 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 남은 것을 한꺼번에 찍고, 다시 눌러 다음 홀로 간다.
     /// </summary>
     public sealed class ResultBand : MonoBehaviour
     {
@@ -28,6 +29,10 @@ namespace CatGames.CatGolf.UI
         private const float PressedSize = 1.3f;
         private const float SettleTime = 0.12f;
         private const float NewsGap = 0.2f;
+
+        // 마무리 가락의 첫 소절이 지나간 뒤에 소식을 말한다
+        private const float JingleNewsGap = 1.2f;
+        private const float LeastHapticGap = 0.04f;
         private const float PulseSpeed = 5f;
         private const float PulseSize = 0.05f;
         private const float NotYet = -1f;
@@ -46,7 +51,7 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private RectTransform _dailyRow;
         [SerializeField] private StampSlot _dailyPaw;
 
-        [SerializeField] private NewsTag _news;
+        [SerializeField] private NewsTag _newsTag;
         [SerializeField] private Button _restart;
         [SerializeField] private Button _next;
         [SerializeField] private SoundSetAsset _sounds;
@@ -56,11 +61,16 @@ namespace CatGames.CatGolf.UI
         private readonly GolfSoundId[] _pressSounds = new GolfSoundId[StampCount];
         private SoundPlayer _player;
         private DeviceSettings _settings;
+        private PacedHaptics _haptics;
         private int _pressCount;
         private int _pressed;
         private bool _isMirrored;
         private float _time;
         private float _jingleAt = NotYet;
+        private GolfSoundId _jingle;
+        private float _newsAt = NotYet;
+        private HoleNews _news;
+        private int _strokes;
         private bool _canGoOn;
 
         public event Action RestartPressed;
@@ -71,6 +81,11 @@ namespace CatGames.CatGolf.UI
 
         /// <summary>찍을 도장을 다 찍었다.</summary>
         public bool IsStamped => _pressed >= _pressCount;
+
+        /// <summary>다 올라왔고 찍을 도장도 다 찍었다. 이제 누르면 다음 홀이다.</summary>
+        public bool IsSettled => IsShown && _time >= RiseTime && IsStamped;
+
+        private float StampsEnd => FirstStamp + _pressCount * StampGap;
 
         private static GolfSoundId SoundOf(StampKind stamp)
         {
@@ -92,6 +107,7 @@ namespace CatGames.CatGolf.UI
         {
             _player = Services.Get<SoundPlayer>();
             _settings = Services.Get<DeviceSettings>();
+            _haptics = new PacedHaptics(Services.Get<IHaptics>(), _settings, LeastHapticGap);
         }
 
         private void Update()
@@ -104,8 +120,14 @@ namespace CatGames.CatGolf.UI
             if (_jingleAt >= 0f && _time >= _jingleAt)
             {
                 _jingleAt = NotYet;
-                _player.Play(_sounds.Get(GolfSoundId.JingleAce));
-                _player.DipMusic(_sounds.JingleDip, _sounds.JingleDipHold, _sounds.JingleDipReturn);
+                _player.Play(_sounds.Get(_jingle));
+                _player.DipMusic(_sounds.JingleDip, _jingle == GolfSoundId.JingleAce ? _sounds.JingleDipHold : _sounds.CourseDipHold, _sounds.JingleDipReturn);
+            }
+
+            if (_newsAt >= 0f && _time >= _newsAt)
+            {
+                _newsAt = NotYet;
+                _newsTag.Show(_news, _strokes, 0f);
             }
 
             float pulse = _canGoOn ? 1f + PulseSize * (1f + Mathf.Sin(Time.unscaledTime * PulseSpeed)) : 1f;
@@ -122,7 +144,8 @@ namespace CatGames.CatGolf.UI
         /// <param name="mark">이 판까지 더한 그 홀의 기록.</param>
         /// <param name="news">이 판에서 새로 얻은 것.</param>
         /// <param name="isDaily">오늘의 홀이다. mark 는 쓰지 않는다.</param>
-        public void Show(in HoleResult result, HoleMark mark, HoleNews news, bool isDaily)
+        /// <param name="isCourseEnd">코스의 마지막 홀이다. 한 번에 넣었으면 그 가락만 난다.</param>
+        public void Show(in HoleResult result, HoleMark mark, HoleNews news, bool isDaily, bool isCourseEnd)
         {
             _time = 0f;
             _pressed = 0;
@@ -130,21 +153,36 @@ namespace CatGames.CatGolf.UI
             _stampRow.gameObject.SetActive(!isDaily);
             _dailyRow.gameObject.SetActive(isDaily);
             _handle.gameObject.SetActive(false);
-            if (isDaily) Queue(_dailyPaw, GolfSoundId.StampIn);
+            if (isDaily) Queue(_dailyPaw, GolfSoundId.DailyPaw);
             else ShowStamps(mark, news);
             _handle.SetParent(isDaily ? _dailyRow : _stampRow, false);
-            float stampsEnd = FirstStamp + _pressCount * StampGap;
-            _jingleAt = result.Strokes == 1 ? stampsEnd + _sounds.JingleDelay : NotYet;
+            _jingle = result.Strokes == 1 ? GolfSoundId.JingleAce : GolfSoundId.JingleCourse;
+            bool hasJingle = result.Strokes == 1 || isCourseEnd;
+            _jingleAt = hasJingle ? StampsEnd + _sounds.JingleDelay : NotYet;
+            _news = news;
+            _strokes = result.Strokes;
+            _newsAt = StampsEnd + (hasJingle ? JingleNewsGap : NewsGap);
             _score.SetEntry(GameText.Score(result.Name));
             _plate.gameObject.SetActive(true);
-            _news.Show(news, result.Strokes, stampsEnd + NewsGap);
             Rise();
+        }
+
+        /// <summary>기다리지 않는다: 남은 도장을 지금 한꺼번에 찍는다. 소리는 마지막 것 하나다.</summary>
+        public void Hurry()
+        {
+            if (!IsShown || IsSettled) return;
+            _time = Mathf.Max(_time, StampsEnd);
+            Rise();
+            if (IsStamped) return;
+            for (int i = _pressed; i < _pressCount; i++) _presses[i].Show(true);
+            _pressed = _pressCount;
+            StampFeel(_pressCount - 1);
         }
 
         public void Hide()
         {
             if (!IsShown) return;
-            _news.Clear();
+            _newsTag.Clear();
             _plate.gameObject.SetActive(false);
         }
 
@@ -199,7 +237,7 @@ namespace CatGames.CatGolf.UI
             if (_pressed < _pressCount && _time >= PressTime(_pressed))
             {
                 _presses[_pressed].Show(true);
-                _player.Play(_sounds.Get(_pressSounds[_pressed]));
+                StampFeel(_pressed);
                 _pressed++;
             }
 
@@ -208,6 +246,12 @@ namespace CatGames.CatGolf.UI
             if (_pressed > 0 && _time < PressTime(_pressed - 1) + LiftTime) PlaceHandle(_pressed - 1, (_time - PressTime(_pressed - 1)) / LiftTime);
             else if (_pressed < _pressCount && _time > PressTime(_pressed) - DropTime) PlaceHandle(_pressed, (PressTime(_pressed) - _time) / DropTime);
             else if (_handle.gameObject.activeSelf) _handle.gameObject.SetActive(false);
+        }
+
+        private void StampFeel(int index)
+        {
+            _player.Play(_sounds.Get(_pressSounds[index]));
+            _haptics.Play(_pressSounds[index] == GolfSoundId.StampBest ? HapticKind.Medium : HapticKind.Light, Time.realtimeSinceStartupAsDouble);
         }
 
         private static float PressTime(int index)

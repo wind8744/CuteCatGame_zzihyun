@@ -1,8 +1,10 @@
 using UnityEngine;
+using CatGames.CatGolf.Audio;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Progress;
 using CatGames.Cats;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Settings;
 
 namespace CatGames.CatGolf.UI
@@ -15,6 +17,7 @@ namespace CatGames.CatGolf.UI
 
         private const float EnterTime = 1.3f;
         private const float RollStep = 0.17f;
+        private const float RollVolume = 0.5f;
         private const float HeldSize = 0.9f;
         private const float HopLift = 0.35f;
         private const float HopDegrees = 4f;
@@ -26,10 +29,12 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private CatAnimator _hero;
         [SerializeField] private SpriteRenderer _ball;
         [SerializeField] private Transform _ballShadow;
+        [SerializeField] private SoundSetAsset _sounds;
 
         private BallChoice _choice;
         private BallKind _ballKind;
         private DeviceSettings _settings;
+        private RollingBallSound _rolling;
         private Vector3 _home;
         private Vector3 _shadowGap;
         private float _shift;
@@ -62,14 +67,23 @@ namespace CatGames.CatGolf.UI
             {
                 float part = Mathf.Clamp01(_time / LeaveTime);
                 Place(Mathf.Lerp(0f, Outside - _home.x, part));
+                if (part < 1f) _rolling.Follow((Outside - _home.x) / LeaveTime, RollVolume);
+                else _rolling.Stop();
                 return;
             }
 
             float left = 1f - Mathf.Clamp01(_time / EnterTime);
             Place(Mathf.Lerp(0f, -Outside - _home.x, left * left));
+            _rolling.Follow(2f * left * (Outside + _home.x) / EnterTime, RollVolume);
             if (left > 0f) return;
             _roll = Roll.None;
+            _rolling.Stop();
             Cheer();
+        }
+
+        private void OnDestroy()
+        {
+            _rolling?.Stop();
         }
 
         /// <summary>고른 털을 입힌다. 읽지 못했으면 고양이 없이 둔다: 공은 여전히 칠 수 있다.</summary>
@@ -106,12 +120,14 @@ namespace CatGames.CatGolf.UI
         {
             _roll = Roll.Out;
             _time = 0f;
+            StartRolling();
         }
 
         public void RollIn()
         {
             _roll = Roll.In;
             _time = 0f;
+            StartRolling();
             Place(-Outside - _home.x);
         }
 
@@ -119,7 +135,14 @@ namespace CatGames.CatGolf.UI
         public void PutBack()
         {
             _roll = Roll.None;
+            _rolling?.Stop();
             Place(0f);
+        }
+
+        private void StartRolling()
+        {
+            _rolling ??= new RollingBallSound(Services.Get<SoundPlayer>(), _sounds);
+            _rolling.Start(_ballKind);
         }
 
         private void Place(float shift)

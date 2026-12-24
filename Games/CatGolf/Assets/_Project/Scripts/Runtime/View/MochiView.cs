@@ -1,11 +1,12 @@
 using UnityEngine;
+using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
 using CatGames.Cats;
 
 namespace CatGames.CatGolf.View
 {
-    /// <summary>자는 모찌 (허브 §12): 배에 공이 폭 들어오면 눌렸다가 통 내보낸다. 깨지 않는다.</summary>
+    /// <summary>자는 모찌 (허브 §12): 배에 공이 폭 들어오면 눌렸다가 통 내보낸다. 깨지 않는다. 코에서는 숨방울이 오르내린다.</summary>
     internal sealed class MochiView
     {
         private const float Scale = 0.72f;
@@ -18,18 +19,24 @@ namespace CatGames.CatGolf.View
         private const float NudgeLift = 0.12f;
         private const float NudgeDegrees = 4f;
         private const float NudgeTime = 0.3f;
+        private const float BreathGap = 0.7f;
+
+        // 잠 자세의 발바닥에서 코끝까지 (u, 줄이기 전, 그려진 그대로일 때)
+        private static Vector2 Nose => new Vector2(-0.7f, 0.64f);
 
         private readonly CatAnimator[] _cats;
         private readonly Vector2[] _places;
+        private readonly BreathMark[] _breaths;
         private float _sink;
         private bool _isHolding;
 
-        public MochiView(CatAnimator template, Transform parent, HoleData hole)
+        public MochiView(PlayArtAsset art, CatAnimator template, Transform parent, HoleData hole)
         {
-            Transform root = new GameObject("Mochi").transform;
-            root.SetParent(parent, false);
+            var pen = new SpritePen(parent, art.SpriteMaterial, "Mochi");
+            Transform root = pen.Root;
             _cats = new CatAnimator[hole.Mochis.Length];
             _places = new Vector2[_cats.Length];
+            _breaths = new BreathMark[_cats.Length];
             for (int i = 0; i < _cats.Length; i++)
             {
                 CatAnimator cat = Object.Instantiate(template, root);
@@ -44,6 +51,7 @@ namespace CatGames.CatGolf.View
                 cat.SetFacingLeft(isLeft);
                 SpritePen.Put(cat.transform, _places[i], Scale);
                 _cats[i] = cat;
+                _breaths[i] = new BreathMark(pen, art.Breaths, Nose, i * BreathGap);
             }
         }
 
@@ -70,7 +78,14 @@ namespace CatGames.CatGolf.View
         {
             if (_cats.Length == 0) return;
             _sink = Mathf.MoveTowards(_sink, _isHolding ? SinkScale : 0f, SinkSpeed * seconds);
-            for (int i = 0; i < _cats.Length; i++) SpritePen.Put(_cats[i].transform, _places[i], Scale * (1f - _sink));
+            float scale = Scale * (1f - _sink);
+            for (int i = 0; i < _cats.Length; i++)
+            {
+                SpritePen.Put(_cats[i].transform, _places[i], scale);
+
+                // 배에 공이 든 동안은 숨을 참는다
+                _breaths[i].Draw(_places[i], _cats[i].Renderer.flipX, scale, !_isHolding, seconds);
+            }
         }
 
         private CatAnimator Nearest(Vector2 place)

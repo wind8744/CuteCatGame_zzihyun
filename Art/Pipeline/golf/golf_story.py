@@ -301,9 +301,6 @@ def story_fence():
     for y in (-120, 110):
         a.flat(a.shape(ell(-14, y, 5), ell(14, y, 5)), INK)
     a.pop()
-    for x, y in ((90, 1120), (180, 1230), (420, 1230), (930, 1160), (700, 1250), (300, 1030)):
-        for d, h in ((-14, 24), (0, 38), (14, 24)):
-            a.lines([(x + d * 0.5, y), (x + d, y - h)], 6, "#5f8f60")
     bounce(a, ((330, 1250), (384, 1210), (428, 1164), (462, 1116), (486, 1070)))
     bell(a, 512, 1004, 44, 7, 24)
     p = Picture(a)
@@ -340,11 +337,38 @@ def hill_scene(t, cups, sun):
     for x, y, k in cups:
         a.put(a.shape(ell(x, y, 58 * k, 22 * k)), CREAM, 7 * k ** 0.5)
         a.put(a.shape(ell(x, y, 42 * k, 14 * k)), "#4a3a46", 5 * k ** 0.5)
-        wand(a, x - 1, y + 4 * k, 1.16 * k)
     return a, c
 
 
-@sprite("SPR_Story_4", "Story", ppu=100, note="골목 뒤: 언덕 위의 풀밭, 구멍마다 꽂힌 깃털. 고양이는 왼쪽 아래(가로 24 %, 아래에서 6 %)에 3.0 배로 세운다")
+# 이야기에서 따로 움직이는 것 (게임이 놓고 흔든다). 자리는 StoryBuilder 에 있다.
+WAND_K = 1.334
+
+
+@sprite("SPR_Story_Wand", "Story", pivot=(20 / 180, 14 / 250), ppu=100, note="이야기 4, 5: 구멍에 꽂힌 낚싯대. 피벗은 꽂힌 자리. 컵의 크기 k 에 0.87 k 배로 두고 이 자리에서 흔든다")
+def story_wand():
+    a = Art(180, 250, seed=788, wob=0.5)
+    wand(a, 20, 236, WAND_K)
+    return a
+
+
+def tuft(color):
+    a = Art(60, 60, wob=0)
+    for d, h in ((-14, 24), (0, 38), (14, 24)):
+        a.lines([(30 + d * 0.5, 52), (30 + d, 52 - h)], 6, color)
+    return a
+
+
+@sprite("SPR_Story_Tuft_Dusk", "Story", pivot=(0.5, 8 / 60), ppu=100, note="이야기 3 의 풀 포기. 피벗은 땅에 닿는 자리")
+def tuft_dusk():
+    return tuft("#5f8f60")
+
+
+@sprite("SPR_Story_Tuft_Dawn", "Story", pivot=(0.5, 8 / 60), ppu=100, note="이야기 5 의 풀 포기. 피벗은 땅에 닿는 자리")
+def tuft_dawn():
+    return tuft("#a9b45c")
+
+
+@sprite("SPR_Story_4", "Story", ppu=100, note="골목 뒤: 언덕 위의 풀밭, 구멍마다 꽂힌 깃털 (SPR_Story_Wand 를 따로 놓는다). 고양이는 왼쪽 아래(가로 24 %, 아래에서 6 %)에 3.0 배로 세운다")
 def story_lawn():
     a, c = hill_scene(0.2, ((300, 746, 0.42), (520, 722, 0.36), (748, 752, 0.42), (150, 850, 0.62), (620, 862, 0.72), (900, 886, 0.72), (690, 1086, 1.15)), False)
     path = a.shape(curve([(250, H + 30), (330, 1150), (470, 1010), (430, 900), (470, 800), (520, 760)]) + curve([(536, 762), (506, 810), (486, 900), (560, 1016), (470, 1160), (470, H + 30)]))
@@ -366,11 +390,7 @@ def story_sunrise():
     p = Picture(a)
     p.put(lambda: long_bag(0), 912, 960, 0.6, deg=-9)
     p.put(lawn.tree, 76, 930, 1.7, tint=(1.0, 0.95, 0.84))
-    b = Art(W, H, seed=787, wob=0.8)
-    for x, y in ((90, 1130), (420, 1200), (880, 1180), (560, 1100), (250, 1040)):
-        for d, h in ((-14, 24), (0, 38), (14, 24)):
-            b.lines([(x + d * 0.5, y), (x + d, y - h)], 6, "#a9b45c")
-    return p.over(b)
+    return p
 
 
 # ---------- 코스 카드 ----------
