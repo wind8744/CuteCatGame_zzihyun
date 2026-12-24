@@ -13,7 +13,8 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 농사와 경제의 임시 데이터와 그림. 아이템 표(값 포함)와 작물 표가 SO 에셋 값의 원본이고 (빌더는 실행할 때마다 모든 필드를 다시 쓴다),
-    /// 표의 검증, 작물 타일과 아이콘(아이템마다 하나, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 표의 검증, 아이콘(아이템마다 하나, 동전 하나) 그리기, 아이템·작물·카탈로그·게임 설정 에셋 만들기를 맡는다.
+    /// 작물의 단계 타일은 여기서 그리지 않고 새 그림의 것을 가리킨다 (M10f, Art/Pipeline 의 make_crops.py. 먼저 Build Painted Art 로 들여와 있어야 한다).
     /// 그림은 화면을 보지 않고 정한 출발값이다. 캡처를 보고 고칠 때는 에셋이 아니라 여기를 고치고 빌더를 다시 돌린다.
     /// </summary>
     internal static class PlaceholderFarming
@@ -125,14 +126,12 @@ namespace CatGames.CatVillage.Editor
         private const string ItemAssetPrefix = "/SO_Item_";
         private const string CropAssetPrefix = "/SO_Crop_";
         private const string IconSpritePrefix = "/SPR_Icon_";
-        private const string CropTilePrefix = "Crop";
+        private const string CropTileSpritePrefix = "/SPR_Tile_Crop";
+        private const string RetiredCropSpritePrefix = PlaceholderArt.TileSpritesFolder + "/SPR_Tile_Crop";
+        private const string RetiredCropTilePrefix = PlaceholderArt.TilesFolder + "/TILE_Crop";
         private const string CoinIconName = "Coin";
         private const string AssetExtension = ".asset";
         private const string PngExtension = ".png";
-
-        // 작물 그림의 배율 (M10b S4f). 타일의 변환으로 칸의 가운데를 중심으로 줄여, 흙(한 칸 그대로)의 가운데에 심긴 것처럼 보인다.
-        // 다 자란 작물의 보이는 크기가 약 0.5 칸이 되어 0.6 칸의 고양이보다 조금 작다. 동작의 대상은 칸 단위라 그대로다.
-        internal const float CropScale = 0.75f;
 
         // 그림의 가운데. 한 변이 짝수라 가운데는 두 픽셀 사이다.
         private const float Center = (PlaceholderArt.TileSize - 1) * 0.5f;
@@ -245,6 +244,28 @@ namespace CatGames.CatVillage.Editor
             return ItemIconsFolder + IconSpritePrefix + id + PngExtension;
         }
 
+        /// <summary>그 작물의 그 단계의 타일 (Art/Painted/Village 의 TILE_Crop&lt;작물&gt;_&lt;단계&gt;). Build Painted Art 가 만든다.</summary>
+        internal static string CropTilePath(string cropId, CropStage stage)
+        {
+            return PaintedArtBuilder.TilePath(PaintedRegions.VillageFolder + CropTileSpritePrefix + CropStageName(cropId, stage) + PngExtension);
+        }
+
+        /// <summary>새 그림으로 바뀐 임시 작물 타일의 경로 (작물마다 단계마다 타일과 그림, M10f). 남아 있으면 빌더가 지운다.</summary>
+        internal static string[] CreateRetiredCropFiles()
+        {
+            var files = new List<string>();
+            foreach (CropSpec crop in CreateCropSpecs())
+            {
+                foreach (CropStage stage in CreateStages())
+                {
+                    files.Add(RetiredCropTilePrefix + CropStageName(crop.Id, stage) + AssetExtension);
+                    files.Add(RetiredCropSpritePrefix + CropStageName(crop.Id, stage) + PngExtension);
+                }
+            }
+
+            return files.ToArray();
+        }
+
         /// <summary>
         /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
         /// </summary>
@@ -270,33 +291,21 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
-        /// <summary>작물 색 표: 작물 id, 잎 색, 열매 색, 씨앗 색. 작물 타일과 씨앗·수확물 아이콘이 함께 쓴다.</summary>
+        /// <summary>작물 색 표: 작물 id, 잎 색, 열매 색. 씨앗·수확물의 임시 아이콘이 쓴다.</summary>
         internal static CropPalette[] CreateCropPalettes()
         {
             return new[]
             {
-                new CropPalette(
-                    "Catnip",
-                    new Color32(96, 174, 104, 255), new Color32(186, 140, 220, 255), new Color32(236, 220, 180, 255)),
-                new CropPalette(
-                    "Carrot",
-                    new Color32(86, 160, 90, 255), new Color32(240, 150, 60, 255), new Color32(224, 200, 160, 255)),
-                new CropPalette(
-                    "Pumpkin",
-                    new Color32(70, 140, 80, 255), new Color32(246, 206, 76, 255), new Color32(244, 232, 200, 255)),
-                new CropPalette(
-                    "Tomato",
-                    new Color32(78, 150, 70, 255), new Color32(226, 70, 60, 255), new Color32(240, 214, 150, 255)),
-                new CropPalette(
-                    "Radish",
-                    new Color32(110, 180, 96, 255), new Color32(236, 110, 150, 255), new Color32(214, 190, 150, 255)),
-                new CropPalette(
-                    "Cabbage",
-                    new Color32(60, 130, 90, 255), new Color32(190, 230, 150, 255), new Color32(228, 226, 190, 255)),
+                new CropPalette("Catnip", new Color32(96, 174, 104, 255), new Color32(186, 140, 220, 255)),
+                new CropPalette("Carrot", new Color32(86, 160, 90, 255), new Color32(240, 150, 60, 255)),
+                new CropPalette("Pumpkin", new Color32(70, 140, 80, 255), new Color32(246, 206, 76, 255)),
+                new CropPalette("Tomato", new Color32(78, 150, 70, 255), new Color32(226, 70, 60, 255)),
+                new CropPalette("Radish", new Color32(110, 180, 96, 255), new Color32(236, 110, 150, 255)),
+                new CropPalette("Cabbage", new Color32(60, 130, 90, 255), new Color32(190, 230, 150, 255)),
             };
         }
 
-        /// <summary>표가 서로 맞는지, 그릴 그림이 서로 다른지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
+        /// <summary>표가 서로 맞는지, 그릴 그림이 서로 다른지, 작물의 단계 타일이 다 있는지 확인한다. 하나라도 어긋나면 InvalidOperationException 이다. 에셋을 건드리지 않는다.</summary>
         internal static void Validate()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -309,7 +318,7 @@ namespace CatGames.CatVillage.Editor
             ValidateArt(items, crops, palettes);
         }
 
-        /// <summary>작물 타일 스물네 장, 아이템마다 아이콘 한 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
+        /// <summary>작물의 단계 타일 스물넷을 불러오고, 아이템마다 아이콘 한 장, 동전 아이콘 한 장을 만든다. Validate 를 통과한 표로만 부른다.</summary>
         internal static FarmArt BuildArt()
         {
             ItemSpec[] items = CreateItemSpecs();
@@ -320,19 +329,11 @@ namespace CatGames.CatVillage.Editor
             var art = new FarmArt();
             for (int i = 0; i < crops.Length; i++)
             {
-                CropPalette palette = FindPalette(palettes, crops[i].Id);
                 var tiles = new Tile[stages.Length];
                 for (int stageIndex = 0; stageIndex < stages.Length; stageIndex++)
                 {
                     // 배열의 자리가 곧 단계의 번호다 (CropDefinition 이 그 번호로 꺼낸다).
-                    CropStage stage = stages[stageIndex];
-                    Tile tile = PlaceholderArt.CreateTile(GetCropTileName(crops[i].Id, stage), PaintCropStage(stage, palette));
-
-                    // 타일맵은 놓을 때 타일의 변환을 칸에 쓴다. LockTransform 으로 칸의 변환이 다른 코드에 덮이지 않게 한다.
-                    tile.transform = Matrix4x4.Scale(new Vector3(CropScale, CropScale, 1f));
-                    tile.flags = TileFlags.LockColor | TileFlags.LockTransform;
-                    EditorUtility.SetDirty(tile);
-                    tiles[stageIndex] = tile;
+                    tiles[stageIndex] = LoadRequiredAsset<Tile>(CropTilePath(crops[i].Id, stages[stageIndex]));
                 }
 
                 art.StageTiles.Add(crops[i].Id, tiles);
@@ -428,6 +429,9 @@ namespace CatGames.CatVillage.Editor
             // 카탈로그가 더는 가리키지 않게 된 뒤에 없앤 아이템의 에셋을 지운다 (.meta 도 함께). 이미 없으면 아무 일도 없다.
             DeleteRetiredItemAssets();
 
+            // 작물 에셋이 새 그림의 타일을 가리키게 된 뒤에 임시 작물 타일을 지운다 (M10f).
+            DeleteRetiredCropTiles();
+
             var settings = LoadOrCreateAsset<GameSettings>(GameSettingsAssetPath);
             SetFloat(settings, "_autoSaveSeconds", AutoSaveSeconds);
             SetInt(settings, "_bagSlotCount", BagSlotCount);
@@ -477,6 +481,15 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
+        private static void DeleteRetiredCropTiles()
+        {
+            string[] retired = CreateRetiredCropFiles();
+            for (int i = 0; i < retired.Length; i++)
+            {
+                DeleteRetiredAsset(retired[i]);
+            }
+        }
+
         private static void DeleteRetiredAsset(string path)
         {
             if (AssetDatabase.LoadMainAssetAtPath(path) == null)
@@ -488,7 +501,7 @@ namespace CatGames.CatVillage.Editor
             AssetDatabase.SaveAssets();
             if (!AssetDatabase.DeleteAsset(path))
             {
-                throw Invalid("없앤 아이템의 에셋을 지우지 못했다: " + path);
+                throw Invalid("쓰지 않게 된 에셋을 지우지 못했다: " + path);
             }
         }
 
@@ -744,8 +757,9 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 전부(갈린 흙, 물 준 흙, 작물 스물넷, 아이템마다의 아이콘,
-        // 출하 상자, 가게 좌판, 동전, 낚시의 찌와 느낌표)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 단계나 아이템을 구분할 수 없다.
+        // 그림을 메모리에만 그려 본다. 줄 그림의 크기가 틀리면 여기서 멈추고, 전부(갈린 흙, 물 준 흙, 아이템마다의 아이콘,
+        // 출하 상자, 가게 좌판, 동전, 낚시의 찌와 느낌표)이 서로 다른 그림인지 확인한다. 같은 그림이 둘이면 화면에서 아이템을 구분할 수 없다.
+        // 작물의 단계 타일은 새 그림이라 있는지만 본다: 없으면 에셋을 건드리기 전에 멈춘다.
         private static void ValidateArt(ItemSpec[] items, CropSpec[] crops, CropPalette[] palettes)
         {
             CropStage[] stages = CreateStages();
@@ -766,11 +780,9 @@ namespace CatGames.CatVillage.Editor
 
             for (int i = 0; i < crops.Length; i++)
             {
-                CropPalette palette = FindPalette(palettes, crops[i].Id);
                 for (int stageIndex = 0; stageIndex < stages.Length; stageIndex++)
                 {
-                    names.Add(GetCropTileName(crops[i].Id, stages[stageIndex]));
-                    paintings.Add(PaintCropStage(stages[stageIndex], palette));
+                    LoadRequiredAsset<Tile>(CropTilePath(crops[i].Id, stages[stageIndex]));
                 }
             }
 
@@ -925,79 +937,10 @@ namespace CatGames.CatVillage.Editor
             return new[] { CropStage.Seed, CropStage.Sprout, CropStage.Growing, CropStage.Mature };
         }
 
-        // PlaceholderArt.CreateTile 이 SPR_Tile_ 과 TILE_ 을 앞에 붙인다: TILE_Crop<작물>_<단계>.
-        private static string GetCropTileName(string cropId, CropStage stage)
+        // 파일 이름의 뒷부분: <작물>_<단계>.
+        private static string CropStageName(string cropId, CropStage stage)
         {
-            return CropTilePrefix + cropId + "_" + stage.ToString();
-        }
-
-        // 작물 타일은 흙 그림 위에 겹쳐 그리므로 배경이 투명하다.
-        private static Color32[] PaintCropStage(CropStage stage, CropPalette palette)
-        {
-            switch (stage)
-            {
-                case CropStage.Seed:
-                    return PaintSeedStage(palette.Seed);
-                case CropStage.Sprout:
-                    return PaintSproutStage(palette.Leaf);
-                case CropStage.Growing:
-                    return PaintGrowingStage(palette.Leaf);
-                case CropStage.Mature:
-                    return PaintMatureStage(palette.Leaf, palette.Fruit);
-                default:
-                    throw Invalid("모르는 작물 단계다: " + stage);
-            }
-        }
-
-        // 흙 위에 뿌린 씨앗 세 알.
-        private static Color32[] PaintSeedStage(Color32 seed)
-        {
-            Color32[] pixels = NewClearCanvas();
-            PaintRun(pixels, 4, 5, 5, seed);
-            PaintRun(pixels, 9, 10, 7, seed);
-            PaintRun(pixels, 6, 7, 10, seed);
-            return pixels;
-        }
-
-        // 줄기 하나와 양쪽으로 벌어진 떡잎.
-        private static Color32[] PaintSproutStage(Color32 leaf)
-        {
-            Color32[] pixels = NewClearCanvas();
-            for (int y = 3; y <= 6; y++)
-            {
-                PaintRun(pixels, 7, 8, y, leaf);
-            }
-
-            PlaceholderArt.SetPixel(pixels, 5, 7, leaf);
-            PlaceholderArt.SetPixel(pixels, 6, 7, leaf);
-            PlaceholderArt.SetPixel(pixels, 6, 8, leaf);
-            PlaceholderArt.SetPixel(pixels, 9, 7, leaf);
-            PlaceholderArt.SetPixel(pixels, 10, 7, leaf);
-            PlaceholderArt.SetPixel(pixels, 9, 8, leaf);
-            return pixels;
-        }
-
-        // 짧은 줄기 위의 작은 잎 뭉치. 줄기는 잎 뭉치의 아랫변(y 5)에 닿게 y 4 까지 올린다.
-        private static Color32[] PaintGrowingStage(Color32 leaf)
-        {
-            Color32[] pixels = NewClearCanvas();
-            for (int y = 1; y <= 4; y++)
-            {
-                PaintRun(pixels, 7, 8, y, leaf);
-            }
-
-            FillCircle(pixels, Center, Center, 3.5f, leaf);
-            return pixels;
-        }
-
-        // 큰 잎 뭉치 가운데에 열매가 보인다. 열매의 흰 점은 윤기다.
-        private static Color32[] PaintMatureStage(Color32 leaf, Color32 fruit)
-        {
-            Color32[] pixels = NewClearCanvas();
-            FillCircle(pixels, Center, Center, 5.5f, leaf);
-            FillCircle(pixels, Center, Center, 3f, fruit);
-            PlaceholderArt.SetPixel(pixels, 8, 9, new Color32(255, 255, 255, 255));
-            return pixels;
+            return cropId + "_" + stage.ToString();
         }
 
         // ------------------------------------------------------------------ 아이콘
@@ -1126,15 +1069,6 @@ namespace CatGames.CatVillage.Editor
             return PlaceholderArt.NewCanvas(new Color32(0, 0, 0, 0));
         }
 
-        // y 줄의 fromX 부터 toX 까지(둘 다 포함)를 칠한다.
-        private static void PaintRun(Color32[] pixels, int fromX, int toX, int y, Color32 color)
-        {
-            for (int x = fromX; x <= toX; x++)
-            {
-                PlaceholderArt.SetPixel(pixels, x, y, color);
-            }
-        }
-
         // 픽셀의 좌표가 원 안(경계 포함)이면 칠한다. 가운데가 두 픽셀 사이(7.5)면 좌우·위아래가 대칭이다.
         internal static void FillCircle(Color32[] pixels, float centerX, float centerY, float radius, Color32 color)
         {
@@ -1226,24 +1160,22 @@ namespace CatGames.CatVillage.Editor
             public bool[] GrowsInSeason { get; }
         }
 
-        /// <summary>작물 하나의 임시 그림 색.</summary>
+        /// <summary>작물 하나의 임시 아이콘 색.</summary>
         internal sealed class CropPalette
         {
-            public CropPalette(string cropId, Color32 leaf, Color32 fruit, Color32 seed)
+            public CropPalette(string cropId, Color32 leaf, Color32 fruit)
             {
                 CropId = cropId;
                 Leaf = leaf;
                 Fruit = fruit;
-                Seed = seed;
             }
 
             public string CropId { get; }
             public Color32 Leaf { get; }
             public Color32 Fruit { get; }
-            public Color32 Seed { get; }
         }
 
-        /// <summary>BuildArt 가 만든 그림 에셋. 작물 id 로 단계 타일 넷(단계 번호 순)을, 아이템 id 로 아이콘을 찾는다. Coin 은 동전 아이콘이다.</summary>
+        /// <summary>BuildArt 가 만들거나 불러온 그림 에셋. 작물 id 로 단계 타일 넷(단계 번호 순)을, 아이템 id 로 아이콘을 찾는다. Coin 은 동전 아이콘이다.</summary>
         internal sealed class FarmArt
         {
             public Dictionary<string, Tile[]> StageTiles { get; } = new Dictionary<string, Tile[]>();

@@ -5,11 +5,10 @@
 보이는 것은 BOX 안에 든다: 이웃 칸과 대상 꺾쇠 (칸의 모서리에서 안쪽으로 6 px 까지) 에 닿지 않는다. 키는 고양이 (70 px) 보다 작다. 벗어나면 멈춘다.
 단계는 색이 아니라 모양으로 갈린다: 씨앗은 흙 위의 알, 새싹은 잎 두세 장, 자라는 중은 그 식물의 잎, 다 자란 것에만 수확물이 크게 있다.
 
-  python make_crops.py --out DIR                    # 추천안 (half) 24장
-  python make_crops.py --out DIR --variant natural  # 시안: 실물에 가까운 포기 (다 자란 여섯과 캣닙·당근의 네 단계만)
-  python make_crops.py --out DIR --variant toy      # 시안: 수확물이 크게 올라앉은 장난감 (위와 같은 장수)
+  python make_crops.py --out DIR   # 24장
 
-게임 폴더에 실수로 쓰지 않게 --out 을 꼭 준다. 같은 코드면 같은 바이트 (postprocess.save_png).
+고른 시안은 "반쯤 올라온 수확물" 이다 (§9 199). 버린 시안 둘 (실물 포기, 장난감) 의 코드는 지웠다 (git 이력에 있다).
+게임 폴더 (Art/Painted/Village) 에 실수로 쓰지 않게 --out 을 꼭 준다. 같은 코드면 같은 바이트 (postprocess.save_png).
 """
 import argparse
 import math
@@ -34,7 +33,7 @@ SOIL_LIGHT = (134, 94, 68)
 LEAF, LEAF_DARK, LEAF_LIGHT = mi.LEAF, mi.LEAF_DARK, mi.LEAF_LIGHT
 LEAF_VEIN = (74, 142, 74)   # 짙은 잎 위의 잎맥
 STAKE = at.WOOD
-VINE = (112, 184, 100)      # 호박과 토마토의 잎: 나머지보다 한 톤 짙어 열매가 떠 보인다
+VINE = (112, 184, 100)      # 호박과 덜 자란 토마토의 잎: 나머지보다 한 톤 짙어 열매가 떠 보인다
 UNRIPE = (176, 214, 120)
 UNRIPE_LINE = (128, 178, 84)
 
@@ -69,10 +68,10 @@ def blade(p, x0, y0, x1, y1, width, color=LEAF, vein=LEAF_DARK):
           lambda d: at.line(d, [(x0, y0), (x0 + (x1 - x0) * 0.68, y0 + (y1 - y0) * 0.68)], vein, VEIN))
 
 
-def pair(p, y, dx, dy, width, color=LEAF, vein=LEAF_DARK, x=CX):
-    """줄기의 (x, y) 에서 마주난 잎 둘."""
+def pair(p, y, dx, dy, width, color=LEAF, vein=LEAF_DARK):
+    """줄기의 (CX, y) 에서 마주난 잎 둘."""
     for s in (-1, 1):
-        blade(p, x, y, x + s * dx, y - dy, width, color, vein)
+        blade(p, CX, y, CX + s * dx, y - dy, width, color, vein)
 
 
 def stalk(p, x0, y0, x1, y1, width=3.4, color=LEAF_DARK):
@@ -135,13 +134,13 @@ def tomato_fruit(p, cx, cy, r, ripe=True):
         at.line(d, mi.curve((cx + r * 0.2, cy - r * 0.7), (cx + r * 0.66, cy - r * 0.2), (cx + r * 0.52, cy + r * 0.5)), groove, VEIN)
     shape(p, at.poly(*mi.tomato_body(cx, cy, r, r * 0.9)), body, ribs)
     if ripe:
-        # 작은 열매의 꼭지는 겉선을 두르면 검은 점이 된다: 겉선 없이 밝은 별만 얹는다 (붉은색이 안 보여도 밝기로 갈린다)
-        p.shape(mi.calyx(cx, cy - r * 0.72, r * 0.62, r * 0.34, 4), LEAF, outline=False)
+        # 작은 열매의 꼭지는 겉선을 두르면 검은 점이 된다: 겉선 없이 밝은 별만 얹는다
+        p.shape(mi.calyx(cx, cy - r * 0.72, r * 0.62, r * 0.34, 4), LEAF_LIGHT, outline=False)
 
 
-def pumpkin_body(p, cx, base, half, high, ripe=True):
+def pumpkin_body(p, cx, base, half, high):
     """골 진 세 덩이와 꼭지 (아이콘의 호박)."""
-    fill, rib = (mi.PUMPKIN, mi.PUMPKIN_LINE) if ripe else (UNRIPE, UNRIPE_LINE)
+    fill, rib = mi.PUMPKIN, mi.PUMPKIN_LINE
     cy = base - high / 2
     for s in (-1, 1):
         x = cx + s * half * 0.55
@@ -220,9 +219,9 @@ def seeds(p, crop):
         shape(p, at.poly(*body), color, lines if mark else None)
 
 
-# ---------- 추천안 half: 그 식물의 잎 위로 수확물이 반쯤 올라온다 ----------
+# ---------- 작물마다의 단계: 그 식물의 잎 위로 수확물이 반쯤 올라온다 ----------
 
-def half_catnip(p, stage):
+def catnip(p, stage):
     if stage == "Sprout":
         stalk(p, CX, GROUND, CX, 66)
         blade(p, CX, 72, CX, 53, 12)
@@ -243,7 +242,7 @@ def half_catnip(p, stage):
     mound(p)
 
 
-def half_carrot(p, stage):
+def carrot(p, stage):
     if stage == "Sprout":
         for s in (-1, 1):
             blade(p, CX, 78, CX + s * 13, 62, 5.5)
@@ -258,7 +257,7 @@ def half_carrot(p, stage):
     mound(p, 18)
 
 
-def half_pumpkin(p, stage):
+def pumpkin(p, stage):
     if stage == "Sprout":
         stalk(p, CX, GROUND, CX, 70, 3.8)
         for s in (-1, 1):
@@ -278,7 +277,7 @@ def half_pumpkin(p, stage):
     mound(p)
 
 
-def half_tomato(p, stage):
+def tomato(p, stage):
     if stage == "Sprout":
         stalk(p, CX, GROUND, CX, 56)
         pair(p, 60, 11, 9, 7.5, VINE, LEAF_VEIN)
@@ -293,16 +292,16 @@ def half_tomato(p, stage):
             tomato_fruit(p, CX - 9, 62, 5.5, False)
             tomato_fruit(p, CX + 10, 54, 5.5, False)
         else:
-            pair(p, 36, 19, 9, 11, VINE, LEAF_VEIN)
-            pair(p, 50, 30, 11, 13, VINE, LEAF_VEIN)
-            pair(p, 72, 30, 6, 13, VINE, LEAF_VEIN)
-            tomato_fruit(p, CX + 15, 46, 12)
-            tomato_fruit(p, CX - 15, 52, 12)
-            tomato_fruit(p, CX + 7, 68, 12.5)
+            # 붉은 열매와 짙은 잎은 적록 색각 이상에서 밝기가 같아 한 덩이가 된다: 잎을 밝게, 열매를 크게 해 밝기와 모양으로 가른다
+            pair(p, 35, 20, 8, 12, LEAF_LIGHT, LEAF)
+            pair(p, 74, 31, 7, 13, LEAF_LIGHT, LEAF)
+            tomato_fruit(p, CX + 15, 45, 13.5)
+            tomato_fruit(p, CX - 15, 50, 13.5)
+            tomato_fruit(p, CX + 5, 67, 13.5)
     mound(p)
 
 
-def half_radish(p, stage):
+def radish(p, stage):
     if stage == "Sprout":
         stalk(p, CX, GROUND, CX, 70, 3.4, mi.RADISH)
         for s in (-1, 1):
@@ -317,7 +316,7 @@ def half_radish(p, stage):
     mound(p, 22)
 
 
-def half_cabbage(p, stage):
+def cabbage(p, stage):
     if stage == "Sprout":
         for deg in (-50, 50):
             ruffle(p, CX, 76, 10, deg, LEAF_LIGHT, LEAF)
@@ -327,201 +326,54 @@ def half_cabbage(p, stage):
             ruffle(p, CX, 77, r, deg, wide=0.62)
     else:
         mound(p, 36)
-        for deg in (-63, 63, -30, 30):
-            ruffle(p, CX, 71, 18, deg)
-        cabbage_head(p, 54, 24, 24)
+        # 겉잎은 양쪽에 하나씩: 통 뒤로 겹겹이 넣으면 겉선끼리 붙어 검은 덩이가 된다
+        for deg in (-60, 60):
+            ruffle(p, CX, 71, 20.5, deg)
+        cabbage_head(p, 54, 23, 24)
     mound(p, 22)
 
 
-HALF = {"Catnip": half_catnip, "Carrot": half_carrot, "Pumpkin": half_pumpkin, "Tomato": half_tomato,
-        "Radish": half_radish, "Cabbage": half_cabbage}
-
-
-# ---------- 시안 natural: 실물에 가까운 포기. 잎이 주인이고 수확물은 잎 사이로 보인다 ----------
-
-def natural_catnip(p, stage):
-    if stage == "Sprout":
-        stalk(p, CX, GROUND, CX, 64, 2.4)
-        pair(p, 74, 12, 5, 8)
-        pair(p, 66, 9, 8, 7)
-    else:
-        tall = stage == "Mature"
-        lean = ((-24, 42), (24, 42), (-12, 33), (12, 33), (0, 29)) if tall else ((-18, 56), (18, 56), (0, 46))
-        for x, y in lean:
-            stalk(p, CX + x * 0.2, 78, CX + x, y, 2.4)
-            for t in (0.35, 0.62, 0.86):
-                lx, ly = CX + x * (0.2 + 0.8 * t), 78 + (y - 78) * t
-                pair(p, ly, 10 - 3 * t, 4, 7, x=lx)
-            if tall:
-                spike(p, CX + x, y + 4, 0.52)
-    mound(p, 18)
-
-
-def natural_carrot(p, stage):
-    if stage == "Sprout":
-        for s in (-1, 1):
-            blade(p, CX, 79, CX + s * 9, 63, 4.5)
-        blade(p, CX, 79, CX, 60, 4.5)
-    elif stage == "Growing":
-        for x, y in ((-22, 60), (22, 60), (-10, 48), (10, 48)):
-            frond(p, CX, 78, CX + x, y, 5)
-    else:
-        for x, y in ((-31, 52), (31, 52), (-24, 36), (24, 36), (-10, 26), (10, 26)):
-            frond(p, CX, 74, CX + x, y, 6.2)
-        carrot_crown(p, 68, 13)
-    mound(p, 18)
-
-
-def natural_pumpkin(p, stage):
-    mound(p, 30)
-    shape(p, at.poly(*mi.curve((16, 70), (40, 50), (82, 66)), *mi.curve((82, 69), (40, 54), (16, 73))), LEAF_DARK)
-    broad(p, 28, 44, 15, -14, VINE, LEAF_VEIN)
-    broad(p, 54, 36, 16, 4, VINE, LEAF_VEIN)
-    broad(p, 77, 50, 13.5, 22, VINE, LEAF_VEIN)
-    broad(p, 22, 68, 12, -30, VINE, LEAF_VEIN)
-    pumpkin_body(p, 55, GROUND + 1, 24, 29)
-
-
-def natural_tomato(p, stage):
-    shape(p, at.rect(CX - 2, 19, CX + 2, GROUND + 2, 1.5), STAKE)
-    for y, dx, dy, w in ((33, 14, 5, 8), (42, 22, 7, 10), (54, 27, 5, 11), (66, 28, 1, 11), (75, 20, -1, 9)):
-        pair(p, y, dx, dy, w, VINE, LEAF_VEIN)
-    for x, y in ((-11, 44), (10, 38), (15, 56), (-15, 62), (3, 67)):
-        tomato_fruit(p, CX + x, y, 6.4)
-    mound(p, 18)
-
-
-def natural_radish(p, stage):
-    for x, y, w in ((-32, 54, 15), (32, 54, 15), (-22, 32, 16), (22, 32, 16), (0, 22, 17)):
-        blade(p, CX, 72, CX + x, y, w, vein=mi.RADISH)
-    radish_body(p, 77, 13, 11)
-    mound(p, 18)
-
-
-def natural_cabbage(p, stage):
-    for deg, r in ((-62, 18.5), (62, 18.5), (-34, 21), (34, 21), (0, 23)):
-        ruffle(p, CX, 71, r, deg)
-    ruffle(p, CX, 74, 13, -52, LEAF_LIGHT, LEAF)
-    ruffle(p, CX, 74, 13, 52, LEAF_LIGHT, LEAF)
-    cabbage_head(p, 62, 17, 17)
-    mound(p, 24)
-
-
-NATURAL = {"Catnip": natural_catnip, "Carrot": natural_carrot, "Pumpkin": natural_pumpkin, "Tomato": natural_tomato,
-           "Radish": natural_radish, "Cabbage": natural_cabbage}
-
-
-# ---------- 시안 toy: 가방의 수확물이 그대로 흙 위에 올라앉는다 ----------
-
-def set_icon(p, steps, height, base=GROUND + 2):
-    """아이콘의 그림을 키가 height 게임 px 가 되게 줄여 뿌리 자리에 세운다."""
-    x0, y0, x1, y1 = mi._paint(steps, mi.CANVAS, mi.CANVAS, mi.FOOD_OUTLINE).extent
-    zoom = height / (y1 - y0)
-    p.view, p.src = (zoom, CX - zoom * (x0 + x1) / 2, base - zoom * y1), (mi.CANVAS, mi.CANVAS)
-    for step in steps:
-        step(p)
-    p.view, p.src = None, (CELL, CELL)
-
-
-def toy_buds(p, k):
-    """통통한 떡잎 둘 (모든 작물이 같다)."""
-    stalk(p, CX, GROUND, CX, GROUND - 12 * k, 4)
-    for s in (-1, 1):
-        x, y = CX + s * 9 * k, GROUND - 16 * k
-        shape(p, at.poly(*mi.turned(mi.oval_points(x, y, 10 * k, 7 * k), x, y, -s * 28)), LEAF)
-
-
-def toy_catnip(p, stage):
-    if stage == "Sprout":
-        toy_buds(p, 1)
-    elif stage == "Growing":
-        stalk(p, CX, GROUND, CX, 60, 4.4)
-        toy_buds(p, 1.3)
-        shape(p, at.poly(*mi.egg_points(CX, 50, 9, 11)), LEAF_LIGHT)
-    else:
-        stalk(p, CX, GROUND, CX, 60, 5)
-        toy_buds(p, 1.7)
-        spike(p, CX, 62, 1.62)
-    mound(p, 19)
-
-
-def toy_carrot(p, stage):
-    if stage == "Sprout":
-        toy_buds(p, 1)
-    else:
-        big = stage == "Mature"
-        half, top, leaf_len = (19, 38, 17) if big else (10, 62, 13)
-        for deg in (-34, 34, 0):
-            tip = mi.turned([(CX, top + 2 - leaf_len)], CX, top + 2, deg)[0]
-            blade(p, CX, top + 2, tip[0], tip[1], leaf_len * 0.62)
-
-        def marks(d):
-            for x0, x1, t in ((-0.8, -0.2, 0.3), (0.2, 0.62, 0.5), (-0.42, 0.0, 0.7)):
-                at.line(d, [(CX + x0 * half, top + (GROUND - top) * t), (CX + x1 * half, top + (GROUND - top) * t + 1)], mi.CARROT_LINE, 1.8)
-        shape(p, at.both(at.oval(CX, top + half * 0.62, half, half * 0.62),
-                         at.poly((CX - half, top + half * 0.62), (CX + half, top + half * 0.62), (CX + 4, GROUND + 2), (CX - 4, GROUND + 2))),
-              mi.CARROT if big else UNRIPE, marks if big else None)
-    mound(p, 17)
-
-
-def toy_icon(name, height):
-    def draw(p, stage):
-        set_icon(p, mi.drawing(name)(), height)
-        mound(p, 19)
-    return draw
-
-
-TOY = {"Catnip": toy_catnip, "Carrot": toy_carrot, "Pumpkin": toy_icon("Pumpkin", 52), "Tomato": toy_icon("Tomato", 58),
-       "Radish": toy_icon("Radish", 60), "Cabbage": toy_icon("Cabbage", 58)}
+DRAW = {"Catnip": catnip, "Carrot": carrot, "Pumpkin": pumpkin, "Tomato": tomato,
+        "Radish": radish, "Cabbage": cabbage}
 
 
 # ---------- 굽기 ----------
 
-VARIANTS = {"half": HALF, "natural": NATURAL, "toy": TOY}
-DEFAULT = "half"
-STAGED = ("Catnip", "Carrot")   # 추천안이 아닌 시안이 네 단계를 다 그린 작물
-
-
-def pieces(variant):
-    """그 시안이 그리는 (작물, 단계) 들."""
-    return [(c, s) for c in CROPS for s in STAGES if variant == DEFAULT or c in STAGED or s == "Mature"]
-
-
-def draw(variant, crop, stage):
+def draw(crop, stage):
     """한 장 → RGBA 100². 자리나 키가 규칙을 벗어나면 멈춘다."""
     p = at.Painter(CELL, CELL, OUTLINE)
     if stage == "Seed":
         seeds(p, crop)
     else:
-        VARIANTS[variant][crop](p, stage)
+        DRAW[crop](p, stage)
     arr = p.finish()
     ys, xs = np.where(arr[:, :, 3] > 0)
     box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
     if box[0] < BOX[0] or box[1] < BOX[1] or box[2] > BOX[2] or box[3] > BOX[3] or box[3] - box[1] > MAX_HEIGHT:
-        raise ValueError(f"{variant} {crop} {stage}: 보이는 자리 {tuple(int(v) for v in box)} 가 {BOX} (키 {MAX_HEIGHT}) 를 벗어난다")
+        raise ValueError(f"{crop} {stage}: 보이는 자리 {tuple(int(v) for v in box)} 가 {BOX} (키 {MAX_HEIGHT}) 를 벗어난다")
     return arr
 
 
 def file_name(crop, stage):
-    return f"SPR_Tile_Crop{crop}_{stage}.png"   # 지금 타일의 스프라이트와 같은 이름 (시험이 이 이름을 본다)
+    return f"SPR_Tile_Crop{crop}_{stage}.png"   # PaintedArt.json 의 줄과 같은 이름
 
 
-def build(out_dir, variant=DEFAULT):
+def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     made = {}
-    for crop, stage in pieces(variant):
-        path = os.path.join(out_dir, file_name(crop, stage))
-        pp.save_png(draw(variant, crop, stage), path)
-        made[(crop, stage)] = path
+    for crop in CROPS:
+        for stage in STAGES:
+            path = os.path.join(out_dir, file_name(crop, stage))
+            pp.save_png(draw(crop, stage), path)
+            made[(crop, stage)] = path
     return made
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="PNG 를 둘 폴더")
-    ap.add_argument("--variant", choices=sorted(VARIANTS), default=DEFAULT)
     a = ap.parse_args(argv)
-    made = build(a.out, a.variant)
+    made = build(a.out)
     print(f"{len(made)} 장 → {a.out}")
     return 0
 

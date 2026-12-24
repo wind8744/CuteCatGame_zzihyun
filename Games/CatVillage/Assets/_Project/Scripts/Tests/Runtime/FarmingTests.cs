@@ -41,8 +41,8 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipMatureTileName = "TILE_CropCatnip_Mature";
         private const string CarrotSproutTileName = "TILE_CropCarrot_Sprout";
 
-        // 작물 타일의 배율 (PlaceholderFarming.CropScale, M10b S4f). 작물은 칸의 가운데를 중심으로 줄고 흙은 한 칸 그대로다.
-        private const float CropScale = 0.75f;
+        // 작물과 흙의 타일은 모두 한 칸 그대로 놓인다. 작물의 크기는 그림이 정한다 (M10f, Art/Pipeline 의 make_crops.py).
+        private const float TileScale = 1f;
         private const float ScaleTolerance = 0.001f;
         private const string GridPathPrefix = "Grid/";
 
@@ -532,14 +532,14 @@ namespace CatGames.CatVillage.Tests
                 return;
             }
 
-            // 작물은 칸의 가운데에 줄어 그려지고, 흙은 한 칸을 채운다.
+            // 작물도 흙도 칸의 가운데에 1 배로 놓인다.
             var position = new Vector3Int(cell.x, cell.y, 0);
             Matrix4x4 crop = FarmLayer(FarmCropsLayerName).GetTransformMatrix(position);
             Matrix4x4 soil = FarmLayer(FarmSoilLayerName).GetTransformMatrix(position);
-            Assert.AreEqual(CropScale, crop.lossyScale.x, ScaleTolerance, "작물의 가로 배율 " + CellText(cell));
-            Assert.AreEqual(CropScale, crop.lossyScale.y, ScaleTolerance, "작물의 세로 배율 " + CellText(cell));
+            Assert.AreEqual(TileScale, crop.lossyScale.x, ScaleTolerance, "작물의 가로 배율 " + CellText(cell));
+            Assert.AreEqual(TileScale, crop.lossyScale.y, ScaleTolerance, "작물의 세로 배율 " + CellText(cell));
             Assert.AreEqual(Vector4.zero, crop.GetColumn(3) - new Vector4(0f, 0f, 0f, 1f), "작물이 칸의 가운데에서 밀렸다 " + CellText(cell));
-            Assert.AreEqual(1f, soil.lossyScale.y, ScaleTolerance, "흙은 한 칸을 채운다 " + CellText(cell));
+            Assert.AreEqual(TileScale, soil.lossyScale.y, ScaleTolerance, "흙은 한 칸을 채운다 " + CellText(cell));
         }
 
         [UnityTest]

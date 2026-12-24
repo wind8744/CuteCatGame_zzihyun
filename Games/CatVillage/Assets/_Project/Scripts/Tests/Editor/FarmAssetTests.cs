@@ -21,7 +21,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const string WorldAssetPath = "Assets/_Project/Data/SO_World_Main.asset";
         private const string SoilTileAssetPath = "Assets/_Project/Art/Tiles/TILE_Soil.asset";
-        private const string TilesFolder = "Assets/_Project/Art/Tiles/";
+        private const string CropTilesFolder = "Assets/_Project/Art/Painted/Village/";
         private const string AssetExtension = ".asset";
         // Application.dataPath 아래의 폴더. PNG 를 임포트를 거치지 않고 파일로 읽는다.
         private const string TileSpritesFolder = "_Project/Art/Sprites/Tiles";
@@ -273,7 +273,7 @@ namespace CatGames.CatVillage.Editor.Tests
                     TileBase stageTile = crop.GetTileForStage(stage);
                     Assert.IsTrue(stageTile != null, "단계 타일이 비어 있다: " + tileName);
                     Assert.AreEqual(tileName, stageTile.name);
-                    Assert.AreEqual(TilesFolder + tileName + AssetExtension, AssetDatabase.GetAssetPath(stageTile));
+                    Assert.AreEqual(CropTilesFolder + tileName + AssetExtension, AssetDatabase.GetAssetPath(stageTile));
 
                     Assert.IsInstanceOf<Tile>(stageTile, tileName + " 이 Tile 이 아니다");
                     Sprite sprite = ((Tile)stageTile).sprite;
@@ -291,6 +291,19 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(StageTileCount, tiles.Count, "단계 타일이 서로 다른 에셋이 아니다");
             Assert.AreEqual(StageTileCount, sprites.Count, "단계 스프라이트가 서로 다른 에셋이 아니다");
+        }
+
+        [Test]
+        public void CropTiles_OldPlaceholders_AreGone()
+        {
+            // 작물의 단계 타일은 새 그림의 것뿐이다 (M10f). 같은 이름의 임시 타일이 남으면 어느 것이 쓰이는지 알 수 없다.
+            string[] retired = PlaceholderFarming.CreateRetiredCropFiles();
+            Assert.AreEqual(2 * StageTileCount, retired.Length, "지운 임시 작물 파일의 수 (타일과 그림)");
+            foreach (string path in retired)
+            {
+                Assert.IsFalse(File.Exists(path), "안 쓰는 임시 작물 파일이 남았다: " + path);
+                Assert.IsFalse(File.Exists(path + MetaExtension), "안 쓰는 임시 작물 파일의 .meta 가 남았다: " + path);
+            }
         }
 
         [Test]

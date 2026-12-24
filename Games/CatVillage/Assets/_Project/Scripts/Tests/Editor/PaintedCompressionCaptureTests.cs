@@ -19,6 +19,7 @@ namespace CatGames.CatVillage.Editor.Tests
     {
         private const string CaptureDirectoryVariable = "CATVILLAGE_CAPTURE_DIR";
         private const string ReportFileName = "compression.txt";
+        private const string CropSpritePrefix = "SPR_Tile_Crop";
         private const int ScratchTextureSize = 2;
 
         // 가로로 든 iPhone 에서 한 칸(100 px 그림)이 차지하는 화면 픽셀 (세로 750 / 1290 px 에 11칸).
@@ -54,7 +55,8 @@ namespace CatGames.CatVillage.Editor.Tests
 
             foreach (PaintedArtBuilder.ResolvedEntry entry in PaintedArtBuilder.Resolve(PaintedArtManifest.Load(PaintedArtBuilder.ManifestPath)))
             {
-                if (entry.Kind == PaintedArtKind.Tile)
+                // 바닥 타일은 겉선이 없어 보지 않는다. 작물은 타일이지만 겉선이 있다 (M10f).
+                if (entry.Kind == PaintedArtKind.Tile && !entry.Name.StartsWith(CropSpritePrefix, StringComparison.Ordinal))
                 {
                     continue;
                 }

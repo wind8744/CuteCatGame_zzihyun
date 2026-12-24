@@ -17,8 +17,8 @@ MonoBehaviour:
   _produce: {fileID: 11400000, guid: 2721589aa51734fb4a8f95e3a26a2fcb, type: 2}
   _harvestCount: 1
   _stageTiles:
-  - {fileID: 11400000, guid: bba23763e4af14a83a927aa8188a882b, type: 2}
-  - {fileID: 11400000, guid: 63100e72121e24eaf80e2301f9b1b863, type: 2}
-  - {fileID: 11400000, guid: 782ac05f471bb4700b5f298e7e3ea366, type: 2}
-  - {fileID: 11400000, guid: 36dc3ea2a583546ff91120b81402d1fd, type: 2}
+  - {fileID: 11400000, guid: f4dbcbbfa1edf496f9f824aaf6856a26, type: 2}
+  - {fileID: 11400000, guid: 29683c34c09ab432a8c5a9f52cf00708, type: 2}
+  - {fileID: 11400000, guid: cbdbf8524a04b4d02914250340193ede, type: 2}
+  - {fileID: 11400000, guid: 46a80cf98ca564f97a242cfe932b6c82, type: 2}
   _growsInSeason: 00000101y
