@@ -570,6 +570,7 @@ namespace CatGames.CatVillage.Editor
             ("notice.fishEscaped", "It got away"),
             ("notice.delivered", "Delivered!"),
             ("notice.nothingToDeliver", "Nothing to deliver"),
+            ("notice.coinsLast", "Items first, then coins"),
             ("notice.questCompleted", "Barn restored!"),
             ("notice.cooked", "Cooked!"),
             ("notice.eaten", "Yum! Speed up"),

@@ -90,6 +90,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeFishEscaped = "notice.fishEscaped";
         public const string NoticeDelivered = "notice.delivered";
         public const string NoticeNothingToDeliver = "notice.nothingToDeliver";
+        public const string NoticeCoinsLast = "notice.coinsLast";
         public const string NoticeQuestCompleted = "notice.questCompleted";
         public const string NoticeCooked = "notice.cooked";
         public const string NoticeEaten = "notice.eaten";

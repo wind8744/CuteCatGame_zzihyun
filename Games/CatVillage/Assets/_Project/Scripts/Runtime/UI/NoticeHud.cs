@@ -352,7 +352,7 @@ namespace CatGames.CatVillage.UI
             ShowKey(TextKeys.NoticeFishEscaped);
         }
 
-        // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을 알린다.
+        // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을, 재화만 들고 왔으면 그 까닭을 알린다.
         private void OnQuestDelivered(QuestDelivered message)
         {
             if (message.IsCompleted)
@@ -365,7 +365,7 @@ namespace CatGames.CatVillage.UI
             }
             else
             {
-                ShowKey(TextKeys.NoticeNothingToDeliver);
+                ShowKey(message.AreCoinsEarly ? TextKeys.NoticeCoinsLast : TextKeys.NoticeNothingToDeliver);
             }
         }
 

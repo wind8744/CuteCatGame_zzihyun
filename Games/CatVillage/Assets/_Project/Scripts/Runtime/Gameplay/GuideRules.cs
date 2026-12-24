@@ -8,7 +8,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 안내의 판정 (M10f §3.3, §3.5). 목표 표와 사실의 묶음과 장부만 보고 지금 보일 목표 하나를 고른다. 상태가 없고 씬도 시간도 모른다.
     /// 지킬 것은 하나다: 지금 할 수 없는 일을 시키지 않는다. 그래서 줄마다 "이뤄졌다" 말고도 "지금은 할 수 없다" 가 있고, 그런 줄은 건너뛰되 끝난 것으로 적지 않는다.
     /// 첫날이 지난 뒤의 줄은 "날마다의 일" 이다: 거두고, 넣고, 심고, 물 주고, 들에 다녀와 내고, 사고, 잔다. 목표 판은 합계가 아니라 지금 할 그 일 하나를 말한다.
-    /// 고양이가 어느 지역에 있는지는 세 곳에서만 본다 (여기의 새싹을 말린 채 떠나지 않기, 마을의 볼일을 마치고 심으러 가기, 상자가 있는 곳에서 넣기). 더 넣으면 문을 드나들 때마다 목표가 오간다.
+    /// 고양이가 어느 지역에 있는지는 아껴 쓴다. 문을 드나들 때마다 목표가 오가기 쉬우므로, 지역을 덜 건너게 하는 데에만 본다:
+    /// 밭 (IsSoilHere, IsSpareSoilHere, DryHere) — 여기 심고 적신 뒤에 떠난다. 마을 (IsErrandHere) — 볼일을 마치고 집의 밭으로 가고, 온 김에 의뢰의 것을 사고 모으고 내고 선물한다.
+    /// 상자 (IsBoxHere) — 상자가 있는 곳에서 넣고, 먼 곳에서는 씨앗의 자리를 남긴다. 난 것 (ForageHere) — 사거나 팔기 전에 여기의 것을 마저 줍는다.
     /// </summary>
     public sealed class GuideRules
     {
@@ -267,10 +269,12 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideGoalKind.Forage:
                     return TryGather(goal, row, GuideTarget.ForageSpot, facts, out pick);
                 case GuideGoalKind.Fish:
-                    return TryGather(goal, row, GuideTarget.FishingWater, facts, out pick);
+                    // 무엇이 물지 모른다. 마을에서 마지막 칸은 씨앗의 자리다: 딴 물고기가 차지하면 상자에 갔다가 사러 다시 온다.
+                    return !(facts.IsErrandHere && facts.EmptySlots == 1 && TryPlanPurchase(facts, out _, out _))
+                        && TryGather(goal, row, GuideTarget.FishingWater, facts, out pick);
                 case GuideGoalKind.Deliver:
                     pick = Plain(goal, row, GuideTarget.Board);
-                    return facts.CountKept() > 0 || (facts.AreItemsDelivered() && facts.Coins >= facts.RemainingQuestCoins);
+                    return facts.CountForBoard() > 0 || (facts.AreItemsDelivered() && facts.Coins >= facts.RemainingQuestCoins);
                 case GuideGoalKind.Rest:
                     return TryRest(goal, row, facts, out pick);
                 case GuideGoalKind.VisitRanch:
@@ -284,12 +288,12 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 들에서 얻는 의뢰의 줄 (의뢰를 안 뒤에): 철이 먼저 끝나는 줄부터 (남은 날이 같으면 의뢰의 순서). 오늘 나지 않았거나 가방에 다 모은 줄은 건너뛴다.
+        // 들에서 얻는 의뢰의 줄 (의뢰의 것을 모을 때만): 철이 먼저 끝나는 줄부터 (남은 날이 같으면 의뢰의 순서). 오늘 나지 않았거나 가방에 다 모은 줄은 건너뛴다.
         private bool TryGather(GuideGoal goal, int row, GuideTarget wild, GuideFacts facts, out GuidePick pick)
         {
             pick = GuidePick.None;
             int best = GuidePick.NoIndex;
-            for (int i = 0; i < facts.EntryCount && facts.IsQuestKnown; i++)
+            for (int i = 0; i < facts.EntryCount && facts.IsCollecting && (facts.IsBoxKeeping || KnowsDelivering(facts)); i++)
             {
                 GuideQuestEntry candidate = facts.GetEntry(i);
                 if (candidate.WildTarget == wild && candidate.IsFoundNow && candidate.InBag < candidate.Remaining
@@ -330,14 +334,16 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 사러 가기 전에 여기 난 것부터 줍는다. 밑천이 두 배면 내일의 씨앗도 두 배다. 첫 가게의 줄에는 끼우지 않는다.
-            if (goal.Kind == GuideGoalKind.BuyMore && IsWorthGathering(facts))
+            // 상자에서 먼 곳의 마지막 칸은 씨앗의 자리다: 살 것을 산 뒤에 남으면 줍는다. 먼저 채우면 비우러 상자에 갔다가 사러 다시 와야 한다.
+            bool hasPurchase = TryPlanPurchase(facts, out int entry, out int count);
+            if (goal.Kind == GuideGoalKind.BuyMore && IsWorthGathering(facts) && (!hasPurchase || facts.IsBoxHere || facts.EmptySlots > 1))
             {
                 pick = State(GuideGoalKind.FindGoods, GuideTarget.Goods);
                 return true;
             }
 
             pick = GuidePick.None;
-            if (!TryPlanPurchase(facts, out int entry, out int count))
+            if (!hasPurchase)
             {
                 return false;
             }
@@ -385,7 +391,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 int fits = Math.Min(Math.Min(candidate.Missing, home + spare), facts.Coins / candidate.SeedPrice);
-                bool isWorthATrip = home > 0 || facts.IsErrandHere || fits >= _spareSeeds;
+                bool isWorthATrip = home > 0 || facts.IsErrandHere || IsWorthASecondField(fits, facts);
                 if (fits > 0 && isWorthATrip && (entry == GuidePick.NoIndex || IsBetterSeed(candidate, facts.GetEntry(entry))))
                 {
                     entry = i;
@@ -394,6 +400,13 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return count > 0;
+        }
+
+        // 집의 밭에 못 들어가는 씨앗 seeds 개를 다른 지역의 흙까지 들고 갈 만하다: 여럿이거나, 집의 밭에 곧 날 자리로는 모자란다.
+        // 뒤의 것이 없으면 철이 끝나 못 익을 작물로 찬 밭에서 몇 개 남은 의뢰의 작물이 다음 해까지 밀린다.
+        private bool IsWorthASecondField(int seeds, GuideFacts facts)
+        {
+            return seeds >= _spareSeeds || facts.FreeSoil + facts.PromisingCrops < seeds;
         }
 
         private int CountCheapestToBuy(GuideFacts facts, int home, int spare)
@@ -437,6 +450,13 @@ namespace CatGames.CatVillage.Gameplay
         private bool IsWorthGathering(GuideFacts facts)
         {
             return KnowsForaging(facts) && facts.ForageHere > 0 && facts.HasEmptySlot && IsShortOfCoins(facts);
+        }
+
+        // 내기를 시키는 날이 됐다. 그 전에 모으게 하면 그날 저녁 상자에 팔게 된다 (상자가 남기기 시작했으면 두었다 낸다).
+        private bool KnowsDelivering(GuideFacts facts)
+        {
+            int deliver = FindRow(GuideGoalKind.Deliver);
+            return deliver != GuidePick.NoIndex && facts.Day >= _goals[deliver].FromDay;
         }
 
         private bool KnowsForaging(GuideFacts facts)
@@ -489,7 +509,7 @@ namespace CatGames.CatVillage.Gameplay
         // 가방의 것을 어디에 풀지. 상자는 의뢰의 것을 남기므로, 의뢰의 것뿐이면 게시판이다. 게시판이 있는 지역에 와 있으면 먼저 거기에 낸다.
         private static GuideTarget FindOutlet(GuideFacts facts)
         {
-            return facts.CountKept() > 0 && (facts.IsErrandHere || !CanSell(facts)) ? GuideTarget.Board : GuideTarget.ShippingBox;
+            return facts.CountForBoard() > 0 && (facts.IsErrandHere || !CanSell(facts)) ? GuideTarget.Board : GuideTarget.ShippingBox;
         }
 
         // 오늘 할 일이 끝났다. 아직 넣지 않은 팔 것이 있으면 자러 가는 길에 넣고, 내일 올 것이 있으면 잔다. 기다릴 것이 없으면 팔 것을 찾고, 그것도 없으면 철을 기다린다 (보이지 않는다).
@@ -528,7 +548,7 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
-        // 상자가 한 번의 누름으로 받는 것이 가방에 있다: 의뢰의 것은 남긴다 (결정 201).
+        // 상자가 한 번의 누름으로 받는 것이 가방에 있다: 남기기 시작한 뒤에는 의뢰의 것을 뺀다 (결정 201).
         private static bool CanSell(GuideFacts facts)
         {
             return facts.ProduceInBag > facts.CountKept();
@@ -568,11 +588,11 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
-        // 지금 심을 수 있는 씨앗의 수. 집의 밭에 다 심고 몇 개 남은 것은 다른 지역까지 들고 가게 하지 않는다: 내일 빈 자리가 난다. 이미 거기 와 있으면 심고 간다.
+        // 지금 심을 수 있는 씨앗의 수. 집의 밭에 다 심고 몇 개 남은 것은 다른 지역까지 들고 가게 하지 않는다: 내일 빈 자리가 난다. 이미 거기 와 있거나 날 자리가 없으면 심고 간다.
         private int CountPlantable(GuideFacts facts)
         {
             int left = facts.PlantableSeeds - facts.FreeSoil;
-            bool usesSpare = left >= _spareSeeds || (left > 0 && facts.IsSpareSoilHere);
+            bool usesSpare = left > 0 && (facts.IsSpareSoilHere || IsWorthASecondField(left, facts));
             return Math.Min(facts.PlantableSeeds, facts.FreeSoil + (usesSpare ? facts.SpareSoil : 0));
         }
 

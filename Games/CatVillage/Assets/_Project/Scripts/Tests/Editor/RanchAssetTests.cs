@@ -44,6 +44,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // 의뢰 묶음 하나: 줄마다 아이템과 수, 그리고 재화. 게시판 창의 줄은 넷이다.
         private const string QuestId = "Barn";
         private const int QuestCoins = 500;
+        private const int QuestKeepFromDay = 5;
         private const int QuestRowCount = 4;
 
         // 게시판은 Village 의 왼쪽 집 벽 (6, 17) 에 있고 고양이는 그 아래 (6, 16) 에 선다.
@@ -154,6 +155,7 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Assert.AreEqual(QuestCoins, quest.Coins, "의뢰의 재화");
+            Assert.AreEqual(QuestKeepFromDay, quest.KeepFromDay, "게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날");
         }
 
         [Test]

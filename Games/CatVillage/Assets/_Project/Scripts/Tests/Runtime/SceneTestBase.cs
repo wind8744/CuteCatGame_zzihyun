@@ -112,6 +112,7 @@ namespace CatGames.CatVillage.Tests
         // 납품의 안내 글자. NoticeHud 의 글자와 같다.
         protected const string DeliveredText = "Delivered!";
         protected const string NothingToDeliverText = "Nothing to deliver";
+        protected const string CoinsLastText = "Items first, then coins";
         protected const string BarnRestoredText = "Barn restored!";
 
         // UI_Hud 아래의 요리 창과 줄마다의 Cook 버튼, Eat 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.

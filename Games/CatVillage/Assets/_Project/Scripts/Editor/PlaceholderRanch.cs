@@ -46,6 +46,10 @@ namespace CatGames.CatVillage.Editor
         private const int MilkSellPrice = 80;
         private const string QuestId = "Barn";
         private const int QuestCoins = 500;
+
+        // 게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날. 안내가 게시판을 보이는 날의 이튿날이다. 하루라도 이르면 씨앗 밑천이 모이기 전에 돈길이 막혀 축사가 이틀쯤 늦는다 (모형).
+        // 0 이면 게시판을 본 순간부터 남긴다.
+        private const int QuestKeepFromDay = 5;
         private const string ItemAssetPrefix = "/SO_Item_";
         internal const string ChickenId = "Chicken";
         internal const string CowId = "Cow";
@@ -102,7 +106,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 의뢰 묶음의 표: 달라는 아이템과 수량, 재화. 줄의 순서가 게시판 창의 줄 순서다.
+        /// 의뢰 묶음의 표: 달라는 아이템과 수량, 재화, 상자가 남기기 시작하는 날. 줄의 순서가 게시판 창의 줄 순서다.
         /// 아이템 id 는 저장 파일에 들어가므로 바꾸지 않는다.
         /// </summary>
         internal static QuestSpec CreateQuest()
@@ -111,7 +115,8 @@ namespace CatGames.CatVillage.Editor
                 QuestId,
                 new[] { "Catnip", "Carrot", "Minnow", "Clover" },
                 new[] { 10, 10, 5, 5 },
-                QuestCoins);
+                QuestCoins,
+                QuestKeepFromDay);
         }
 
         /// <summary>동물의 종의 표: id, 산출물, 보이는 키 (칸). id 는 에셋 이름에 들어간다.</summary>
@@ -300,6 +305,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(quest, "_items", items);
             SetIntArray(quest, "_counts", spec.Counts);
             SetInt(quest, "_coins", spec.Coins);
+            SetInt(quest, "_keepFromDay", spec.KeepFromDay);
         }
 
         private static void BuildRanchAssets()
@@ -397,6 +403,11 @@ namespace CatGames.CatVillage.Editor
             if (quest.Coins < 0 || quest.Coins > PlaceholderFarming.MaxCoins)
             {
                 throw Invalid("의뢰의 재화가 0 이상 " + PlaceholderFarming.MaxCoins + " 이하가 아니다: " + quest.Coins);
+            }
+
+            if (quest.KeepFromDay < 0)
+            {
+                throw Invalid("상자가 의뢰의 것을 남기기 시작하는 날이 음수다: " + quest.KeepFromDay);
             }
 
             PlaceholderFarming.ItemSpec[] items = PlaceholderFarming.CreateItemSpecs();
@@ -861,18 +872,20 @@ namespace CatGames.CatVillage.Editor
         /// <summary>의뢰 묶음의 표. 아이템과 수는 같은 번호끼리 한 줄이다.</summary>
         internal sealed class QuestSpec
         {
-            public QuestSpec(string id, string[] itemIds, int[] counts, int coins)
+            public QuestSpec(string id, string[] itemIds, int[] counts, int coins, int keepFromDay)
             {
                 Id = id;
                 ItemIds = itemIds;
                 Counts = counts;
                 Coins = coins;
+                KeepFromDay = keepFromDay;
             }
 
             public string Id { get; }
             public string[] ItemIds { get; }
             public int[] Counts { get; }
             public int Coins { get; }
+            public int KeepFromDay { get; }
         }
 
         /// <summary>동물의 종의 표의 한 줄.</summary>

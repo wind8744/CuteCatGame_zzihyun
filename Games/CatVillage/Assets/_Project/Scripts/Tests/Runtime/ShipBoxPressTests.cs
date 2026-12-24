@@ -19,7 +19,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 출하 상자 앞에서 동작 버튼을 누른다 (M10f S1 나, 결정 195): 씨앗이나 가구는 무엇이 몇 개 팔리는지 보인 뒤 한 번 더 눌러야 간다.
     /// 물음은 다른 칸을 고르거나 상자 앞을 떠나거나 시간이 지나면 풀리고, 연타는 답이 되지 않는다. 가득 찬 가방으로 고른 것 없이 누르면 팔 것을 고르게 한다.
-    /// 의뢰에 낼 것은 남기고 나머지만 간다 (결정 201). 의뢰의 것뿐이면 한 번 더 물은 뒤에만 가고, 의뢰를 모르는 동안에는 남기지 않는다.
+    /// 의뢰에 낼 것은 남기고 나머지만 간다 (결정 201). 의뢰의 것뿐이면 한 번 더 물은 뒤에만 가고, 의뢰를 모르는 동안과 게시판을 일찍 보기만 한 며칠에는 남기지 않는다.
     /// 누름은 가상 손가락이다. 두 언어의 화면은 CATVILLAGE_CAPTURE_DIR 이 있을 때만 찍는다.
     /// </summary>
     public sealed class ShipBoxPressTests : SceneTestBase
@@ -166,9 +166,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Press_QuestNotKnownYet_SellsAll_UntilTheBoardIsSeen([Values(true, false)] bool isGuideOn)
         {
-            // 첫 며칠의 수확은 첫 수입이다. 게시판을 한 번 본 뒤부터 남긴다. 안내를 꺼 두어도, 껐다 켜도 같다.
-            yield return LoadAtBox(
-                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), GuideJson(isGuideOn));
+            // 남기기 시작하는 날이 됐어도 게시판을 본 적이 없으면 다 간다. 한 번 본 뒤부터 남긴다. 안내를 꺼 두어도, 껐다 켜도 같다.
+            yield return LoadAtBox(ProduceBag(), GuideJson(isGuideOn), KeepFromDay());
             yield return TouchActionButton();
             Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId), "의뢰를 모르는데 남겼다");
             Assert.AreEqual("Shipped 3", Notice.Text);
@@ -189,9 +188,36 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Press_BoardSeenEarly_SellsAll_UntilTheKeepingDay([Values(true, false)] bool isGuideOn)
+        {
+            // 첫 며칠의 수확은 첫 수입이다. 게시판을 스스로 일찍 열어 본 것만으로는 막히지 않고, 그날이 되면 남긴다.
+            yield return LoadAtBox(ProduceBag(), GuideJson(isGuideOn), KeepFromDay() - 1);
+            yield return OpenBoard();
+            yield return CloseBoard();
+            yield return FaceBox();
+            yield return TouchActionButton();
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId), "게시판을 일찍 봤더니 첫 수입이 막혔다");
+
+            yield return LoadAtBox(ProduceBag(), GuideJson(isGuideOn, GuideGoal.BoardSeenId), KeepFromDay());
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "그날이 됐는데 의뢰의 것이 한 번에 팔렸다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_SomethingDeliveredEarly_KeepsFromThen()
+        {
+            // 첫날에 하나를 냈다. 모으는 중인 사람이므로 날을 기다리지 않는다. 장부에 게시판이 없어도 의뢰의 진행이 안다.
+            yield return LoadAtBox(ProduceBag(), GuideJson(true), SeededDay, PlayModeTestHelpers.QuestJson(0, 0, 0, 1, 0, 0));
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount, "모으는 중인데 의뢰의 것이 한 번에 팔렸다");
+        }
+
+        [UnityTest]
         public IEnumerator Offer_WithQuestGoodsOnly_DoesNotAllocate()
         {
-            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), null);
+            // 보통의 길이다: 장부가 있고 게시판을 봤고 아직 낸 것이 없다. 장부가 없는 저장이면 id 를 찾기 전에 답이 난다.
+            yield return LoadAtBox(ProduceBag(), GuideJson(true, GuideGoal.BoardSeenId), KeepFromDay());
+            Assert.IsTrue(Economy.IsBoxIdle(), "전제: 상자가 남길 것뿐이다");
             TestDelegate frame = () => Economy.IsBoxIdle();
             frame();
             Assert.That(frame, Is.Not.AllocatingGCMemory());
@@ -384,7 +410,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         // guideJson 이 null 이면 안내의 장부가 없는 저장이다: 의뢰를 아는 것으로 친다.
-        private IEnumerator LoadAtBox(string inventoryJson, string guideJson)
+        private IEnumerator LoadAtBox(string inventoryJson, string guideJson, int day = SeededDay, string questJson = null)
         {
             var sections = new List<string> { "economy", PlayModeTestHelpers.EconomyJson(0) };
             if (guideJson != null)
@@ -393,14 +419,31 @@ namespace CatGames.CatVillage.Tests
                 sections.Add(guideJson);
             }
 
-            yield return LoadWild(true, FarmRegionId, _boxFront, SeededDay, SeededMinute, inventoryJson, sections.ToArray());
+            if (questJson != null)
+            {
+                sections.Add("quest");
+                sections.Add(questJson);
+            }
+
+            yield return LoadWild(true, FarmRegionId, _boxFront, day, SeededMinute, inventoryJson, sections.ToArray());
             yield return FaceBox();
         }
 
-        // 게시판을 아직 보지 않은 사람의 장부.
-        private static string GuideJson(bool isOn)
+        // 첫 목표와 goalId 를 끝낸 사람의 장부. goalId 를 주지 않으면 게시판을 아직 보지 않았다.
+        private static string GuideJson(bool isOn, string goalId = "plant")
         {
-            return "{\"_isOn\":" + (isOn ? "true" : "false") + ",\"_goalIds\":[\"harvest\"],\"_lineIds\":[]}";
+            return "{\"_isOn\":" + (isOn ? "true" : "false") + ",\"_goalIds\":[\"harvest\",\"" + goalId + "\"],\"_lineIds\":[]}";
+        }
+
+        private static string ProduceBag()
+        {
+            return PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount));
+        }
+
+        // 게시판을 보기만 한 사람의 상자가 의뢰의 것을 남기기 시작하는 날.
+        private static int KeepFromDay()
+        {
+            return PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>().KeepFromDay;
         }
 
         private IEnumerator FaceBox()

@@ -21,7 +21,7 @@ namespace CatGames.CatVillage.Editor
         internal const int PlantCount = 4;
 
         // 새것을 하루에 몰지 않는다: 둘째 날은 밭과 가게와 이웃, 셋째 날은 줍기, 넷째 날은 게시판과 낚시다.
-        // 게시판을 본 뒤에는 상자가 의뢰의 것을 남기므로, 하루 일찍 보이면 씨앗 밑천이 모이기 전에 돈길이 막혀 축사가 이틀쯤 늦는다 (모형).
+        // 하나라도 낸 뒤에는 상자가 의뢰의 것을 남기므로, 하루 일찍 보이고 내게 하면 씨앗 밑천이 모이기 전에 돈길이 막혀 축사가 이틀쯤 늦는다 (모형).
         private const int ForageDay = 3;
         private const int BoardDay = 4;
 
@@ -86,7 +86,7 @@ namespace CatGames.CatVillage.Editor
                 Always("sellGoods", GuideGoalKind.SellGoods, ActionKind.Ship),
                 Always("plantSeeds", GuideGoalKind.PlantSeeds, ActionKind.Plant),
                 Always("waterCrops", GuideGoalKind.WaterCrops, ActionKind.Water),
-                Once("seeBoard", GuideGoalKind.SeeBoard, ActionKind.Open, BoardDay),
+                Once(GuideGoal.BoardSeenId, GuideGoalKind.SeeBoard, ActionKind.Open, BoardDay),
                 Always("forage", GuideGoalKind.Forage, ActionKind.Forage, ForageDay),
                 Always("fish", GuideGoalKind.Fish, ActionKind.Cast, BoardDay),
                 Always("deliver", GuideGoalKind.Deliver, ActionKind.Open, BoardDay),
@@ -170,6 +170,12 @@ namespace CatGames.CatVillage.Editor
                 if (string.IsNullOrEmpty(goal.Id) || goal.Id == GuideGoal.FarewellId || goal.Id == GuideGoal.QuestKnownId || !ids.Add(goal.Id))
                 {
                     throw Invalid("목표의 id 가 비었거나 겹치거나 이미 다른 뜻으로 저장에 남는 id 다: 줄 " + i + " = " + goal.Id);
+                }
+
+                // 게시판을 여는 순간 표와 상관없이 이 id 가 적힌다. 다른 줄이 쓰면 하지 않은 일이 끝난 것이 된다.
+                if ((goal.Id == GuideGoal.BoardSeenId) != (goal.Kind == GuideGoalKind.SeeBoard))
+                {
+                    throw Invalid("게시판을 보는 목표만 " + GuideGoal.BoardSeenId + " 를 id 로 쓴다: " + goal.Id + " = " + goal.Kind);
                 }
 
                 if (!IsRow(goal.Kind) || !kinds.Add(goal.Kind))

@@ -90,6 +90,8 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertInvalid(new GuideGoal("", GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
             AssertInvalid(new GuideGoal(GuideGoal.FarewellId, GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
             AssertInvalid(new GuideGoal(GuideGoal.QuestKnownId, GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
+            AssertInvalid(new GuideGoal(GuideGoal.BoardSeenId, GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
+            AssertInvalid(new GuideGoal("board", GuideGoalKind.SeeBoard, 0, true, false, ActionKind.Open));
             AssertInvalid(new GuideGoal("gift", GuideGoalKind.Gift, 0, true, false, ActionKind.Talk, 4, 3));
             AssertInvalid(new GuideGoal("rest", GuideGoalKind.Rest, 0, false, false, ActionKind.Sleep, 0, 3));
             AssertInvalid(new GuideGoal("rest", GuideGoalKind.MakeRoom, 0, true, false, ActionKind.Ship));

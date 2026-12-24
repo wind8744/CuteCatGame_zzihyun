@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace CatGames.CatVillage.Data
 {
-    /// <summary>의뢰 묶음 하나: 달라는 아이템과 수량, 재화. 진행은 여기에 없다 (Game 씬의 주인이 갖는다).</summary>
+    /// <summary>의뢰 묶음 하나: 달라는 아이템과 수량, 재화, 출하 상자가 그것을 남기기 시작하는 날. 진행은 여기에 없다 (Game 씬의 주인이 갖는다).</summary>
     [CreateAssetMenu(fileName = "SO_Quest_New", menuName = "CatGames/CatVillage/Quest Definition")]
     public sealed class QuestDefinition : ScriptableObject
     {
@@ -12,6 +12,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private ItemDefinition[] _items = new ItemDefinition[0];
         [SerializeField] private int[] _counts = new int[0];
         [SerializeField, Min(0)] private int _coins;
+        [Tooltip("Having only seen the board, the shipping box keeps the requested items from this day on. Once anything was delivered it always keeps them. 0: as soon as the board was seen.")]
+        [SerializeField, Min(0)] private int _keepFromDay;
 
         public string Id => _id;
 
@@ -20,6 +22,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>필요한 재화.</summary>
         public int Coins => _coins;
+
+        /// <summary>게시판을 보기만 한 사람의 출하 상자가 의뢰의 것을 남기기 시작하는 날. 하나라도 냈으면 이 날을 기다리지 않는다. 0 이면 본 순간부터다.</summary>
+        public int KeepFromDay => _keepFromDay;
 
         /// <summary>index 번째 줄의 아이템. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public ItemDefinition GetItem(int index)

@@ -359,7 +359,7 @@ namespace CatGames.CatVillage.Tests
                     string[] keys =
                     {
                         TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeShipPick, TextKeys.NoticeSeedPick, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
-                        TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver,
+                        TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver, TextKeys.NoticeCoinsLast,
                         TextKeys.NoticeQuestCompleted, TextKeys.NoticeCooked, TextKeys.NoticeEaten, TextKeys.NoticeAlreadyFed,
                         TextKeys.NoticeEatConfirm, TextKeys.NoticeWorkerHired, TextKeys.NoticeCantPlace, TextKeys.NoticeBought,
                         TextKeys.NoticeCrafted, TextKeys.NoticeExpandConfirm, TextKeys.NoticeHomeExpanded, TextKeys.NoticePetHungry,

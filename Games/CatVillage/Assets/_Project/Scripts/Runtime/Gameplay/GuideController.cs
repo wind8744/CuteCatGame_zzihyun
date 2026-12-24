@@ -68,9 +68,6 @@ namespace CatGames.CatVillage.Gameplay
         private string _boardRegionId;
         private string _boxRegionId;
 
-        // 게시판을 보는 목표가 장부에 적히는 id. 표에 없으면 null.
-        private string _seeBoardId;
-
         // 마지막 ClockChanged 의 날짜와 분. 아직 받지 못했으면 날짜가 NoDay 다.
         private int _day = NoDay;
         private int _minute;
@@ -139,10 +136,13 @@ namespace CatGames.CatVillage.Gameplay
         public bool IsOn => _ledger.IsOn;
 
         /// <summary>
-        /// 의뢰를 아는 사람의 장부면 true: 게시판을 본 목표가 적혀 있거나 (꺼 둔 동안에도 적힌다), 장부가 없는 저장이거나, 그런 저장에서 나중에 시작한 장부다.
+        /// 의뢰를 아는 사람의 장부면 true: 게시판을 봤다고 적혀 있거나 (꺼 둔 동안에도 적힌다), 안내가 생기기 전의 저장이다 (IsFromBeforeGuide).
         /// 출하 상자의 규칙이 안내를 켰는지에 따라 달라지지 않게 QuestController 가 묻는다. 할당이 없다.
         /// </summary>
-        public bool RemembersQuest => !_ledger.HasStarted || _ledger.HasGoal(GuideGoal.QuestKnownId) || (_seeBoardId != null && _ledger.HasGoal(_seeBoardId));
+        public bool RemembersQuest => IsFromBeforeGuide || _ledger.HasGoal(GuideGoal.BoardSeenId);
+
+        /// <summary>안내가 생기기 전의 저장이면 true: 장부가 없거나, 그런 저장에서 (또는 깨진 섹션을 버리고) 나중에 시작한 장부다. 게시판을 봤는지 알 길이 없다. 할당이 없다.</summary>
+        public bool IsFromBeforeGuide => !_ledger.HasStarted || _ledger.HasGoal(GuideGoal.QuestKnownId);
 
         /// <summary>지금 목표 판에 보이는 것.</summary>
         public GuidePick Shown => _shown;
@@ -409,7 +409,6 @@ namespace CatGames.CatVillage.Gameplay
             for (int i = 0; i < goals.Length; i++)
             {
                 goals[i] = _settings.GetGoal(i);
-                _seeBoardId = goals[i].Kind == GuideGoalKind.SeeBoard ? goals[i].Id : _seeBoardId;
             }
 
             return new GuideRules(goals, _settings.SpareSeeds);
@@ -638,7 +637,15 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _hasOpenedShop |= _requestedWindow == GuideGoalKind.BuySeeds;
-            _hasOpenedBoard |= _requestedWindow == GuideGoalKind.SeeBoard;
+            if (_requestedWindow == GuideGoalKind.SeeBoard)
+            {
+                _hasOpenedBoard = true;
+                if (_ledger.HasStarted)
+                {
+                    _ledger.MarkGoal(GuideGoal.BoardSeenId);
+                }
+            }
+
             _requestedWindow = GuideGoalKind.None;
         }
 
@@ -800,6 +807,7 @@ namespace CatGames.CatVillage.Gameplay
             _facts.HasOpenedShop = _hasOpenedShop;
             _facts.HasOpenedBoard = _hasOpenedBoard;
             _facts.IsQuestKnown = _quests.IsKnown;
+            _facts.IsBoxKeeping = _quests.IsKeepingGoods;
             _facts.HasGreeted = _residents.HasTalkedToAnyone();
             _facts.HasGifted = _residents.HasGiftedAnyone();
             _facts.NeighborsOutdoors = CountNeighborsOutdoors();
@@ -864,7 +872,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             _facts.PlantableSeeds = 0;
             _facts.ProduceInBag = 0;
-            _facts.HasEmptySlot = false;
+            _facts.EmptySlots = 0;
             _facts.CanEmptyBag = false;
             _facts.HasRod = false;
             _facts.GoodsCoins = _economy.ShippedCoins;
@@ -873,7 +881,7 @@ namespace CatGames.CatVillage.Gameplay
                 int count = _inventory.GetCount(i);
                 if (count < 1)
                 {
-                    _facts.HasEmptySlot = true;
+                    _facts.EmptySlots++;
                     continue;
                 }
 
@@ -1078,8 +1086,12 @@ namespace CatGames.CatVillage.Gameplay
                     continue;
                 }
 
-                _facts.ForageSpots++;
-                _facts.ForageHere += _wild.GetForageRegionId(spot) == here ? 1 : 0;
+                if (!IsLeftForQuest(item, _wild.GetForageRegionId(spot)))
+                {
+                    _facts.ForageSpots++;
+                    _facts.ForageHere += _wild.GetForageRegionId(spot) == here ? 1 : 0;
+                }
+
                 for (int i = 0; i < _sources.Length; i++)
                 {
                     if (_sources[i].Item == item && IsOnTheWay(_wild.GetForageRegionId(spot)))
@@ -1093,15 +1105,30 @@ namespace CatGames.CatVillage.Gameplay
             {
                 if (_sources[i].IsFish)
                 {
-                    _facts.GetEntry(i).IsFoundNow = _facts.HasRod && GuideSeasons.Contains(_sources[i].Seasons, _seasons.GetSeason(_day));
+                    _facts.GetEntry(i).IsFoundNow = _facts.HasRod && IsOnTheWay(here) && GuideSeasons.Contains(_sources[i].Seasons, _seasons.GetSeason(_day));
                 }
             }
         }
 
-        // 게시판에 들르기 전이면 가는 길의 것까지, 들른 뒤에는 그 지역의 것만 줍는다. 집에 돌아와 주우면 내러 다시 가거나 이튿날 거둔 작물과 함께 팔린다.
+        // 게시판에 들르기 전이면 가는 길의 것까지, 들른 뒤에는 그 지역의 것만 줍고 낚는다. 집에 돌아와 모으면 그것을 내러 다시 가야 한다.
+        // 가방에 자리가 하나뿐이면 더하다: 한 마리마다 하나는 게시판으로, 하나는 상자로 하루에 몇 번을 오간다.
         private bool IsOnTheWay(string regionId)
         {
             return regionId == _boardRegionId || _errandDay != _day;
+        }
+
+        // 게시판에 이미 다녀왔는데 여기 남은 의뢰의 것이다. 상자가 남기므로 팔 것이 아니고, 주우면 그것을 내러 다시 마을에 가게 된다.
+        private bool IsLeftForQuest(ItemDefinition item, string regionId)
+        {
+            for (int i = 0; i < _sources.Length && _facts.IsBoxKeeping && !IsOnTheWay(regionId); i++)
+            {
+                if (_sources[i].Item == item)
+                {
+                    return _facts.GetEntry(i).InBag < _facts.GetEntry(i).Remaining;
+                }
+            }
+
+            return false;
         }
 
         private int CountNeighborsOutdoors()
@@ -1397,7 +1424,8 @@ namespace CatGames.CatVillage.Gameplay
         {
             for (int i = 0; i < _wild.ForageSpotCount; i++)
             {
-                if (_forage.GetItemAtSpot(i) != null && !IsLocked(_wild.GetForageRegionId(i)))
+                ItemDefinition item = _forage.GetItemAtSpot(i);
+                if (item != null && !IsLeftForQuest(item, _wild.GetForageRegionId(i)) && !IsLocked(_wild.GetForageRegionId(i)))
                 {
                     search.Add(_wild.GetForageRegionId(i), _wild.GetForageCell(i));
                 }

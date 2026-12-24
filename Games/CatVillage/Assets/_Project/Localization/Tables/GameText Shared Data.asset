@@ -1487,6 +1487,10 @@ MonoBehaviour:
     m_Key: guide.goal.gift
     m_Metadata:
       m_Items: []
+  - m_Id: 5496183366606848
+    m_Key: notice.coinsLast
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

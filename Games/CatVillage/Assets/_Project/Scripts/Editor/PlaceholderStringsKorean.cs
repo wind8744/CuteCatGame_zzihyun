@@ -106,6 +106,7 @@ namespace CatGames.CatVillage.Editor
             ("notice.fishEscaped", "놓쳤어요"),
             ("notice.delivered", "납품했어요!"),
             ("notice.nothingToDeliver", "납품할 게 없어요"),
+            ("notice.coinsLast", "재화는 재료를 다 낸 뒤에 받아요"),
             ("notice.questCompleted", "축사를 고쳤어요!"),
             ("notice.cooked", "요리했어요!"),
             ("notice.eaten", "냠냠! 빨라졌어요"),

@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Globalization;
+using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -379,6 +381,54 @@ namespace CatGames.CatVillage.Tests
             }
 
             AssertNotice(NothingToDeliverText);
+        }
+
+        [UnityTest]
+        public IEnumerator Deliver_WithCoinsOnly_SaysItemsComeFirst()
+        {
+            // 재화는 넉넉한데 낼 재료가 없다. 재화를 받지 않은 까닭을 말한다 (결정 202).
+            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins, EmptyQuestJson());
+            Assert.IsFalse(Quests.Deliver(), "낼 것이 없는데 납품이 true 다");
+            Assert.AreEqual(PlentyOfCoins, Economy.Coins, "재료보다 재화를 먼저 받았다");
+            AssertNotice(CoinsLastText);
+
+            // 재화도 모자라면 그 까닭이 아니다.
+            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), CoinsOneShort, EmptyQuestJson());
+            Assert.IsFalse(Quests.Deliver());
+            AssertNotice(NothingToDeliverText);
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_CoinsOnly_InBothPhonesAndLocales([Values(false, true)] bool isWide)
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 화면 캡처를 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            foreach (string code in new[] { "ko", "en" })
+            {
+                yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins, EmptyQuestJson());
+                SelectLocale(code);
+                yield return null;
+                yield return OpenBoard();
+                PlayModeTestHelpers.Click(Board, DeliverButtonName);
+                PhoneView view = isWide
+                    ? PhoneView.Begin(PhoneView.WideWidth, PhoneView.WideHeight)
+                    : PhoneView.Begin(PhoneView.SmallWidth, PhoneView.SmallHeight);
+                try
+                {
+                    yield return view.Settle(isWide);
+                    view.Save(Path.Combine(directory, "m10f-fix5-coins-" + (isWide ? "wide-" : "small-") + code + ".png"));
+                }
+                finally
+                {
+                    view.End();
+                    SelectLocale("en");
+                }
+            }
         }
 
         [UnityTest]

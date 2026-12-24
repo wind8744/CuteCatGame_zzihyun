@@ -82,8 +82,11 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>게임을 연 뒤 상자에 넣은 적이 있거나 상자가 차 있으면 true.</summary>
         public bool HasShipped { get; set; }
 
+        /// <summary>가방의 빈 칸의 수.</summary>
+        public int EmptySlots { get; set; }
+
         /// <summary>가방에 빈 칸이 있으면 true.</summary>
-        public bool HasEmptySlot { get; set; }
+        public bool HasEmptySlot => EmptySlots > 0;
 
         /// <summary>상자에 넣어 가방을 비울 수 있으면 true (수확물, 씨앗, 가구가 있다).</summary>
         public bool CanEmptyBag { get; set; }
@@ -94,7 +97,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>지금 철에 걸릴 수 있는 물고기가 무엇이든 가방에 들어가면 true. 무엇이 걸릴지는 드리워 봐야 안다.</summary>
         public bool HasFishRoom { get; set; }
 
-        /// <summary>오늘 나 있고 아직 줍지 않은 채집 자리의 수 (모든 지역).</summary>
+        /// <summary>오늘 나 있고 아직 줍지 않은 팔 것의 자리의 수 (모든 지역). 게시판에 다녀온 뒤 다른 지역에 남은 의뢰의 것은 뺀다: 상자가 받지 않는다.</summary>
         public int ForageSpots { get; set; }
 
         /// <summary>그 가운데 고양이가 있는 지역의 것.</summary>
@@ -142,8 +145,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>게임을 연 뒤 게시판을 열었으면 true.</summary>
         public bool HasOpenedBoard { get; set; }
 
-        /// <summary>의뢰를 알면 true: 게시판을 연 적이나 낸 적이 있다. 그때부터 출하 상자가 의뢰의 것을 남긴다.</summary>
+        /// <summary>의뢰를 알면 true: 게시판을 연 적이나 낸 적이 있다.</summary>
         public bool IsQuestKnown { get; set; }
+
+        /// <summary>출하 상자가 의뢰의 것을 남기면 true (QuestController.IsKeepingGoods). 의뢰를 안 뒤에도 며칠은 아닐 수 있다.</summary>
+        public bool IsBoxKeeping { get; set; }
+
+        /// <summary>
+        /// 의뢰의 것을 모아 게시판에 내게 할 때면 true. 상자가 아직 다 가져가는 며칠에는 게시판이 있는 지역에 와 있는 동안만이다: 모은 자리에서 바로 낸다.
+        /// 농장에서 모으라 하면 바로 옆의 상자에 그것을 팔라고 하게 된다.
+        /// </summary>
+        public bool IsCollecting => IsQuestKnown && (IsBoxKeeping || IsErrandHere);
 
         /// <summary>의뢰를 마쳤으면 true.</summary>
         public bool IsQuestComplete { get; set; }
@@ -172,10 +184,16 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>의뢰의 줄의 수: 아이템 줄과, 재화를 바라면 그 한 줄.</summary>
         public int QuestRows => _entries.Length + (RequiredQuestCoins > 0 ? 1 : 0);
 
-        /// <summary>가방의 수확물 가운데 출하 상자가 남기는 수: 의뢰에 아직 모자란 만큼 (결정 201). 의뢰를 모르는 동안에는 0 이다.</summary>
+        /// <summary>가방의 수확물 가운데 출하 상자가 남기는 수: 의뢰에 아직 모자란 만큼 (결정 201). 상자가 다 가져가는 동안에는 0 이다.</summary>
         public int CountKept()
         {
-            return IsQuestKnown ? CountQuestGoods() : 0;
+            return IsBoxKeeping ? CountQuestGoods() : 0;
+        }
+
+        /// <summary>가방의 수확물 가운데 게시판에 내러 갈 수.</summary>
+        public int CountForBoard()
+        {
+            return IsCollecting ? CountQuestGoods() : 0;
         }
 
         /// <summary>가방의 수확물 가운데 이웃에게 줘도 되는 수: 의뢰에 낼 것이 아닌 것. 의뢰를 아직 몰라도 낼 것은 뺀다.</summary>

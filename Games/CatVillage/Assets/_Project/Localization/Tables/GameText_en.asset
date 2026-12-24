@@ -1490,6 +1490,10 @@ MonoBehaviour:
     m_Localized: Give a neighbor a gift
     m_Metadata:
       m_Items: []
+  - m_Id: 5496183366606848
+    m_Localized: Items first, then coins
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

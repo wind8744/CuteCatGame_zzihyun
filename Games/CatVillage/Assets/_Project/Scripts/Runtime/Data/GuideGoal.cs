@@ -14,6 +14,12 @@ namespace CatGames.CatVillage.Data
         /// <summary>안내가 생기기 전부터 지내던 사람이라 의뢰를 아는 것으로 친다고 "끝낸 목표" 목록에 적는 id. 표의 줄이 쓸 수 없고, 저장에 남으므로 바꾸지 않는다.</summary>
         public const string QuestKnownId = "questKnown";
 
+        /// <summary>
+        /// 게시판을 봤다고 "끝낸 목표" 목록에 적는 id. 게시판을 여는 순간 적으므로 표에서 게시판의 목표를 빼도 남는다 (출하 상자의 규칙이 읽는다).
+        /// 표에 게시판의 목표가 있으면 그 줄의 id 도 이것이다. 저장에 남으므로 바꾸지 않는다.
+        /// </summary>
+        public const string BoardSeenId = "seeBoard";
+
         /// <summary>동작 버튼을 한 번 눌러 봤다고 저장의 "본 한 줄" 목록에 적는 id. 첫 만남의 한 줄이 쓸 수 없고, 저장에 남으므로 바꾸지 않는다.</summary>
         public const string PressedLineId = "press";
 

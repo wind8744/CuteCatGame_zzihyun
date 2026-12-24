@@ -20,6 +20,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int StartingSeeds = 6;
         private const int PlantedOnDayOne = 4;
         private const int QuestCoins = 500;
+        private const int NotFull = -1;
 
         [TestCase(CatnipSeeds, 9)]
         [TestCase(CarrotSeeds, 9)]
@@ -32,6 +33,15 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.LessOrEqual(village.Crossings, 4 * village.Day, "마을과 농장과 집을 하루에 한 바퀴 넘게 돌았다\n" + village.Log);
                 AssertNothingWasted(village);
             }
+        }
+
+        [Test]
+        public void BoardOpenedEarly_LosesNoTime([Values(1, 2, 3)] int openedOn, [Values(CatnipSeeds, CarrotSeeds)] string firstSeedId)
+        {
+            // 안내보다 먼저 게시판을 열어 본 사람이다. 본 순간부터 상자가 의뢰의 것을 남기면 첫 수입이 없어 11–12일이 걸렸다.
+            var village = new GuideVillageSim(1) { FirstSeedId = firstSeedId, BoardOpenedOn = openedOn };
+            Assert.LessOrEqual(village.Play(DaysPerSeason), 9, village.Log);
+            AssertNothingWasted(village);
         }
 
         [Test]
@@ -108,7 +118,6 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 var village = new GuideVillageSim(seed);
                 days.Add(village.PlayAlone(isShippingAll, 6 * DaysPerSeason));
-                Assert.AreEqual(0, village.QuestGoodsSold, "의뢰를 안 뒤에 의뢰의 것이 한 번의 누름으로 팔렸다\n" + village.Log);
             }
 
             days.Sort();
@@ -126,7 +135,49 @@ namespace CatGames.CatVillage.Editor.Tests
                 village.FillWithFurniture(emptySlots);
                 Assert.LessOrEqual(village.Play(DaysPerSeason), 14, village.Log);
                 Assert.AreEqual(0, village.Refusals, "가방에 안 들어가는 것을 시켰다\n" + village.Log);
+                Assert.LessOrEqual(village.MostVillageTrips, 2, "하루에 마을을 여러 번 오갔다\n" + village.Log);
             }
+        }
+
+        [TestCase(0, 3)]
+        [TestCase(1, 3)]
+        [TestCase(2, 2)]
+        [TestCase(NotFull, 1)]
+        public void AnyStart_NeverWalksToTheVillageAgainAndAgain(int emptySlots, int mostTrips)
+        {
+            // 한 해의 여러 날에 여러 형편으로 시작한다. 자리가 있으면 하루 한 번이다. 한 칸뿐이면 서로 다른 씨앗 셋을 한 가지씩 사 나르는 날이 세 번으로 가장 많다.
+            // 앞 규칙에서는 마지막 칸을 주운 것과 딴 물고기로 채우고 비우러 다니느라 여덟 번까지 갔다.
+            for (int day = 4; day <= 4 * DaysPerSeason; day += 3)
+            {
+                foreach (int[] delivered in new[] { new[] { 0, 0, 0, 0 }, new[] { 10, 4, 5, 5 }, new[] { 5, 5, 2, 2 }, new[] { 10, 10, 5, 0 } })
+                {
+                    foreach (int coins in new[] { 0, 30, 100, 400 })
+                    {
+                        var village = new GuideVillageSim(1) { Day = day };
+                        village.LoseEverything(coins);
+                        village.SetDeliveredItems(delivered);
+                        if (emptySlots != NotFull)
+                        {
+                            village.FillWithFurniture(emptySlots);
+                        }
+
+                        village.Play(day + 6 * DaysPerSeason);
+                        Assert.LessOrEqual(village.MostVillageTrips, mostTrips, "하루에 마을을 여러 번 오갔다\n" + village.Log);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void FieldFullOfWhatCannotRipen_UsesTheOtherField()
+        {
+            // 여름의 끝에 집의 밭 열여덟 칸이 갓 심은 토마토다. 캣닙 다섯이 모자라다. 마을의 빈 흙에 심으면 되는데 안내가 말이 없어 다음 봄까지 갔다.
+            const int day = 2 * DaysPerSeason - 2;
+            var village = new GuideVillageSim(1) { Day = day };
+            village.LoseEverything(700);
+            village.SetDeliveredItems(5, 10, 5, 5);
+            village.Sow("TomatoSeeds", 18);
+            Assert.LessOrEqual(village.Play(day + 6 * DaysPerSeason), day + 4, village.Log);
         }
 
         [TestCase(DaysPerSeason - 6, TestName = "LaterStart_LastWeekOfSpring")]
@@ -177,7 +228,7 @@ namespace CatGames.CatVillage.Editor.Tests
         // 시킨 대로만 한 판에서: 의뢰의 것을 팔지 않았고, 할 수 없는 일을 시키지 않았고, 팔 것을 든 채 자게 하지 않았다.
         private static void AssertNothingWasted(GuideVillageSim village)
         {
-            Assert.AreEqual(0, village.QuestGoodsSold, "의뢰에 낼 것을 상자에 넣게 했다\n" + village.Log);
+            Assert.AreEqual(0, village.GatheredThenSold, "의뢰에 쓰라고 모으게 한 것을 상자에 넣게 했다\n" + village.Log);
             Assert.AreEqual(0, village.Refusals, "할 수 없는 일을 시켰다\n" + village.Log);
             Assert.LessOrEqual(village.LongestHeld, 1, "팔 것을 든 채 두 밤 넘게 자게 했다\n" + village.Log);
         }
