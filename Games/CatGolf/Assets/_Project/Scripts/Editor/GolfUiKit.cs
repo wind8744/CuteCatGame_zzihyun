@@ -37,7 +37,7 @@ namespace CatGames.CatGolf.Editor
         public static Vector2 Left => new Vector2(0f, 0.5f);
         public static Vector2 Right => new Vector2(1f, 0.5f);
         public static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
-        public static Color Dim => new Color32(0x26, 0x20, 0x24, 0x8C);
+        public static Color Dim => new Color32(0x26, 0x20, 0x24, 0xC4);
         public static Color Paper => new Color32(0xFF, 0xF8, 0xE6, 0xFF);
         public static LabelKit Labels => new LabelKit(GameText.TableName, GameText.AssetTableName, GameText.FontKey);
 

@@ -38,6 +38,8 @@ KEYS = dict(
     sand_d=((0, "#878276"), (0.25, "#958b78"), (0.5, "#b3a37c"), (0.75, "#d2b980"), (1, "#dfc382")),
     sand_l=((0, "#beb8a8"), (0.25, "#cbc1aa"), (0.5, "#e4d7b2"), (0.75, "#f8eac2"), (1, "#fff5d2")),
 )
+# 해가 뜨는 동안에는 잔디의 밝기가 mark 의 마디와 만나 표시가 묻힌다. 세 홀은 제 색을 쓴다 (비탈의 다섯 단 모두에 2.5:1 이상)
+MARKS = {31: "#fff6e0", 32: INK, 33: INK}
 TINTS = ((0, (0.62, 0.72, 0.95)), (0.25, (0.70, 0.78, 0.95)), (0.5, (0.86, 0.86, 0.95)), (0.75, (0.98, 0.94, 0.90)), (1, (1.0, 0.97, 0.86)))
 
 
@@ -397,8 +399,8 @@ def course(number):
         zones=dict(foil=living.foil, water=zones.water(p["water"], p["water_d"], p["water_l"], mix(p["turf_d"], p["shade"], 0.25), p["water_l"]),
                    sand=zones.sand(p["sand"], p["sand_d"], p["sand_l"], p["sand_d"]),
                    slope=zones.slope(mix(p["turf_l"], "#ffffff", 0.03 if t < 0.3 else 0.10), mix(p["turf_d"], p["shade"], 0.16)),
-                   sun=zones.sun(key_color(((0, "#c9a878"), (0.5, "#ffdf90"), (1, "#fff3a8")), t), "#fff8d8", key_color(((0, "#ffe9b0"), (0.5, "#fff3c4"), (1, "#c9982e")), t)), nip=zones.nothing),
-        slope_marks=zones.slope_marks(p["mark"]),
+                   sun=zones.sun(key_color(((0, "#c9a878"), (0.5, "#ffdf90"), (1, "#fff3a8")), t), "#fff8d8"), nip=zones.nothing),
+        slope_marks=zones.slope_marks(MARKS.get(number, p["mark"])),
         high=high_of(p), low=low_of(p), face=face_of(p), on_face=on_face_of(p, t), face_tall=80,
         rim=22, rim_color=p["stone"], rim_paint=rim_of(p), block_color=p["hedge_d"], block_paint=block_of(p),
         shade=(p["shade"], 0.36), shadow_high=(9, 15), shadow_low=(3, 5),

@@ -10,7 +10,7 @@ Paw in One (Korean name: 홀인냥) is a single-player, fully offline golf puzzl
 How to play
 1. Launch the app and tap the ball on the title screen. The first picture closes with a tap.
 2. Pull anywhere on the screen and let go: the cat taps the ball the opposite way. This can be reversed in Settings.
-3. The cat runs after the rolling ball. When a pink ring with cat ears appears around the ball, press and hold: time slows down. Pull and let go to bat the ball in a new direction, or let go without pulling to catch it. This works once per stroke and is optional.
+3. The cat runs after the rolling ball. When a pink ring appears around the ball, press and hold: time slows down. Pull and let go to bat the ball in a new direction, or let go without pulling to catch it. This works once per stroke and is optional.
 4. Get the ball into the cup. There is no way to lose. The round button at the bottom restarts the hole.
 
 How to reach the content

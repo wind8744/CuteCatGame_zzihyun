@@ -131,7 +131,7 @@ python3 Art/Pipeline/golf/store_shots.py $DIR/raw $DIR/out
 `$DIR/out/ko`, `$DIR/out/en` 에 크기마다 다섯 장, `$DIR/out/review.png` 에 나란히 붙인 한 장이 생긴다 (파이썬에 Pillow, numpy, scipy 가 있어야 한다). 1분쯤 걸린다. 크기를 더할 때는 `PhoneScreen` 의 `StoreSizes` 와 `Of`, `store_shots.py` 의 `KEEP` 을 함께 고친다.
 
 - 화면은 가상의 손가락이 실제로 친 홀의 그 순간을 찍은 것이다. 코드는 아래의 빈 자리를 자르고 띠와 액자를 더할 뿐이다.
-- 다섯 장: ① 덮치는 순간 (3번 홀) ② 개울을 넘는 공 (10번) ③ 볕에 누운 고양이와 구르는 공 (24번) ④ 규칙서 ⑤ 새벽의 골프장에 모인 네 마리 (35번).
+- 다섯 장: ① 덮치는 순간 (7번 홀. 이쪽을 보는 고양이의 얼굴이 보인다) ② 개울을 넘는 공 (10번) ③ 볕에 누운 고양이와 구르는 공 (24번) ④ 규칙서 ⑤ 새벽의 골프장에 모인 네 마리 (35번).
 - ②③⑤ 의 문구는 그 홀의 조문이다. `Rulebook.txt` 의 조문을 고치면 `store_shots.py` 의 `SHOTS` 도 본다.
 - 홀의 배치나 수치를 바꿔 그 순간이 오지 않으면 시험이 "좋은 때가 오지 않았다" 나 "기다리다 시간이 넘었다" 로 실패한다. `StoreCaptureTests` 의 홀과 `HoleBot.RouteOf` 를 고친다.
 

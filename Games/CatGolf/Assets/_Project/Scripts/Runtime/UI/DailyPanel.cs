@@ -16,8 +16,8 @@ using CatGames.Core.Audio;
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 오늘의 홀 창 (허브 §9.2): 날짜, 어느 방, 오늘의 기록, 최근 28일의 발자국. 빠진 날은 옅은 점이고 아무 말도 하지 않는다. 이어서 한 날수도 세지 않는다.
-    /// 막 넣고 돌아왔으면 시작한 날의 자리에 발자국이 찍힌다.
+    /// 오늘의 홀 창 (허브 §9.2): 날짜, 어느 방, 오늘의 기록, 최근 28일. 넣은 날은 컵이고, 빠진 날은 옅은 점이고 아무 말도 하지 않는다. 이어서 한 날수도 세지 않는다.
+    /// 막 넣고 돌아왔으면 시작한 날의 자리에 컵이 찍힌다. 발바닥은 고양이의 한 수라 달력에는 쓰지 않는다.
     /// </summary>
     public sealed class DailyPanel : MonoBehaviour
     {
@@ -47,7 +47,7 @@ namespace CatGames.CatGolf.UI
 
         [Header("The last 28 days, today last")]
         [SerializeField] private Image[] _days = Array.Empty<Image>();
-        [SerializeField] private Sprite _paw;
+        [SerializeField] private Sprite _holed;
         [SerializeField] private Sprite _none;
 
         private int _today;
@@ -109,7 +109,7 @@ namespace CatGames.CatGolf.UI
         }
 
         /// <summary>창을 연다. 연 채로 날이 바뀌면 바로 새 날로 다시 채운다.</summary>
-        /// <param name="arrival">막 넣고 돌아온 길이면 그날의 자리에 발자국이 찍힌다.</param>
+        /// <param name="arrival">막 넣고 돌아온 길이면 그날의 자리에 컵이 찍힌다.</param>
         public void Open(TitleArrival arrival)
         {
             Services.Get<SeenNews>().SeeDaily();
@@ -172,7 +172,7 @@ namespace CatGames.CatGolf.UI
             for (int i = 0; i < _days.Length; i++)
             {
                 bool isDone = diary.TryGet(_today - (_days.Length - 1 - i), out DailyMark mark) && mark.IsHoled;
-                _days[i].sprite = isDone ? _paw : _none;
+                _days[i].sprite = isDone ? _holed : _none;
                 _days[i].enabled = true;
                 _days[i].transform.localScale = Vector3.one;
             }

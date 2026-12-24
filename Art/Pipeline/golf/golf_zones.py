@@ -1,7 +1,7 @@
 """바닥의 구역: 물, 모래, 비탈, 은박지, 볕. 붓은 하나이고 코스마다 색만 다르다.
 
 약속: 구역의 둘레에는 먹선을 쓰지 않는다 (먹선이 있는 것만 부딪친다). 대신 구역마다 무늬와 가장자리가 달라 색을 못 봐도 갈린다.
-  물 = 가로 물결과 밝은 물가, 모래 = 갈퀴 자국과 알갱이, 비탈 = 내려가는 쪽의 갈매기 줄, 은박지 = 구겨진 면과 톱니, 볕 = 비스듬한 빗살과 점선 둘레.
+  물 = 가로 물결과 밝은 물가, 모래 = 갈퀴 자국과 알갱이, 비탈 = 내려가는 쪽의 갈매기 줄, 은박지 = 구겨진 면과 톱니, 볕 = 창살 그림자가 나눈 여섯 칸과 얇고 밝은 둘레.
 """
 import math
 
@@ -83,28 +83,29 @@ def sand(body, dark, light, lip):
     return paint
 
 
-def sun(body, ray, edge, alpha=0.72):
-    """볕: 따뜻한 빛의 자리. 비스듬한 빗살과 점선 둘레라 물이나 모래와 모양부터 다르다."""
+def sun(body, rim, alpha=0.72):
+    """볕: 창으로 든 빛. 창살의 그림자가 빛을 여섯 칸으로 나누고, 둘레는 얇고 밝은 한 줄이다."""
     def paint(a, m, zone, rng):
         b = box_of(m)
         if b is None:
             return
         x0, y0, x1, y1 = b
-        a.flat(m, body, alpha)
-        rays = []
-        k = (y1 - y0) * 0.45
-        x = x0 - k
-        i = 0
-        while x < x1 + 10:
-            w = (24, 11, 17)[i % 3]
-            rays.append([(x + k, y0 - 4), (x + k + w, y0 - 4), (x + w, y1 + 4), (x, y1 + 4)])
-            x += w + (27, 20, 34)[i % 3]
-            i += 1
-        a.flat(a.shape(*rays), ray, 0.6, clip=m)
-        ring = a.grow(m, -3) & ~a.grow(m, -7.5)
-        dash = a.shape(*[[(u, y0 - 200), (u + 15, y0 - 200), (u + 15 + 400, y0 + 200 + (y1 - y0)), (u + 400, y0 + 200 + (y1 - y0))]
-                         for u in np.arange(x0 - 1500, x1 + 300, 27)])
-        a.flat(ring & dash, edge)
+        w, h = x1 - x0, y1 - y0
+        across, down = (2, 3) if h >= w else (3, 2)
+        bar = min(w / across, h / down) * 0.15
+        lean = 0.05  # 해가 비스듬하니 창살도 조금 기운다
+        bars = []
+        for i in range(1, across):
+            x = x0 + w * i / across
+            k = min(h * lean, bar)
+            bars.append([(x + k - bar / 2, y0 - 4), (x + k + bar / 2, y0 - 4), (x - k + bar / 2, y1 + 4), (x - k - bar / 2, y1 + 4)])
+        for i in range(1, down):
+            y = y0 + h * i / down
+            bars.append(rect(x0 - 4, y - bar / 2, x1 + 4, y + bar / 2))
+        lit = m & ~a.shape(*bars)
+        line = m & ~a.grow(m, -4)
+        a.flat(lit & ~line, body, alpha)
+        a.flat(line, rim, 0.95)
     return paint
 
 

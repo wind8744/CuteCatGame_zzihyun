@@ -117,7 +117,7 @@ namespace CatGames.CatGolf.Editor
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // iOS 의 모든 칸에 같은 1024 그림을 건다. 크기마다 줄이는 것은 Unity 가 한다.
+        // iOS 와 맥(해 보는 앱)의 모든 칸에 같은 1024 그림을 건다. 크기마다 줄이는 것은 Unity 가 한다.
         private static void ApplyIcons()
         {
             Texture2D icon = LoadAppPicture(GolfPaths.AppIcon);
@@ -127,6 +127,10 @@ namespace CatGames.CatGolf.Editor
                 foreach (PlatformIcon slot in slots) slot.SetTexture(icon, 0);
                 PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, slots);
             }
+
+            var macIcons = new Texture2D[PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Application).Length];
+            Array.Fill(macIcons, icon);
+            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, macIcons, IconKind.Application);
         }
 
         // 타이틀과 같은 초록 바탕에 주인공. 실행 화면은 언어를 따라 바뀌지 않아 이름 로고를 넣지 않는다.

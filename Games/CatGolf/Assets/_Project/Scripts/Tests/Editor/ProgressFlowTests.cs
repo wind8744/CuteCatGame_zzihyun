@@ -344,7 +344,7 @@ namespace CatGames.CatGolf.Tests.Editor
             _bed.Saves.Save();
             _bed.Open();
 
-            for (int i = 0; i < DailyDiary.CalendarDays; i++) Assert.AreEqual(3, MarkOf(today + i).BestStrokes, "앞날로 적힌 것이 오늘의 발자국을 밀어냈다");
+            for (int i = 0; i < DailyDiary.CalendarDays; i++) Assert.AreEqual(3, MarkOf(today + i).BestStrokes, "앞날로 적힌 것이 오늘의 기록을 밀어냈다");
         }
 
         [Test]
@@ -410,7 +410,7 @@ namespace CatGames.CatGolf.Tests.Editor
         {
             StartDaily();
             Flow.GoToTitle();
-            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "넣지 않고 나왔으면 발자국도 없다");
+            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "넣지 않고 나왔으면 달력에 찍지 않는다");
 
             _bed.Now = At(2026, 12, 31, 23, 59);
             Flow.TryStartDaily();
@@ -482,7 +482,7 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.AreEqual(1, _bed.Course.MarkOf(4).BestStrokes, "보통 홀의 기록이다");
             Assert.AreEqual(3, MarkOf(_bed.Clock.Today).BestStrokes);
             Flow.GoToTitle();
-            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "아까의 발자국을 지금 찍지 않는다");
+            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "아까의 컵을 지금 찍지 않는다");
         }
 
         // 크레딧을 넘기다 끈 사람: 마지막 장면은 이미 보았다

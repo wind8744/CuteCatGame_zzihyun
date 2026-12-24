@@ -490,7 +490,7 @@ COURSE = dict(
     floor=floor, light=light,
     zones=dict(water=zones.water("#6cc0e4", "#58b1da", "#e9f8fb", "#8fbf72", "#d8f2fa"),
                sand=zones.sand("#f0dfab", "#dcc285", "#fbf1cd", "#d3bd7e"),
-               slope=zones.slope("#cfe6a0", "#93bb62"), sun=zones.sun("#fff0a0", "#fffbd6", "#d9ae3e"), nip=zones.nothing),
+               slope=zones.slope("#cfe6a0", "#93bb62"), sun=zones.sun("#fff0a0", "#fffbd6"), nip=zones.nothing),
     slope_marks=zones.slope_marks("#64903f"),
     high=high_wall, low=low_wall, face=face, on_face=on_face, face_tall=80,
     rim=24, rim_color=HEDGE, rim_paint=rim_paint, block_color=HEDGE, block_paint=block_paint,

@@ -381,7 +381,7 @@ namespace CatGames.CatGolf.Editor
             handle.gameObject.SetActive(false);
 
             RectTransform dailyRow = UiSceneKit.CreateRect(band, "DailyRow", Left, new Vector2(108f, -25f), new Vector2(180f, StampSize));
-            StampSlot dailyPaw = AddStamp(dailyRow, "DailyPaw", new Vector2(-64f, 0f), StampSize, "SPR_Stamp_Paw");
+            StampSlot dailyCup = AddStamp(dailyRow, "DailyCup", new Vector2(-64f, 0f), StampSize, "SPR_Stamp_Cup");
             AddLine(UiSceneKit.CreateRect(dailyRow, "DailyLine", Middle, new Vector2(24f, 0f), new Vector2(124f, 30f)), GameText.Extra(RuleExtra.FirstDaily), "내일도 한다.", 19f);
             dailyRow.gameObject.SetActive(false);
 
@@ -397,7 +397,7 @@ namespace CatGames.CatGolf.Editor
                 ("_stampRow", row),
                 ("_handle", handle),
                 ("_dailyRow", dailyRow),
-                ("_dailyPaw", dailyPaw),
+                ("_dailyCup", dailyCup),
                 ("_newsTag", news),
                 ("_restart", restart),
                 ("_next", next),

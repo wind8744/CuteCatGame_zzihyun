@@ -33,12 +33,15 @@ namespace CatGames.CatGolf.Editor
         private const float DustRise = 34f;
         private const float LampSize = 190f;
         private const string ArtPrefix = "SPR_";
+        private const string PickHand = "SPR_Hand_Pick";
+        private const string RollHand = "SPR_Hand_Roll";
+
+        // 그림의 먹선 테 (pt). 테를 넘어가는 손은 그 안쪽에서 잘린다.
+        private const float FrameLine = 3f;
 
         private static Color LampLight => new Color32(0xFF, 0xDF, 0x8E, 0x90);
 
         private static Vector2 CatPivot => new Vector2(0.5f, 4f / 256f);
-        private static Vector2 PickPivot => new Vector2(0.357143f, 0.191304f);
-        private static Vector2 RollPivot => new Vector2(0.148936f, 0.313333f);
 
         public static StoryScreen AddStory(RectTransform canvas, out RectTransform area)
         {
@@ -77,8 +80,8 @@ namespace CatGames.CatGolf.Editor
             Image shoes = AddEmptyPicture(shoesRect);
             Image cat = AddCat(frame, "EndingCat", new Vector2(0.24f, 0.06f));
             RollingBall sceneBall = AddBall(frame, "SceneBall", Vector2.zero);
-            Image pick = AddHand(frame, "PickHand", Vector2.zero, new Vector2(420f, 460f), PickPivot);
-            Image roll = AddHand(frame, "RollHand", Vector2.zero, new Vector2(470f, 300f), RollPivot);
+            Image pick = AddHand(frame, "PickHand", Vector2.zero, PickHand);
+            Image roll = AddHand(frame, "RollHand", Vector2.zero, RollHand);
             CanvasGroup first = AddSceneLine(scene, "EndingFirst", -48f, 72f, 22f, GolfStrings.EndingFirst, "제36조. 넣으면, 다시 굴려 준다.");
             CanvasGroup second = AddSceneLine(scene, "EndingSecond", -112f, 44f, 27f, GolfStrings.EndingSecond, "그래서 넣는다.");
 
@@ -94,7 +97,7 @@ namespace CatGames.CatGolf.Editor
             RectTransform stage = UiSceneKit.CreateRect(pages, "Stage", Bottom, new Vector2(0f, 92f), Vector2.zero);
             Image stageCat = AddCat(stage, "StageCat", Middle);
             ((RectTransform)stageCat.transform).anchoredPosition = new Vector2(-122f, -20f);
-            Image stageHand = AddHand(stage, "StageHand", Middle, new Vector2(470f, 300f), RollPivot);
+            Image stageHand = AddHand(stage, "StageHand", Middle, RollHand);
 
             RollingBall ball = AddBall(area, "EndingBall", Middle);
             RectTransform guide = UiSceneKit.CreateRect(area, "EndingGuide", Middle, Vector2.zero, new Vector2(280f, 352f) * 0.2f);
@@ -187,7 +190,7 @@ namespace CatGames.CatGolf.Editor
         /// <param name="places">그림의 px 와 배율 (z).</param>
         private static Object[] AddProps(RectTransform root, string art, Vector3[] places)
         {
-            var sprite = GolfArtBuilder.Load<Sprite>(GolfPaths.ArtFolder + "/Story/" + art + ".png");
+            Sprite sprite = StorySprite(art);
             return System.Array.ConvertAll(places, place =>
             {
                 RectTransform rect = UiSceneKit.CreateRect(root, art.Substring(ArtPrefix.Length), AnchorOf(place.x, place.y), Vector2.zero, sprite.rect.size * (place.z * PixelToPoint));
@@ -195,6 +198,11 @@ namespace CatGames.CatGolf.Editor
                 AddPicture(rect, sprite);
                 return (Object)rect;
             });
+        }
+
+        private static Sprite StorySprite(string art)
+        {
+            return GolfArtBuilder.Load<Sprite>(GolfPaths.ArtFolder + "/Story/" + art + ".png");
         }
 
         // 네모 안에 고르게 흩어 놓는다 (황금비와 그 제곱의 역수)
@@ -230,12 +238,13 @@ namespace CatGames.CatGolf.Editor
             return root;
         }
 
-        // 그림 밖으로 나간 손과 공은 잘린다
+        // 그림 밖으로 나간 손과 공은 테의 안쪽에서 잘린다. 테가 있는 그림은 자르지 않는다: 손이 테를 덮으면 액자가 끊겨 보인다.
         private static RectTransform AddFrame(RectTransform area, string name, out Image picture)
         {
             RectTransform frame = UiSceneKit.CreateRect(area, name, Top, new Vector2(0f, -FrameTop - FrameHeight * 0.5f), new Vector2(FrameWidth, FrameHeight));
-            frame.gameObject.AddComponent<RectMask2D>();
+            frame.gameObject.AddComponent<RectMask2D>().padding = Vector4.one * FrameLine;
             picture = AddEmptyPicture(UiSceneKit.CreateFill(frame, name + "Picture"));
+            picture.maskable = false;
             return frame;
         }
 
@@ -246,10 +255,12 @@ namespace CatGames.CatGolf.Editor
             return AddEmptyPicture(rect);
         }
 
-        private static Image AddHand(RectTransform parent, string name, Vector2 anchor, Vector2 pixels, Vector2 pivot)
+        // 크기와 피벗은 그림에서 읽는다. 그림은 화면이 열릴 때 넣는다.
+        private static Image AddHand(RectTransform parent, string name, Vector2 anchor, string art)
         {
-            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, Vector2.zero, pixels * PixelToPoint);
-            rect.pivot = pivot;
+            Sprite sprite = StorySprite(art);
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, Vector2.zero, sprite.rect.size * PixelToPoint);
+            rect.pivot = sprite.pivot / sprite.rect.size;
             return AddEmptyPicture(rect);
         }
 

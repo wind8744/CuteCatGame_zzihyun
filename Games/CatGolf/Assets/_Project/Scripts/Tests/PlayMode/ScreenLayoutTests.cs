@@ -11,6 +11,7 @@ using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Progress;
 using CatGames.CatGolf.UI;
+using CatGames.Core;
 using CatGames.Core.Scenes;
 using TMPro;
 
@@ -20,6 +21,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
     public sealed class ScreenLayoutTests : ScreenTourBase
     {
         private readonly List<string> _faults = new List<string>();
+        private readonly Vector3[] _corners = new Vector3[4];
 
         [SetUp]
         public void Forget()
@@ -40,6 +42,46 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public IEnumerator GameScreens_OnEveryAspect_FitAndAnswer([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
         {
             yield return TourGame(language, PhoneScreen.Sizes[1], CheckSizes);
+            AssertNoFaults();
+        }
+
+        /// <summary>집사의 소매는 끝이 열린 그림이라, 끝이 화면이나 액자 안에 들면 잘린 팔이 떠 있다. 손이 움직이는 내내 여섯 크기에서 본다.</summary>
+        [UnityTest]
+        [Timeout(600_000)]
+        public IEnumerator EndingHands_OnEveryAspect_NeverShowTheEndOfTheSleeve([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
+        {
+            FillProgress(SystemLanguage.Korean);
+            yield return LoadHole(1);
+            yield return UsePhone(size);
+            Services.Get<CourseProgress>().SeeEnding();
+            Assert.IsTrue(Services.Get<GameFlow>().TryReplayEnding());
+            var ending = FindScreen<EndingScreen>();
+            ending.Show(true);
+            yield return null;
+            var pick = (RectTransform)GameObject.Find("PickHand").transform;
+            var roll = (RectTransform)GameObject.Find("RollHand").transform;
+            var frame = (RectTransform)pick.parent;
+            var screen = (RectTransform)ending.transform;
+            RectTransform stage = null;
+            int seen = 0;
+            while (!ending.IsOnPages || !ending.IsWaiting || ending.CreditsPage < 1)
+            {
+                if (ending.IsWaiting) yield return TapEnding(ending);
+                if (stage == null && ending.IsOnPages) stage = (RectTransform)GameObject.Find("StageHand").transform;
+                if (stage == null)
+                {
+                    seen += NoteSleeve(pick, frame, RectTransform.Edge.Top, size);
+                    seen += NoteSleeve(roll, frame, RectTransform.Edge.Right, size);
+                }
+                else
+                {
+                    seen += NoteSleeve(stage, screen, RectTransform.Edge.Right, size);
+                }
+
+                yield return null;
+            }
+
+            Assert.Greater(seen, 100, "전제: 손이 보이는 동안 쟀다");
             AssertNoFaults();
         }
 
@@ -134,6 +176,22 @@ namespace CatGames.CatGolf.Tests.PlayMode
             book.sizeDelta = Vector2.one * 20f;
             yield return null;
             AssertFinds("작다");
+        }
+
+        // 손이 자리(액자나 화면) 안에 걸친 동안 열린 끝의 두 모서리가 자리 밖에 있는가. 걸쳐 있으면 1.
+        private int NoteSleeve(RectTransform hand, RectTransform place, RectTransform.Edge open, Vector2Int size)
+        {
+            hand.GetWorldCorners(_corners);
+            for (int i = 0; i < _corners.Length; i++) _corners[i] = place.InverseTransformPoint(_corners[i]);
+            Rect inside = place.rect;
+            if (_corners.Min(corner => corner.y) >= inside.yMax || _corners.Min(corner => corner.x) >= inside.xMax) return 0;
+
+            // 모서리는 왼쪽 아래부터 시계 방향이다: 위 끝은 1 과 2, 오른쪽 끝은 2 와 3
+            float left = open == RectTransform.Edge.Top
+                ? Mathf.Min(_corners[1].y, _corners[2].y) - inside.yMax
+                : Mathf.Min(_corners[2].x, _corners[3].x) - inside.xMax;
+            if (left < 0f) _faults.Add(size + " " + hand.name + ": 소매의 끝이 " + -left + " pt 안에 있다");
+            return 1;
         }
 
         private void AssertFinds(string fault)

@@ -15,10 +15,10 @@ namespace CatGames.CatGolf.Progress
         public const string SectionId = "daily";
         public const int Version = 1;
 
-        /// <summary>발자국으로 보이는 날 수.</summary>
+        /// <summary>달력에 보이는 날 수.</summary>
         public const int CalendarDays = 28;
 
-        /// <summary>적어 두는 날 수. 보이는 것보다 넉넉해서 시계를 앞으로 돌렸다 되돌려도 발자국이 비지 않는다.</summary>
+        /// <summary>적어 두는 날 수. 보이는 것보다 넉넉해서 시계를 앞으로 돌렸다 되돌려도 달력이 비지 않는다.</summary>
         public const int MaxDays = CalendarDays * 3;
 
         /// <summary>적어 두는 가장 큰 판의 수.</summary>
@@ -99,7 +99,7 @@ namespace CatGames.CatGolf.Progress
             while (at > 0 && _days[at - 1].Day > day) at--;
             _days.Insert(at, entry);
 
-            // 넘치면 방금 적은 날에서 가장 먼 날을 버린다: 앞날로 잘못 적힌 날들이 지금의 발자국을 밀어내지 못한다
+            // 넘치면 방금 적은 날에서 가장 먼 날을 버린다: 앞날로 잘못 적힌 날들이 지금의 기록을 밀어내지 못한다
             while (_days.Count > MaxDays)
             {
                 bool isFirstFarther = day - _days[0].Day >= _days[_days.Count - 1].Day - day;

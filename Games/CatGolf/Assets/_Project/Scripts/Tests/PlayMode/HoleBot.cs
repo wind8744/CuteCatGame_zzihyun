@@ -73,7 +73,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 case 17: return (62.3, 10.3);
                 case 19: return (118.0, 10.4);
                 case 20: return (141.0, 9.3);
-                case 21: return (66.7, 9.3);
+                case 21: return (66.7, 9.89);
                 case 22: return (120.0, 7.3);
                 case 23: return (46.0, 11.0);
                 case 24: return (43.0, 10.8);

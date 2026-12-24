@@ -7,3 +7,4 @@ cup 1.4 2.8
 wall high -3.2 0.4 2.4 0.4 2.4 8.3 -3.2 8.3 close
 wall high 0.4 0.4 0.4 5.3
 ! nip circle -1.7 2.9 0.6
+foil rect -1.4 5.2 0.2 6.6

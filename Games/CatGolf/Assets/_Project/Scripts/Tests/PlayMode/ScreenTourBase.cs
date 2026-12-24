@@ -24,6 +24,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
     {
         private const float Settled = 0.45f;
         private const int LastPlayed = 23;
+        private const int TodayStrokes = 3;
 
         private long _now = new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
 
@@ -144,7 +145,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return UsePhone(size);
             HoleReplay.Run(Play.Session, HoleBot.Solve(Play));
             band = FindScreen<ResultBand>();
-            yield return WaitUntil(() => band.IsShown && band.IsStamped, "발자국");
+            yield return WaitUntil(() => band.IsShown && band.IsStamped, "컵 도장");
             yield return new WaitForSeconds(0.9f);
             yield return onShown("result_daily");
 
@@ -218,7 +219,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
             foreach (int ago in new[] { 0, 1, 2, 5, 6, 9, 13, 14, 20, 26 })
             {
                 for (int i = 0; i <= ago % 3; i++) diary.CountTry(today - ago);
-                diary.Offer(today - ago, 1 + ago % 3);
+
+                // 오늘은 아직 한 수가 아니다: 빈 발바닥 도장 안의 목표 타수가 보인다
+                diary.Offer(today - ago, ago == 0 ? TodayStrokes : 1 + ago % 3);
             }
 
             Services.Get<SaveSystem>().Save();

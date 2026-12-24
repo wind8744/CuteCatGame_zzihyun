@@ -27,14 +27,14 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const float Settled = 0.6f;
 
         // 홀이 열리며 뜨는 조문 카드가 걷힐 때까지
-        private const float UntilCardGone = 2.6f;
+        private const float UntilCardGone = 3.4f;
         private const float PounceLength = 12f;
 
         // 놓으면 들어가는 방향의 폭 (도). 네 마리가 있는 홀은 좋은 때가 좁다.
         private const float WideEnough = 12f;
         private const float NarrowEnough = 4f;
 
-        private const int PounceHole = 3;
+        private const int PounceHole = 7;
         private const int WaterHole = 10;
         private const int SunHole = 24;
         private const int LawnHole = 35;
@@ -65,7 +65,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return ShowLawn(size);
         }
 
-        // 공이 굴러온 길과, 지금 놓으면 공이 갈 길이 함께 보인다
+        // 옆으로 달리는 복도라 고양이의 얼굴이 보인다. 위로 달리는 홀에서는 뒤통수만 보인다
         private IEnumerator ShowPounce(Vector2Int size)
         {
             yield return OpenHole(PounceHole, size);

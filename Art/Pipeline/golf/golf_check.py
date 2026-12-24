@@ -25,6 +25,7 @@ MOST = 2.0      # 벽의 어긋남 (px)
 FROM = 34       # 벽의 가운데 선에서 이만큼 떨어진 바닥에서 다가간다 (px)
 NIGHT = tuple(range(19, 31))  # 밤 홀: 골목 전부와 골프장의 앞 셋. 여기서는 공, 컵, 분홍이 바닥과 바로 3:1 이어야 한다
 LEAST = 3.0
+MARK_WIDE, MARK_LONG = 11, 48  # 비탈 표시의 굵기와 길이의 끝 (px). 줄의 굵기는 6.5 이고 벽의 먹선은 이보다 훨씬 길다
 MEGABYTES = 40  # 홀 그림을 모두 합쳐
 bad = []
 
@@ -55,6 +56,19 @@ def distance(hole, x, y, high_only=False):
         t = np.clip(((x - w.x1) * dx + (y - w.y1) * dy) / n, 0, 1) if n else 0
         best = np.minimum(best, np.hypot(x - w.x1 - t * dx, y - w.y1 - t * dy))
     return best
+
+
+def slope_marks(hole, ux, uy, dark):
+    """비탈의 표시는 먹색이어도 된다 (32, 33번). 짧고 가는 줄만 봐준다: 벽만큼 굵거나 긴 먹색은 비탈 위에서도 실패다."""
+    on = np.zeros_like(dark)
+    for z in hole.zones:
+        if z.kind == "slope" and not z.circle:
+            x0, y0, x1, y1 = z.values
+            on |= (ux > x0) & (ux < x1) & (uy > y0) & (uy < y1)
+    label, n = ndimage.label(dark & on)
+    thick = np.unique(label[ndimage.binary_opening(label > 0, np.ones((MARK_WIDE, MARK_WIDE), bool))])
+    long = [i + 1 for i, box in enumerate(ndimage.find_objects(label)) if max(s.stop - s.start for s in box) > MARK_LONG]
+    return (label > 0) & ~np.isin(label, [*thick, *long])
 
 
 def check_hole(row, half):
@@ -125,7 +139,8 @@ def check_hole(row, half):
     e = np.abs(errors)
     low = [w for w in hole.walls if not w.high]
     # 바닥에는 먹선이 없다: 벽에서 떨어진 곳에 먹색이 있으면 부딪칠 것으로 보인다
-    stray = int(((np.linalg.norm(image[..., :3] - np.asarray(rgb(INK), float), axis=-1) < 30) & ground & (far * ppu > half * ppu + 3)).sum())
+    dark = (np.linalg.norm(image[..., :3] - np.asarray(rgb(INK), float), axis=-1) < 30) & ground & (far * ppu > half * ppu + 3)
+    stray = int((dark & ~slope_marks(hole, ux, uy, dark)).sum())
     holes = int((image[..., 3][ground] < 255).sum())
     print(f"  {row['name']} {w}x{h}  잰 자리 {len(e):4d}  평균 {e.mean():.2f}  95% {np.percentile(e, 95):.2f}  최대 {e.max():.2f} px"
           f"  낮은 벽 {len(low)}  바닥의 먹색 {stray}  바닥의 구멍 {holes}")

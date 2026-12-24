@@ -34,7 +34,7 @@ def bell(a, x, y, r, ol=5.0, deg=-14):
 
 # ---------- 책 ----------
 
-@sprite("SPR_Book_Cover", "Book", ppu=100, note="규칙서의 겉. 제목 자리는 위쪽의 크림색 딱지 (그림의 위에서 15 – 33 %)")
+@sprite("SPR_Book_Cover", "Book", ppu=100, note="규칙서의 겉. 위쪽의 크림색 딱지에는 컵으로 가는 공이 있다")
 def cover():
     a = Art(780, 1010, seed=751, wob=0.8)
     a.flat(a.shape(rect(34, 40, 770, 1000, 34)), INK, 0.18)
@@ -55,6 +55,13 @@ def cover():
         a.pop()
     a.put(a.shape(rect(172, 150, 656, 332, 22)), PAPER, 6)
     a.lines(rect(186, 164, 642, 318, 13), 2.6, LINE, closed=True)
+    # 이름표: 공이 컵으로 간다. 글이 없어 두 언어가 같이 쓴다
+    a.lines([(236, 282), (600, 282)], 5, LINE)
+    a.flat(a.shape(*[ell(326 + k * 44, 268 - h, 7) for k, h in enumerate((22, 46, 52, 40, 8))]), GOLD_D)
+    bell(a, 262, 244, 32, 5)
+    a.push(566, 246, 0, 1.45)
+    cup_mark(a, COVER_D, PAPER)
+    a.pop()
     # 가운데: 컵 위의 앞발과 방울공
     a.put(a.shape(ell(414, 610, 168)), COVER_L, 6)
     a.lines(ell(414, 610, 150), 3, COVER, closed=True)
@@ -66,6 +73,15 @@ def cover():
         a.lines([(0, 4), (0, -140)], 4, "#3f86a8" if s < 0 else GOLD_D, clip=f)
         a.pop()
     a.put(a.shape([(600, 930), (648, 930), (648, 1000), (624, 978), (600, 1000)], r=1), "#7d8fd0", 5)  # 갈피끈
+    return a
+
+
+@sprite("SPR_Book_Card_Frame", "UI", border=(30, 30, 30, 30), note="코스 머리 그림 위에 덮는 테. 늘여 쓴다. 속은 비고 모서리 밖은 책장의 색이다")
+def card_frame():
+    a = Art(84, 84, wob=0)
+    hole = a.shape(rect(5, 5, 79, 79, 20))
+    a.flat(a.shape(rect(-20, -20, 104, 104)) & ~hole, PAPER)
+    a.flat(hole & ~a.grow(hole, -4.6), INK)
     return a
 
 
@@ -246,6 +262,19 @@ STAMPS = {"Cup": ("#2f8c80", "#d5efe6"), "Flag": ("#3f6fb5", "#d9e6f8"), "Paw": 
 _MEANING = {"Cup": "넣었다", "Flag": "파", "Paw": "고양이의 한 수"}
 
 
+def cup_mark(a, color, pale):
+    """깃털 낚싯대가 꽂힌 컵 (한 색). 도장과 달력이 같이 쓴다: "넣었다" 의 그림이다."""
+    a.flat(a.shape(ell(0, 24, 27, 12)), color)
+    a.flat(a.shape(ell(0, 23, 19.5, 6.6)), pale)
+    a.flat(a.shape(ell(7, 19, 7.5)), color)
+    a.lines([(-9, 24), (-17, -32)], 6.5, color)
+    a.lines(curve([(-17, -32), (-4, -38), (9, -27)]), 3.4, color)
+    for deg, size in ((50, 0.92), (0, 1.06), (-50, 0.92)):
+        a.push(9, -28, deg, size)
+        a.flat(a.shape(curve([(0, 0), (6, 10), (6, 20), (0, 29), (-6, 20), (-6, 10)], closed=True)), color)
+        a.pop()
+
+
 def stamp(kind, inked):
     """고무 도장 자국. 테의 모양도 셋이 다르다: 동그라미, 물결 네모, 톱니."""
     def make():
@@ -264,11 +293,7 @@ def stamp(kind, inked):
         a.flat(a.grow(m, -5), pale)
         a.flat(a.grow(m, -8.4) & ~a.grow(m, -10.6), color)
         if kind == "Cup":
-            a.flat(a.shape(ell(0, 15, 25, 11)), color)
-            a.flat(a.shape(ell(0, 14, 17, 6)), pale)
-            a.flat(a.shape(ell(0, -10, 13)), color)
-            for s in (-1, 1):
-                a.lines([(s * 21, -12), (s * 26, -2)], 4, color)
+            cup_mark(a, color, pale)
         elif kind == "Flag":
             a.lines([(-11, 25), (-11, -25)], 6, color)
             a.flat(a.shape(curve([(-9, -26), (8, -22), (24, -25)]) + curve([(24, -4), (8, -1), (-9, -5)])), color)
@@ -440,14 +465,16 @@ def day(done):
     def make():
         a = Art(66, 66, wob=0)
         if done:
-            paw(a, 33, 37, 24, "#7a4fa0")
+            a.push(32, 35, 0, 0.86)
+            cup_mark(a, STAMPS["Cup"][0], CREAM)
+            a.pop()
         else:
             a.flat(a.shape(ell(33, 33, 8)), "#cdb88c")
         return a
     return make
 
 
-sprite("SPR_Daily_Paw", "UI", note="최근 28일: 한 날")(day(True))
+sprite("SPR_Daily_Cup", "UI", note="최근 28일: 넣은 날. 컵 도장과 같은 그림이다 (발바닥은 고양이의 한 수)")(day(True))
 sprite("SPR_Daily_None", "UI", note="최근 28일: 안 한 날 (탓하지 않는 작은 점)")(day(False))
 
 

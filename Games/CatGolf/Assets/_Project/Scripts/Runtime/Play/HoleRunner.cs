@@ -32,6 +32,9 @@ namespace CatGames.CatGolf.Play
         /// <summary>함께 굴러가는 어제의 나. 없으면 null 이다.</summary>
         public GhostPlay Ghost { get; private set; }
 
+        /// <summary>판이 끊긴 횟수: 멈춤, 다시 하기, 새 홀. 누른 때와 다르면 그 손가락은 지난 판의 것이다.</summary>
+        public int Turn { get; private set; }
+
         /// <summary>1 mm 의 픽셀 수. 테스트와 캡처가 폰의 촘촘함으로 바꿔 끼운다.</summary>
         public float PixelsPerMillimeter { get; internal set; }
 
@@ -157,6 +160,7 @@ namespace CatGames.CatGolf.Play
         /// <summary>쥔 손가락을 놓는다 (일시정지). 톡도 덮치기도 나가지 않고 기회는 남는다.</summary>
         public void Drop()
         {
+            Turn++;
             _pad.Forget();
             Play?.Drop();
         }
@@ -164,12 +168,14 @@ namespace CatGames.CatGolf.Play
         /// <summary>첫 타로 되돌린다. 쥐고 있던 손가락은 떼었다 다시 대야 듣는다.</summary>
         public void Restart()
         {
+            Turn++;
             _pad.Forget();
             Play.Restart();
         }
 
         private void Open(HoleRoom room, bool showsWholePath)
         {
+            Turn++;
             _maker.Forget();
             _pad.Forget();
             Play = new HolePlay(room, _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsSlowerOn = _isSlowerOn, IsPullForward = _isPullForward };

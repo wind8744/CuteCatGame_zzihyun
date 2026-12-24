@@ -58,6 +58,17 @@ namespace CatGames.CatGolf.Tests.Editor
             }
         }
 
+        /// <summary>맥에서 해 보는 앱도 같은 아이콘이다. 걸지 않으면 아이콘 없는 앱이 된다.</summary>
+        [Test]
+        public void Icon_EveryMacSlot_IsTheStoreIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(GolfPaths.AppIcon);
+
+            Texture2D[] slots = PlayerSettings.GetIcons(NamedBuildTarget.Standalone, IconKind.Application);
+            Assert.IsNotEmpty(slots);
+            foreach (Texture2D slot in slots) Assert.AreSame(icon, slot);
+        }
+
         [Test]
         public void LaunchScreen_IsTheMarkOnTheTitleColorWithoutUnitySplash()
         {

@@ -15,7 +15,7 @@ namespace CatGames.CatGolf.UI
 {
     /// <summary>
     /// 넣은 뒤 아래에서 올라오는 결과 띠 (허브 §11): 타수의 이름, 도장 셋, 다시, 다음. 새로 받은 도장만 손잡이가 내려와 하나씩 꾹 찍고, 전에 받은 것은 처음부터 찍혀 있다.
-    /// 오늘의 홀은 도장 대신 발자국 하나와 "내일도 한다." 다. 찍는 동안에도 다시와 다음이 눌리고, 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 남은 것을 한꺼번에 찍고, 다시 눌러 다음 홀로 간다.
+    /// 오늘의 홀은 컵 도장 하나와 "내일도 한다." 다. 찍는 동안에도 다시와 다음이 눌리고, 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 남은 것을 한꺼번에 찍고, 다시 눌러 다음 홀로 간다.
     /// </summary>
     public sealed class ResultBand : MonoBehaviour
     {
@@ -49,7 +49,7 @@ namespace CatGames.CatGolf.UI
 
         [Header("The hole of the day")]
         [SerializeField] private RectTransform _dailyRow;
-        [SerializeField] private StampSlot _dailyPaw;
+        [SerializeField] private StampSlot _dailyCup;
 
         [SerializeField] private NewsTag _newsTag;
         [SerializeField] private Button _restart;
@@ -154,7 +154,7 @@ namespace CatGames.CatGolf.UI
             _stampRow.gameObject.SetActive(!isDaily);
             _dailyRow.gameObject.SetActive(isDaily);
             _handle.gameObject.SetActive(false);
-            if (isDaily) Queue(_dailyPaw, GolfSoundId.DailyPaw);
+            if (isDaily) Queue(_dailyCup, GolfSoundId.DailyPaw);
             else ShowStamps(mark, news, bestStrokes);
             _handle.SetParent(isDaily ? _dailyRow : _stampRow, false);
             _jingle = result.Strokes == 1 ? GolfSoundId.JingleAce : GolfSoundId.JingleCourse;

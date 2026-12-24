@@ -156,13 +156,19 @@ namespace CatGames.CatGolf.Editor
         private static BookCoursePage AddCoursePage(RectTransform sheet)
         {
             const float CardHeight = 96f;
+
+            // 그림에 그려진 양옆의 테가 창의 밖으로 나가게 조금 넓다
+            const float CardWidth = PageWidth - 26f + 10f;
             const float SlotWidth = 112f;
             const float SlotHeight = 160f;
             const float FirstRow = -195f;
             RectTransform root = UiSceneKit.CreateFill(sheet, "CoursePage");
             RectTransform window = UiSceneKit.CreateRect(root, "Card", Top, new Vector2(0f, -14f - CardHeight * 0.5f), new Vector2(PageWidth - 26f, CardHeight));
             window.gameObject.AddComponent<RectMask2D>();
-            Image card = AddEmptyPicture(UiSceneKit.CreateRect(window, "CardPicture", Middle, Vector2.zero, new Vector2(PageWidth - 26f, (PageWidth - 26f) * 420f / 900f)));
+            Image card = AddEmptyPicture(UiSceneKit.CreateRect(window, "CardPicture", Middle, Vector2.zero, new Vector2(CardWidth, CardWidth * 420f / 900f)));
+
+            // 창이 그림의 위아래를 자르므로 테는 창의 크기로 따로 덮는다
+            Slice(UiSceneKit.CreateFill(window, "CardFrame"), "SPR_Book_Card_Frame");
             RectTransform namePlate = AddPlate(window, "CourseNamePlate", Vector2.zero, new Vector2(95f, 22f), new Vector2(178f, 34f));
             TMP_Text name = AddLine(UiSceneKit.CreateRect(namePlate, "CourseName", Middle, Vector2.zero, new Vector2(160f, 28f)), GameText.Course(0), "거실", 19f);
             RectTransform stampPlate = AddPlate(window, "CourseStampPlate", new Vector2(1f, 0f), new Vector2(-72f, 22f), new Vector2(132f, 34f));

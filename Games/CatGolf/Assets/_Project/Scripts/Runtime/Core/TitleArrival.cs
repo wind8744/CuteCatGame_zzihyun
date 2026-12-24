@@ -12,7 +12,7 @@ namespace CatGames.CatGolf.Core
             EndingNews = endingNews;
         }
 
-        /// <summary>오늘의 홀을 넣고 왔다: 달력에 Day 의 발자국이 막 찍힌다.</summary>
+        /// <summary>오늘의 홀을 넣고 왔다: 달력에 Day 의 컵이 막 찍힌다.</summary>
         public bool IsFromDaily { get; }
 
         /// <summary>그 판을 시작한 날.</summary>

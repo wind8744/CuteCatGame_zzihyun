@@ -6,6 +6,7 @@ from golf_kit import INK, Art, curve, ell, rect, sprite  # makja 의 길도 여�
 
 from art_ui import CREAM, CREAM_D, round_button
 
+FUR, MARK = "#ffe0bd", "#ff8f52"  # 치즈 고양이의 손목: 작게 보여도 줄이 갈리게 로고보다 차이를 키운다
 ACCENT, ACCENT_D = "#a5d8a7", "#7db585"
 DISC, DEEP = 64, 10
 
@@ -56,17 +57,19 @@ def plate():
 def badge():
     """홀 번호의 바탕 (숫자는 화면이 얹는다)."""
     a = Art(108, 108, seed=724, wob=0.4)
-    a.put(a.shape(ell(54, 54, 46)), "#8fb4a0", 5)
-    a.put(a.shape(ell(54, 54, 35)), CREAM, 3.4)
+    a.put(a.shape(ell(54, 54, 49)), "#8fb4a0", 5)
+    a.put(a.shape(ell(54, 54, 40.5)), CREAM, 3.4)
     return a
 
 
 @sprite("SPR_Hud_Strokes", "UI", note="지금까지 톡 친 수. 숫자의 왼쪽")
 def strokes():
-    """타수: 앞발이 공을 톡 친다."""
+    """타수: 줄무늬 앞발이 공을 톡 친다."""
     a = Art(108, 90, seed=725, wob=0.4)
     a.push(34, 46, -10)
-    a.put(a.shape(rect(-26, -15, 6, 17, 14), ell(8, 1, 23, 24), ell(22, -14, 11, 10), ell(29, 1, 11, 10), ell(22, 16, 11, 10), r=1.5), "#ffffff", 5)
+    wrist = a.put(a.shape(rect(-29, -16, 12, 18, 10)), FUR, 5)
+    a.flat(a.shape(rect(-26, -30, -20.5, 30), rect(-16.5, -30, -11, 30)), MARK, clip=a.grow(wrist, -2.2))
+    a.put(a.shape(ell(10, 1, 20, 23), ell(22, -14, 11, 10), ell(29, 1, 11, 10), ell(22, 16, 11, 10), r=1.5), "#ffffff", 5)
     for y in (-6.5, 8):
         a.lines([(17, y), (28, y)], 4)
     a.pop()

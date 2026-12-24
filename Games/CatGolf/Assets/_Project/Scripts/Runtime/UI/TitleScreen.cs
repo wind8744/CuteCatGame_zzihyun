@@ -17,7 +17,7 @@ namespace CatGames.CatGolf.UI
 {
     /// <summary>
     /// Title 씬의 진입점 (허브 §11): 공을 톡 치면 시작하거나 마지막 홀에서 잇는다. 고양이는 털 고르기, 아래에는 설정과 규칙서와 오늘의 홀이다.
-    /// 오늘의 홀을 넣고 왔으면 달력을 펴서 발자국을 찍고, 엔딩에서 왔으면 공이 굴러 들어온다.
+    /// 오늘의 홀을 넣고 왔으면 달력을 펴서 컵을 찍고, 엔딩에서 왔으면 공이 굴러 들어온다.
     /// </summary>
     public sealed class TitleScreen : MonoBehaviour
     {

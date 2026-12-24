@@ -97,7 +97,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.IsNotNull(GameObject.Find("DailyRow"), "오늘의 홀의 띠");
             yield return TapButton("NextButton");
             yield return WaitForScene(SceneNames.Title);
-            Assert.IsTrue(Object.FindAnyObjectByType<DailyPanel>().Window.IsOpen, "달력에 발자국을 찍으러 온다");
+            Assert.IsTrue(Object.FindAnyObjectByType<DailyPanel>().Window.IsOpen, "달력에 컵을 찍으러 온다");
             Assert.IsTrue(Services.Get<DailyDiary>().TryGet(day, out DailyMark mark) && mark.IsHoled);
             yield return new WaitForSeconds(1.5f);
             yield return TapButton("DailyCloseButton");

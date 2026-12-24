@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,6 +9,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Play;
+using CatGames.CatGolf.Progress;
 using CatGames.CatGolf.Sim;
 using CatGames.CatGolf.UI;
 using Object = UnityEngine.Object;
@@ -21,6 +23,19 @@ namespace CatGames.CatGolf.Tests.PlayMode
         // 두 번째 홀에서 옆 벽으로 치는 톡: 고양이가 따라잡을 만큼 길다
         private const double LongDegrees = 140.0;
         private const double LongRange = 10.4;
+
+        // 공이 들어간 뒤 누름을 듣기 시작하고(0.3), 결과 띠는 아직(0.45)인 때 (초)
+        private const float AfterDeafTime = 0.36f;
+        private const int FramesPerSecond = 60;
+
+        // 취소 거리를 막 넘지만 아직 단추 위인 자리 (mm)
+        private static Vector2 OverTheButton => new Vector2(-3.4f, 0f);
+
+        [TearDown]
+        public void RestoreFrameRate()
+        {
+            Time.captureFramerate = 0;
+        }
 
         [UnityTest]
         public IEnumerator Pull_Released_RollsExactlyWhereTheDotsWere()
@@ -261,6 +276,132 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(1, Play.Session.Strokes);
             Assert.IsFalse(Stroke.HasPounced);
             Assert.AreEqual(middle, Middle);
+        }
+
+        /// <summary>한 프레임에 튕긴 당김이다: 모듈은 떼는 프레임의 움직임을 끌기로 알리지 않는다. 단추 위에서 떼든 밖에서 떼든 톡이다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_FlickedInOneFrame_IsATap([Values(true, false)] bool endsOnTheButton)
+        {
+            Vector2 flick = endsOnTheButton ? OverTheButton : new Vector2(-10f, 9f);
+            yield return LoadHole(1);
+            yield return RollOnce();
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Ended, flick);
+            Assert.AreEqual(2, Play.Session.Strokes);
+            Assert.IsTrue(Play.Session.IsRolling);
+            Assert.IsFalse(Play.IsHeld);
+        }
+
+        /// <summary>넘길 수 없는 끌기는 당김도 단추도 아니다. 단추 위에서 떼어도 판이 되돌아가지 않고, 겨누던 손가락은 그대로다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_WhileAnotherFingerAims_ReleasedOnTheButton_DoesNothing([Values(false, true)] bool inOneFrame)
+        {
+            var pull = new Vector2(0f, -12f);
+            yield return LoadHole(1);
+            yield return RollOnce();
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            ShotInput aimed = Play.Shot;
+            Vector2 button = PixelOf(GameObject.Find("RestartButton"));
+            Vector2 away = button + OverTheButton * Runner.PixelsPerMillimeter;
+            yield return TouchAt(Second, TouchPhase.Began, button);
+            if (!inOneFrame) yield return TouchAt(Second, TouchPhase.Moved, away);
+            yield return TouchAt(Second, TouchPhase.Ended, away);
+            Assert.AreEqual(1, Play.Session.Strokes, "다시 하기가 되었다");
+            Assert.IsTrue(Play.IsAiming);
+            Assert.AreEqual(aimed, Play.Shot);
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Assert.AreEqual(2, Play.Session.Strokes);
+        }
+
+        /// <summary>단추에 댄 채 멈췄다 이어 하거나 판을 되돌리면 그 손가락은 지난 판의 것이다.</summary>
+        [UnityTest]
+        public IEnumerator FingerOnTheRestartButton_AcrossAPauseOrARestart_NeitherAimsNorRestarts([Values("pause", "restart")] string how)
+        {
+            yield return LoadHole(1);
+            yield return RollOnce();
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            if (how == "pause")
+            {
+                yield return TapButton("PauseButton");
+                yield return TapButton("ResumeButton");
+                Assert.IsFalse(Game.IsPaused, "전제");
+            }
+            else
+            {
+                Runner.Restart();
+                yield return RollOnce();
+            }
+
+            yield return DragWithoutEffect(1);
+        }
+
+        [UnityTest]
+        public IEnumerator FingerOnTheRestartButton_WhenTheHoleIsLeftForLater_DoesNotAimOnTheNextHole()
+        {
+            yield return LoadHole(1);
+            yield return TapUntilLater();
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return TapButton("LaterButton");
+            Assert.AreEqual(2, Game.HoleNumber, "전제");
+            yield return DragWithoutEffect(0);
+        }
+
+        /// <summary>공이 들어간 뒤 단추에서 당기면 넘기는 도중에 결과 띠가 올라와 단추가 꺼진다. 다음 홀에서는 다른 손가락도 단추에서 당길 수 있다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_AfterTheBallIsIn_LeavesTheButtonFreshOnTheNextHole()
+        {
+            const int Third = 3;
+            var pull = new Vector2(-10f, 9f);
+            yield return LoadHole(1);
+            var band = Object.FindAnyObjectByType<ResultBand>(FindObjectsInactive.Include);
+            GameObject button = GameObject.Find("RestartButton");
+            StartOn("RestartButton");
+
+            // 틈이 0.15초라 프레임의 길이를 못 박는다
+            Time.captureFramerate = FramesPerSecond;
+            HoleReplay.Run(Play.Session, HoleBot.Solve(Play));
+            Assert.IsTrue(Play.Session.IsHoled, "전제");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return new WaitForSeconds(AfterDeafTime);
+            Assert.IsFalse(band.IsShown, "전제: 띠가 저절로 올라오기 전이다");
+            yield return Touch(First, TouchPhase.Moved, pull);
+            Assert.IsTrue(band.IsShown, "전제: 당김이 띠를 부른다");
+            Assert.IsFalse(button.activeInHierarchy, "전제: 단추가 꺼졌다");
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Game.Open(2);
+            yield return null;
+
+            StartOn("RestartButton");
+            yield return Touch(Third, TouchPhase.Began, Vector2.zero);
+            yield return Touch(Third, TouchPhase.Moved, pull);
+            Assert.IsTrue(Play.IsAiming, "단추가 앞 홀의 손가락을 기다린다");
+            yield return Touch(Third, TouchPhase.Ended, pull);
+            Assert.AreEqual(1, Play.Session.Strokes);
+        }
+
+        /// <summary>"나중에" 에서 당기면 내려갔던 글자도 단추와 함께 올라온다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheLaterButton_LiftsItsLabelAgain()
+        {
+            yield return LoadHole(1);
+            yield return TapUntilLater();
+            int strokes = Play.Session.Strokes;
+            var label = (RectTransform)GameObject.Find("LaterButtonText").transform;
+            Vector2 up = label.anchoredPosition;
+            StartOn("LaterButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            Assert.Less(label.anchoredPosition.y, up.y, "전제: 누르면 내려간다");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(10f, 9f));
+            Assert.IsTrue(Play.IsAiming, "전제: 당김이 되었다");
+            Assert.AreEqual(up, label.anchoredPosition);
+            yield return Touch(First, TouchPhase.Ended, new Vector2(10f, 9f));
+            Assert.AreEqual(up, label.anchoredPosition);
+            Assert.AreEqual(1, Game.HoleNumber, "홀을 건너뛰었다");
+            Assert.AreEqual(strokes + 1, Play.Session.Strokes);
         }
 
         [UnityTest]
@@ -512,6 +653,36 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return null;
             Assert.AreEqual(1, Play.Session.Strokes, "전제");
             Assert.IsTrue(Play.Session.CanTap, "전제");
+        }
+
+        // 약하게 거듭 쳐서 "이 홀은 나중에" 가 나오게 한다
+        private IEnumerator TapUntilLater()
+        {
+            var weak = new List<StrokeRecord>();
+            for (int i = 0; i < ProgressRules.SkipStrokes; i++) weak.Add(new StrokeRecord(ShotInput.FromAngle(i % 2 * Math.PI, 1.2, Play.Field.Tuning), 0, default));
+            HoleReplay.Run(Play.Session, weak);
+            yield return null;
+            Assert.IsTrue(Game.CanSkip, "전제");
+            Assert.IsNotNull(GameObject.Find("LaterButton"), "전제");
+        }
+
+        // 이미 단추에 댄 첫 손가락을 끌었다 떼어도 아무 일이 없다
+        private IEnumerator DragWithoutEffect(int strokes)
+        {
+            var pull = new Vector2(-10f, 9f);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            Assert.IsFalse(Play.IsHeld, "지난 판의 손가락이 겨눈다");
+            yield return Touch(First, TouchPhase.Moved, OverTheButton);
+            yield return Touch(First, TouchPhase.Ended, OverTheButton);
+            Assert.AreEqual(strokes, Play.Session.Strokes);
+            Assert.IsFalse(Play.Session.IsRolling);
+
+            // 다시 댄 손가락은 듣는다
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            Assert.IsTrue(Play.IsAiming);
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Assert.AreEqual(strokes + 1, Play.Session.Strokes);
         }
 
         // 손가락을 처음 대는 자리를 그 단추로 옮긴다

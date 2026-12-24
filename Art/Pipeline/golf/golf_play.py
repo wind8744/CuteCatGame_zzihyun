@@ -173,12 +173,9 @@ def pounce_paw():
 
 @sprite("SPR_Pounce_Ring", "Play", ppu=200, note="덮칠 수 있는 동안 공 둘레. 1.0 과 1.14 배 사이로 숨 쉰다")
 def pounce_ring():
-    """공 둘레의 고리: 고양이 귀가 선 동그라미."""
+    """공 둘레의 고리. 귀는 없다: 덮치는 고양이의 머리 위에 겹쳐 머리가 고리에 먹힌다."""
     a = Art(128, 128, wob=0)
-    ears = [[(64 + s * 12, 38), (64 + s * 29, 16), (64 + s * 36, 50)] for s in (-1, 1)]
-    shape = a.shape(ell(64, 68, 38), *ears, r=2)
-    hollow = a.shape(ell(64, 68, 32))
-    line = shape & ~hollow
+    line = a.shape(ell(64, 64, 38)) & ~a.shape(ell(64, 64, 32))
     a.flat(a.grow(line, 2.6), WHITE)
     a.flat(line, PINK)
     return a

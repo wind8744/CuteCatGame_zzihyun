@@ -15,7 +15,7 @@ LIVING = dict(
     # 구역의 붓 (a, 면, 구역, rng). 홀에 있는데 여기 없으면 멈춘다
     zones=dict(foil=living.foil, water=zones.water("#7dbdd6", "#69adc9", "#eef8f8", "#b89468", "#d9eff4"),
                sand=zones.sand("#efdcae", "#d8bd86", "#faeecb", "#c9ab74"), slope=zones.slope("#ecd2ae", "#c79f72"),
-               sun=zones.sun("#ffeaa0", "#fff8d8", "#d9a441"), nip=zones.nothing),
+               sun=zones.sun("#ffeaa0", "#fff8d8"), nip=zones.nothing),
     slope_marks=zones.slope_marks("#a0764a"),  # (a, 면, 구역): 비탈의 갈매기 줄. 다른 구역 위에 그린다
     high=living.high_wall,       # (a, 면, 토막들): 높은 벽
     low=living.low_wall,         # (a, 면, 토막, rng): 낮은 것

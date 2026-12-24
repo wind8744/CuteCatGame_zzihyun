@@ -185,7 +185,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return PassStory();
         }
 
-        // 오늘의 홀이 열린 소식, 책장, 창을 여닫기, 오늘의 홀을 하고 돌아와 찍는 발자국
+        // 오늘의 홀이 열린 소식, 책장, 창을 여닫기, 오늘의 홀을 하고 돌아와 찍는 컵
         private IEnumerator VisitTitle()
         {
             Flow.GoToTitle();
@@ -205,7 +205,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return FindHole();
             Assert.IsTrue(HoleReplay.Run(Play.Session, HoleBot.Solve(Play)));
             var band = Object.FindAnyObjectByType<ResultBand>();
-            yield return WaitUntil(() => band.IsSettled, "발자국");
+            yield return WaitUntil(() => band.IsSettled, "컵 도장");
             yield return TapButton("NextButton");
             yield return WaitUntil(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && !Services.Get<ISceneFlow>().IsLoading, "타이틀");
             yield return new WaitForSeconds(1.5f);

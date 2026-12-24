@@ -105,7 +105,7 @@ namespace CatGames.CatGolf.Editor
                 ("_record", EventOf(record)),
                 ("_map", map),
                 ("_trick", trick),
-                ("_paw", GolfArtBuilder.Ui("SPR_Daily_Paw")),
+                ("_holed", GolfArtBuilder.Ui("SPR_Daily_Cup")),
                 ("_none", GolfArtBuilder.Ui("SPR_Daily_None")));
             SceneFields.FillArray(panel, "_maps", Maps());
             SceneFields.FillArray(panel, "_days", days);
