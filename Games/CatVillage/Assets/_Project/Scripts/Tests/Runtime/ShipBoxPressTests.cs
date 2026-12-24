@@ -134,7 +134,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.AreEqual(0, Economy.ShippedCount, "연타가 의뢰의 것을 팔았다");
-            Assert.AreEqual("For the barn! Again: sell 3", Notice.Text);
+            Assert.AreEqual("Quest item! Still sell 3?", Notice.Text);
             AssertButton(ActionDetail.Sell, CatnipItemId, "무엇이 팔릴지 버튼에 보이지 않는다");
 
             yield return WaitForShipConfirmGap();

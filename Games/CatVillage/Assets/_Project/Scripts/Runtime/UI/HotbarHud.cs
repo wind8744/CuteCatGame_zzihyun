@@ -131,7 +131,7 @@ namespace CatGames.CatVillage.UI
         /// <summary>접힌 칸(지금 든 것)의 수량 글자.</summary>
         public string HeldCountText => _heldCount.text;
 
-        /// <summary>고른 것이 없어 접힌 칸에 가방 그림이 보이면 true.</summary>
+        /// <summary>고른 것이 없거나 고른 칸이 비어 접힌 칸에 가방 그림이 보이면 true.</summary>
         public bool IsBagShown => _bag.activeSelf;
 
         /// <summary>접힌 칸의 가방 글자 ("찬 칸/칸 수").</summary>
@@ -519,7 +519,7 @@ namespace CatGames.CatVillage.UI
             {
                 RefreshHeld();
             }
-            else if (_selectedIndex == NoSelection)
+            else if (_bag.activeSelf)
             {
                 RefreshBagCount();
             }
@@ -539,10 +539,11 @@ namespace CatGames.CatVillage.UI
         // 접힌 칸은 고른 칸을 그대로 비춘다: 같은 그림, 같은 수량 글자(같은 문자열을 다시 쓰므로 새로 만들지 않는다), 고른 테.
         private void RefreshHeld()
         {
-            bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _slotIcons.Length;
-            _heldSelection.enabled = hasSelection;
-            _bag.SetActive(!hasSelection);
-            if (!hasSelection)
+            // 고른 칸이 비면 (다 심었다) 든 것이 없는 것과 같다: 가방을 보인다. 고른 칸은 그대로라 다시 차면 다시 그것을 보인다.
+            bool isHolding = _selectedIndex >= 0 && _selectedIndex < _slotIcons.Length && _shownItemIds[_selectedIndex].Length > 0;
+            _heldSelection.enabled = isHolding;
+            _bag.SetActive(!isHolding);
+            if (!isHolding)
             {
                 _heldIcon.sprite = null;
                 _heldIcon.enabled = false;

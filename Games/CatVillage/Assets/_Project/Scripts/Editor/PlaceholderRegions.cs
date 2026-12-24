@@ -58,11 +58,18 @@ namespace CatGames.CatVillage.Editor
         // 처음부터 열려 있는 흙의 단계. 넓히면 열리는 칸은 이 다음 단계부터다.
         private const int BaseSoilLevel = 0;
 
-        // 밭 그림 두 층의 정렬 순서. 장애물(1) 위, 고양이(9) 아래다. 작물은 흙 위에 그린다.
+        // 밭 흙 층의 정렬 순서. 장애물(1) 위, 고양이(9) 아래다.
         private const int FarmSoilSortingOrder = 2;
-        private const int FarmCropsSortingOrder = 3;
 
-        // 꾸미기 그림 층의 정렬 순서. 작물(3) 위, 고양이(9) 아래다.
+        // 작물은 고양이·시설과 한 순서에서 타일마다 y 로 앞뒤를 가린다 (M10f 고침 6, 추천안. 답 기다림): 발이 작물의 줄보다 위인 고양이는 작물 뒤에 선다.
+        // 되돌리려면 순서를 3 으로 바꾸고 빌더를 돌린다 (작물이 늘 고양이 뒤에 깔린다).
+        private const int FarmCropsSortingOrder = PaintedArtRules.CharacterSortingOrder;
+
+        // 작물의 줄: 칸의 아랫변에서 이만큼 위 (칸). 고양이는 칸의 가운데 (0.5) 에 서므로 그 바로 아래다. 타일의 앵커라 그림도 함께 내려간다 (0.04).
+        // 줄만 밑동 (약 0.16) 에 두지 않는다: 칸의 아래쪽으로 걸어 내려가는 고양이의 눈을 작물의 꼭대기가 덮는다.
+        private const float FarmCropsLine = 0.46f;
+
+        // 꾸미기 그림 층의 정렬 순서. 흙(2) 위, 고양이(9) 아래다.
         private const int DecorSortingOrder = 4;
 
         // Interactables 아래에 놓이는 오브젝트의 이름. 테스트가 이 이름으로 찾는다.
@@ -567,6 +574,8 @@ namespace CatGames.CatVillage.Editor
             // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
             Tilemap farmSoil = CreateTilemap(gridObject.transform, "FarmSoil", FarmSoilSortingOrder);
             Tilemap farmCrops = CreateTilemap(gridObject.transform, "FarmCrops", FarmCropsSortingOrder);
+            farmCrops.GetComponent<TilemapRenderer>().mode = TilemapRenderer.Mode.Individual;
+            farmCrops.tileAnchor = new Vector3(farmCrops.tileAnchor.x, FarmCropsLine, 0f);
 
             // 꾸미기 그림 층도 타일 없이 저장한다. 놓인 가구는 Game 씬의 주인이 갖고 집에 들어설 때마다 칠한다.
             Tilemap decor = CreateTilemap(gridObject.transform, "Decor", DecorSortingOrder);

@@ -719,6 +719,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: SPR_UI_GuidePin
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 520
+        width: 140
+        height: 92
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e95261e78d411e33f34c145242648b6e
+      internalID: 1968766849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -742,6 +764,7 @@ TextureImporter:
       SPR_UI_Button_Disabled: 1664842479
       SPR_UI_Chevron: 1141672483
       SPR_UI_Disc: -102528458
+      SPR_UI_GuidePin: 1968766849
       SPR_UI_HudDisc: -521591830
       SPR_UI_HudDiscIdle: 1018223689
       SPR_UI_HudSlot: -1638607348

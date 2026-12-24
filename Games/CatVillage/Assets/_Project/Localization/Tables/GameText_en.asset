@@ -1483,7 +1483,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 5433220576305154
-    m_Localized: 'For the barn! Again: sell {0}'
+    m_Localized: Quest item! Still sell {0}?
     m_Metadata:
       m_Items: []
   - m_Id: 5433220576305155
@@ -1492,6 +1492,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 5496183366606848
     m_Localized: Items first, then coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5515656035295232
+    m_Localized: Last
     m_Metadata:
       m_Items: []
   references:

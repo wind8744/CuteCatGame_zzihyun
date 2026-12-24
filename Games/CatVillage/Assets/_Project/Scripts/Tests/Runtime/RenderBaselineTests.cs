@@ -65,6 +65,46 @@ namespace CatGames.CatVillage.Tests
             TestContext.WriteLine(report.ToString());
         }
 
+        /// <summary>다 넓힌 밭이 다 자란 작물로 찬 화면의 드로우콜: 지금의 정렬 (타일마다) 과 전의 정렬 (고양이 아래의 한 덩이) 을 견준다 (M10f 고침 6).</summary>
+        [UnityTest]
+        public IEnumerator FullField_WritesDrawCallsWithAndWithoutTheCropDepthWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 기준선 측정을 건너뛴다");
+            }
+
+            var plots = new List<string>();
+            string[] crops = { "Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage" };
+            for (int i = 0; i < 40; i++)
+            {
+                plots.Add(PlayModeTestHelpers.PlotJson(PlayModeTestHelpers.FarmRegionId, 5 + i % 10, 9 + i / 10, crops[i % crops.Length], 5, 0));
+            }
+
+            yield return LoadGameWithFarm(
+                true, PlayModeTestHelpers.FarmRegionId, new Vector2Int(9, 10), PlayModeTestHelpers.FarmLevelJson(2, 0, plots.ToArray()), null);
+            Cycle.SetTime(NoonDay, NoonMinute);
+            yield return null;
+            var report = new StringBuilder();
+#if UNITY_EDITOR
+            yield return Measure(report, "full field, crops sorted per tile", false);
+            yield return Measure(report, "full field, crops sorted per tile + HUD", true);
+            foreach (TilemapRenderer layer in World.CurrentRegion.GetComponentsInChildren<TilemapRenderer>())
+            {
+                if (layer.name == "FarmCrops")
+                {
+                    layer.mode = TilemapRenderer.Mode.Chunk;
+                    layer.sortingOrder = 3;
+                }
+            }
+
+            yield return Measure(report, "full field, crops in one sheet below the cats", false);
+#endif
+            File.WriteAllText(Path.Combine(directory, "render_field.txt"), report.ToString());
+            TestContext.WriteLine(report.ToString());
+        }
+
 #if UNITY_EDITOR
         // Capture 와 같은 길로 몇 번 그린 뒤 마지막 한 번의 통계를 적는다. 배치 모드에는 게임 뷰가 없어 카메라를 직접 그린다.
         private static IEnumerator Measure(StringBuilder report, string label, bool includeUi)

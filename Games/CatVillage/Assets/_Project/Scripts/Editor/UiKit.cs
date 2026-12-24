@@ -76,6 +76,9 @@ namespace CatGames.CatVillage.Editor
         /// <summary>가방 (고른 것이 없는 접힌 핫바 칸).</summary>
         internal const string Bag = "SPR_UI_Bag";
 
+        /// <summary>안내의 가리킴: 오른쪽을 가리키는 물방울 핀. 끝에 꺾쇠가 있고 둥근 쪽의 가운데가 그림의 가운데다 (거기를 축으로 돌린다).</summary>
+        internal const string GuidePin = "SPR_UI_GuidePin";
+
         /// <summary>동그라미와 테두리 그림의 지름 (캔버스 단위 = 그림의 px). 이보다 작게 줄여 쓴다.</summary>
         internal const int DiscSize = 128;
 
@@ -99,6 +102,12 @@ namespace CatGames.CatVillage.Editor
 
         /// <summary>가방 그림의 한 변.</summary>
         internal const int BagSize = 64;
+
+        /// <summary>핀 그림의 크기와, 둥근 쪽의 지름, 그 가운데에서 끝까지의 거리.</summary>
+        internal const int GuidePinWidth = 140;
+        internal const int GuidePinHeight = 92;
+        internal const int GuidePinDisc = 88;
+        internal const float GuidePinReach = 68f;
 
         // 시트의 칸 사이 여백. Bilinear 가 이웃 그림을 섞지 않게 한다.
         private const int Gap = 4;
@@ -212,6 +221,7 @@ namespace CatGames.CatVillage.Editor
                 HudDiscPiece(style),
                 HudDiscIdlePiece(style),
                 BagPiece(style),
+                GuidePinPiece(style),
             };
         }
 
@@ -511,6 +521,42 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 크림 원판과 갈색 테. 늘리지 않는다 (HudDiscSize 그대로 놓는다).
+        // 핀의 바탕 (M10f 고침 6, 추천안. 답 기다림): 옅은 민트. 노란 바탕에서는 달이 묻히고 풀밭에서 동전으로 보였고, 크림은 누르는 버튼과 같다.
+        // 되돌리려면 이 값을 (255, 222, 133) 으로 바꾸고 빌더를 돌린다.
+        private static readonly Color32 s_guidePinFill = new Color32(196, 240, 224, 255);
+        private const float GuidePinTipRadius = 19f;
+        private const float GuidePinChevronWidth = 6f;
+
+        // 크고 작은 두 원을 접선으로 이은 물방울. 꺾쇠는 작은 원 안이다: 원판에 잘리지 않는다.
+        private static Piece GuidePinPiece(UiStyle style)
+        {
+            const float Radius = GuidePinDisc * 0.5f;
+            const float TipAt = GuidePinReach - GuidePinTipRadius;
+            const float Slope = (Radius - GuidePinTipRadius) / TipAt;
+            float run = Mathf.Sqrt(1f - Slope * Slope);
+            var center = new Vector2(GuidePinWidth * 0.5f, GuidePinHeight * 0.5f);
+            var apex = new Vector2(56f, 0f);
+            var foot = new Vector2(46f, 10f);
+            Color32 line = style.Line;
+            float lineWidth = style.ButtonLine;
+            Color32[] pixels = Paint(GuidePinWidth, GuidePinHeight, p =>
+            {
+                // 위아래가 같은 모양이라 위쪽만 잰다.
+                var q = new Vector2(p.x - center.x, Mathf.Abs(p.y - center.y));
+                float along = q.x * run - q.y * Slope;
+                float d = along < 0f ? q.magnitude - Radius
+                    : along > run * TipAt ? Vector2.Distance(q, new Vector2(TipAt, 0f)) - GuidePinTipRadius
+                    : q.x * Slope + q.y * run - Radius;
+                if (d > 0f)
+                {
+                    return default;
+                }
+
+                return d > -lineWidth || SegmentDistance(q, foot, apex) <= GuidePinChevronWidth * 0.5f ? line : s_guidePinFill;
+            });
+            return new Piece(GuidePin, GuidePinWidth, GuidePinHeight, pixels, Vector4.zero);
+        }
+
         private static Piece HudDiscPiece(UiStyle style)
         {
             float r = HudDiscSize * 0.5f;

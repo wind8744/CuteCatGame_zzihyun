@@ -207,7 +207,9 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadGameFrozen();
             ShowGoal(GuideGoalKind.Ship, 0, 0, false);
-            PointAt(CameraSpot(0f, 0f), false);
+
+            // 고양이는 화면의 가운데에 있다. 곁에 있을 때의 자리는 Pointer_AroundTheCat_… 이 본다.
+            PointAt(CameraSpot(3f, 0f), false);
             Tick();
             Assert.IsTrue(Pointer.IsShown);
             Assert.IsTrue(Pointer.IsInside);
@@ -219,10 +221,68 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0f, Mathf.DeltaAngle(0f, TailAngle()), 20f, "오른쪽 밖인데 오른쪽을 가리키지 않는다");
 
             // 대상이 위 띠에 붙었다. 아래에 서서 위를 가리킨다.
-            PointAt(CameraSpot(0f, 2.8f), false);
+            PointAt(CameraSpot(3f, 2.8f), false);
             Tick();
             Assert.IsTrue(Pointer.IsInside);
             Assert.AreEqual(90f, TailAngle(), 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator Pointer_AroundTheCat_NeverCoversIt()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            var failures = new List<string>();
+            int shown = 0;
+            for (float y = -2f; y <= 2f; y += 0.25f)
+            {
+                for (float x = -2f; x <= 2f; x += 0.25f)
+                {
+                    PointAt(Player.transform.position + new Vector3(x, y, 0f), false);
+                    Tick();
+                    Tick();
+                    if (Pointer.IsShown)
+                    {
+                        shown++;
+                        if (PinRect().Overlaps(CatRect()))
+                        {
+                            failures.Add(x + ", " + y);
+                        }
+                    }
+                }
+            }
+
+            Assert.IsEmpty(failures, "가리킴이 고양이를 덮는 대상의 자리 (고양이에서, 칸): " + string.Join(" / ", failures));
+            Assert.Greater(shown, 17 * 17 / 2, "거의 숨기만 한다");
+        }
+
+        [UnityTest]
+        public IEnumerator Pointer_CatPassesBy_TurnsOnceAndStaysPut()
+        {
+            yield return LoadGameFrozen();
+            ShowGoal(GuideGoalKind.Ship, 0, 0, false);
+            Vector3 start = Player.transform.position;
+            Vector3 target = start + new Vector3(0f, 1f, 0f);
+            Player.transform.position = start + new Vector3(0f, -1f, 0f);
+            PointAt(target, false);
+            Tick();
+            Tick();
+            Assert.AreEqual(270f, TailAngle(), 1f, "전제: 고양이가 멀면 대상의 위다");
+
+            // 대상의 위쪽으로 걸어 올라가며 매 프레임 조금씩 떤다. 자리는 한 번만 바뀐다.
+            int turns = 0;
+            float angle = TailAngle();
+            for (int i = 0; i <= 300; i++)
+            {
+                float shake = i % 2 == 0 ? 0.03f : -0.03f;
+                Player.transform.position = start + new Vector3(0f, -1f + i * 0.01f + shake, 0f);
+                Pointer.Advance(0.02f);
+                turns += Mathf.Abs(Mathf.DeltaAngle(angle, TailAngle())) > 1f ? 1 : 0;
+                angle = TailAngle();
+            }
+
+            Assert.AreEqual(90f, TailAngle(), 1f, "대상의 바로 위에 선 고양이를 비켜 아래로 가지 않았다");
+            Assert.AreEqual(1, turns, "자리를 오간다");
         }
 
         [UnityTest]
@@ -396,6 +456,79 @@ namespace CatGames.CatVillage.Tests
             Assert.IsEmpty(failures, failures.Count + " 곳: " + string.Join("\n", failures.GetRange(0, Mathf.Min(12, failures.Count))));
         }
 
+        /// <summary>고양이가 바로 곁에 선 대상들을 가리키는 화면 (M10f 고침 6): 윗줄과 아랫줄의 작물, 침대, 상자, 물가. 핀이 고양이를 덮지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator Pointer_TargetNextToTheCat_IsCaptured([Values("crop-above", "crop-below", "bed", "box", "water")] string id)
+        {
+            GuideGoalKind goal = GuideGoalKind.Harvest;
+            Vector2Int cell = new Vector2Int(9, 11);
+            switch (id)
+            {
+                case "bed":
+                    yield return LoadHome(true, new Vector2Int(2, 5), null);
+                    goal = GuideGoalKind.Sleep;
+                    cell = CellOf(Object.FindAnyObjectByType<Bed>());
+                    break;
+                case "box":
+                    yield return LoadWild(true, FarmId, s_farmSpot, 1, Morning, null);
+                    goal = GuideGoalKind.Ship;
+                    cell = CellOf(Object.FindAnyObjectByType<ShippingBin>());
+                    break;
+                case "water":
+                    yield return LoadWild(true, FarmId, s_shore, 1, Morning, null);
+                    goal = GuideGoalKind.SeeBoard;
+                    cell = s_water;
+                    break;
+                default:
+                    var plots = new List<string>();
+                    for (int i = 0; i < 40; i++)
+                    {
+                        plots.Add(PlayModeTestHelpers.PlotJson(FarmId, 5 + i % 10, 9 + i / 10, i / 10 % 2 == 0 ? "Tomato" : "Pumpkin", 5, 0));
+                    }
+
+                    yield return LoadGameWithFarm(true, FarmId, new Vector2Int(9, 10), PlayModeTestHelpers.FarmLevelJson(2, 0, plots.ToArray()), null);
+                    cell = id == "crop-above" ? new Vector2Int(9, 11) : new Vector2Int(9, 9);
+                    break;
+            }
+
+            SelectLocale(KoreanCode);
+            bool isBelow = id == "crop-below";
+            Vector3 spot = World.CurrentRegion.CellToWorld(cell + (isBelow ? Vector2Int.up : Vector2Int.down));
+            Player.transform.position = spot;
+            ShowGoal(goal, 0, 0, false);
+            Rect area = World.CurrentRegion.TryGetInteractableAt(cell, out Interactable facility)
+                ? World.CurrentRegion.TargetArea(facility)
+                : World.CurrentRegion.CellArea(cell);
+            Services.Get<EventBus>().Publish(new GuidePointerChanged(true, World.CurrentRegion.CellToWorld(cell), area.yMax, false, false, 0));
+            foreach (Vector3Int screen in Screens())
+            {
+                PhoneView view = PhoneView.Begin(screen.x, screen.y);
+                try
+                {
+                    yield return view.Settle(screen.z != 0);
+                    Tick();
+                    Tick();
+                    Canvas.ForceUpdateCanvases();
+                    string folder = Environment.GetEnvironmentVariable(CaptureVariable);
+                    if (!string.IsNullOrEmpty(folder))
+                    {
+                        view.Save(Path.Combine(folder, "m10f-fix6-pin-" + id + "-" + screen.x + ".png"));
+                    }
+
+                    Assert.IsTrue(!Pointer.IsShown || !PinRect().Overlaps(CatRect()), "핀이 고양이를 덮는다: " + screen.x);
+                }
+                finally
+                {
+                    view.End();
+                }
+            }
+        }
+
+        private Vector2Int CellOf(Interactable facility)
+        {
+            return World.CurrentRegion.WorldToCell(facility.transform.position);
+        }
+
         // 집은 화면보다 작아 카메라가 서 있다. 북쪽 벽의 시설 (침대, 작업대, 책장) 이 목표 판 밑에 들어가지 않는지 화면으로 남긴다.
         [UnityTest]
         public IEnumerator Home_LongestGoal_IsCaptured([ValueSource(nameof(Screens))] Vector3Int screen)
@@ -497,7 +630,7 @@ namespace CatGames.CatVillage.Tests
                     string folder = Environment.GetEnvironmentVariable(CaptureVariable);
                     if (!string.IsNullOrEmpty(folder))
                     {
-                        view.Save(Path.Combine(folder, "m10f-fix4-" + id + "-" + screen.x + "-" + locale + ".png"));
+                        view.Save(Path.Combine(folder, "m10f-fix6-" + id + "-" + screen.x + "-" + locale + ".png"));
                     }
                 }
                 finally
@@ -740,6 +873,23 @@ namespace CatGames.CatVillage.Tests
         private static void PointAt(Vector3 world, bool isMuted)
         {
             Services.Get<EventBus>().Publish(new GuidePointerChanged(true, world, world.y + 0.5f, false, isMuted, 0));
+        }
+
+        // 핀의 둥근 쪽과 고양이의 그림이 화면에서 덮는 자리 (픽셀).
+        private static Rect PinRect()
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)Hud.Find(DiscPath)).GetWorldCorners(corners);
+            Vector2 low = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+            return Rect.MinMaxRect(low.x, low.y, RectTransformUtility.WorldToScreenPoint(null, corners[2]).x, RectTransformUtility.WorldToScreenPoint(null, corners[2]).y);
+        }
+
+        private Rect CatRect()
+        {
+            Vector3 feet = Player.transform.position;
+            Vector2 low = Camera.main.WorldToScreenPoint(feet + new Vector3(-0.3f, 0.02f, 0f));
+            Vector2 high = Camera.main.WorldToScreenPoint(feet + new Vector3(0.3f, 0.7f, 0f));
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
         }
 
         // 화면 가운데에서 그만큼 (칸) 떨어진 월드의 자리.

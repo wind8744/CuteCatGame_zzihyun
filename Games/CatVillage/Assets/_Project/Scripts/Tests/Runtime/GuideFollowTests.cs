@@ -997,7 +997,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(_shots))
             {
                 Directory.CreateDirectory(_shots);
-                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix4-" : "m10f-s5-") + name + ".png"));
+                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix6-" : "m10f-s5-") + name + ".png"));
             }
         }
     }

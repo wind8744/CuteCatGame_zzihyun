@@ -33,9 +33,12 @@ SOIL_LIGHT = (134, 94, 68)
 LEAF, LEAF_DARK, LEAF_LIGHT = mi.LEAF, mi.LEAF_DARK, mi.LEAF_LIGHT
 LEAF_VEIN = (74, 142, 74)   # 짙은 잎 위의 잎맥
 STAKE = at.WOOD
-VINE = (112, 184, 100)      # 호박과 덜 자란 토마토의 잎: 나머지보다 한 톤 짙어 열매가 떠 보인다
-UNRIPE = (176, 214, 120)
-UNRIPE_LINE = (128, 178, 84)
+VINE = (112, 184, 100)      # 호박의 잎: 나머지보다 한 톤 짙어 열매가 떠 보인다
+# 덜 자란 토마토 (M10f 고침 6, 추천안. 답 기다림): 잎과 잎맥은 다 자란 것과 같은 연두고, 덜 익은 열매는 그 위에서 갈리게 잎보다 짙다.
+# 되돌리려면 잎을 (VINE, LEAF_VEIN), 열매를 (176, 214, 120), 열매의 선을 (128, 178, 84) 로 바꾼다.
+TOMATO_YOUNG_LEAF = (LEAF_LIGHT, LEAF)
+UNRIPE = (120, 184, 92)
+UNRIPE_LINE = (84, 146, 66)
 
 CROPS = ("Catnip", "Carrot", "Pumpkin", "Tomato", "Radish", "Cabbage")
 STAGES = ("Seed", "Sprout", "Growing", "Mature")
@@ -280,15 +283,15 @@ def pumpkin(p, stage):
 def tomato(p, stage):
     if stage == "Sprout":
         stalk(p, CX, GROUND, CX, 56)
-        pair(p, 60, 11, 9, 7.5, VINE, LEAF_VEIN)
-        pair(p, 71, 15, 3, 8, VINE, LEAF_VEIN)
+        pair(p, 60, 11, 9, 7.5, *TOMATO_YOUNG_LEAF)
+        pair(p, 71, 15, 3, 8, *TOMATO_YOUNG_LEAF)
     else:
         top = 19 if stage == "Mature" else 32
         shape(p, at.rect(CX - 2.6, top, CX + 2.6, GROUND + 2, 1.5), STAKE)
         if stage == "Growing":
-            pair(p, 50, 18, 9, 10, VINE, LEAF_VEIN)
-            pair(p, 62, 22, 5, 11, VINE, LEAF_VEIN)
-            pair(p, 74, 21, 0, 11, VINE, LEAF_VEIN)
+            pair(p, 50, 18, 9, 10, *TOMATO_YOUNG_LEAF)
+            pair(p, 62, 22, 5, 11, *TOMATO_YOUNG_LEAF)
+            pair(p, 74, 21, 0, 11, *TOMATO_YOUNG_LEAF)
             tomato_fruit(p, CX - 9, 62, 5.5, False)
             tomato_fruit(p, CX + 10, 54, 5.5, False)
         else:

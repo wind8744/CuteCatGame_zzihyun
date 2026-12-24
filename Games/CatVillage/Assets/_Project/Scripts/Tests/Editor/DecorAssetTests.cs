@@ -668,7 +668,7 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Regions_DecorLayer_IsEmptyAndSortedBetweenCropsAndCat()
+        public void Regions_DecorLayer_IsEmptyAndSortedBelowStandingThings()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
             Assert.IsTrue(player != null, "에셋이 없다: " + PlayerPrefabPath);
@@ -685,9 +685,9 @@ namespace CatGames.CatVillage.Editor.Tests
                     Tilemap crops = RequireTilemap(region, FarmCropsPath, prefabName);
                     int decorOrder = RequireRenderer(decor, prefabName).sortingOrder;
 
-                    // 가구는 작물 위, 고양이 아래에 그린다.
+                    // 가구와 덮개는 서 있는 것 (작물, 고양이) 아래에 그린다.
                     Assert.AreEqual(DecorSortingOrder, decorOrder, prefabName + " 의 " + DecorPath);
-                    Assert.Greater(decorOrder, RequireRenderer(crops, prefabName).sortingOrder, prefabName + " 의 가구가 작물 아래에 그려진다");
+                    Assert.Less(decorOrder, RequireRenderer(crops, prefabName).sortingOrder, prefabName + " 의 가구가 작물 위에 그려진다");
                     Assert.Less(decorOrder, cat.sortingOrder, prefabName + " 의 가구가 고양이 위에 그려진다");
 
                     // 지역 프리팹은 놓인 가구를 갖지 않는다. 타일은 플레이 중에만 칠한다.

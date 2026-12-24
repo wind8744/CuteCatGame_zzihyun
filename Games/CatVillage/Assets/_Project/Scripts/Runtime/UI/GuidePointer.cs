@@ -10,8 +10,8 @@ using CatGames.UI;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 안내의 가리킴 하나 (M10f S4): 목표 판과 같은 그림이 든 작은 원판과 방향 꼬리. 대상이 화면 안이면 대상의 그림 위에 떠서 아래를, 밖이면 화면 가장자리에 서서 그쪽을 가리킨다.
-    /// 대상이 화면 맨 위에 붙어 있어 위에 설 자리가 없으면 대상의 아래에 서서 위를 가리킨다. 안과 밖을 오갈 때는 짧게 미끄러진다.
+    /// 안내의 가리킴 하나 (M10f S4): 목표 판과 같은 그림이 든 물방울 핀. 대상이 화면 안이면 대상의 그림 위에 떠서 아래를, 밖이면 화면 가장자리에 서서 그쪽을 가리킨다.
+    /// 위에 설 자리가 없거나 (화면 맨 위) 거기에 고양이가 있으면 대상의 아래나 옆에 서서 대상을 가리킨다 (M10f 고침 6). 자리를 옮길 때는 짧게 미끄러진다.
     /// 첫날의 목표에는 늘 보이고, 그 뒤에는 목표가 바뀌거나 지역에 들어오거나 아침이 오거나 막혔을 때(GuideHint), 그리고 목표 판을 눌렀을 때(GuideGoalPressed) 잠깐만 보인다.
     /// 버튼이 이미 그 일을 하겠다고 하거나 낚시 중이면(IsMuted), 조작이 잠겼으면, 목표 판에 도장이 찍혀 있으면 숨는다.
     /// 게임플레이를 모른다: 버스가 준 월드 자리를 카메라로 옮기기만 한다. 탭을 받지 않고 프레임마다 할당하지 않는다.
@@ -27,11 +27,22 @@ namespace CatGames.CatVillage.UI
         private const float Down = -90f;
         private const float Up = 90f;
 
+        // 설 자리의 차례. 앞의 것이 비어 있으면 그 자리다.
+        private const int SideCount = 4;
+
+        private enum Side
+        {
+            Above,
+            Below,
+            Right,
+            Left,
+        }
+
         [SerializeField] private GuideSettings _settings;
         [SerializeField] private GuideGoalPlate _plate;
-        [Tooltip("The disc. Its centre is moved over the canvas; the tail turns around it.")]
+        [Tooltip("The round part of the pin. Its centre is moved over the canvas; the pin turns around it.")]
         [SerializeField] private RectTransform _disc;
-        [Tooltip("Turned so that its right side faces the target.")]
+        [Tooltip("The pin's picture. Turned so that its right side (the tip) faces the target.")]
         [SerializeField] private RectTransform _tail;
         [SerializeField] private Image _icon;
         [SerializeField] private CanvasGroup _group;
@@ -41,6 +52,10 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private StickRestHint _stickHint;
         [SerializeField] private RectTransform _stickDisc;
         [SerializeField] private Camera _worldCamera;
+        [Tooltip("The player's cat (its feet). The pin never covers it.")]
+        [SerializeField] private Transform _cat;
+        [Tooltip("What the cat's picture covers around its feet (world units).")]
+        [SerializeField] private Rect _catArea = new Rect(-0.32f, 0f, 0.64f, 0.76f);
 
         private EventBus _bus;
         private DeviceSettings _device;
@@ -57,6 +72,11 @@ namespace CatGames.CatVillage.UI
         private bool _wasShown;
         private Vector2 _lastPlace;
         private Vector2 _slide;
+
+        // 대상의 어느 쪽에 서 있는가와 그때의 대상. 고양이가 경계에 서 있어도 자리를 오가지 않게 지금 쪽을 조금 봐준다.
+        private Side _side;
+        private Vector3 _drawnTarget;
+        private bool _isCrowded;
 
         /// <summary>가리킴이 보이면 true (나타나고 사라지는 중도 든다).</summary>
         public bool IsShown => _group.alpha > 0f;
@@ -142,8 +162,24 @@ namespace CatGames.CatVillage.UI
             bool isInside = inside.Contains(target) || (_wasShown && _wasInside && safe.Contains(target));
             float angle;
             Rect frame = Inset(safe, _settings.PointerFrame, _reach);
-            Vector2 place = isInside ? PlaceBy(middle, area, frame, out angle) : PlaceAtEdge(target, frame, out angle);
-            if (_wasShown && isInside != _wasInside)
+            Rect cat = CatRect(area);
+            Side side = _wasShown ? _side : Side.Above;
+            _isCrowded = false;
+            Vector2 place = isInside ? PlaceBy(middle, area, frame, cat, ref side, out angle) : PlaceAtEdge(target, frame, cat, out angle);
+            if (_isCrowded)
+            {
+                // 고양이의 곁에 설 자리가 하나도 없다. 대상이 바로 곁이라는 뜻이므로 꺾쇠에 맡긴다. 다시 나타날 때는 여유가 있어야 한다.
+                _group.alpha = 0f;
+                _wasShown = false;
+                return;
+            }
+
+            // 대상이 조금씩 걸어도 (동물) 같은 대상이다.
+            bool isTurned = isInside && side != _side && (middle - _drawnTarget).sqrMagnitude < HalfCell * HalfCell;
+            _side = side;
+            _drawnTarget = middle;
+
+            if (_wasShown && (isInside != _wasInside || isTurned))
             {
                 _slide = _lastPlace - place;
             }
@@ -163,30 +199,101 @@ namespace CatGames.CatVillage.UI
             _tail.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
-        // 대상의 그림 위. 위 띠나 목표 판에 닿으면 대상의 아래로 내려가 위를 가리킨다. 대상이 조작 버튼 뒤에 있으면 버튼 위까지 올라온다.
-        private Vector2 PlaceBy(Vector3 middle, Rect area, Rect frame, out float angle)
+        // 대상의 네 쪽 가운데 화면에 들고 고양이를 덮지 않는 첫 자리. 지금 쪽은 비어 있기만 하면 되고, 다른 쪽은 여유가 있어야 옮긴다.
+        // 다 막혔으면 대상의 위에 바짝 붙고, 그것도 고양이를 덮으면 숨는다.
+        private Vector2 PlaceBy(Vector3 middle, Rect area, Rect frame, Rect cat, ref Side side, out float angle)
         {
-            Vector2 above = ToCanvas(new Vector3(middle.x, _target.Top, middle.z), area) + Vector2.up * (_settings.PointerGap + _reach);
-            Vector2 below = ToCanvas(new Vector3(middle.x, middle.y - HalfCell, middle.z), area) + Vector2.down * (_settings.PointerGap + _reach);
-            below = Clamp(below, frame);
-
-            // 납작한 화면에서는 아래로 내려간 자리가 쉬는 스틱일 수 있다. 그때는 위에 바짝 붙는다.
-            if (above.y + _settings.HopHeight > frame.yMax && AboveStick(below) == below)
+            for (int i = 0; i < SideCount; i++)
             {
-                angle = Up;
-                return below;
+                var candidate = (Side)i;
+                Rect clear = _wasShown && candidate == side ? cat : Grow(cat, _settings.PointerGap);
+                if (TryStand(candidate, middle, area, frame, out Vector2 spot, out angle) && !Covers(spot, angle, clear))
+                {
+                    side = candidate;
+                    return spot;
+                }
             }
 
-            angle = Down;
-            return AboveStick(Clamp(above, frame));
+            side = Side.Above;
+            TryStand(side, middle, area, frame, out Vector2 place, out angle);
+            _isCrowded = Covers(place, angle, cat);
+            return place;
         }
 
-        private Vector2 PlaceAtEdge(Vector2 target, Rect frame, out float angle)
+        // 대상의 그 쪽에 선 자리와 대상을 보는 각도. 화면의 틀에 들지 않으면 false. 대상이 조작 버튼 뒤에 있으면 버튼 위까지 올라온다.
+        private bool TryStand(Side side, Vector3 middle, Rect area, Rect frame, out Vector2 spot, out float angle)
+        {
+            float away = _settings.PointerGap + _reach;
+            switch (side)
+            {
+                case Side.Above:
+                    Vector2 above = ToCanvas(new Vector3(middle.x, _target.Top, middle.z), area) + Vector2.up * away;
+                    angle = Down;
+                    spot = AboveStick(Clamp(above, frame));
+                    return above.y + _settings.HopHeight <= frame.yMax;
+                case Side.Below:
+                    // 납작한 화면에서는 아래로 내려간 자리가 쉬는 스틱일 수 있다.
+                    Vector2 below = ToCanvas(new Vector3(middle.x, middle.y - HalfCell, middle.z), area) + Vector2.down * away;
+                    angle = Up;
+                    spot = Clamp(below, frame);
+                    return below.y >= frame.yMin && AboveStick(spot) == spot;
+                default:
+                    float sign = side == Side.Right ? 1f : -1f;
+                    Vector2 beside = ToCanvas(new Vector3(middle.x + sign * HalfCell, middle.y, middle.z), area) + Vector2.right * (sign * away);
+                    spot = AboveStick(Clamp(beside, frame));
+                    angle = AngleTo(ToCanvas(middle, area) - spot);
+                    return beside.x >= frame.xMin && beside.x <= frame.xMax;
+            }
+        }
+
+        private Vector2 PlaceAtEdge(Vector2 target, Rect frame, Rect cat, out float angle)
         {
             Vector2 place = AboveStick(Clamp(target, frame));
-            Vector2 toTarget = target - place;
-            angle = toTarget.sqrMagnitude > 0f ? Mathf.Atan2(toTarget.y, toTarget.x) * Mathf.Rad2Deg : Right;
+            angle = AngleTo(target - place);
+
+            // 지역의 가장자리에서는 카메라가 멈춰 고양이가 화면 끝까지 간다. 겹치면 대상 쪽 옆으로 비킨다.
+            if (Covers(place, angle, cat))
+            {
+                bool isRight = target.x >= cat.center.x;
+                float right = cat.xMax + _reach;
+                float left = cat.xMin - _reach;
+                place.x = (isRight && right <= frame.xMax) || left < frame.xMin ? right : left;
+                angle = AngleTo(target - place);
+            }
+
             return place;
+        }
+
+        // 핀이 (튀어 오른 만큼 더해) 그 자리를 덮으면 true.
+        private bool Covers(Vector2 place, float angle, Rect other)
+        {
+            var toTarget = new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad));
+            Vector2 tip = toTarget * _reach;
+            Vector2 hop = toTarget * -_settings.HopHeight;
+            Vector2 half = _disc.rect.size * 0.5f;
+            return place.x + Mathf.Max(half.x + Mathf.Max(hop.x, 0f), tip.x) > other.xMin
+                && place.x - Mathf.Max(half.x + Mathf.Max(-hop.x, 0f), -tip.x) < other.xMax
+                && place.y + Mathf.Max(half.y + Mathf.Max(hop.y, 0f), tip.y) > other.yMin
+                && place.y - Mathf.Max(half.y + Mathf.Max(-hop.y, 0f), -tip.y) < other.yMax;
+        }
+
+        // 고양이의 그림이 덮는 캔버스의 자리.
+        private Rect CatRect(Rect area)
+        {
+            Vector3 feet = _cat.position;
+            Vector2 low = ToCanvas(feet + new Vector3(_catArea.xMin, _catArea.yMin, 0f), area);
+            Vector2 high = ToCanvas(feet + new Vector3(_catArea.xMax, _catArea.yMax, 0f), area);
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        private static float AngleTo(Vector2 direction)
+        {
+            return direction.sqrMagnitude > 0f ? Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg : Right;
+        }
+
+        private static Rect Grow(Rect rect, float by)
+        {
+            return Rect.MinMaxRect(rect.xMin - by, rect.yMin - by, rect.xMax + by, rect.yMax + by);
         }
 
         // 첫 걸음 전에는 쉬는 스틱 원판이 구석에 있다. 겹치면 그 위로 비킨다.

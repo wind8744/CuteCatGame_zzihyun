@@ -5,6 +5,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using TMPro;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -17,6 +18,7 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class QuestBoardTests : SceneTestBase
     {
+        private const string CoinsRowPath = "Content/Window/Coins";
         private const string VillageRegionId = "Village";
 
         private const string CatnipSeedsItemId = "CatnipSeeds";
@@ -306,6 +308,36 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(NoCoinsText, Board.CoinsText);
             Assert.AreEqual(CoinsOneShort, Economy.Coins, "모자란 재화가 일부라도 나갔다");
             Assert.IsFalse(Quests.IsComplete);
+            yield return CloseBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator Rows_Waiting_FadeOnlyThePlate_AndFullRowsAreStamped()
+        {
+            yield return LoadQuest(true, BagWith(PlayModeTestHelpers.CloverItemId, LastClover), PlentyOfCoins, AlmostDoneQuestJson(0));
+            yield return OpenBoard();
+            Transform coins = Board.transform.Find(CoinsRowPath);
+            Assert.Less(coins.GetComponent<Image>().color.a, 1f, "기다리는 재화 줄의 판이 흐리지 않다");
+            Assert.IsNull(coins.GetComponent<CanvasGroup>(), "줄 전체가 흐려진다");
+            Assert.AreEqual(1f, coins.Find("Count").GetComponent<TMP_Text>().color.a, "수가 흐리다");
+            Assert.AreEqual(1f, coins.Find("Icon").GetComponent<Image>().color.a, "동전이 흐리다");
+            Assert.IsTrue(coins.Find("Tag").gameObject.activeSelf, "마지막에 받는다는 표가 없다");
+            Assert.IsTrue(Board.IsRowStamped(CatnipEntry), "다 낸 줄에 도장이 없다");
+            Assert.IsFalse(Board.IsCoinsStamped);
+
+            RequestDeliver();
+            Assert.AreEqual(1f, coins.GetComponent<Image>().color.a, "차례가 왔는데 판이 흐리다");
+            Assert.IsFalse(coins.Find("Tag").gameObject.activeSelf);
+            Assert.IsTrue(Board.IsCoinsStamped, "다 낸 재화에 도장이 없다");
+            yield return CloseBoard();
+
+            yield return LoadQuest(true, null, 0, PlayModeTestHelpers.QuestJson(0, 0, 0, 0, 0, 0));
+            yield return OpenBoard();
+            for (int i = 0; i < Board.RowCount; i++)
+            {
+                Assert.IsFalse(Board.IsRowStamped(i), "아무것도 안 냈는데 도장이 있다: " + i);
+            }
+
             yield return CloseBoard();
         }
 

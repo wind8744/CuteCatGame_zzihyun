@@ -1491,6 +1491,10 @@ MonoBehaviour:
     m_Key: notice.coinsLast
     m_Metadata:
       m_Items: []
+  - m_Id: 5515656035295232
+    m_Key: quest.coinsLast
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

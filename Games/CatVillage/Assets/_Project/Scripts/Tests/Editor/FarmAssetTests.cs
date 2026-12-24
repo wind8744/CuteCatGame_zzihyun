@@ -40,7 +40,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FarmSoilPath = "Grid/FarmSoil";
         private const string FarmCropsPath = "Grid/FarmCrops";
         private const int FarmSoilSortingOrder = 2;
-        private const int FarmCropsSortingOrder = 3;
+
+        // 고양이·시설과 같은 순서다 (M10f 고침 6). 앞뒤는 타일의 앵커의 y 가 정하고, 칸의 가운데 (고양이의 발) 보다 조금만 아래다.
+        private const int FarmCropsSortingOrder = 9;
+        private const float CropLineLowest = 0.4f;
+        private const float CropLineHighest = 0.49f;
 
         private const string VillageId = "Village";
         private const string FarmId = "Farm";
@@ -562,12 +566,14 @@ namespace CatGames.CatVillage.Editor.Tests
                     Tilemap farmSoil = RequireTilemap(region, FarmSoilPath);
                     Tilemap farmCrops = RequireTilemap(region, FarmCropsPath);
 
-                    // 밭 그림은 장애물 위, 고양이 아래에 그린다. 작물은 흙 위다.
+                    // 흙은 장애물 위, 고양이 아래에 그린다. 작물은 고양이와 한 순서에서 타일마다 앞뒤를 가린다.
                     int obstaclesOrder = RequireRenderer(obstacles, regionId).sortingOrder;
                     int soilOrder = RequireRenderer(farmSoil, regionId).sortingOrder;
                     int cropsOrder = RequireRenderer(farmCrops, regionId).sortingOrder;
                     Assert.AreEqual(FarmSoilSortingOrder, soilOrder, regionId + " 의 " + FarmSoilPath);
                     Assert.AreEqual(FarmCropsSortingOrder, cropsOrder, regionId + " 의 " + FarmCropsPath);
+                    Assert.AreEqual(TilemapRenderer.Mode.Individual, RequireRenderer(farmCrops, regionId).mode, regionId + " 의 작물이 한 덩이로 정렬된다");
+                    Assert.That(farmCrops.tileAnchor.y, Is.InRange(CropLineLowest, CropLineHighest), regionId + " 의 작물의 줄");
                     Assert.Less(obstaclesOrder, soilOrder, regionId + " 의 밭 그림이 장애물 아래에 그려진다");
 
                     // 지역 프리팹은 밭 상태를 갖지 않는다. 타일은 플레이 중에만 칠한다.

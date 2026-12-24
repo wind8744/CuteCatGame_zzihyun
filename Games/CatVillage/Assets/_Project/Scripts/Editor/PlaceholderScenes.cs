@@ -219,6 +219,16 @@ namespace CatGames.CatVillage.Editor
         private const float QuestCountWidth = 290f;
         private const float QuestCountHeight = 80f;
         private const float QuestFontSize = 52f;
+
+        // 다 낸 줄의 발바닥 도장 (목표 판의 것). 수의 오른쪽이다.
+        private const float QuestStampX = 178f;
+        private const float QuestStampSize = 52f;
+        private const float QuestStampTilt = -12f;
+
+        // 재화 줄의 "마지막에" 표. 줄의 오른쪽 위 모서리에 걸친다: 수와 겹치지 않는다.
+        private const float QuestTagFontSize = 30f;
+        private static readonly Vector2 s_questTagPosition = new Vector2(155f, 47f);
+        private static readonly Vector2 s_questTagSize = new Vector2(122f, 42f);
         private const string QuestEmptyProgress = "0 / 0";
 
         // 요리 창. 가게 창과 같은 가운데(WindowCenterY)에 서고 더 넓고 높다. 레시피 여덟이 두 칸씩 네 줄이라 (M11b S14) 높이가 가게 창보다 한 줄(ShopRowPitch)만큼 크다:
@@ -1048,7 +1058,7 @@ namespace CatGames.CatVillage.Editor
 
             // 안내의 목표 판과 가리킴 (M10f S4). 조작 뭉치와 창이 그 위에 그려진다.
             GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings);
-            CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera);
+            CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera, player.transform);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
             HotbarHud hotbar = CreateHotbar(hud.transform, catalog, actionButton);
@@ -2226,6 +2236,7 @@ namespace CatGames.CatVillage.Editor
             var rows = new List<Object>();
             var rowIcons = new List<Object>();
             var rowCounts = new List<Object>();
+            var rowStamps = new List<Object>();
             for (int i = 0; i < PlaceholderRanch.QuestRowCount; i++)
             {
                 var position = new Vector2(
@@ -2233,17 +2244,22 @@ namespace CatGames.CatVillage.Editor
                     QuestFirstRowY - QuestRowPitch * (i / QuestColumnCount));
                 Image row = CreateQuestCell(
                     window.transform, QuestRowNamePrefix + i, position, cellSize,
-                    null, QuestItemIconSize, textColor, out Image icon, out TextMeshProUGUI count);
+                    null, QuestItemIconSize, textColor, out Image icon, out TextMeshProUGUI count, out Image stamp);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(icon);
                 rowCounts.Add(count);
+                rowStamps.Add(stamp.gameObject);
             }
 
-            // 재화는 재료를 다 낸 뒤에 받으므로 맨 아래 줄이고, 그 전에는 QuestBoardPanel 이 줄 전체를 흐리게 한다.
+            // 재화는 재료를 다 낸 뒤에 받으므로 맨 아래 줄이고, 그 전에는 QuestBoardPanel 이 줄의 판을 흐리게 하고 표를 붙인다.
             Image coinsRow = CreateQuestCell(
                 window.transform, "Coins", new Vector2(QuestLeftColumnX, QuestBottomRowY), cellSize,
-                coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount);
+                coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount, out Image coinsStamp);
+            Image coinsTag = CreatePillImage(coinsRow.transform, "Tag");
+            coinsTag.raycastTarget = false;
+            Place(coinsTag.rectTransform, s_questTagPosition, s_questTagSize);
+            CreateLocalizedText(coinsTag.transform, "Label", TextKeys.QuestCoinsLast, QuestTagFontSize, textColor, Vector2.zero, s_questTagSize);
 
             // Deliver 와 완수 표시는 같은 자리다. 완수하면 QuestBoardPanel 이 버튼을 끄고 글자를 켠다.
             var actionPosition = new Vector2(QuestLeftColumnX + QuestColumnPitch, QuestBottomRowY);
@@ -2263,7 +2279,10 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowCounts", rowCounts);
             SetObject(panel, "_coinsCount", coinsCount);
-            SetObject(panel, "_coinsRow", coinsRow.gameObject.AddComponent<CanvasGroup>());
+            SetObject(panel, "_coinsPlate", coinsRow);
+            SetObject(panel, "_coinsTag", coinsTag.gameObject);
+            SetObjectArray(panel, "_rowStamps", rowStamps);
+            SetObject(panel, "_coinsStamp", coinsStamp.gameObject);
 
             contentObject.SetActive(false);
             return panel;
@@ -2553,7 +2572,7 @@ namespace CatGames.CatVillage.Editor
         // 게시판 창의 칸 하나: 판, 왼쪽의 아이콘, 그 오른쪽의 "낸 수 / 필요 수". 어느 것도 탭을 받지 않는다.
         private static Image CreateQuestCell(
             Transform parent, string name, Vector2 position, Vector2 size,
-            Sprite iconSprite, float iconSize, Color textColor, out Image icon, out TextMeshProUGUI count)
+            Sprite iconSprite, float iconSize, Color textColor, out Image icon, out TextMeshProUGUI count, out Image stamp)
         {
             Image plate = CreatePlateImage(parent, name);
             plate.raycastTarget = false;
@@ -2568,6 +2587,14 @@ namespace CatGames.CatVillage.Editor
             count = CreateText(plate.transform, "Count", QuestEmptyProgress, QuestFontSize, textColor,
                 new Vector2(QuestCountX, 0f), new Vector2(QuestCountWidth, QuestCountHeight));
             count.alignment = TextAlignmentOptions.MidlineLeft;
+
+            stamp = CreateImage(plate.transform, "Stamp", Color.white);
+            stamp.sprite = UiKit.LoadActionIcon(UiKit.ActionPaw);
+            stamp.preserveAspect = true;
+            stamp.raycastTarget = false;
+            Place(stamp.rectTransform, new Vector2(QuestStampX, 0f), Vector2.one * QuestStampSize);
+            stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, QuestStampTilt);
+            stamp.gameObject.SetActive(false);
             return plate;
         }
 

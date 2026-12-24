@@ -7,7 +7,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 동작 버튼의 대상 표시 (M10d S2, 사용자 결정 §9 168: 크림 모서리 꺾쇠). 플레이어의 제안(PlayerController.Offer)이 칸이면 그 칸을, 그림이 있는 대상(주민, 좌판, 동물, 애완동물)이면
     /// 그 그림의 범위(Region.TargetArea)를 네 모서리 꺾쇠로 감싼다. 제안이 없거나 고양이 자신의 일(당기기, 먹기)이면 숨는다.
-    /// 꺾쇠는 바닥 층이다 (서 있는 것들의 정렬 순서보다 아래): 고양이·주민·좌판 뒤에 깔려 발밑 칸을 고르든 옆 칸을 고르든 얼굴을 덮지 않는다 (M10d R2).
+    /// 꺾쇠는 서 있는 것들과 한 정렬 순서에서 y 로 앞뒤를 가린다 (M10f 고침 6). 대상을 감싼 꺾쇠는 그 대상의 바로 뒤에 깔려 실루엣을 자르지 않고, 그 뒤의 집은 덮는다.
+    /// 칸을 감싼 꺾쇠는 아래 둘이 칸의 아랫변에서 그 칸의 작물 앞에, 위 둘이 칸의 가운데 바로 뒤에 선다. 어느 쪽이든 조종하는 고양이의 얼굴은 덮지 않는다 (M10d R2).
     /// 고양이 대상(주민, 애완동물, 목장 동물)은 실루엣 경계에서 MarkPicturePadding 만큼 떨어져 귀·꼬리를 자르지 않는다.
     /// 숨 쉬고 통통 튀는 동물은 쉬는 자세의 범위를 감싼다 (그림의 틀에서 잰다. M11c S21): 꺾쇠가 몸을 따라 흔들리지 않는다.
     /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기, 오늘 손길을 받은 목장 동물) 은 꺾쇠가 ControlSettings.SoftOfferAlpha 만큼 옅다 (S18).
@@ -21,12 +22,25 @@ namespace CatGames.CatVillage.Gameplay
         private const int TopBit = 2;
         private const float FullTurn = Mathf.PI * 2f;
 
+        // 꺾쇠의 두 줄 (아래 둘, 위 둘). 줄마다 정렬 묶음 하나라 줄의 y 가 앞뒤를 정한다.
+        private const int RowCount = 2;
+        private const int BottomRow = 0;
+        private const int TopRow = 1;
+
+        // 같은 자리에 발을 디딘 것의 바로 뒤에 서는 거리 (칸).
+        private const float BehindGap = 0.01f;
+
+        // 꺾쇠의 팔이 감싼 사각형 바깥으로 나가는 만큼 (칸, 굵기의 반과 숨쉬기). 발이 이보다 아래인 고양이만 위 꺾쇠와 겹친다.
+        private const float ArmReach = 0.1f;
+
         [SerializeField] private PlayerController _player;
         [SerializeField] private WorldController _world;
         [SerializeField] private PetController _pets;
         [SerializeField] private ControlSettings _settings;
         [Tooltip("Corner renderers: bottom-left, bottom-right, top-left, top-right. The sprite is a bottom-left corner.")]
         [SerializeField] private SpriteRenderer[] _corners = new SpriteRenderer[CornerCount];
+        [Tooltip("Sorting groups that hold the corners: the bottom pair, the top pair. Their y sorts the pair among the things that stand.")]
+        [SerializeField] private Transform[] _rows = new Transform[RowCount];
 
         private ActionOffer _shown;
         private int _shownActCount;
@@ -82,20 +96,23 @@ namespace CatGames.CatVillage.Gameplay
             _shown = offer;
             _shownActCount = _player.ActCount;
             _shownRepeatCount = _player.RepeatCount;
-            Rect area = AreaOf(region, offer);
+            Rect area = AreaOf(region, offer, out float feet);
             Area = area;
             float padding = PaddingOf(offer.Kind);
             Outline = OutlineOf(area, padding);
+            SortRows(area, feet, Outline);
             Place(Outline);
             SetSoft(offer.IsSoft);
             SetVisible(true);
         }
 
-        // 제안이 감쌀 월드 사각형: 대상은 그 그림, 애완동물은 그 그림, 나머지(흙, 물, 채집물, 가구 자리)는 칸.
-        private Rect AreaOf(Region region, in ActionOffer offer)
+        // 제안이 감쌀 월드 사각형: 대상은 그 그림, 애완동물은 그 그림, 나머지(흙, 물, 채집물, 가구 자리)는 칸. feet 은 감싼 것이 선 y 이고, 칸이면 NaN 이다.
+        private Rect AreaOf(Region region, in ActionOffer offer, out float feet)
         {
+            feet = float.NaN;
             if (offer.Target != null)
             {
+                feet = offer.Target.transform.position.y;
                 return region.TargetArea(offer.Target);
             }
 
@@ -103,6 +120,7 @@ namespace CatGames.CatVillage.Gameplay
                 && _pets.TryGetPictureAt(offer.Cell, out SpriteRenderer picture, out Transform frame)
                 && region.TryGetPictureArea(picture, frame, out Rect pictureArea))
             {
+                feet = frame.position.y;
                 return pictureArea;
             }
 
@@ -124,6 +142,24 @@ namespace CatGames.CatVillage.Gameplay
             return kind == ActionKind.Talk || kind == ActionKind.Pet || kind == ActionKind.Animal
                 ? _settings.MarkPicturePadding
                 : _settings.MarkPadding;
+        }
+
+        // 두 줄의 앞뒤. 대상이면 둘 다 그 발 바로 뒤, 칸이면 아래 줄은 칸의 아랫변 (그 칸의 작물 앞), 위 줄은 칸의 가운데 바로 뒤 (그 칸에 선 고양이 뒤).
+        // 조종하는 고양이가 대상의 뒤에 서서 위 꺾쇠와 겹치면 위 줄은 그 고양이의 뒤로 물러난다.
+        private void SortRows(Rect area, float feet, Rect outline)
+        {
+            bool isCell = float.IsNaN(feet);
+            float bottom = isCell ? area.yMin : feet + BehindGap;
+            float top = (isCell ? area.center.y : feet) + BehindGap;
+            float player = _player.transform.position.y;
+            if (player < outline.yMax + ArmReach)
+            {
+                top = Mathf.Max(top, player + BehindGap);
+            }
+
+            float z = transform.position.z;
+            _rows[BottomRow].position = new Vector3(outline.center.x, bottom, z);
+            _rows[TopRow].position = new Vector3(outline.center.x, top, z);
         }
 
         // 네 꺾쇠를 사각형의 모서리 바깥에 놓는다. 숨쉬기와 튐은 바깥으로 벌어지는 거리다.

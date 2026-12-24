@@ -18,7 +18,7 @@ namespace CatGames.CatVillage.UI
     {
         private const string ProgressSeparator = " / ";
 
-        // 아직 차례가 아닌 재화 줄의 진하기. 숫자를 읽을 수는 있어야 한다.
+        // 아직 차례가 아닌 재화 줄의 판의 진하기. 숫자와 동전은 흐리게 하지 않는다: 얼마인지는 미리 읽을 수 있어야 한다.
         private const float WaitingAlpha = 0.45f;
 
         [SerializeField] private GameObject _content;
@@ -29,7 +29,13 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image[] _rowIcons;
         [SerializeField] private TMP_Text[] _rowCounts;
         [SerializeField] private TMP_Text _coinsCount;
-        [SerializeField] private CanvasGroup _coinsRow;
+        [Tooltip("The coins row's plate. Only the plate fades while the coins wait; the number stays readable.")]
+        [SerializeField] private Image _coinsPlate;
+        [Tooltip("The small tag on the coins row: coins are taken last.")]
+        [SerializeField] private GameObject _coinsTag;
+        [Tooltip("Paw stamps, one per row, shown once the row is fully delivered.")]
+        [SerializeField] private GameObject[] _rowStamps;
+        [SerializeField] private GameObject _coinsStamp;
 
         private EventBus _bus;
         private int _rowCount;
@@ -46,7 +52,10 @@ namespace CatGames.CatVillage.UI
         public string CoinsText => _coinsCount.text;
 
         /// <summary>재화의 줄이 흐리면 true: 재료를 다 낸 뒤에 받는다.</summary>
-        public bool IsCoinsWaiting => _coinsRow.alpha < 1f;
+        public bool IsCoinsWaiting => _coinsTag.activeSelf;
+
+        /// <summary>재화의 줄에 다 냈다는 도장이 찍혀 있으면 true.</summary>
+        public bool IsCoinsStamped => _coinsStamp.activeSelf;
 
         /// <summary>완수 표시가 떠 있으면 true (Deliver 는 꺼져 있다).</summary>
         public bool IsCompletedShown => _status.activeSelf;
@@ -83,6 +92,13 @@ namespace CatGames.CatVillage.UI
             return _rowCounts[row].text;
         }
 
+        /// <summary>그 줄에 다 냈다는 도장이 찍혀 있으면 true. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public bool IsRowStamped(int row)
+        {
+            RequireRow(row);
+            return _rowStamps[row].activeSelf;
+        }
+
         /// <summary>앞의 count 줄을 켜고 나머지를 끈다. 줄보다 많으면 줄 수까지만 켜고 오류를 남긴다.</summary>
         public void SetRowCount(int count)
         {
@@ -99,18 +115,23 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        /// <summary>그 줄의 아이콘과 "낸 수 / 필요 수"를 넣는다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        /// <summary>그 줄의 아이콘과 "낸 수 / 필요 수"를 넣고, 다 냈으면 도장을 찍는다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public void SetRow(int row, Sprite icon, int delivered, int required)
         {
             RequireRow(row);
             _rowIcons[row].sprite = icon;
             _rowCounts[row].text = FormatProgress(delivered, required);
+            _rowStamps[row].SetActive(delivered >= required);
         }
 
-        /// <summary>재화의 줄에 "낸 재화 / 필요 재화"를 넣는다. isTheirTurn 이 false 면 줄을 흐리게 한다: 재화는 재료를 다 낸 뒤에 받는다 (결정 202).</summary>
+        /// <summary>재화의 줄에 "낸 재화 / 필요 재화"를 넣는다. isTheirTurn 이 false 면 줄의 판을 흐리게 하고 "마지막에" 표를 붙인다: 재화는 재료를 다 낸 뒤에 받는다 (결정 202).</summary>
         public void SetCoins(int delivered, int required, bool isTheirTurn)
         {
-            _coinsRow.alpha = isTheirTurn ? 1f : WaitingAlpha;
+            Color plate = _coinsPlate.color;
+            plate.a = isTheirTurn ? 1f : WaitingAlpha;
+            _coinsPlate.color = plate;
+            _coinsTag.SetActive(!isTheirTurn);
+            _coinsStamp.SetActive(delivered >= required);
             _coinsCount.text = FormatProgress(delivered, required);
         }
 

@@ -47,6 +47,7 @@ namespace CatGames.CatVillage.Core
         public const string QuestTitle = "quest.title";
         public const string QuestDeliver = "quest.deliver";
         public const string QuestRestored = "quest.restored";
+        public const string QuestCoinsLast = "quest.coinsLast";
         public const string KitchenTitle = "kitchen.title";
         public const string KitchenCook = "kitchen.cook";
         public const string KitchenEat = "kitchen.eat";
