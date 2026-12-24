@@ -6,7 +6,9 @@
     "UnityEditor.TestRunner",
     "CatGames.Core",
     "CatGames.Services",
-    "CatGames.Services.Editor"
+    "CatGames.Services.Editor",
+    "CatGames.Net",
+    "CatGames.Net.TestSupport"
   ],
   "includePlatforms": [
     "Editor"

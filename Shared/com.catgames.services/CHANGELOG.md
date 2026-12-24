@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.0] - 2026-12-24
+- 네트워크 채널의 인터페이스 `CatGames.Net` (엔진 참조 없음, 소켓 없음): `INetChannel` (별 모양: 손님은 방장에게만. 신뢰·비신뢰 보내기와 그 결과 `NetSendResult`, 채널별 최대 크기, 끌어오는 받기 `NetEvent`), 메시지 바이트 `NetWriter`·`NetReader` (리틀 엔디언, 할당 없음, 모자란 메시지는 던지지 않고 `IsBroken`). 왕복 시간과 시계는 인터페이스에 없다 (쓰는 쪽이 자기 묶음에 실어 잰다). 전송 구현 (Unity Transport, UGS) 은 아직 없다
+- 시험 지원 어셈블리 `CatGames.Net.TestSupport` (`Tests/Support`, `UNITY_INCLUDE_TESTS` 일 때만 컴파일): 가짜 채널 `FakeNet`·`FakeNetChannel` (가상 시계, 링크마다 지연·방향별 추가 지연·흔들림·손실·중복·순서 바뀜, 방향별 끊김, 신뢰 창의 거절, 알려진 죽음과 조용한 죽음), 가짜 기기 시계 `FakeDeviceClock` (기기마다 다른 영점, 렌더 주기와 그 흔들림, 걸림, 자리 비움, 잠든 동안 선 시계), 씨앗 난수 `FakeRandom`. CatMakja 의 롤백 세션 시험이 쓴다
+
 ## [0.4.0] - 2026-12-22
 - 설정과 틈을 지키는 진동 `PacedHaptics` (`CatGames.Haptics`): `DeviceSettings.IsVibrationOn` 을 따르고, 정한 틈 안에 잇달아 오면 앞의 것보다 센 것만 낸다. CatMakja 의 `MatchHaptics` 에서 옮겼고 두 게임이 쓴다
 
