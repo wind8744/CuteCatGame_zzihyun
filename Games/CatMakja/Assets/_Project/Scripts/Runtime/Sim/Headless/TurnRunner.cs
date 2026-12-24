@@ -54,6 +54,27 @@ namespace CatGames.CatMakja.Sim.Headless
             _human[cat] = true;
         }
 
+        /// <summary>
+        /// Setup 뒤에 cat 자리를 턴 시작에 사람이 앉는 자리로 표시한다 (온라인, M2 §3.1). Setup 이 앉힌 두뇌는 그대로 남아 대기한다:
+        /// 상태 한 벌의 배치가 턴 내내 같아, 사람이 나간 프레임에 TakeOver 로 그 두뇌가 이어받아도 복사가 그 프레임을 가로지른다.
+        /// 그 자리의 입력은 Step(hands, handMask) 가 밖에서 받는다. 짝꿍 AI 가 양보한다.
+        /// </summary>
+        public void SeatHuman(int cat)
+        {
+            if (_brains[cat] == null) throw new InvalidOperationException("Setup 이 두뇌를 앉힌 자리만 사람 자리로 표시한다: " + cat);
+            _human[cat] = true;
+        }
+
+        /// <summary>
+        /// 사람이 앉아 있던 cat 자리를 이 틱부터 대기 두뇌가 맡는다. 걷기 직전에 부른다: 두뇌는 지금의 세계를 보고 새로 준비하고, 칠판의 사람 표시가 내려간다.
+        /// 같은 (씨앗, 틱의 세계) 면 어느 기기에서나, 되감아 다시 돌 때도 같은 준비다.
+        /// </summary>
+        public void TakeOver(int cat, uint seed)
+        {
+            _board.SetHuman(cat, false);
+            _brains[cat].Reset(_world, cat, seed);
+        }
+
         /// <summary>턴 하나. challenge 가 있으면 후반이다 (결과가 정해지는 순간 끝난다).</summary>
         public TurnRecord Run(uint seed, TurnRecord? challenge, TurnStats stats)
         {
@@ -102,10 +123,18 @@ namespace CatGames.CatMakja.Sim.Headless
         /// <summary>한 틱. 턴이 아직 안 끝났으면 참.</summary>
         public bool Step()
         {
+            return Step(null, 0);
+        }
+
+        /// <summary>
+        /// 한 틱. handMask 의 비트가 선 자리는 hands 의 입력을 쓰고 그 자리의 두뇌는 생각하지 않는다 (온라인의 사람 자리). 나머지는 두뇌가 낸다.
+        /// </summary>
+        public bool Step(SimInput[] hands, int handMask)
+        {
             int cats = _world.CatCount;
             for (int i = 0; i < cats; i++)
             {
-                _inputs[i] = _brains[i].Think(_world);
+                _inputs[i] = (handMask & (1 << i)) != 0 ? hands[i] : _brains[i].Think(_world);
             }
 
             _world.Step(_inputs);

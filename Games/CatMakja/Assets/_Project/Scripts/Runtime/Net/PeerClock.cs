@@ -1,0 +1,98 @@
+using CatGames.Net;
+
+namespace CatGames.CatMakja.Net
+{
+    /// <summary>
+    /// 링크 하나의 왕복 시간과 두 기기 시계의 차를 우리 묶음에 실은 시각으로 잰다 (M2 검토 1.2, 5.2). 전송이 주는 값에 기대지 않는다:
+    /// 가짜, 직접, 릴레이에서 같은 코드가 돈다. 묶음마다 (내가 보낸 시각, 상대가 마지막으로 보낸 시각, 그것을 받고 지금까지 쥐고 있던 시간) 을 싣고,
+    /// 최근 표본 가운데 왕복이 가장 짧은 것의 차를 쓴다 (흔들림은 늘 늦는 쪽으로만 틀린다). 방에서부터 재고 턴을 넘어 이어 쓴다.
+    /// </summary>
+    public sealed class PeerClock
+    {
+        /// <summary>시각 머리의 바이트 수.</summary>
+        public const int HeaderBytes = 20;
+
+        private const int SampleCount = 32;
+        private const double Micro = 1e-6;
+        private const double ToMicro = 1e6;
+        private const int MaxHoldMicros = int.MaxValue;
+
+        private readonly double[] _rtt = new double[SampleCount];
+        private readonly double[] _offset = new double[SampleCount];
+        private int _next;
+        private long _theirLastSend;
+        private double _theirLastSendAt;
+        private bool _hasTheirs;
+
+        /// <summary>모은 표본의 수 (SampleCount 까지).</summary>
+        public int Samples { get; private set; }
+
+        /// <summary>왕복 시간 (초). 최근 표본의 가장 짧은 값.</summary>
+        public double Rtt { get; private set; }
+
+        /// <summary>상대의 시계 − 나의 시계 (초).</summary>
+        public double Offset { get; private set; }
+
+        /// <summary>상대가 보낸 가장 새 묶음의 시각 (상대의 시계, 마이크로초). 그보다 옛 묶음은 순서가 바뀌어 온 것이다.</summary>
+        public long TheirLatestSend => _theirLastSend;
+
+        /// <summary>상대의 시각을 나의 시계로 옮긴다.</summary>
+        public double ToLocal(double theirSeconds)
+        {
+            return theirSeconds - Offset;
+        }
+
+        public void Reset()
+        {
+            Samples = 0;
+            _next = 0;
+            _hasTheirs = false;
+            _theirLastSend = 0;
+            Rtt = 0.0;
+            Offset = 0.0;
+        }
+
+        /// <summary>보내는 묶음에 시각 머리를 쓴다. now 는 나의 시계 (초).</summary>
+        public void WriteHeader(ref NetWriter w, double now)
+        {
+            w.Long((long)(now * ToMicro));
+            w.Long(_hasTheirs ? _theirLastSend : 0L);
+            double hold = _hasTheirs ? (now - _theirLastSendAt) * ToMicro : 0.0;
+            w.Int(hold > MaxHoldMicros ? MaxHoldMicros : (int)hold);
+        }
+
+        /// <summary>받은 묶음의 시각 머리를 읽는다. 이 묶음이 지금까지 온 것 가운데 가장 새것이면 참 (순서가 바뀐 옛 묶음이 아니다).</summary>
+        public bool ReadHeader(ref NetReader r, double now)
+        {
+            long theirSend = r.Long();
+            long echo = r.Long();
+            int hold = r.Int();
+            if (r.IsBroken) return false;
+            bool isNewest = !_hasTheirs || theirSend > _theirLastSend;
+            if (isNewest)
+            {
+                _hasTheirs = true;
+                _theirLastSend = theirSend;
+                _theirLastSendAt = now;
+            }
+
+            // echo 가 0 이면 상대가 아직 내 묶음을 받지 못했다
+            if (echo == 0L || hold < 0) return isNewest;
+            double rtt = now - echo * Micro - hold * Micro;
+            if (rtt < 0.0) rtt = 0.0;
+            _rtt[_next] = rtt;
+            _offset[_next] = theirSend * Micro + rtt * 0.5 - now;
+            _next = (_next + 1) % SampleCount;
+            if (Samples < SampleCount) Samples++;
+            int best = 0;
+            for (int i = 1; i < Samples; i++)
+            {
+                if (_rtt[i] < _rtt[best]) best = i;
+            }
+
+            Rtt = _rtt[best];
+            Offset = _offset[best];
+            return isNewest;
+        }
+    }
+}

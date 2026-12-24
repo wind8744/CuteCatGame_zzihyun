@@ -11,6 +11,9 @@ namespace CatGames.CatMakja.Match
     internal sealed class SlowMotion
     {
         private readonly FeelSettingsAsset _feel;
+
+        // 결정 장면의 조건은 온라인의 넷 스텝과 한 벌이다 (FeelRules). 값은 감독이 턴마다 에셋에서 옮겨 적는다.
+        private readonly FeelTuning _tuning;
         private float _left;
         private float _rest;
         private int _used;
@@ -19,9 +22,10 @@ namespace CatGames.CatMakja.Match
         private float _lastY;
         private bool _isRising;
 
-        public SlowMotion(FeelSettingsAsset feel)
+        public SlowMotion(FeelSettingsAsset feel, FeelTuning tuning)
         {
             _feel = feel;
+            _tuning = tuning;
         }
 
         public bool IsActive => _left > 0f;
@@ -50,71 +54,10 @@ namespace CatGames.CatMakja.Match
             _isRising = world.Runner.Y > _lastY;
             _lastY = world.Runner.Y;
             if (IsActive || _rest > 0f || _used >= _feel.SlowPerTurn || world.Phase != TurnPhase.Run) return;
-            if (!IsPhotoFinish(world, secondsLeft) && !IsLastStop(world, secondsLeft)) return;
+            if (!FeelRules.IsDecisive(world, _tuning, secondsLeft, _isRising)) return;
             _left = _feel.SlowSeconds;
             _rest = _feel.SlowRestSeconds;
             _used++;
-        }
-
-        // 선(결승선이나 넘어야 할 기록)이 코앞인데, 시간이 다 됐거나 막는 고양이가 바로 곁이다
-        private bool IsPhotoFinish(World world, float secondsLeft)
-        {
-            CatBody runner = world.Runner;
-            float left = LineY(world) - runner.Y;
-            if (left <= 0f || left > _feel.SlowFinishRange || !_isRising) return false;
-            return secondsLeft <= _feel.SlowClockSeconds || HasRivalNear(world, runner);
-        }
-
-        // 선을 조금 남기고 깃발 고양이가 막혔다
-        private bool IsLastStop(World world, float secondsLeft)
-        {
-            CatBody runner = world.Runner;
-            float left = LineY(world) - runner.Y;
-            bool isLate = secondsLeft <= _feel.SlowClockSeconds && left <= _feel.SlowBlockRange * 2f;
-            if (left > _feel.SlowBlockRange && !isLate) return false;
-            SimEventBuffer events = world.Events;
-            for (int i = 0; i < events.Count; i++)
-            {
-                if (events[i].Target == World.RunnerIndex && IsStop(events[i].Type)) return true;
-            }
-
-            return false;
-        }
-
-        private static float LineY(World world)
-        {
-            bool isRecord = world.HasChallenge && !world.Challenge.Finished;
-            return isRecord ? world.Challenge.Progress * world.Course.Length : world.Course.Length;
-        }
-
-        private bool HasRivalNear(World world, CatBody runner)
-        {
-            for (int i = 1; i < world.CatCount; i++)
-            {
-                CatBody rival = world.GetCat(i);
-                if (rival.Tumbling) continue;
-                float dx = rival.X - runner.X;
-                float dy = rival.Y - runner.Y;
-                if (dx * dx + dy * dy <= _feel.SlowRivalRange * _feel.SlowRivalRange) return true;
-            }
-
-            return false;
-        }
-
-        private static bool IsStop(SimEventType type)
-        {
-            switch (type)
-            {
-                case SimEventType.Hit:
-                case SimEventType.YarnHit:
-                case SimEventType.SpringBump:
-                case SimEventType.VacuumBump:
-                case SimEventType.CucumberScare:
-                case SimEventType.HazardBump:
-                    return true;
-                default:
-                    return false;
-            }
         }
     }
 }

@@ -184,5 +184,32 @@ namespace CatGames.CatMakja.Tests.Sim
             Assert.IsTrue(MatchRules.FirstTeamWins(record, record, true), "도전자가 전반을 달렸으면 전반 팀이 이긴다");
             Assert.IsFalse(MatchRules.FirstTeamWins(record, record, false), "도전자가 후반을 달렸으면 후반 팀이 이긴다");
         }
+
+        // 온라인에는 "도전자" 가 없다 (기기마다 자기가 플레이어다). 동률은 전반 팀이 이긴다: 어느 기기에서 물어도 같은 답이다 (M2 §3.7).
+        [TestCase(true, 1500, 1f)]
+        [TestCase(false, 2700, 0.5f)]
+        public void MatchRules_Online_SameRecords_FirstTeamWins(bool finished, int ticks, float progress)
+        {
+            var record = new TurnRecord(finished, ticks, progress);
+
+            Assert.IsTrue(MatchRules.FirstTeamWinsOnline(record, record));
+        }
+
+        [TestCase(true, 1500, 1f, false, 2700, 0.9f, true)]
+        [TestCase(false, 2700, 0.9f, true, 2699, 1f, false)]
+        [TestCase(true, 1500, 1f, true, 1501, 1f, true)]
+        [TestCase(true, 1501, 1f, true, 1500, 1f, false)]
+        [TestCase(false, 2700, 0.6f, false, 2700, 0.5f, true)]
+        [TestCase(false, 2700, 0.5f, false, 2700, 0.6f, false)]
+        public void MatchRules_Online_DifferentRecords_AgreeWithTheOfflineTable(
+            bool firstFinished, int firstTicks, float firstProgress,
+            bool secondFinished, int secondTicks, float secondProgress, bool firstWins)
+        {
+            var first = new TurnRecord(firstFinished, firstTicks, firstProgress);
+            var second = new TurnRecord(secondFinished, secondTicks, secondProgress);
+
+            Assert.AreEqual(firstWins, MatchRules.FirstTeamWinsOnline(first, second));
+            Assert.AreEqual(MatchRules.FirstTeamWins(first, second, true), MatchRules.FirstTeamWinsOnline(first, second));
+        }
     }
 }

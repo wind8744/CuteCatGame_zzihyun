@@ -44,6 +44,7 @@ namespace CatGames.CatMakja.Match
         private readonly RunTrack _firstTrack;
         private readonly RunTrack _secondTrack;
         private readonly SlowMotion _slow;
+        private readonly FeelTuning _feelTuning = new FeelTuning();
 
         // 다시 보기. 카드가 있는 경기에만 있다.
         private readonly TurnTape _tape;
@@ -86,7 +87,8 @@ namespace CatGames.CatMakja.Match
             _trail = new DrawTrail(_world);
             _firstTrack = new RunTrack(_world.LimitTicks);
             _secondTrack = new RunTrack(_world.LimitTicks);
-            _slow = new SlowMotion(feel);
+            feel.CopyTo(_feelTuning);
+            _slow = new SlowMotion(feel, _feelTuning);
             if (!isStaged) return;
             _prepTicks = SimTuning.Ticks(config.Tuning.PrepSeconds);
             _tape = new TurnTape(_prepTicks + _world.LimitTicks + 1);
@@ -485,56 +487,10 @@ namespace CatGames.CatMakja.Match
 
         private void AddHitStop(SimEvent e)
         {
-            float seconds;
-            if (e.Type == SimEventType.Hit)
-            {
-                if ((e.Flags & SimEvent.FlagCharged) != 0)
-                {
-                    SimTuning t = _world.Tuning;
-                    float span = t.ChargePowerMax - t.ChargePowerMin;
-                    float k = span > 0f ? (e.Value - t.ChargePowerMin) / span : 1f;
-                    k = k < 0f ? 0f : (k > 1f ? 1f : k);
-                    seconds = _feel.HitStopChargeMin + (_feel.HitStopChargeMax - _feel.HitStopChargeMin) * k;
-                }
-                else
-                {
-                    seconds = _feel.HitStopShove;
-                }
-            }
-            else if (IsShock(e.Type))
-            {
-                seconds = _feel.HitStopShove;
-            }
-            else
-            {
-                return;
-            }
-
-            if (_sinceHitStop < _feel.HitStopRepeatWindow) seconds *= _feel.HitStopRepeatScale;
-            if (seconds > _feel.HitStopCap) seconds = _feel.HitStopCap;
+            // 무엇이 얼마나 멈추는지는 온라인의 넷 스텝과 한 벌이다 (FeelRules). 여기의 시계는 화면의 초다.
+            if (!FeelRules.TryHitStop(e, _world.Tuning, _feelTuning, _sinceHitStop < _feel.HitStopRepeatWindow, out float seconds)) return;
             if (seconds > _hitStop) _hitStop = seconds;
             _sinceHitStop = 0f;
-        }
-
-        // 모아 치기가 아니어도 판이 한 번 움찔하는 부딪침
-        private static bool IsShock(SimEventType type)
-        {
-            switch (type)
-            {
-                case SimEventType.Clash:
-                case SimEventType.ArmorBounce:
-                case SimEventType.YarnHit:
-                case SimEventType.YarnReturned:
-                case SimEventType.ItemBlocked:
-                case SimEventType.SpringBump:
-                case SimEventType.CucumberScare:
-                case SimEventType.VacuumBump:
-                case SimEventType.VacuumCrash:
-                case SimEventType.HazardBump:
-                    return true;
-                default:
-                    return false;
-            }
         }
 
         private void GiveItems(World world, bool playerRuns)
@@ -587,6 +543,7 @@ namespace CatGames.CatMakja.Match
                 _inputs[i] = default;
             }
 
+            _feel.CopyTo(_feelTuning);
             _accumulator = 0f;
             _hitStop = 0f;
             _sinceHitStop = _feel.HitStopRepeatWindow;

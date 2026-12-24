@@ -25,6 +25,15 @@ namespace CatGames.CatMakja.Sim
             return order > 0;
         }
 
+        /// <summary>
+        /// 온라인에서 전반 팀이 이겼는가 (M2 §3.7). 동률이면 전반 팀이 이긴다: 관점 없는 규칙이라 모든 기기에서 같은 답이다
+        /// (오프라인의 "도전자 = 플레이어" 는 기기마다 자기를 도전자로 넣어 둘 다 이겼다고 본다). 후반은 넘어서야 이긴다.
+        /// </summary>
+        public static bool FirstTeamWinsOnline(TurnRecord first, TurnRecord second)
+        {
+            return Compare(first, second) >= 0;
+        }
+
         /// <summary>동률 판정이었는가 (결과 카드에 적는다).</summary>
         public static bool IsTie(TurnRecord first, TurnRecord second)
         {

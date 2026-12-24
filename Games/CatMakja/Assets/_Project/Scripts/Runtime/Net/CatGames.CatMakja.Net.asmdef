@@ -1,0 +1,17 @@
+{
+  "name": "CatGames.CatMakja.Net",
+  "rootNamespace": "CatGames.CatMakja.Net",
+  "references": [
+    "CatGames.CatMakja.Sim",
+    "CatGames.Net"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

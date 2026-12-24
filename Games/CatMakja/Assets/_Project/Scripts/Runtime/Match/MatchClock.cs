@@ -1,4 +1,3 @@
-using UnityEngine;
 using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Match
@@ -9,8 +8,8 @@ namespace CatGames.CatMakja.Match
         /// <summary>남은 시간 (초). 후반에 앞 팀이 완주했으면 그 기록까지다.</summary>
         public static float SecondsLeft(World world)
         {
-            int ticks = world.HasChallenge && world.Challenge.Finished ? world.Challenge.Ticks : world.LimitTicks;
-            return Mathf.Max(0, ticks - world.ClockTicks) * SimTuning.Dt;
+            // 온라인의 넷 스텝과 한 벌이다 (결정 장면의 조건이 이 값을 본다)
+            return FeelRules.SecondsLeft(world);
         }
     }
 }

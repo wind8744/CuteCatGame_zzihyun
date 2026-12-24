@@ -6,6 +6,7 @@
     "UnityEditor.TestRunner",
     "CatGames.CatMakja",
     "CatGames.CatMakja.Sim",
+    "CatGames.CatMakja.Net",
     "CatGames.CatMakja.Editor",
     "Unity.InputSystem",
     "CatGames.Core",

@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Data
 {
@@ -164,6 +165,27 @@ namespace CatGames.CatMakja.Data
         public float SlowClockSeconds => _slowClockSeconds;
         public float SlowRivalRange => _slowRivalRange;
         public float SlowBlockRange => _slowBlockRange;
+
+        /// <summary>
+        /// 판의 시간을 만지는 값 (히트스톱, 슬로모션) 을 엔진 없는 묶음에 옮겨 적는다. 오프라인의 감독과 온라인의 넷 스텝이 같은 규칙 (FeelRules) 에 넘긴다.
+        /// </summary>
+        public void CopyTo(FeelTuning into)
+        {
+            into.HitStopShove = _hitStopShove;
+            into.HitStopChargeMin = _hitStopChargeMin;
+            into.HitStopChargeMax = _hitStopChargeMax;
+            into.HitStopCap = _hitStopCap;
+            into.HitStopRepeatWindow = _hitStopRepeatWindow;
+            into.HitStopRepeatScale = _hitStopRepeatScale;
+            into.SlowScale = _slowScale;
+            into.SlowSeconds = _slowSeconds;
+            into.SlowPerTurn = _slowPerTurn;
+            into.SlowRestSeconds = _slowRestSeconds;
+            into.SlowFinishRange = _slowFinishRange;
+            into.SlowClockSeconds = _slowClockSeconds;
+            into.SlowRivalRange = _slowRivalRange;
+            into.SlowBlockRange = _slowBlockRange;
+        }
 
         /// <summary>슬로모션 동안 비추는 높이의 몫 (1 보다 작으면 다가간다).</summary>
         public float SlowZoom => _slowZoom;
