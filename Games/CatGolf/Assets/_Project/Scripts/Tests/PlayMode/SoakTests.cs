@@ -139,8 +139,10 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.IsFalse(IsStuck(_ => Vector2.one, 120), "모찌에게 안긴 공은 가만히 있다");
         }
 
-        private static IEnumerator Settle()
+        private IEnumerator Settle()
         {
+            // 결과 띠가 떠 있으면 다음 홀의 방 하나를 미리 만들어 두고 있다. 그 길 표(2–4 MB)는 쌓이는 것이 아니므로 재기 전에 버린다.
+            Runner.ForgetPrepared();
             yield return null;
             yield return Resources.UnloadUnusedAssets();
             GC.Collect();

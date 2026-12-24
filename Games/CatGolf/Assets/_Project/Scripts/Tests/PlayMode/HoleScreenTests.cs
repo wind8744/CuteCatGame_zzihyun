@@ -7,8 +7,10 @@ using NUnit.Framework;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
+using CatGames.CatGolf.Progress;
 using CatGames.CatGolf.Sim;
 using CatGames.CatGolf.UI;
 using CatGames.CatGolf.View;
@@ -253,11 +255,110 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Guide_OnTheThirdHole_IsNotShown()
+        public IEnumerator Guide_OnTheThirdHole_NoLongerTeachesTheTap()
         {
             yield return LoadHole(3);
             yield return new WaitForSeconds(1.5f);
             Assert.IsFalse(Object.FindAnyObjectByType<HoleView>().IsGuideShown);
+        }
+
+        /// <summary>둘째 홀을 덮치지 않고 넘긴 사람에게는 거실의 끝까지 덮칠 때 손이 나온다. 한 번 당겨 덮치면 다시 켜도 안 나온다.</summary>
+        [UnityTest]
+        public IEnumerator Guide_ForThePounce_StaysThroughTheLivingRoomUntilLearned([Values(3, 9, 10)] int number)
+        {
+            yield return LoadHole(number);
+            var view = Object.FindAnyObjectByType<HoleView>();
+            yield return RollUntilInReach();
+            Assert.AreEqual(number <= 9, view.IsGuideShown);
+            if (number > 9) yield break;
+            Assert.Less(view.Finger.GuideTip.y, HoleFraming.BoundsOf(Play.Field.Hole).yMin, "방을 덮지 않는다");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
+            yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            Services.Get<CatGames.Core.Save.SaveSystem>().Save();
+
+            ColdStart(SystemLanguage.English);
+            yield return LoadHole(number);
+            yield return RollUntilInReach();
+            Assert.IsFalse(Object.FindAnyObjectByType<HoleView>().IsGuideShown, "배운 것은 다시 말하지 않는다");
+        }
+
+        /// <summary>"놓아주기" 의 한 수는 덮쳐서 당기지 않고 떼는 것이다. 첫 타를 놓친 다음부터, 발바닥을 받을 때까지 손이 그것을 보인다.</summary>
+        [UnityTest]
+        public IEnumerator Guide_OnLetGo_ShowsThePressWithoutAPull_AfterTheFirstMiss([Values(false, true)] bool isRestarted)
+        {
+            const int LetGo = 29;
+            Services.Get<GameFlow>().HasLearnedTap = true;
+            Services.Get<GameFlow>().HasLearnedPounce = true;
+            yield return LoadHole(LetGo);
+            var view = Object.FindAnyObjectByType<HoleView>();
+            yield return RollUntilInReach();
+            Assert.IsFalse(view.IsGuideShown, "첫 타는 스스로 해 본다");
+            yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            if (isRestarted) Runner.Restart();
+            yield return new WaitForSeconds(1.2f);
+            Assert.IsFalse(view.IsGuideShown, "톡은 이미 안다");
+            yield return RollUntilInReach();
+            Assert.IsTrue(view.IsGuideShown);
+            Assert.IsNull(GameObject.Find("GuideTrack"), "당기라는 화살이 없다");
+            Assert.IsNull(GameObject.Find("GuideTrackHead"));
+            Vector2 tip = view.Finger.GuideTip;
+            Assert.Less(tip.y, HoleFraming.BoundsOf(Play.Field.Hole).yMin, "방을 덮지 않는다");
+            for (int i = 0; i < 20 && view.IsGuideShown; i++)
+            {
+                Assert.Less(Vector2.Distance(tip, view.Finger.GuideTip), 0.01f, "그 자리에서 누르고 뗀다");
+                yield return null;
+            }
+
+            yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            var course = Services.Get<CourseProgress>();
+            course.SetMark(LetGo, course.MarkOf(LetGo).With(new HoleResult(LetGo, 3, 1)));
+            if (!Play.Session.CanTap) Runner.Restart();
+            yield return RollUntilInReach();
+            Assert.IsFalse(view.IsGuideShown, "발바닥을 받았다");
+        }
+
+        /// <summary>발바닥 도장이 빈 동안 몇 타에 넣으면 되는지가 카드, 결과 띠, 규칙서에 적힌다. 받으면 지워진다.</summary>
+        [UnityTest]
+        public IEnumerator PawStamp_WhileEmpty_SaysHowManyStrokesItTakes([Values(1, 9)] int number, [Values(false, true)] bool hasPaw)
+        {
+            int best = HoleNumbers.BestStrokesOf(number);
+            for (int i = HoleNumbers.First; i <= HoleNumbers.CourseLength; i++) Services.Get<CourseProgress>().SetMark(i, new HoleMark(hasPaw ? best : 5, false, hasPaw, hasPaw));
+            yield return LoadHole(number);
+            AssertPaw(GameObject.Find("CardTrick"), best, hasPaw);
+
+            var band = Object.FindAnyObjectByType<ResultBand>();
+            band.Show(new HoleResult(number, 3, 5), Services.Get<CourseProgress>().MarkOf(number), new HoleNews(), best, false, false);
+            AssertPaw(GameObject.Find("StampBest"), best, hasPaw);
+            band.Hide();
+            yield return TapButton("PauseButton");
+            yield return null;
+            yield return TapButton("PauseBookButton");
+            yield return new WaitForSecondsRealtime(0.5f);
+            AssertPaw(GameObject.Find("HoleSlot" + number).transform.Find("SlotBody/SlotTrick").gameObject, best, hasPaw);
+        }
+
+        /// <summary>닿는 테두리는 이웃 고양이의 몸에서 끊긴다: 가리개가 그 몸의 지금 그림과 같다. 앞 타의 길도 몸 아래다.</summary>
+        [UnityTest]
+        public IEnumerator Reach_OverANeighbor_IsCutToTheShapeOfItsBody([Values(11, 17, 34, 35)] int number)
+        {
+            yield return LoadHole(number);
+            SpriteMask[] masks = Object.FindObjectsByType<SpriteMask>();
+            HoleData hole = Play.Field.Hole;
+            Assert.AreEqual(hole.Mochis.Length + hole.Nabis.Length + hole.Kkamis.Length, masks.Length, "이웃마다 하나");
+            Assert.IsTrue(Array.TrueForAll(masks, mask => !mask.enabled), "덮칠 때만 쓴다");
+            yield return RollUntilInReach();
+            yield return null;
+            Assert.AreEqual(SpriteMaskInteraction.VisibleOutsideMask, GameObject.Find("Reach").GetComponent<SpriteRenderer>().maskInteraction);
+            foreach (SpriteMask mask in masks)
+            {
+                var body = mask.transform.parent.GetComponent<SpriteRenderer>();
+                Assert.IsTrue(mask.enabled);
+                Assert.AreSame(body.sprite, mask.sprite);
+                Assert.AreEqual(body.flipX, mask.transform.localScale.x < 0f);
+                Assert.Greater(body.sortingOrder, ViewOrder.Trail);
+            }
         }
 
         [UnityTest]
@@ -518,6 +619,36 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
             Assert.IsTrue(Play.Session.IsHoled, "못 넣은 홀 " + number);
             onFrame?.Invoke();
+        }
+
+        // 덮칠 수 있을 때까지 여러 쪽으로 쳐 본다. 닿지 않고 선 타는 되돌린다.
+        private IEnumerator RollUntilInReach()
+        {
+            const int Turn = 40;
+            const double Range = 7.0;
+            for (int degrees = 90; degrees < 90 + 360; degrees += Turn)
+            {
+                Vector2 pull = PullFor(degrees, Range);
+                yield return Pull(pull);
+                yield return WaitUntil(() => !Play.Session.IsRolling || Stroke.CanPounce, "닿는 거리");
+                if (Play.Session.IsRolling)
+                {
+                    yield return null;
+                    yield break;
+                }
+
+                if (!Play.Session.CanTap) Runner.Restart();
+            }
+
+            Assert.Fail("어느 쪽으로 쳐도 닿지 않았다");
+        }
+
+        private static void AssertPaw(GameObject shown, int best, bool isFull)
+        {
+            Assert.AreEqual(isFull, shown.GetComponent<StampSlot>().IsFull, shown.name);
+            TMP_Text target = shown.GetComponentInChildren<TMP_Text>(true);
+            Assert.AreEqual(!isFull, target.enabled, shown.name);
+            Assert.AreEqual(best.ToString(), target.text, shown.name);
         }
 
         // 줄이 하나면 볼 것이 없다. 둘이 넘으면 가장 짧은 줄이 가장 긴 줄의 이만큼은 된다.

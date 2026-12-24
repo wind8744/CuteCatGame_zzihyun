@@ -24,16 +24,24 @@ namespace CatGames.CatGolf.Play
         private Grip _grip;
         private float _intoTick;
         private float _hitStopLeft;
+        private int _strokesBefore;
 
         /// <param name="showsWholePath">흰 점을 끝까지 보인다 (가르치는 홀).</param>
         public HolePlay(HoleData hole, ShotTuning tuning, FeelSettingsAsset feel, bool showsWholePath)
+            : this(new HoleRoom(hole, tuning), feel, showsWholePath)
         {
-            _tuning = tuning;
+        }
+
+        /// <param name="room">이미 만들어 둔 방.</param>
+        /// <param name="showsWholePath">흰 점을 끝까지 보인다 (가르치는 홀).</param>
+        public HolePlay(HoleRoom room, FeelSettingsAsset feel, bool showsWholePath)
+        {
+            _tuning = room.Field.Tuning;
             _slow = new SlowTime(feel);
             _hitStopTime = feel.HitStopTime;
             _showsWholePath = showsWholePath;
-            Field = new Field(hole, tuning);
-            Map = new WalkMap(Field);
+            Field = room.Field;
+            Map = room.Map;
             Session = new HoleSession(Field, Map);
             Preview = new ShotPreview(Field, Map);
             Gesture = new PullGesture(feel);
@@ -101,6 +109,9 @@ namespace CatGames.CatGolf.Play
 
         /// <summary>다시 한 수. 첫 타의 수가 같은 두 판을 가려낸다.</summary>
         public int Restarts { get; private set; }
+
+        /// <summary>이 홀을 연 뒤로 친 톡을 모두 더한 수. 다시 하기로 되돌린 판의 것도 센다.</summary>
+        public int TotalStrokes => _strokesBefore + Session.Strokes;
 
         /// <summary>당긴 정도 (0–1). 뗀 뒤에는 뗄 때의 것이다.</summary>
         public float Strength => Gesture.StrengthOf(Gesture.Pull);
@@ -203,6 +214,7 @@ namespace CatGames.CatGolf.Play
             Trail = _teeTrail;
             _hitStopLeft = 0f;
             Restarts++;
+            _strokesBefore += Session.Strokes;
             Session.Restart();
         }
 

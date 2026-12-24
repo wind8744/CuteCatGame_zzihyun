@@ -97,11 +97,11 @@ namespace CatGames.CatGolf.Tests.Editor
             CollectionAssert.AreEqual(new[] { BallKind.Bell, BallKind.Golf }, Owned(marks, true), "골프공은 엔딩이다");
         }
 
-        // 홀마다 (파, 한 수) 의 되풀이. 첫 판은 도장을 홀마다 둘쯤 모은다.
-        [TestCase("파·한수 파 파 -", 7)]
-        [TestCase("파 파·한수", 6)]
-        [TestCase("파", 7)]
-        public void Balls_OnATypicalFirstRound_ComeInOrderAndEvenly(string pattern, int longestWait)
+        // 홀마다 (파, 한 수) 의 되풀이. 첫 판은 도장을 홀마다 둘쯤 모은다. 마지막 공 하나는 엔딩 뒤에 발바닥을 모을 때 나온다.
+        [TestCase("파·한수 파 파 -", 8, 9)]
+        [TestCase("파 파·한수", 9, 9)]
+        [TestCase("파", 8, 9)]
+        public void Balls_OnATypicalFirstRound_ComeInOrderAndLastToTheEnd(string pattern, int count, int longestWait)
         {
             string[] steps = pattern.Split(' ');
             var marks = new HoleMark[ProgressRules.HoleCount];
@@ -115,11 +115,11 @@ namespace CatGames.CatGolf.Tests.Editor
                 Assert.LessOrEqual(balls.Length, 2, "한꺼번에 쏟아진다: 홀 " + number);
                 got.AddRange(balls);
                 if (balls.Length > 0) last = number;
-                if (got.Count < Rewards.Length) Assert.LessOrEqual(number - last, longestWait, "너무 오래 새 공이 없다: 홀 " + number);
+                if (got.Count < count) Assert.LessOrEqual(number - last, longestWait, "너무 오래 새 공이 없다: 홀 " + number);
             }
 
-            CollectionAssert.AreEqual(Rewards, got);
-            Assert.That(last, Is.InRange(20, 32), "마지막 공이 너무 이르거나 늦다");
+            CollectionAssert.AreEqual(Rewards.Take(count), got);
+            Assert.That(last, Is.InRange(27, HoleNumbers.Last), "골프장에서도 새 공이 나온다");
         }
 
         [Test]
@@ -198,7 +198,7 @@ namespace CatGames.CatGolf.Tests.Editor
                 }
             }
 
-            CollectionAssert.AreEqual(new[] { 5, 12, 22, 30, 42, 52 }, gained);
+            CollectionAssert.AreEqual(new[] { 5, 12, 22, 30, 68, 88 }, gained);
             CollectionAssert.AreEqual(gained, next);
         }
 

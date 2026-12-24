@@ -29,6 +29,8 @@ namespace CatGames.CatGolf.UI
         // 도장이 남았어도 이때부터는 한 번에 넘어간다. 그 앞에서는 첫 누름이 남은 도장을 찍고 다음 누름이 넘긴다.
         private const float NextDelay = 1.2f;
 
+        private const int NoHole = 0;
+
         [SerializeField] private HoleRunner _runner;
         [SerializeField] private HoleView _view;
         [SerializeField] private HoleAudio _audio;
@@ -55,6 +57,7 @@ namespace CatGames.CatGolf.UI
         private InputAction _previousKey;
         private InputAction _slowKey;
         private float _sinceHoled;
+        private int _nextNumber = NoHole;
 
         /// <summary>열린 홀의 번호. 오늘의 홀이면 바탕이 된 홀의 것이다.</summary>
         public int HoleNumber { get; private set; }
@@ -63,7 +66,7 @@ namespace CatGames.CatGolf.UI
         public HoleNews News { get; private set; }
 
         /// <summary>"이 홀은 나중에" 를 보일 때인가. 공이 구르는 동안은 아니다: 덮치려는 손가락 밑에 단추가 나타나거나, 떠난 홀의 공이 다음 홀에서 들어가면 안 된다.</summary>
-        public bool CanSkip => _flow.Step == FlowStep.Hole && _runner.Play != null && _runner.Play.Session.CanTap && _flow.CanSkip(_runner.Play.Session.Strokes);
+        public bool CanSkip => _flow.Step == FlowStep.Hole && _runner.Play != null && _runner.Play.Session.CanTap && _flow.CanSkip(SkipStrokes);
 
         /// <summary>일시정지 판이 떠 있다.</summary>
         public bool IsPaused => _pause.IsShown;
@@ -73,6 +76,9 @@ namespace CatGames.CatGolf.UI
 
         /// <summary>해 보는 동안의 도구를 보인다. 테스트가 출시 빌드의 모습으로 바꿔 끼운다.</summary>
         internal bool HasTools { get; set; }
+
+        // 아직 못 넘은 홀에서는 다시 하기로 되돌린 판의 타수도 센다: 바로 다시 하는 사람도 막힌 사람이다
+        private int SkipStrokes => Services.Get<CourseProgress>().MarkOf(HoleNumber).IsPassed ? _runner.Play.Session.Strokes : _runner.Play.TotalStrokes;
 
         private bool CanGoOn => _result.IsSettled || (_result.IsShown && _sinceHoled >= NextDelay);
 
@@ -138,6 +144,8 @@ namespace CatGames.CatGolf.UI
 
         private void Update()
         {
+            PrepareRoom();
+
             // 그림이나 엔딩이 덮고 있으면 밑의 홀은 끝난 판이다
             if (_runner.Play == null || _flow.Step != FlowStep.Hole) return;
             if (_restartKey.WasPressedThisFrame()) OnRestartPressed();
@@ -200,7 +208,7 @@ namespace CatGames.CatGolf.UI
         /// <summary>못 넣은 홀을 두고 다음으로 간다. CanSkip 일 때만 부른다.</summary>
         public void Skip()
         {
-            News = _flow.Skip(_runner.Play.Session.Strokes);
+            News = _flow.Skip(SkipStrokes);
             _flow.Next();
             ShowStep();
         }
@@ -222,6 +230,7 @@ namespace CatGames.CatGolf.UI
                     OpenHole();
                     break;
                 case FlowStep.Story:
+                    Prepare(_flow.HoleNumber);
                     _story.Show(_flow.Story);
                     break;
                 case FlowStep.Ending:
@@ -242,6 +251,27 @@ namespace CatGames.CatGolf.UI
             if (_runner.Play.Session.IsRolling) _runner.Restart();
         }
 
+        // 다음 홀을 미리 읽고 방을 뒤에서 만든다. 결과 띠와 이야기의 그림이 떠 있는 동안이다.
+        private void Prepare(int number)
+        {
+            _nextNumber = number;
+            _shelf.Prepare(number);
+        }
+
+        private void PrepareRoom()
+        {
+            if (_nextNumber == NoHole || !_shelf.TryPeekNext(_nextNumber, out HoleAsset next)) return;
+            _nextNumber = NoHole;
+            _runner.Prepare(next.Text);
+        }
+
+        private void ForgetNext()
+        {
+            _nextNumber = NoHole;
+            _shelf.ForgetNext();
+            _runner.ForgetPrepared();
+        }
+
         private void OpenHole()
         {
             HoleVariant variant = _flow.IsDaily ? _daily.VariantOf(_flow.DailyDay) : null;
@@ -258,14 +288,22 @@ namespace CatGames.CatGolf.UI
             HoleNumber = number;
             _stamp = hole.Stamp;
             _isSettled = false;
-            HoleData room = hole.ToHole();
+            _nextNumber = NoHole;
             ClearResult();
-            _runner.Open(variant == null ? room : variant.Apply(room), hole.ShowsWholePath);
+            if (variant == null) _runner.Open(hole.Text, hole.ShowsWholePath);
+            else _runner.Open(variant.Apply(hole.ToHole()), hole.ShowsWholePath);
             FollowYesterday();
             _view.Show(number, hole.Picture, variant != null && variant.IsFlipped);
             _audio.Open(number);
             _hud.ShowHole(number);
-            _card.Show(number, _runner.Play);
+            _card.Show(number, _flow.RuleKeyOf(number), HasTrick(variant), _runner.Play);
+        }
+
+        // 오늘의 홀에는 발바닥 도장이 없다. 그날의 가장 적은 타수로 안다.
+        private bool HasTrick(HoleVariant variant)
+        {
+            if (variant == null) return _flow.HasTrick(HoleNumber);
+            return Services.Get<DailyDiary>().TryGet(_flow.DailyDay, out DailyMark mark) && HoleNumbers.IsBest(HoleNumber, mark.BestStrokes);
         }
 
         // 홀이 먼저 열리고 그림은 그 위에서 옅어진다
@@ -346,7 +384,8 @@ namespace CatGames.CatGolf.UI
 
             // 새 소식이 카드의 자리에 뜬다
             _card.Hide();
-            _result.Show(ResultOf(_runner.Play), Services.Get<CourseProgress>().MarkOf(HoleNumber), News, _flow.IsDaily, !_flow.IsDaily && HoleNumbers.IsCourseEnd(HoleNumber));
+            if (!_flow.IsDaily && HoleNumber < HoleNumbers.Last) Prepare(HoleNumber + 1);
+            _result.Show(ResultOf(_runner.Play), Services.Get<CourseProgress>().MarkOf(HoleNumber), News, HoleNumbers.BestStrokesOf(HoleNumber), _flow.IsDaily, !_flow.IsDaily && HoleNumbers.IsCourseEnd(HoleNumber));
         }
 
         private void ClearResult()
@@ -362,6 +401,7 @@ namespace CatGames.CatGolf.UI
             if (_flow.Step != FlowStep.Hole) return;
             Resume();
             Settle();
+            ForgetNext();
             _runner.Restart();
             if (_isSettled) FollowYesterday();
             _isSettled = false;
@@ -375,7 +415,7 @@ namespace CatGames.CatGolf.UI
             Time.timeScale = 0f;
             _audio.SetPaused(true);
             _card.Hide();
-            _pause.Show(HoleNumber, HasTools, _runner.IsAutoSlowOn);
+            _pause.Show(HoleNumber, _flow.RuleKeyOf(HoleNumber), HasTools, _runner.IsAutoSlowOn);
         }
 
         private void Resume()

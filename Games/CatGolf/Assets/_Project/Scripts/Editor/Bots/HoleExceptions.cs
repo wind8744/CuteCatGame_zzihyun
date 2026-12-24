@@ -19,7 +19,7 @@ namespace CatGames.CatGolf.Bots
             new HoleException("18_AlongTheFence", HoleRule.GimmickWorks,
                 "둘째 타는 나비에게 보내도, 나비 없이 벽에 튕겨도 된다 (두 타 95 → 98 %). 첫 타를 두 연못 사이에 세우는 결정은 물이 만든다. 디자인 리뷰가 그대로 두기로 한 홀이다.",
                 "nabi"),
-            new HoleException("23_Kkami", HoleRule.GimmickWorks,
+            new HoleException("23_KkamiOnTheWall", HoleRule.GimmickWorks,
                 "물은 한 수가 아니라 벽을 돌아가는 안전한 길에 놓였다. 크기와 자리를 네 가지로 바꿔 보니 둘은 그대로였고, 둘은 물이 답에 닿는 대신 안전한 길이나 파의 기준이 무너졌다.",
                 "water"),
             new HoleException("26_SunAndCatnip", HoleRule.GimmickWorks,

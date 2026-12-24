@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
-  m_Name: SO_Hole_22_KkamiOnTheWall
+  m_Name: SO_Hole_22_Kkami
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 22
   _showsWholePath: 0
   _stamp: 0xE84C485D306374BC
   _picture: {fileID: 21300000, guid: 6362cebe83ef44b93bc927ae62bcab40, type: 3}
-  _text: "# \uB2F4 \uC704\uC758 \uAE4C\uBBF8 / Kkami on the Wall\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 3\ntee -2.6 1.4\ncup 0.4 2.0\nwall high -3.8 0.4 3.8 0.4 3.8 9.6 -3.8 9.6 close\nwall high -1.2 0.4 -1.2 5.8\n! kkami -1.6 7.9 0.9 0 5.4\nwall high 1.8 0.4 1.8 4.2\n"
+  _text: "# \uAE4C\uBBF8 / Kkami\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 3\ntee -2.6 1.4\ncup 0.4 2.0\nwall high -3.8 0.4 3.8 0.4 3.8 9.6 -3.8 9.6 close\nwall high -1.2 0.4 -1.2 5.8\n! kkami -1.6 7.9 0.9 0 5.4\nwall high 1.8 0.4 1.8 4.2\n"

@@ -14,7 +14,7 @@ How to play
 4. Get the ball into the cup. There is no way to lose. The round button at the bottom restarts the hole.
 
 How to reach the content
-- Holes open one after another, 36 in all. After 8 strokes on a hole, a "Later" button appears next to the restart button and opens the next hole.
+- Holes open one after another, 36 in all. After 8 strokes on a hole, a "Skip for Now" button appears next to the restart button and opens the next hole.
 - Any hole that is open can be picked again in the Rulebook on the title screen.
 - Today's Hole opens on the title screen once the first 9 holes are done. It is chosen by the date of the device.
 - The ending plays after hole 36.

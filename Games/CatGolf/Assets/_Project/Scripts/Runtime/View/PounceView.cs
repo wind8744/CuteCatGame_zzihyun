@@ -37,6 +37,7 @@ namespace CatGames.CatGolf.View
         private readonly HolePlay _play;
         private readonly Camera _camera;
         private readonly ArrowMarks _marks;
+        private readonly NeighborMask _mask;
         private readonly SpriteRenderer _dark;
         private readonly SpriteRenderer _reach;
         private readonly SpriteRenderer _ring;
@@ -48,8 +49,10 @@ namespace CatGames.CatGolf.View
         private readonly SpriteRenderer _landing;
         private float _darkness;
 
-        public PounceView(PlayArtAsset art, Sprite dark, Transform parent, HolePlay play, Camera camera)
+        /// <param name="mask">닿는 테두리를 가리는 이웃 고양이들.</param>
+        public PounceView(PlayArtAsset art, Sprite dark, Transform parent, HolePlay play, Camera camera, NeighborMask mask)
         {
+            _mask = mask;
             _play = play;
             _camera = camera;
             _marks = new ArrowMarks(play.Field);
@@ -59,6 +62,7 @@ namespace CatGames.CatGolf.View
             SpritePen.Show(_dark, false);
             _reach = pen.Add("Reach", art.PounceReach, ViewOrder.Reach);
             SpritePen.Fade(_reach, ReachAlpha);
+            _reach.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
             _ring = pen.Add("Ready", art.PounceRing, ViewOrder.Ring);
             _contactPaw = pen.Add("Contact", art.PouncePaw, ViewOrder.Arrow + 1);
             _leads = pen.AddMany("Lead", art.AimDot, ViewOrder.Arrow, ArrowMarks.MostLeads);
@@ -91,6 +95,7 @@ namespace CatGames.CatGolf.View
             bool isReady = _play.Session.IsRolling && stroke.CanPounce;
             bool isHolding = _play.Session.IsRolling && _play.IsPouncing;
             SpritePen.Show(_reach, isReady || isHolding);
+            _mask.Draw(isReady || isHolding);
             _reach.transform.localPosition = feet;
             SpritePen.Show(_ring, isReady);
             float pulse = 1f + RingPulse * (1f + Mathf.Sin(Time.unscaledTime * RingPulseSpeed));

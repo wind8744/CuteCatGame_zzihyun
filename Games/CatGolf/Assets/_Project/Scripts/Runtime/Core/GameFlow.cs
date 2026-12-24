@@ -43,8 +43,17 @@ namespace CatGames.CatGolf.Core
         /// <summary>Step 이 Story 일 때의 그림.</summary>
         public StoryPage Story { get; private set; }
 
-        /// <summary>타이틀에 이름을 보일 이어 하기 홀.</summary>
-        public int ResumeHole => ShouldAdvance(_course.LastHole) ? _course.LastHole + 1 : Math.Max(_course.LastHole, HoleNumbers.First);
+        /// <summary>타이틀에 이름을 보일 이어 하기 홀. 엔딩을 본 뒤에는 발바닥 도장이 빈 홀이다: 하던 홀이 비었으면 그 홀, 아니면 그다음으로 빈 홀. 다 채웠으면 하던 홀이다.</summary>
+        public int ResumeHole
+        {
+            get
+            {
+                int last = _course.LastHole;
+                int chased = IsEndingSeen ? FindWithoutTrick(last) : CourseProgress.NoHole;
+                if (chased != CourseProgress.NoHole) return chased;
+                return ShouldAdvance(last) ? last + 1 : Math.Max(last, HoleNumbers.First);
+            }
+        }
 
         /// <summary>오늘의 홀이 열렸는가 (거실을 마쳤다).</summary>
         public bool IsDailyOpen => ProgressRules.IsDailyOpen(_course.Marks);
@@ -61,6 +70,18 @@ namespace CatGames.CatGolf.Core
         {
             get => _rules.HasLearnedPounce;
             set => _rules.HasLearnedPounce = value;
+        }
+
+        /// <summary>그 홀의 발바닥 도장(고양이의 한 수)을 받았다.</summary>
+        public bool HasTrick(int number)
+        {
+            return _course.MarkOf(number).HasTrick;
+        }
+
+        /// <summary>그 홀의 카드와 일시정지 판이 보일 조문의 키. 마지막 조는 집사가 엔딩에서 쓰므로 그 전에는 아직 쓰지 않은 조문이다.</summary>
+        public string RuleKeyOf(int number)
+        {
+            return number == HoleNumbers.Last && !IsEndingSeen ? GameText.BookUnwritten : GameText.Rule(number);
         }
 
         /// <summary>엔딩을 본 적이 있다: 규칙서에서 다시 볼 수 있다.</summary>
@@ -86,7 +107,7 @@ namespace CatGames.CatGolf.Core
             int last = _course.LastHole;
             if (last == CourseProgress.NoHole) Tell(StoryPage.Start);
             else if (IsEndingDue) Step = FlowStep.Ending;
-            else if (ShouldAdvance(last)) Advance(last + 1);
+            else if (ResumeHole != last) Advance(ResumeHole);
             else Enter(last);
         }
 
@@ -107,6 +128,7 @@ namespace CatGames.CatGolf.Core
             if (!IsDailyOpen) return false;
             Arrival = default;
             IsDaily = true;
+            _clock.Refresh();
             DailyDay = _clock.Today;
             Step = FlowStep.Hole;
             return true;
@@ -215,6 +237,19 @@ namespace CatGames.CatGolf.Core
         private bool ShouldAdvance(int last)
         {
             return last != CourseProgress.NoHole && last < HoleNumbers.Last && _course.MarkOf(last).IsPassed && !_course.MarkOf(last + 1).IsPassed;
+        }
+
+        // 하던 홀부터 찾는다. 마지막 홀은 게임을 끝낸 자리라 하던 홀로 치지 않고 처음부터 찾는다. 다 찼으면 NoHole 이다.
+        private int FindWithoutTrick(int last)
+        {
+            int from = last == CourseProgress.NoHole || last == HoleNumbers.Last ? HoleNumbers.First : last;
+            for (int i = 0; i < ProgressRules.HoleCount; i++)
+            {
+                int number = HoleNumbers.Step(from, i);
+                if (!HasTrick(number)) return number;
+            }
+
+            return CourseProgress.NoHole;
         }
 
         // 코스를 막 넘었으면 그림이 먼저다. 이미 해 본 홀로 가는 길이면 다시 보이지 않는다.

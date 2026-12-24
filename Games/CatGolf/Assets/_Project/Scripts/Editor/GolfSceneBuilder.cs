@@ -49,6 +49,9 @@ namespace CatGames.CatGolf.Editor
         private const float TitleHeight = 10f;
         private const float PointsPerUnit = ReferenceHeight / TitleHeight;
 
+        // 일시정지 판과 타이틀의 아랫줄은 짧고 넓은 옛 화면에서 엄지에 맞게 커진다 (RoomyArea). 든 것보다 높게 잡아 태블릿에서 끝없이 커지지 않는다.
+        private const float ButtonsNeed = 700f;
+
         private const float RuleSize = 15f;
         private const float CaptionSize = 15f;
         private const float BandHeight = 112f;
@@ -102,7 +105,8 @@ namespace CatGames.CatGolf.Editor
 
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
             AddLogo(UiSceneKit.CreateRect(content, "Logo", Middle, new Vector2(0f, 195f), new Vector2(340f, 222f)));
-            RectTransform menu = UiSceneKit.CreateFill(content, "Menu");
+            RectTransform bottom = UiSceneKit.CreateFill(content, "Menu");
+            RectTransform menu = AddRoom(bottom, ButtonsNeed);
             Button settings = AddCaptioned(menu, "SettingsButton", Bottom, new Vector2(-118f, 62f), "SPR_SettingsButton", GolfStrings.TitleSettings, "설정");
             Button book = AddCaptioned(menu, "BookButton", Bottom, new Vector2(0f, 62f), "SPR_BookButton", GolfStrings.TitleBook, "규칙서");
             RectTransform mark = AddPicture(book.transform, "BookNew", "SPR_New_Mark", Vector2.one, new Vector2(-3f, -3f));
@@ -154,7 +158,7 @@ namespace CatGames.CatGolf.Editor
             var group = plate.gameObject.AddComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
-            TMP_Text line = AddText(UiSceneKit.CreateRect(plate, "SaveLine", Middle, Vector2.zero, new Vector2(304f, 42f)), GameText.SaveFailed, "저장하지 못했다. 폰에 자리가 모자란 듯하니 조금 비워 보자.", 16f, TextAlignmentOptions.Center);
+            TMP_Text line = AddText(UiSceneKit.CreateRect(plate, "SaveLine", Middle, Vector2.zero, new Vector2(304f, 42f)), GameText.SaveFailed, "저장하지 못했다. 기기에 자리가 모자란 듯하니 조금 비워 보자.", 16f, TextAlignmentOptions.Center);
             line.gameObject.AddComponent<EvenLines>();
             var notice = plate.gameObject.AddComponent<SaveNotice>();
             SceneFields.Fill(notice, ("_line", EventOf(line)));
@@ -225,7 +229,7 @@ namespace CatGames.CatGolf.Editor
             RectTransform padRect = UiSceneKit.CreateFill(canvas, "AimPad");
             padRect.gameObject.AddComponent<Image>().color = Color.clear;
             var pad = padRect.gameObject.AddComponent<AimPad>();
-            HoleHud hud = AddHud(canvas);
+            HoleHud hud = AddHud(canvas, out Button[] thumbs);
             HoleCard card = AddCard(canvas, out RectTransform cardArea);
             ResultBand result = AddResult(canvas, out RectTransform resultArea);
             PausePanel pause = AddPause(canvas, out RectTransform pauseArea);
@@ -249,6 +253,9 @@ namespace CatGames.CatGolf.Editor
             var runner = new GameObject(nameof(HoleRunner)).AddComponent<HoleRunner>();
             SceneFields.Fill(runner, ("_tuning", GolfArtBuilder.Load<ShotTuningAsset>(GolfPaths.ShotTuning)), ("_feel", feel), ("_pad", pad));
             SceneFields.Fill(runner.gameObject.AddComponent<HoleHaptics>(), ("_runner", runner));
+
+            // 엄지가 쉬는 구석의 단추 위에서 당기기 시작해도 당김이다
+            foreach (Button thumb in thumbs) SceneFields.Fill(thumb.gameObject.AddComponent<PullThrough>(), ("_runner", runner), ("_pad", pad), ("_feel", feel));
             var sound = new GameObject(nameof(HoleAudio)).AddComponent<HoleAudio>();
             SceneFields.Fill(sound, ("_runner", runner), ("_set", Sounds()));
 
@@ -292,7 +299,7 @@ namespace CatGames.CatGolf.Editor
         }
 
         // 이름, 타수, 파, 일시정지. 넓은 화면에서도 가운데에 모여 있다.
-        private static HoleHud AddHud(RectTransform canvas)
+        private static HoleHud AddHud(RectTransform canvas, out Button[] thumbs)
         {
             RectTransform root = UiSceneKit.CreateFill(canvas, "Hud");
             RectTransform namePlate = AddPlate(root, "NamePlate", Top, new Vector2(-94f, TopLine), new Vector2(150f, PlateHeight));
@@ -316,6 +323,7 @@ namespace CatGames.CatGolf.Editor
             Button restart = AddArtButton(root, "RestartButton", new Vector2(1f, 0f), new Vector2(-44f, BottomLine), "SPR_RestartButton", GolfSoundId.UiTap);
             Button later = AddWideButton(root, "LaterButton", Vector2.zero, new Vector2(90f, BottomLine), new Vector2(152f, 52f), false, GolfStrings.HudLater, "이 홀은 나중에", GolfSoundId.UiTap, 17f);
             later.gameObject.SetActive(false);
+            thumbs = new[] { restart, later };
             RectTransform suspended = UiSceneKit.CreateRect(root, "Suspended", Middle, Vector2.zero, new Vector2(ButtonWidth, ButtonHeight) * 1.6f);
             AddPicture(suspended, GolfArtBuilder.Ui("SPR_PauseButton_Normal"));
             suspended.gameObject.SetActive(false);
@@ -343,7 +351,7 @@ namespace CatGames.CatGolf.Editor
             var group = plate.GetComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
-            SceneFields.Fill(card, ("_rule", AddRule(plate, 0f, new Vector2(300f, 38f))));
+            SceneFields.Fill(card, ("_rule", AddRule(plate, new Vector2(-17f, 0f), new Vector2(268f, 38f))), ("_trick", AddPaw(plate, "CardTrick", new Vector2(138f, 0f), 36f)));
             return card;
         }
 
@@ -366,7 +374,7 @@ namespace CatGames.CatGolf.Editor
             {
                 AddStamp(row, "StampIn", new Vector2(-54f, 0f), StampSize, "SPR_Stamp_Cup"),
                 AddStamp(row, "StampPar", Vector2.zero, StampSize, "SPR_Stamp_Flag"),
-                AddStamp(row, "StampBest", new Vector2(54f, 0f), StampSize, "SPR_Stamp_Paw"),
+                AddPaw(row, "StampBest", new Vector2(54f, 0f), StampSize),
             };
             RectTransform handle = AddPicture(row, "StampHandle", "SPR_Stamp_Handle", Middle, Vector2.zero);
             handle.pivot = Bottom;
@@ -405,17 +413,18 @@ namespace CatGames.CatGolf.Editor
             // 어두운 바탕이 뒤의 판을 막는다: 멈춘 동안에는 겨눌 수 없다
             panel.gameObject.AddComponent<Image>().color = Dim;
             area = UiSceneKit.CreateFill(panel, "Area");
-            RectTransform card = AddPlate(area, "Card", Middle, new Vector2(0f, 180f), new Vector2(330f, 96f));
+            RectTransform room = AddRoom(UiSceneKit.CreateFill(area, "Body"), ButtonsNeed);
+            RectTransform card = AddPlate(room, "Card", Middle, new Vector2(0f, 180f), new Vector2(330f, 96f));
             LocalizeStringEvent name = AddName(card, 28f);
-            LocalizeStringEvent rule = AddRule(card, -14f, new Vector2(302f, 48f));
+            LocalizeStringEvent rule = AddRule(card, new Vector2(0f, -14f), new Vector2(302f, 48f));
             var size = new Vector2(236f, 62f);
-            Button resume = AddWideButton(area, "ResumeButton", Middle, new Vector2(0f, 84f), size, true, GolfStrings.PauseResume, "계속", GolfSoundId.UiBack, 25f);
-            Button restart = AddWideButton(area, "PauseRestartButton", Middle, new Vector2(0f, 14f), size, false, GolfStrings.PauseRestart, "다시", GolfSoundId.UiTap);
-            Button book = AddCaptioned(area, "PauseBookButton", Middle, new Vector2(-110f, -70f), "SPR_BookButton", GolfStrings.TitleBook, "규칙서");
-            Button settings = AddCaptioned(area, "PauseSettingsButton", Middle, new Vector2(0f, -70f), "SPR_SettingsButton", GolfStrings.TitleSettings, "설정");
-            Button title = AddCaptioned(area, "TitleButton", Middle, new Vector2(110f, -70f), "SPR_HomeButton", GolfStrings.PauseTitle, "타이틀로");
+            Button resume = AddWideButton(room, "ResumeButton", Middle, new Vector2(0f, 84f), size, true, GolfStrings.PauseResume, "계속", GolfSoundId.UiBack, 25f);
+            Button restart = AddWideButton(room, "PauseRestartButton", Middle, new Vector2(0f, 14f), size, false, GolfStrings.PauseRestart, "다시", GolfSoundId.UiTap);
+            Button book = AddCaptioned(room, "PauseBookButton", Middle, new Vector2(-110f, -70f), "SPR_BookButton", GolfStrings.TitleBook, "규칙서");
+            Button settings = AddCaptioned(room, "PauseSettingsButton", Middle, new Vector2(0f, -70f), "SPR_SettingsButton", GolfStrings.TitleSettings, "설정");
+            Button title = AddCaptioned(room, "TitleButton", Middle, new Vector2(110f, -70f), "SPR_HomeButton", GolfStrings.PauseTitle, "타이틀로");
 
-            RectTransform tools = UiSceneKit.CreateRect(area, "Tools", Middle, new Vector2(0f, -178f), new Vector2(240f, 60f));
+            RectTransform tools = UiSceneKit.CreateRect(room, "Tools", Middle, new Vector2(0f, -178f), new Vector2(240f, 60f));
             Button previous = AddArtButton(tools, "PreviousButton", Middle, new Vector2(-76f, 0f), "SPR_NextButton", GolfSoundId.UiTap);
             previous.transform.localScale = new Vector3(-1f, 1f, 1f);
             Button slow = AddArtButton(tools, "SlowButton", Middle, Vector2.zero, "SPR_PauseButton", GolfSoundId.UiTap);
@@ -446,9 +455,9 @@ namespace CatGames.CatGolf.Editor
             return Labels.AddLabel(rect, GameText.HoleName(HoleNumbers.First), "첫 톡", NameSize, LeastTextSize, Ink).GetComponent<LocalizeStringEvent>();
         }
 
-        private static LocalizeStringEvent AddRule(RectTransform plate, float y, Vector2 size)
+        private static LocalizeStringEvent AddRule(RectTransform plate, Vector2 place, Vector2 size)
         {
-            RectTransform rect = UiSceneKit.CreateRect(plate, "Rule", Middle, new Vector2(0f, y), size);
+            RectTransform rect = UiSceneKit.CreateRect(plate, "Rule", Middle, place, size);
             TMP_Text rule = Labels.AddLabel(rect, GameText.Rule(HoleNumbers.First), "공은 톡 친다.", RuleSize, LeastTextSize, Ink);
             rule.textWrappingMode = TextWrappingModes.Normal;
             rule.alignment = TextAlignmentOptions.Center;

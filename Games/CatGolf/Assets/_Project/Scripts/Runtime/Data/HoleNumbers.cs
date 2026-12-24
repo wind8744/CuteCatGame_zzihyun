@@ -9,6 +9,9 @@ namespace CatGames.CatGolf.Data
         /// <summary>한 코스의 홀 수.</summary>
         public const int CourseLength = 9;
 
+        // "놓아주기": 덮쳐서 당기지 않고 떼어 세우는 것(잡기)이 한 수인 홀
+        private const int CatchHole = 29;
+
         // 바닥이 어두운 홀. 그림의 대비를 재는 golf_check.py 의 NIGHT 와 같다: 골목 전부와 골프장의 앞 셋이다.
         private const int FirstNight = 19;
         private const int LastNight = 30;
@@ -31,6 +34,18 @@ namespace CatGames.CatGolf.Data
                 default:
                     return 1;
             }
+        }
+
+        /// <summary>그 타수로 넣은 것이 "고양이의 한 수" 인가. 0 은 아직 못 넣은 것이다.</summary>
+        public static bool IsBest(int number, int strokes)
+        {
+            return strokes > 0 && strokes <= BestStrokesOf(number);
+        }
+
+        /// <summary>당기지 않고 떼는 덮치기(잡기)를 묻는 홀인가.</summary>
+        public static bool AsksForCatch(int number)
+        {
+            return number == CatchHole;
         }
 
         /// <summary>그 홀이 있는 코스 (0 거실, 1 마당, 2 골목, 3 골프장).</summary>

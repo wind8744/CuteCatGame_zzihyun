@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SO_Hole_33_ThePicnic
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 33
-  _showsWholePath: 0
+  _showsWholePath: 1
   _stamp: 0xF9AFD562D1924DBF
   _picture: {fileID: 21300000, guid: f41922ebc84bf4ecb834d56e542af6aa, type: 3}
   _text: "# \uB3C4\uC2DC\uB77D \uC790\uB9AC / The Picnic\n# \uC815\uD558\uB294 \uAC83: \uC5B4\uB290 \uAE38\nsize 9 14\npar 3\ntee 1.6 1.4\ncup 1.8 9.6\nwall high 3.8 0.4 -3.8 0.4 -3.8 11.4 3.8 11.4 close\nwall high 3.8 7.6 -0.6 7.6\nslope rect -3.8 3.0 3.8 6.4 -2 0\n! foil rect -2.8 4.4 1.2 7.4\n"

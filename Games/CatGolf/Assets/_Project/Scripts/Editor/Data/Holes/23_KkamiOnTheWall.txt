@@ -1,4 +1,4 @@
-# 까미 / Kkami
+# 담 위의 까미 / Kkami on the Wall
 # 정하는 것: 맡길 고양이
 size 9 13
 par 4

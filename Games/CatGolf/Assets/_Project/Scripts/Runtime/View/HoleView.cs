@@ -178,7 +178,7 @@ namespace CatGames.CatGolf.View
             _cat = new HeroView(_art, _look, HoleNumbers.IsNight(holeNumber) ? _gimmickArt.CatGlow : null, _hero, _root, _play);
             _mochis = new MochiView(_art, _mochi, _root, hole);
             _wand = new WandView(_art, _root, hole);
-            _pounce = new PounceView(_art, _dark.Sprite, _root, _play, _camera);
+            _pounce = new PounceView(_art, _dark.Sprite, _root, _play, _camera, new NeighborMask(_mochis.Bodies, _nabis.Bodies, _kkamis.Bodies));
             _ghosts = new GhostView(_art, _root);
             _effects = new EffectView(_art, _gimmickArt, _look, _root, _play);
             _coach = new GuideCoach(_play, Services.Get<GameFlow>(), holeNumber);

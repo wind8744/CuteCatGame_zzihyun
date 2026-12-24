@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
@@ -22,6 +23,7 @@ namespace CatGames.CatGolf.View
 
         private readonly MomentKind _hit;
         private readonly CatAnimator[] _cats;
+        private readonly SpriteRenderer[] _bodies;
         private readonly Vector2[] _places;
         private readonly Vector2[] _towards;
         private int _hitting = -1;
@@ -32,6 +34,7 @@ namespace CatGames.CatGolf.View
         {
             _hit = hit;
             _cats = new CatAnimator[cats.Length];
+            _bodies = new SpriteRenderer[cats.Length];
             _places = new Vector2[cats.Length];
             _towards = new Vector2[cats.Length];
             for (int i = 0; i < cats.Length; i++)
@@ -49,8 +52,12 @@ namespace CatGames.CatGolf.View
                 cat.SetFacingLeft(Mathf.Abs(_towards[i].x) > SideLeast ? _towards[i].x < 0f : cats[i].X > 0.0);
                 SpritePen.Put(cat.transform, _places[i], Scale);
                 _cats[i] = cat;
+                _bodies[i] = cat.Renderer;
             }
         }
+
+        /// <summary>그려진 몸들.</summary>
+        public IReadOnlyList<SpriteRenderer> Bodies => _bodies;
 
         public void Hear(in GolfMoment moment)
         {

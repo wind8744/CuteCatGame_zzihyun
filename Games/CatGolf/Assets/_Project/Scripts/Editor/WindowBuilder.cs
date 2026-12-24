@@ -45,9 +45,9 @@ namespace CatGames.CatGolf.Editor
             SettingSwitch calm = AddSwitch(page, "CalmSwitch", row++, GolfStrings.SettingCalm, "흔들림 줄이기");
             SettingSwitch leftHand = AddSwitch(page, "LeftHandSwitch", row++, GolfStrings.SettingLeftHand, "왼손으로 하기");
             SettingSwitch pull = AddSwitch(page, "PullSwitch", row++, GolfStrings.SettingPull, "당긴 쪽으로 치기");
-            SettingSwitch autoSlow = AddSwitch(page, "AutoSlowSwitch", row++, GolfStrings.SettingAutoSlow, "저절로 느려지기");
-            SettingSwitch slower = AddSwitch(page, "SlowerSwitch", row++, GolfStrings.SettingSlower, "당길 때 더 느리게");
-            SettingSwitch ghost = AddSwitch(page, "GhostSwitch", row, GolfStrings.SettingGhost, "어제의 나");
+            SettingSwitch autoSlow = AddSwitch(page, "AutoSlowSwitch", row++, GolfStrings.SettingAutoSlow, "덮칠 때 저절로 느려지기");
+            SettingSwitch slower = AddSwitch(page, "SlowerSwitch", row++, GolfStrings.SettingSlower, "덮칠 때 더 느리게");
+            SettingSwitch ghost = AddSwitch(page, "GhostSwitch", row, GolfStrings.SettingGhost, "어제의 나 (가장 잘한 판)");
             Button close = AddArtButton(room, "SettingsCloseButton", Bottom, new Vector2(0f, CloseLine), "SPR_CloseButton", GolfSoundId.UiBack);
 
             var panel = window.gameObject.AddComponent<SettingsPanel>();
@@ -82,6 +82,7 @@ namespace CatGames.CatGolf.Editor
             TMP_Text room = AddText(UiSceneKit.CreateRect(page, "DailyRoom", Top, new Vector2(68f, -122f), new Vector2(188f, 56f)), GameText.HoleName(HoleNumbers.First), "첫 톡", 24f, TextAlignmentOptions.Center);
             TMP_Text record = AddText(UiSceneKit.CreateRect(page, "DailyRecord", Top, new Vector2(68f, -192f), new Vector2(188f, 64f)), GameText.DailyFresh, "아직 안 해 본 홀", 17f, TextAlignmentOptions.Center);
 
+            StampSlot trick = AddPaw(slot, "DailyTrick", new Vector2(46f, -72f), 40f);
             var days = new Object[WeekLength * Weeks];
             for (int i = 0; i < days.Length; i++)
             {
@@ -103,6 +104,7 @@ namespace CatGames.CatGolf.Editor
                 ("_room", EventOf(room)),
                 ("_record", EventOf(record)),
                 ("_map", map),
+                ("_trick", trick),
                 ("_paw", GolfArtBuilder.Ui("SPR_Daily_Paw")),
                 ("_none", GolfArtBuilder.Ui("SPR_Daily_None")));
             SceneFields.FillArray(panel, "_maps", Maps());

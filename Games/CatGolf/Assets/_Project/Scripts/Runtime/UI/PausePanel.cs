@@ -70,11 +70,12 @@ namespace CatGames.CatGolf.UI
             _slow.onClick.RemoveListener(OnSlowClicked);
         }
 
+        /// <param name="ruleKey">보일 조문의 키 (GameFlow.RuleKeyOf).</param>
         /// <param name="hasTools">개발용 줄을 보인다.</param>
-        public void Show(int holeNumber, bool hasTools, bool isSlowOn)
+        public void Show(int holeNumber, string ruleKey, bool hasTools, bool isSlowOn)
         {
             _name.SetEntry(GameText.HoleName(holeNumber));
-            _rule.SetEntry(GameText.Rule(holeNumber));
+            _rule.SetEntry(ruleKey);
             _tools.SetActive(hasTools);
             ShowSlow(isSlowOn);
             _panel.SetActive(true);

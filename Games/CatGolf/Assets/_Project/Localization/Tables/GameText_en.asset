@@ -111,11 +111,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2058346518
-    m_Localized: Kkami on the Wall
+    m_Localized: Kkami
     m_Metadata:
       m_Items: []
   - m_Id: 2058346519
-    m_Localized: Kkami
+    m_Localized: Kkami on the Wall
     m_Metadata:
       m_Items: []
   - m_Id: 2058346520
@@ -363,7 +363,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 145657204563970
-    m_Localized: Later
+    m_Localized: Skip for Now
     m_Metadata:
       m_Items: []
   - m_Id: 145657204563971
@@ -415,11 +415,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 145657204563983
-    m_Localized: Slow down by itself
+    m_Localized: Auto slow-mo for pounces
     m_Metadata:
       m_Items: []
   - m_Id: 145657204563984
-    m_Localized: Even slower while pulling
+    m_Localized: Extra slow-mo for pounces
     m_Metadata:
       m_Items: []
   - m_Id: 145657204563985
@@ -693,7 +693,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 233202181464064
-    m_Localized: Couldn't save. Your phone may be full. Try freeing up some space.
+    m_Localized: Couldn't save. Your device may be full. Try freeing up some space.
     m_Metadata:
       m_Items: []
   - m_Id: 233202189852672

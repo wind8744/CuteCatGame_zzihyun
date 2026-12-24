@@ -10,7 +10,7 @@ namespace CatGames.CatGolf.Data
             Strokes = strokes;
             Name = NameOf(par, strokes);
             IsPar = strokes <= par;
-            IsBest = strokes <= HoleNumbers.BestStrokesOf(holeNumber);
+            IsBest = HoleNumbers.IsBest(holeNumber, strokes);
         }
 
         public int Strokes { get; }

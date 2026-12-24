@@ -143,9 +143,10 @@ namespace CatGames.CatGolf.UI
         /// <summary>띠를 올린다.</summary>
         /// <param name="mark">이 판까지 더한 그 홀의 기록.</param>
         /// <param name="news">이 판에서 새로 얻은 것.</param>
-        /// <param name="isDaily">오늘의 홀이다. mark 는 쓰지 않는다.</param>
+        /// <param name="bestStrokes">고양이의 한 수가 되는 타수.</param>
+        /// <param name="isDaily">오늘의 홀이다. mark 와 bestStrokes 는 쓰지 않는다.</param>
         /// <param name="isCourseEnd">코스의 마지막 홀이다. 한 번에 넣었으면 그 가락만 난다.</param>
-        public void Show(in HoleResult result, HoleMark mark, HoleNews news, bool isDaily, bool isCourseEnd)
+        public void Show(in HoleResult result, HoleMark mark, HoleNews news, int bestStrokes, bool isDaily, bool isCourseEnd)
         {
             _time = 0f;
             _pressed = 0;
@@ -154,7 +155,7 @@ namespace CatGames.CatGolf.UI
             _dailyRow.gameObject.SetActive(isDaily);
             _handle.gameObject.SetActive(false);
             if (isDaily) Queue(_dailyPaw, GolfSoundId.DailyPaw);
-            else ShowStamps(mark, news);
+            else ShowStamps(mark, news, bestStrokes);
             _handle.SetParent(isDaily ? _dailyRow : _stampRow, false);
             _jingle = result.Strokes == 1 ? GolfSoundId.JingleAce : GolfSoundId.JingleCourse;
             bool hasJingle = result.Strokes == 1 || isCourseEnd;
@@ -192,8 +193,9 @@ namespace CatGames.CatGolf.UI
             _canGoOn = canGoOn;
         }
 
-        private void ShowStamps(HoleMark mark, HoleNews news)
+        private void ShowStamps(HoleMark mark, HoleNews news, int bestStrokes)
         {
+            _stamps[(int)StampKind.Trick].SetTarget(bestStrokes);
             for (int i = 0; i < _stamps.Length; i++)
             {
                 var kind = (StampKind)i;

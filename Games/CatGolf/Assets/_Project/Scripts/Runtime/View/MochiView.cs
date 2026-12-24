@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
@@ -25,6 +26,7 @@ namespace CatGames.CatGolf.View
         private static Vector2 Nose => new Vector2(-0.7f, 0.64f);
 
         private readonly CatAnimator[] _cats;
+        private readonly SpriteRenderer[] _bodies;
         private readonly Vector2[] _places;
         private readonly BreathMark[] _breaths;
         private float _sink;
@@ -35,6 +37,7 @@ namespace CatGames.CatGolf.View
             var pen = new SpritePen(parent, art.SpriteMaterial, "Mochi");
             Transform root = pen.Root;
             _cats = new CatAnimator[hole.Mochis.Length];
+            _bodies = new SpriteRenderer[_cats.Length];
             _places = new Vector2[_cats.Length];
             _breaths = new BreathMark[_cats.Length];
             for (int i = 0; i < _cats.Length; i++)
@@ -51,9 +54,13 @@ namespace CatGames.CatGolf.View
                 cat.SetFacingLeft(isLeft);
                 SpritePen.Put(cat.transform, _places[i], Scale);
                 _cats[i] = cat;
+                _bodies[i] = cat.Renderer;
                 _breaths[i] = new BreathMark(pen, art.Breaths, Nose, i * BreathGap);
             }
         }
+
+        /// <summary>그려진 몸들.</summary>
+        public IReadOnlyList<SpriteRenderer> Bodies => _bodies;
 
         public void Hear(in GolfMoment moment)
         {

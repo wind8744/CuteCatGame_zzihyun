@@ -14,6 +14,9 @@ namespace CatGames.CatGolf.UI
         private const float PopGrow = 0.45f;
         private const float PopHeight = 26f;
 
+        // 한 프레임이 보탤 수 있는 시간 (초). 앱이 뒤에 있던 시간은 본 시간이 아니다.
+        private const float MostStep = 0.1f;
+
         // 튀어 오르는 동안 커졌다가 앉으며 제 크기가 되는 때 (0–1)
         private const float PopPeak = 0.4f;
 
@@ -42,7 +45,7 @@ namespace CatGames.CatGolf.UI
         private void Update()
         {
             if (!IsBusy) return;
-            float seconds = Time.unscaledDeltaTime;
+            float seconds = Mathf.Min(Time.unscaledDeltaTime, MostStep);
             _left -= seconds;
             _group.alpha = Mathf.MoveTowards(_group.alpha, _left > FadeTime ? 1f : 0f, seconds / FadeTime);
             if (_isPopping) Pop(seconds);

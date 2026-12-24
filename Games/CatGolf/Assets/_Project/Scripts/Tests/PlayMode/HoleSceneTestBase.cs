@@ -102,11 +102,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         /// <summary>앱을 새로 켠 상태로 만든다: 서비스를 비우고 임시 폴더로 등록하고 시작 언어를 다시 고르게 한다. 그다음 씬을 연다. 폴더는 한 테스트 동안 같다.</summary>
         /// <param name="utcNow">가짜 시계 (유닉스 초). null 이면 기기의 시계다.</param>
-        protected void ColdStart(SystemLanguage deviceLanguage, Func<long> utcNow = null)
+        /// <param name="zone">가짜 시간대. null 이면 UTC 다.</param>
+        protected void ColdStart(SystemLanguage deviceLanguage, Func<long> utcNow = null, Func<TimeZoneInfo> zone = null)
         {
             Services.Clear();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(deviceLanguage));
-            GameServices.EnsureRegistered(_dataRoot, utcNow, () => TimeZoneInfo.Utc);
+            GameServices.EnsureRegistered(_dataRoot, utcNow, zone ?? (() => TimeZoneInfo.Utc));
             LocalizationSettings.Instance.ResetState();
         }
 

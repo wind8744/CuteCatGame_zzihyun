@@ -6,7 +6,7 @@ namespace CatGames.CatGolf.View
 {
     /// <summary>
     /// 손가락의 그림: 처음 댄 자리의 고리와 거기서 손가락까지의 줄. 고리 안에서 떼면 취소(톡)나 잡기(덮치기)다.
-    /// 안내 손도 여기서 그린다 (처음 두 홀, 배울 때까지): 누르고, 당기고, 뗀다. 당길 길은 내내 옅은 화살로 깔려 있어 멈춘 그림으로도 당기기로 읽힌다.
+    /// 안내 손도 여기서 그린다 (GuideCoach 가 때를 정한다): 누르고, 당기고, 뗀다. 잡기는 당기지 않고 그대로 뗀다. 당길 길은 내내 옅은 화살로 깔려 있어 멈춘 그림으로도 당기기로 읽힌다.
     /// </summary>
     internal sealed class FingerView
     {
@@ -71,8 +71,8 @@ namespace CatGames.CatGolf.View
             SpritePen.Show(_origin, isHeld || isGuided);
             SpritePen.Show(_knob, isHeld || isGuided);
             SpritePen.Show(_hand, isGuided);
-            SpritePen.Show(_track, isGuided);
-            SpritePen.Show(_trackHead, isGuided);
+            SpritePen.Show(_track, isGuided && !guide.IsStill);
+            SpritePen.Show(_trackHead, isGuided && !guide.IsStill);
             if (!isGuided) _guideTime = 0f;
             float originSize = OriginScale(runner);
             if (isGuided)

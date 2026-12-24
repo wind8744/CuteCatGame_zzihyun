@@ -201,7 +201,7 @@ namespace CatGames.CatGolf.Editor
             {
                 AddStamp(body, "SlotIn", new Vector2(-30f, -57f), 27f, "SPR_Stamp_Cup"),
                 AddStamp(body, "SlotPar", new Vector2(0f, -57f), 27f, "SPR_Stamp_Flag"),
-                AddStamp(body, "SlotTrick", new Vector2(30f, -57f), 27f, "SPR_Stamp_Paw"),
+                AddPaw(body, "SlotTrick", new Vector2(30f, -57f), 27f),
             };
             var slot = root.gameObject.AddComponent<HoleSlot>();
             SceneFields.Fill(

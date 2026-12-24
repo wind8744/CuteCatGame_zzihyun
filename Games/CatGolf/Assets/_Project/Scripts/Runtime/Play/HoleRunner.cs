@@ -17,6 +17,7 @@ namespace CatGames.CatGolf.Play
         [SerializeField] private FeelSettingsAsset _feel;
         [SerializeField] private AimPad _pad;
 
+        private readonly RoomMaker _maker = new RoomMaker();
         private bool _isAutoSlowOn = true;
         private bool _isSlowerOn;
         private bool _isPullForward;
@@ -24,6 +25,9 @@ namespace CatGames.CatGolf.Play
 
         /// <summary>열린 홀. 열기 전에는 null 이다.</summary>
         public HolePlay Play { get; private set; }
+
+        /// <summary>미리 만드는 방 (테스트가 들여다본다).</summary>
+        internal RoomMaker Maker => _maker;
 
         /// <summary>함께 굴러가는 어제의 나. 없으면 null 이다.</summary>
         public GhostPlay Ghost { get; private set; }
@@ -102,6 +106,11 @@ namespace CatGames.CatGolf.Play
             if (!Play.IsHeld) _pad.Forget();
         }
 
+        private void OnDestroy()
+        {
+            _maker.Forget();
+        }
+
         private void OnApplicationFocus(bool hasFocus)
         {
             if (!hasFocus) Play?.Suspend();
@@ -112,14 +121,30 @@ namespace CatGames.CatGolf.Play
             if (isPaused) Play?.Suspend();
         }
 
+        /// <summary>그 배치의 방을 뒤에서 미리 만들기 시작한다. 하던 홀은 그대로다.</summary>
+        /// <param name="text">배치의 글 (HoleAsset.Text).</param>
+        public void Prepare(string text)
+        {
+            _maker.Prepare(text, _tuning.ToTuning());
+        }
+
+        /// <summary>미리 만들던 방을 버린다.</summary>
+        public void ForgetPrepared()
+        {
+            _maker.Forget();
+        }
+
+        /// <summary>그 배치의 홀을 연다. 미리 만든 방이면 곧바로 열리고, 아니면 여기서 만든다.</summary>
+        public void Open(string text, bool showsWholePath)
+        {
+            if (_maker.TryTake(text, out HoleRoom room)) Open(room, showsWholePath);
+            else Open(HoleText.Parse(text), showsWholePath);
+        }
+
         /// <summary>홀을 연다. 고양이의 길 표를 만드느라 0.2초까지 걸린다.</summary>
         public void Open(HoleData hole, bool showsWholePath)
         {
-            _pad.Forget();
-            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsSlowerOn = _isSlowerOn, IsPullForward = _isPullForward };
-            Ghost = null;
-            _watch = new MomentWatch(Play);
-            _watch.Happened += OnHappened;
+            Open(new HoleRoom(hole, _tuning.ToTuning()), showsWholePath);
         }
 
         /// <summary>열린 홀에 어제의 나를 붙인다. null 이면 뗀다. 기록대로 다시 굴러가지 않으면 붙이지 않고 false 다.</summary>
@@ -141,6 +166,16 @@ namespace CatGames.CatGolf.Play
         {
             _pad.Forget();
             Play.Restart();
+        }
+
+        private void Open(HoleRoom room, bool showsWholePath)
+        {
+            _maker.Forget();
+            _pad.Forget();
+            Play = new HolePlay(room, _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsSlowerOn = _isSlowerOn, IsPullForward = _isPullForward };
+            Ghost = null;
+            _watch = new MomentWatch(Play);
+            _watch.Happened += OnHappened;
         }
 
         private void OnHappened(GolfMoment moment)

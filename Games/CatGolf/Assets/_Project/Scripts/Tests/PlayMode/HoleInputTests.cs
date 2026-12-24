@@ -168,6 +168,137 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RestartButton_PressedShortly_RestartsEvenWithASmallSlip([Values(0f, 2.5f)] float slip)
+        {
+            yield return LoadHole(1);
+            yield return RollOnce();
+            Vector2 button = StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-slip, 0f));
+            Assert.IsFalse(Play.IsHeld);
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-slip, 0f));
+            Assert.AreEqual(0, Play.Session.Strokes);
+            Assert.AreEqual(button, Middle);
+        }
+
+        /// <summary>엄지가 쉬던 구석에서 바로 당겼다: 처음 누른 자리에서 당긴 것과 똑같이 나가고, 판은 되돌아가지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_IsAPullFromWhereItWasPressed()
+        {
+            var pull = new Vector2(-10f, 9f);
+            yield return LoadHole(1);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            ShotInput plain = Play.Shot;
+            yield return Touch(First, TouchPhase.Moved, Vector2.zero);
+            yield return Touch(First, TouchPhase.Ended, Vector2.zero);
+            yield return RollOnce();
+
+            StartOn("RestartButton");
+            var pad = Object.FindAnyObjectByType<AimPad>();
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            Assert.IsFalse(pad.IsHeld, "아직 단추다");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-3.2f, 0f));
+            Assert.IsTrue(Play.IsAiming);
+            Assert.Less(Vector2.Distance(Middle, pad.Origin), 0.01f);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            Assert.AreEqual(plain, Play.Shot);
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Assert.AreEqual(2, Play.Session.Strokes, "당김이 다시 하기가 되었다");
+            Assert.IsTrue(Play.Session.IsRolling);
+        }
+
+        /// <summary>넘겨받은 뒤 처음 자리로 돌아와 떼면 당김의 취소다. 단추 위에서 뗐어도 다시 하기가 아니다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_BroughtBack_IsNeitherATapNorARestart()
+        {
+            yield return LoadHole(1);
+            yield return RollOnce();
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-10f, 9f));
+            yield return Touch(First, TouchPhase.Moved, Vector2.zero);
+            yield return Touch(First, TouchPhase.Ended, Vector2.zero);
+            Assert.AreEqual(1, Play.Session.Strokes);
+            Assert.IsFalse(Play.IsHeld);
+        }
+
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_WhileRolling_IsAPounce()
+        {
+            yield return LoadHole(2);
+            yield return Pull(PullFor(LongDegrees, LongRange));
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            Assert.IsTrue(Play.IsPouncing);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
+            Assert.IsTrue(Stroke.HasPounced);
+            Assert.AreEqual(1, Play.Session.Strokes);
+        }
+
+        /// <summary>다른 손가락이 겨누는 동안 단추에서 끈 손가락은 그 겨눔을 빼앗지 않는다. 겨누던 손가락이 떨어진 뒤에도 그 누름은 당김이 되지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_WhileAnotherFingerAims_LeavesTheAimAlone()
+        {
+            var pull = new Vector2(0f, -12f);
+            yield return LoadHole(1);
+            Vector2 middle = Middle;
+            Vector2 button = PixelOf(GameObject.Find("RestartButton"));
+            Vector2 away = button + new Vector2(-12f, 12f) * Runner.PixelsPerMillimeter;
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            ShotInput aimed = Play.Shot;
+            yield return TouchAt(Second, TouchPhase.Began, button);
+            yield return TouchAt(Second, TouchPhase.Moved, away);
+            Assert.AreEqual(aimed, Play.Shot);
+            yield return Touch(First, TouchPhase.Ended, pull);
+            Assert.AreEqual(1, Play.Session.Strokes);
+            yield return TouchAt(Second, TouchPhase.Moved, away + Vector2.up);
+            Assert.IsFalse(Play.IsHeld, "덮치기로 바뀌었다");
+            yield return TouchAt(Second, TouchPhase.Ended, away);
+            Assert.AreEqual(1, Play.Session.Strokes);
+            Assert.IsFalse(Stroke.HasPounced);
+            Assert.AreEqual(middle, Middle);
+        }
+
+        [UnityTest]
+        public IEnumerator PullFromTheRestartButton_CanceledOrPaused_DoesNothing([Values("canceled", "paused", "focus")] string how)
+        {
+            var pull = new Vector2(-10f, 9f);
+            yield return LoadHole(1);
+            yield return RollOnce();
+            StartOn("RestartButton");
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, pull);
+            Assert.IsTrue(Play.IsAiming, "전제");
+            if (how == "canceled")
+            {
+                yield return Touch(First, TouchPhase.Canceled, pull);
+            }
+            else
+            {
+                if (how == "paused") yield return TapButton("PauseButton");
+                else SendFocus(false);
+                Assert.IsFalse(Play.IsHeld);
+                yield return Touch(First, TouchPhase.Moved, pull * 1.2f);
+                yield return Touch(First, TouchPhase.Ended, pull * 1.2f);
+                if (how == "paused") yield return TapButton("ResumeButton");
+                else SendFocus(true);
+            }
+
+            Assert.AreEqual(1, Play.Session.Strokes);
+            Assert.IsFalse(Play.IsHeld);
+            Assert.IsFalse(Play.Session.IsRolling);
+
+            // 다음 누름은 다시 처음부터 듣는다
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Ended, Vector2.zero);
+            Assert.AreEqual(0, Play.Session.Strokes);
+        }
+
+        [UnityTest]
         public IEnumerator AppGoesBack_WhileRolling_StopsUntilTheNextTouch()
         {
             yield return LoadHole(2);
@@ -372,6 +503,22 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return ChangeKeyboard(() => Play.IsPouncing && Play.Pounce.Kind == PounceKind.Bat, "덮치던 손가락");
             yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
             Assert.IsTrue(Stroke.HasPounced);
+        }
+
+        // 약하게 한 번 친 판을 만든다: 되돌아가면 0 타가 된다
+        private IEnumerator RollOnce()
+        {
+            HoleReplay.Run(Play.Session, new[] { new StrokeRecord(ShotInput.FromAngle(0.0, 1.2, Play.Field.Tuning), 0, default) });
+            yield return null;
+            Assert.AreEqual(1, Play.Session.Strokes, "전제");
+            Assert.IsTrue(Play.Session.CanTap, "전제");
+        }
+
+        // 손가락을 처음 대는 자리를 그 단추로 옮긴다
+        private Vector2 StartOn(string button)
+        {
+            Middle = PixelOf(GameObject.Find(button));
+            return Middle;
         }
 
         private IEnumerator ChangeKeyboard(Func<bool> isStillHeld, string what)

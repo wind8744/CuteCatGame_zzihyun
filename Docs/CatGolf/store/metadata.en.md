@@ -53,7 +53,7 @@ THINGS TO COLLECT
 MADE TO BE EASY
 - Stuck? After 8 strokes you can leave a hole for later.
 - Pick one of 3 coats, and change it whenever you like.
-- Left-handed layout, reversed pull, less motion, an even slower pounce, vibration, and separate volumes for music and sounds
+- Left-handed layout, reversed pull, less motion, extra slow-mo for pounces, vibration, and separate volumes for music and sounds
 - English and Korean
 - Plays offline. No ads, no in-app purchases, no accounts, no data collected.
 ```

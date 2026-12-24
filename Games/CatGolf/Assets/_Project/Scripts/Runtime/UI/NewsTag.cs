@@ -21,6 +21,9 @@ namespace CatGames.CatGolf.UI
         // 딱지 사이의 때. 소리 둘이 겹치지 않는다.
         private const float RowGap = 0.9f;
 
+        // 한 프레임이 보탤 수 있는 시간 (초). 앱이 뒤에 있던 시간은 기다린 시간이 아니다.
+        private const float MostStep = 0.1f;
+
         [Tooltip("Used in turn, so the last one may still be up when the next comes.")]
         [SerializeField] private NewsRow[] _rows = Array.Empty<NewsRow>();
         [SerializeField] private Sprite _best;
@@ -51,7 +54,7 @@ namespace CatGames.CatGolf.UI
         private void Update()
         {
             if (_waiting.Count == 0) return;
-            _delay -= Time.unscaledDeltaTime;
+            _delay -= Mathf.Min(Time.unscaledDeltaTime, MostStep);
             NewsRow row = _rows[_next];
             if (_delay > 0f || row.IsBusy) return;
             Line line = _waiting.Dequeue();

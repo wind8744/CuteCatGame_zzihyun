@@ -43,7 +43,7 @@ namespace CatGames.CatGolf.Progress
             return CountCourses(marks) < RewardedCourses;
         }
 
-        // 도장의 고비. 홀마다 도장을 둘쯤 모으는 첫 판에서 코스의 끝 사이에 고르게 떨어지는 수다 (ProgressRulesTests 가 잰다).
+        // 도장의 고비. 앞의 넷은 홀마다 도장을 둘쯤 모으는 첫 판에서 코스의 끝 사이에 고르게 떨어지고, 뒤의 둘은 첫 판의 끝과 엔딩 뒤에 온다 (ProgressRulesTests 가 잰다).
         // 배열로 두지 않는다: 쓸 공을 물을 때마다 할당이 난다.
         private static int StampStep(int index)
         {
@@ -53,8 +53,8 @@ namespace CatGames.CatGolf.Progress
                 case 1: return 12;
                 case 2: return 22;
                 case 3: return 30;
-                case 4: return 42;
-                default: return 52;
+                case 4: return 68;
+                default: return 88;
             }
         }
 

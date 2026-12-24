@@ -1,4 +1,4 @@
-# 담 위의 까미 / Kkami on the Wall
+# 까미 / Kkami
 # 정하는 것: 세울 곳
 size 9 14
 par 3

@@ -96,6 +96,12 @@ namespace CatGames.CatGolf.Editor
             PlayerSettings.bundleVersion = Version;
             PlayerSettings.iOS.buildNumber = BuildNumber;
 
+            // 시뮬레이터 빌드도 기기와 같은 arm64 다: 애플 실리콘 맥의 시뮬레이터는 x86_64 만 든 앱을 띄우지 못한다
+            PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
+
+            // 아래로 당긴 손가락이 화면의 끝에 닿아도 홈으로 나가지 않고 한 번 더 밀어야 나간다
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
+
             // 세로 고정. 자동 회전의 값도 세로만 남겨, 나중에 방향을 자동으로 바꿔도 가로가 열리지 않게 한다.
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;

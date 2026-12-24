@@ -64,10 +64,11 @@ namespace CatGames.CatGolf.Tests.Editor
                 new[] { "Start→1", "9", "AfterLiving→10", "18", "AfterBackyard→19", "27", "AfterAlley→28", "36", "엔딩" }, steps);
             Assert.IsTrue(_bed.Course.IsEndingSeen);
 
-            // 다 한 뒤에는 마지막 홀을 다시 하고, 엔딩 없이 타이틀로 온다
+            // 다 한 뒤에는 발바닥이 빈 첫 홀로 가고, 마지막 홀을 다시 하면 엔딩 없이 타이틀로 온다
             Flow.Continue();
             Assert.AreEqual(FlowStep.Hole, Flow.Step);
-            Assert.AreEqual(HoleNumbers.Last, Flow.HoleNumber);
+            Assert.AreEqual(HoleNumbers.First, Flow.HoleNumber);
+            Flow.GoTo(HoleNumbers.Last);
             _bed.Finish(2);
             Flow.Next();
             Assert.AreEqual(FlowStep.Title, Flow.Step);
@@ -354,13 +355,54 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.IsFalse(Flow.TryReplayEnding(), "아직 보지 않은 엔딩을 규칙서가 먼저 보여 주면 안 된다");
             Flow.Next();
             Flow.EndEnding();
-            Assert.AreEqual(HoleNumbers.Last, Flow.ResumeHole);
+            Assert.AreEqual(HoleNumbers.First, Flow.ResumeHole, "발바닥이 빈 첫 홀");
 
             Assert.IsTrue(Flow.TryReplayEnding());
             Assert.AreEqual(FlowStep.Ending, Flow.Step);
             Assert.AreEqual(0, Flow.EndEnding().Balls.Count, "골프공은 한 번만 얻는다");
             Assert.AreEqual(FlowStep.Title, Flow.Step);
-            Assert.AreEqual(HoleNumbers.Last, Flow.ResumeHole, "다시 본 것은 이어 하기를 바꾸지 않는다");
+            Assert.AreEqual(HoleNumbers.First, Flow.ResumeHole, "다시 본 것은 이어 하기를 바꾸지 않는다");
+        }
+
+        /// <summary>엔딩 뒤의 "계속" 은 발바닥이 빈 홀로 간다. 하던 홀이 비었으면 그 홀이고, 끝까지 가면 처음으로 돈다.</summary>
+        [Test]
+        public void Resume_AfterTheEnding_GoesFromHoleToHoleWithoutThePaw()
+        {
+            for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
+            {
+                Flow.GoTo(number);
+                bool isEmpty = number == 4 || number == 20 || number == HoleNumbers.Last;
+                _bed.Finish(isEmpty ? 5 : HoleNumbers.BestStrokesOf(number));
+            }
+
+            Assert.AreEqual(HoleNumbers.Last, Flow.ResumeHole, "엔딩 전에는 엔딩을 볼 자리다");
+            Flow.Next();
+            Flow.EndEnding();
+            AssertContinues(4);
+            Flow.GoToTitle();
+            AssertContinues(4);
+            _bed.Finish(1);
+            AssertContinues(20);
+            _bed.Finish(1);
+            AssertContinues(HoleNumbers.Last);
+            Flow.TryPick(7);
+            AssertContinues(HoleNumbers.Last);
+            _bed.Finish(1);
+            AssertContinues(HoleNumbers.Last);
+            Flow.TryPick(7);
+            AssertContinues(7);
+        }
+
+        [Test]
+        public void LastRule_IsUnwrittenUntilTheEnding()
+        {
+            Assert.AreEqual(GameText.Rule(35), Flow.RuleKeyOf(35));
+            Assert.AreEqual(GameText.BookUnwritten, Flow.RuleKeyOf(HoleNumbers.Last));
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Assert.AreEqual(GameText.BookUnwritten, Flow.RuleKeyOf(HoleNumbers.Last), "집사가 아직 쓰지 않았다");
+            Flow.Next();
+            Flow.EndEnding();
+            Assert.AreEqual(GameText.Rule(HoleNumbers.Last), Flow.RuleKeyOf(HoleNumbers.Last));
         }
 
         [Test]
@@ -563,6 +605,17 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.AreEqual(BallKind.Bell, _bed.Balls.Ball, "진행만 잃은 저장");
             _bed.FinishThrough(HoleNumbers.CourseLength, 2);
             Assert.AreEqual(BallKind.PingPong, _bed.Balls.Ball);
+        }
+
+        // 껐다 켜도 같다
+        private void AssertContinues(int number)
+        {
+            _bed.Saves.Save();
+            _bed.Open();
+            Assert.AreEqual(number, Flow.ResumeHole);
+            Flow.Continue();
+            Assert.AreEqual(FlowStep.Hole, Flow.Step);
+            Assert.AreEqual(number, Flow.HoleNumber);
         }
 
         private static long At(int year, int month, int day, int hour, int minute)

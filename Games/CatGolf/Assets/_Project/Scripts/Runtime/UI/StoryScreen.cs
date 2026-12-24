@@ -25,8 +25,8 @@ namespace CatGames.CatGolf.UI
         private const float DeafTime = 0.35f;
         private const float ShowTime = 5.7f;
 
-        // 한 프레임이 보탤 수 있는 시간 (초). 앱이 뒤에 있던 시간은 본 시간이 아니다.
-        private const float MostStep = 0.25f;
+        // 한 프레임이 보탤 수 있는 시간 (초). 앱이 뒤에 있던 시간은 본 시간이 아니고, 다음 홀을 여느라 길어진 프레임에 그림이 툭 사라지면 안 된다.
+        private const float MostStep = 0.05f;
         private const float HintTime = 1.4f;
         private const float HintSpeed = 4f;
         private const float BreathSpeed = 2.4f;

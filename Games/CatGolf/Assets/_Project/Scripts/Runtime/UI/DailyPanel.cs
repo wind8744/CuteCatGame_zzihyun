@@ -40,6 +40,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private LocalizeStringEvent _room;
         [SerializeField] private LocalizeStringEvent _record;
         [SerializeField] private Image _map;
+        [Tooltip("The cat's best of today. Shows how many strokes it takes until it is done.")]
+        [SerializeField] private StampSlot _trick;
         [Tooltip("The small map of every hole, from the first.")]
         [SerializeField] private Sprite[] _maps = Array.Empty<Sprite>();
 
@@ -92,10 +94,12 @@ namespace CatGames.CatGolf.UI
         // 창을 연 채 뒤로 보냈다가 다른 날 돌아왔을 수 있다
         private void OnApplicationPause(bool isPaused)
         {
-            if (!isPaused) TryRenew();
+            if (isPaused) return;
+            Services.Get<DayClock>().Refresh();
+            TryRenew();
         }
 
-        // 보는 앞에서 새 날로 바뀌어야 "하러 가기" 를 한 번만 눌러도 보이던 홀로 간다
+        // 보는 앞에서 새 날로 바뀌어야 "하러 가기" 를 한 번만 눌러도 보이던 홀로 간다. 시간대는 다시 읽지 않는다 (DayClock).
         private void WatchDay()
         {
             _dayTime += Time.unscaledDeltaTime;
@@ -111,6 +115,7 @@ namespace CatGames.CatGolf.UI
             Services.Get<SeenNews>().SeeDaily();
             _stampDay = arrival.IsFromDaily ? arrival.Day : (int?)null;
             _stampTime = 0f;
+            Services.Get<DayClock>().Refresh();
             Fill();
             _window.Open();
         }
@@ -131,7 +136,7 @@ namespace CatGames.CatGolf.UI
             LabelText.Show(_room, GameText.HoleName(variant.Number));
             _map.sprite = _maps[variant.Number - HoleNumbers.First];
             _map.transform.localScale = new Vector3(variant.IsFlipped ? -1f : 1f, 1f, 1f);
-            ShowRecord(diary);
+            ShowRecord(diary, variant.Number);
             ShowDays(diary);
             _stamped = _stampDay.HasValue ? IndexOf(_stampDay.Value) : NoStamp;
             if (_stamped != NoStamp) _days[_stamped].enabled = false;
@@ -152,9 +157,11 @@ namespace CatGames.CatGolf.UI
             LabelText.Show(_date, GameText.DateLine, date);
         }
 
-        private void ShowRecord(DailyDiary diary)
+        private void ShowRecord(DailyDiary diary, int number)
         {
             diary.TryGet(_today, out DailyMark mark);
+            _trick.SetTarget(HoleNumbers.BestStrokesOf(number));
+            _trick.Show(HoleNumbers.IsBest(number, mark.BestStrokes));
             if (mark.IsHoled) LabelText.Show(_record, GameText.DailyDone, mark.BestStrokes, mark.Tries);
             else if (mark.Tries > 0) LabelText.Show(_record, GameText.DailyTried, mark.Tries);
             else LabelText.Show(_record, GameText.DailyFresh);
@@ -179,6 +186,7 @@ namespace CatGames.CatGolf.UI
         // 보이던 홀과 다른 홀로 데려가지 않는다: 자정이 지났으면 새 날을 보이고, 한 번 더 눌러야 간다
         private void OnPlayClicked()
         {
+            Services.Get<DayClock>().Refresh();
             if (!TryRenew()) PlayPressed?.Invoke();
         }
 

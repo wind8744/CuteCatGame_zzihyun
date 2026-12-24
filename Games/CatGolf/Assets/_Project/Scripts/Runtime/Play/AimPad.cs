@@ -51,13 +51,19 @@ namespace CatGames.CatGolf.Play
             _pointerId = NoPointer;
         }
 
+        /// <summary>다른 것(단추) 위에서 시작한 누름을 넘겨받는다. 처음 누른 자리에서 댄 것으로 치고, 그 뒤의 움직임과 떼기는 부른 쪽이 이어 보낸다. 이미 다른 손가락을 쥐었으면 false 이고 그대로다.</summary>
+        public bool TryAdopt(PointerEventData eventData)
+        {
+            if (IsHeld || eventData.button != PointerEventData.InputButton.Left) return false;
+            Hold(eventData.pointerId, eventData.pressPosition);
+            OnDrag(eventData);
+            return true;
+        }
+
         public void OnPointerDown(PointerEventData eventData)
         {
             if (IsHeld || eventData.button != PointerEventData.InputButton.Left) return;
-            _pointerId = eventData.pointerId;
-            Point = eventData.position;
-            Origin = Point;
-            Pressed?.Invoke(Point);
+            Hold(eventData.pointerId, eventData.position);
         }
 
         /// <summary>끌기 문턱을 없앤다. 문턱의 크기만큼 겨눔이 튀지 않게 한다.</summary>
@@ -85,6 +91,14 @@ namespace CatGames.CatGolf.Play
             Point = eventData.position;
             _pointerId = NoPointer;
             Released?.Invoke(Point);
+        }
+
+        private void Hold(int pointerId, Vector2 point)
+        {
+            _pointerId = pointerId;
+            Point = point;
+            Origin = point;
+            Pressed?.Invoke(point);
         }
 
         private void Lose()

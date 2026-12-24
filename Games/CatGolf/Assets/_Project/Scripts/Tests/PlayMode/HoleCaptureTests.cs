@@ -41,7 +41,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return OpenPhoneHole(number, PhoneScreen.Of(1170, 2532));
             yield return new WaitForSeconds(0.9f);
             yield return Save("0_card");
-            yield return new WaitForSeconds(1.8f);
+            yield return new WaitForSeconds(2.8f);
             yield return Save("1");
             yield return PlayToHole(number, SavePounce);
             yield return new WaitForSeconds(0.25f);
@@ -94,17 +94,17 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return OpenPhoneHole(9, PhoneScreen.Of(size.x, size.y));
             yield return new WaitForSeconds(0.8f);
             yield return Save("h9_card");
-            yield return new WaitForSeconds(1.8f);
+            yield return new WaitForSeconds(2.8f);
             yield return Save("h9");
             foreach (int number in new[] { 18, 23, 27, 34, 35, 36 })
             {
                 Game.Open(number);
-                yield return new WaitForSeconds(3.2f);
+                yield return new WaitForSeconds(3.8f);
                 yield return Save("h" + number);
             }
 
             Game.Open(4);
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(3.8f);
             yield return PlayToHole(4, SavePounce);
             yield return new WaitForSeconds(1.8f);
             yield return Save("result");

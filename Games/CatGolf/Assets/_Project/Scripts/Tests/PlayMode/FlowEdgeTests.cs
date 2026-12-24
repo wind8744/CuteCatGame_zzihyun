@@ -3,7 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -79,6 +81,75 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return null;
             Assert.AreEqual(2, Game.HoleNumber);
             Assert.IsTrue(Course.MarkOf(1).IsSkipped);
+        }
+
+        /// <summary>바로 다시 하는 사람도 막힌 사람이다: 되돌린 판의 타수도 센다. 이미 넘은 홀에서는 지금 판만 센다.</summary>
+        [UnityTest]
+        public IEnumerator Later_AfterEightTapsAcrossRestarts_ComesOnlyOnAHoleNotYetPassed([Values(false, true)] bool isPassed)
+        {
+            if (isPassed) PassHoles(1);
+            yield return LoadHole(1);
+            for (int tap = 1; tap < ProgressRules.SkipStrokes; tap++)
+            {
+                RollWeakly(1);
+                Assert.AreEqual(1, Play.Session.Strokes, "전제");
+                yield return TapButton("RestartButton");
+                yield return null;
+                Assert.IsNull(GameObject.Find("LaterButton"), tap + "번 쳤다");
+            }
+
+            RollWeakly(1);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(!isPassed, GameObject.Find("LaterButton") != null);
+            if (isPassed) yield break;
+            yield return TapButton("LaterButton");
+            yield return null;
+            Assert.AreEqual(2, Game.HoleNumber);
+            Assert.IsTrue(Course.MarkOf(1).IsSkipped);
+            Assert.AreEqual(0, Play.TotalStrokes, "다음 홀은 처음부터 센다");
+        }
+
+        /// <summary>결과 띠가 떠 있는 동안 다음 홀의 방을 뒤에서 만들고, "다음" 이 그것을 연다.</summary>
+        [UnityTest]
+        public IEnumerator NextHole_IsMadeWhileTheResultIsShown_AndOpenedByNext()
+        {
+            yield return LoadHole(1);
+            yield return HoleOut();
+            yield return WaitUntil(() => Runner.Maker.IsReady, "뒤에서 만든 방");
+            Assert.AreEqual(1, Game.HoleNumber, "하던 홀은 그대로다");
+            WalkMap made = MadeRoom().Map;
+            Press("NextButton");
+            yield return null;
+            Assert.AreEqual(2, Game.HoleNumber);
+            Assert.AreSame(made, Play.Map, "만들어 둔 것을 쓰지 않았다");
+            Assert.IsFalse(Runner.Maker.HasRoom, "꺼낸 뒤에는 쥐고 있지 않는다");
+        }
+
+        /// <summary>만들어 둔 방은 다시 하거나, 다른 홀로 가거나, 씬을 떠나면 버린다.</summary>
+        [UnityTest]
+        public IEnumerator NextHole_MadeButNotTaken_IsForgotten()
+        {
+            PassHoles(5);
+            yield return LoadHole(1);
+            yield return HoleOut();
+            yield return WaitUntil(() => Runner.Maker.IsReady, "뒤에서 만든 방");
+            Press("ResultRestartButton");
+            Assert.IsFalse(Runner.Maker.HasRoom, "다시 하기");
+            yield return null;
+            Assert.AreEqual(1, Game.HoleNumber);
+
+            yield return HoleOut();
+            yield return WaitUntil(() => Runner.Maker.IsReady, "다시 만든 방");
+            Game.Open(4);
+            Assert.IsFalse(Runner.Maker.HasRoom, "다른 홀");
+            Assert.AreEqual(4, Game.HoleNumber);
+
+            yield return HoleOut();
+            yield return WaitUntil(() => Runner.Maker.HasRoom, "만드는 중");
+            RoomMaker left = Runner.Maker;
+            yield return OpenTitle();
+            Assert.IsFalse(left.HasRoom, "떠난 씬");
         }
 
         [UnityTest]
@@ -189,6 +260,31 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return WaitForScene(SceneNames.Game);
             Assert.IsTrue(Flow.IsDaily);
             Assert.AreEqual(shown, Flow.DailyDay);
+        }
+
+        /// <summary>시간대를 읽는 것은 폰에서 화면이 멎을 만큼 느리다. 창을 열 때 읽고, 떠 있는 동안의 되풀이 검사는 읽지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator DailyWindow_LeftOpen_NeverReadsTheTimeZoneAgain()
+        {
+            int reads = 0;
+            FinishLivingRoom();
+            ColdStart(SystemLanguage.English, () => _now, () =>
+            {
+                reads++;
+                return TimeZoneInfo.Utc;
+            });
+            yield return OpenTitle();
+            yield return TapButton("DailyButton");
+            yield return new WaitForSeconds(Settled);
+            Assert.Greater(reads, 0, "전제: 창을 열 때 읽었다");
+            int opened = reads;
+            for (int second = 0; second < 5; second++)
+            {
+                _now++;
+                yield return new WaitForSeconds(1f);
+            }
+
+            Assert.AreEqual(opened, reads);
         }
 
         /// <summary>창이 바뀌기도 전에 눌렀다: 보이던 홀이 아닌 홀로 데려가지 않는다.</summary>
@@ -363,6 +459,42 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.IsTrue(story.IsShown, "앱이 뒤에 있던 시간을 본 시간으로 친다");
         }
 
+        /// <summary>그림 뒤에 여는 홀이 오래 걸려도 그림은 여러 프레임에 걸쳐 옅어진다.</summary>
+        [UnityTest]
+        public IEnumerator Story_WhenTheNextHoleTakesLong_StillFades()
+        {
+            yield return LoadHole(1);
+            var story = Object.FindAnyObjectByType<StoryScreen>(FindObjectsInactive.Include);
+            var veil = story.GetComponent<CanvasGroup>();
+            story.Finished += () => Thread.Sleep(400);
+            story.Show(StoryPage.AfterLiving);
+            yield return new WaitForSeconds(Settled);
+            yield return TouchAt(Second, TouchPhase.Began, PixelOf(story.gameObject));
+            yield return TouchAt(Second, TouchPhase.Ended, PixelOf(story.gameObject));
+            Assert.IsFalse(story.IsShown, "전제: 넘겼다");
+            yield return null;
+            Assert.IsTrue(story.isActiveAndEnabled, "툭 사라졌다");
+            Assert.Greater(veil.alpha, 0.5f);
+            yield return WaitUntil(() => !story.isActiveAndEnabled, "다 걷히기");
+        }
+
+        /// <summary>소식이 뜬 바로 뒤에 앱이 뒤로 갔다 오거나 화면이 멎어도 소식은 읽을 만큼 떠 있다.</summary>
+        [UnityTest]
+        public IEnumerator News_AfterOneVeryLongFrame_IsStillThere()
+        {
+            yield return LoadHole(1);
+            var tag = Object.FindAnyObjectByType<NewsTag>();
+            tag.Show(new HoleNews { Balls = new[] { BallKind.Yarn }, Extras = new[] { RuleExtra.FirstSplash } }, 1, 0f);
+            NewsRow[] rows = tag.GetComponentsInChildren<NewsRow>(true);
+            yield return WaitUntil(() => rows[0].Alpha >= 1f, "첫 소식");
+            Assert.AreEqual(0f, rows[1].Alpha, "전제: 둘째는 아직이다");
+            Thread.Sleep(3000);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1f, rows[0].Alpha, "본 적 없는 시간을 본 시간으로 친다");
+            Assert.AreEqual(0f, rows[1].Alpha, "둘째가 첫째와 함께 튀어나왔다");
+        }
+
         [UnityTest]
         public IEnumerator Ending_ClosedDuringTheCredits_IsSeen_AndTheGolfBallIsKept()
         {
@@ -509,6 +641,20 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private static string DailyDate()
         {
             return GameObject.Find("DailyDate").GetComponent<TMP_Text>().text;
+        }
+
+        private IEnumerator HoleOut()
+        {
+            HoleReplay.Run(Play.Session, HoleBot.Solve(Play));
+            Assert.IsTrue(Play.Session.IsHoled, "전제");
+            var band = Object.FindAnyObjectByType<ResultBand>();
+            yield return WaitUntil(() => band.IsSettled, "결과 띠");
+        }
+
+        private HoleRoom MadeRoom()
+        {
+            FieldInfo task = typeof(RoomMaker).GetField("_task", BindingFlags.NonPublic | BindingFlags.Instance);
+            return ((Task<HoleRoom>)task.GetValue(Runner.Maker)).Result;
         }
 
         // 두 손가락이 한 프레임에 누른 것과 같다

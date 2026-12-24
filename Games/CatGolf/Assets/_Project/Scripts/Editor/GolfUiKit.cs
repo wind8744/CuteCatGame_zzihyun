@@ -200,6 +200,21 @@ namespace CatGames.CatGolf.Editor
             return stamp;
         }
 
+        /// <summary>발바닥 도장의 자리. 비어 있는 동안 큰 발볼 위에 몇 타에 넣으면 되는지가 적힌다.</summary>
+        public static StampSlot AddPaw(Transform parent, string name, Vector2 position, float size)
+        {
+            // 그림(120 px)에서 큰 발볼의 가운데는 그림의 가운데보다 11 px 아래다
+            const float PadDrop = 11f / 120f;
+            const float DigitPart = 0.5f;
+            const float LeastDigit = 14f;
+            StampSlot stamp = AddStamp(parent, name, position, size, "SPR_Stamp_Paw");
+            RectTransform place = UiSceneKit.CreateRect(stamp.transform, "Target", Middle, new Vector2(0f, -PadDrop * size), Vector2.one * size * 0.75f);
+            TMP_Text target = Labels.AddNumber(place, GolfStrings.KoreanCode, Mathf.Max(LeastDigit, size * DigitPart), Ink);
+            target.enabled = false;
+            SceneFields.Fill(stamp, ("_target", target));
+            return stamp;
+        }
+
         /// <summary>여럿 가운데 하나를 고르는 단추. rect 의 그림이 바탕이다.</summary>
         /// <param name="hasSound">false 면 소리를 고르는 쪽이 낸다.</param>
         public static ChoiceButton AddChoice(RectTransform rect, string plain, string chosen, float lift, bool hasSound = true)

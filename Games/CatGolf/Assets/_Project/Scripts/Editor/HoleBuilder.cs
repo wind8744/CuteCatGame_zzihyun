@@ -19,7 +19,7 @@ namespace CatGames.CatGolf.Editor
         public const string GroupName = "Holes";
 
         // 흰 점을 끝까지 보이는, 가르치는 홀 (허브 §6.4)
-        private static int[] TeachingHoles => new[] { 1, 2, 5, 28 };
+        private static int[] TeachingHoles => new[] { 1, 2, 5, 28, 33 };
 
         public static void Build()
         {

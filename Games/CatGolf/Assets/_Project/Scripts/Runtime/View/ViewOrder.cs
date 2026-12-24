@@ -18,13 +18,17 @@ namespace CatGames.CatGolf.View
         public const int Box = 5;
         public const int BoxArrow = 6;
         public const int CatGlow = 7;
-        public const int OtherCat = 8;
-        public const int Trail = 9;
+
+        /// <summary>앞 타의 길. 이웃 고양이의 얼굴을 지나가지 않게 그 아래다.</summary>
+        public const int Trail = 8;
+        public const int OtherCat = 9;
         public const int Dim = 10;
         public const int Foot = 13;
         public const int Dot = 14;
         public const int Mark = 15;
         public const int Wand = 16;
+
+        /// <summary>닿는 테두리. 이웃 고양이와 겹치는 토막은 NeighborMask 가 숨긴다.</summary>
         public const int Reach = 17;
         public const int CatShadow = 18;
         public const int Ghost = 19;

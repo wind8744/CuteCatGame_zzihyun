@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Progress;
 using TMPro;
 
@@ -72,6 +73,7 @@ namespace CatGames.CatGolf.UI
             _number.text = number.ToString();
             _best.gameObject.SetActive(mark.IsHoled);
             _best.text = mark.BestStrokes.ToString();
+            _stamps[(int)StampKind.Trick].SetTarget(HoleNumbers.BestStrokesOf(number));
             for (int i = 0; i < _stamps.Length; i++) _stamps[i].Show(mark.Has((StampKind)i));
         }
 

@@ -124,7 +124,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             for (int i = 0; i < ProgressRules.SkipStrokes; i++) weak.Add(new StrokeRecord(ShotInput.FromAngle(i % 2 * Math.PI, 1.2, Play.Field.Tuning), 0, default));
             HoleReplay.Run(Play.Session, weak);
             Assert.IsTrue(Game.CanSkip, "전제: 약하게 여덟 번 쳤다");
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(3.6f);
             yield return onShown("hole_later");
             yield return TapButton("PauseButton");
             yield return null;
