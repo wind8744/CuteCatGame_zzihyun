@@ -2,12 +2,13 @@ using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEngine;
 
 namespace CatGames.CatGolf.Editor
 {
     /// <summary>
-    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 템플릿 설정의 자리, 씬 셋과 빌드 등록, 플레이어 설정.
-    /// 메뉴 또는 -executeMethod 로 부르고 여러 번 불러도 결과가 같다. 씬의 내용은 GolfWorldBuilder 가 채운다. 아이콘은 S6 에서 붙는다.
+    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 템플릿 설정의 자리, 씬 셋과 빌드 등록, 플레이어 설정, 앱 아이콘과 실행 화면.
+    /// 메뉴 또는 -executeMethod 로 부르고 여러 번 불러도 결과가 같다. 씬의 내용은 GolfWorldBuilder 가 채운다.
     /// </summary>
     public static class ProjectSetup
     {
@@ -26,6 +27,9 @@ namespace CatGames.CatGolf.Editor
         private const string TemplateSettingsFolder = "Assets/Settings";
         private const string TemplateScenesFolder = "Assets/Scenes";
         private const string KeepFileName = ".gitkeep";
+
+        // 실행 화면의 그림이 화면의 짧은 변에서 차지하는 몫 (%)
+        private const float LaunchMarkPercent = 42f;
 
         /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다.</summary>
         internal static string[] GameScenes()
@@ -98,13 +102,64 @@ namespace CatGames.CatGolf.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
-            PlayerSettings.SplashScreen.show = false;
-            PlayerSettings.SplashScreen.showUnityLogo = false;
+            ApplyIcons();
+            ApplyLaunchScreen();
 
             // 기기 통계를 Unity 에 보내지 않는다
             SerializedObject settings = OpenPlayerSettings();
             Find(settings, StatisticsSetting).boolValue = false;
             settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // iOS 의 모든 칸에 같은 1024 그림을 건다. 크기마다 줄이는 것은 Unity 가 한다.
+        private static void ApplyIcons()
+        {
+            Texture2D icon = LoadAppPicture(GolfPaths.AppIcon);
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
+            {
+                PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
+                foreach (PlatformIcon slot in slots) slot.SetTexture(icon, 0);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, slots);
+            }
+        }
+
+        // 타이틀과 같은 초록 바탕에 주인공. 실행 화면은 언어를 따라 바뀌지 않아 이름 로고를 넣지 않는다.
+        private static void ApplyLaunchScreen()
+        {
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.backgroundColor = GolfSceneBuilder.Background;
+
+            Texture2D mark = LoadAppPicture(GolfPaths.LaunchMark);
+            PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPhonePortraitImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPhoneLandscapeImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(mark, iOSLaunchScreenImageType.iPadImage);
+
+            SerializedObject settings = OpenPlayerSettings();
+            Find(settings, "iOSLaunchScreenBackgroundColor").colorValue = GolfSceneBuilder.Background;
+            Find(settings, "iOSLaunchScreeniPadBackgroundColor").colorValue = GolfSceneBuilder.Background;
+            Find(settings, "iOSLaunchScreenFillPct").floatValue = LaunchMarkPercent;
+            Find(settings, "iOSLaunchScreeniPadFillPct").floatValue = LaunchMarkPercent;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 게임 안에서 그리지 않는 그림이다. 줄이거나 누르지 않고 그대로 Xcode 에 넘긴다.
+        private static Texture2D LoadAppPicture(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new FileNotFoundException("그림이 없다. Art/Pipeline/golf 의 golf_build.py App 을 돌린다: " + path);
+            if (importer.textureType != TextureImporterType.GUI || importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureType = TextureImporterType.GUI;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         // 후처리를 쓰지 않는다. 렌더러가 후처리 자료를 물고 있으면 빌드에서 빠진 Bloom 셰이더를 프레임마다 찾다 로그를 남긴다.

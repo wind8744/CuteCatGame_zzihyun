@@ -31,8 +31,54 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.AreEqual(iOSTargetDevice.iPhoneAndiPad, PlayerSettings.iOS.targetDevice);
             Assert.AreEqual("com.catgames.catgolf", PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.iOS));
             Assert.AreEqual(GameName.Korean, PlayerSettings.productName);
-            Assert.IsFalse(PlayerSettings.SplashScreen.show);
+            Assert.AreEqual("1.0.0", PlayerSettings.bundleVersion);
+            StringAssert.IsMatch("^[1-9][0-9]*$", PlayerSettings.iOS.buildNumber);
             Assert.IsFalse(ProjectSetup.OpenPlayerSettings().FindProperty(ProjectSetup.StatisticsSetting).boolValue);
+        }
+
+        [Test]
+        public void Icon_EveryIosSlot_IsTheOpaqueStoreIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(GolfPaths.AppIcon);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(GolfPaths.AppIcon);
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            Assert.AreEqual(new Vector2Int(1024, 1024), new Vector2Int(width, height));
+            Assert.IsFalse(importer.DoesSourceTextureHaveAlpha(), "아이콘에 투명한 자리가 있으면 안 된다");
+
+            PlatformIconKind[] kinds = PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS);
+            Assert.IsNotEmpty(kinds);
+            foreach (PlatformIconKind kind in kinds)
+            {
+                foreach (PlatformIcon slot in PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind))
+                {
+                    Assert.AreSame(icon, slot.GetTexture(0), kind + " " + slot.width);
+                }
+            }
+        }
+
+        [Test]
+        public void LaunchScreen_IsTheMarkOnTheTitleColorWithoutUnitySplash()
+        {
+            Assert.IsFalse(PlayerSettings.SplashScreen.show);
+            Assert.IsFalse(PlayerSettings.SplashScreen.showUnityLogo);
+
+            SerializedObject settings = ProjectSetup.OpenPlayerSettings();
+            foreach (string type in new[] { "iOSLaunchScreenType", "iOSLaunchScreeniPadType" })
+            {
+                Assert.AreEqual((int)iOSLaunchScreenType.ImageAndBackgroundRelative, settings.FindProperty(type).intValue, type);
+            }
+
+            var mark = AssetDatabase.LoadAssetAtPath<Texture2D>(GolfPaths.LaunchMark);
+            Assert.IsNotNull(mark);
+            foreach (string picture in new[] { "iOSLaunchScreenPortrait", "iOSLaunchScreeniPadImage" })
+            {
+                Assert.AreSame(mark, settings.FindProperty(picture).objectReferenceValue, picture);
+            }
+
+            foreach (string color in new[] { "iOSLaunchScreenBackgroundColor", "iOSLaunchScreeniPadBackgroundColor" })
+            {
+                Assert.AreEqual((Color32)GolfSceneBuilder.Background, (Color32)settings.FindProperty(color).colorValue, color);
+            }
         }
 
         [Test]

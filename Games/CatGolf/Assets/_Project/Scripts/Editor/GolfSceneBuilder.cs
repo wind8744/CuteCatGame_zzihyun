@@ -61,7 +61,7 @@ namespace CatGames.CatGolf.Editor
         private static Vector2 TitleNewsStep => new Vector2(0f, -36f);
         private static Vector2 CatPlace => new Vector2(-0.25f, -1.55f);
         private static Vector2 BallPlace => new Vector2(0.95f, -1.5f);
-        private static Color Background => new Color32(0x9C, 0xB6, 0xA0, 0xFF);
+        internal static Color Background => new Color32(0x9C, 0xB6, 0xA0, 0xFF);
 
         public static void Build()
         {

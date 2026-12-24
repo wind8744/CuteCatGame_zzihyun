@@ -39,7 +39,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public Camera Camera { get; private set; }
 
         /// <summary>1 pt 의 픽셀 수. 큰 폰은 3 배, 나머지는 2 배로 그리는 기기다.</summary>
-        public float PixelsPerPoint => Width == 1170 || Width == 1290 ? 3f : 2f;
+        public float PixelsPerPoint => Width == 1170 || Width == 1290 || Width == 1206 || Width == 1320 ? 3f : 2f;
 
         /// <summary>안전 영역 (픽셀, 왼쪽 아래에서).</summary>
         public Rect SafeArea => new Rect(0f, _bottom, Width, Height - _bottom - _top);
@@ -55,12 +55,23 @@ namespace CatGames.CatGolf.Tests.PlayMode
             new Vector2Int(640, 1136),
         };
 
+        /// <summary>App Store 에 올리는 스크린샷의 크기: 6.9형, 6.3형, iPad 13형. Art/Pipeline/golf/store_shots.py 의 SIZES 와 같다.</summary>
+        public static Vector2Int[] StoreSizes => new[]
+        {
+            new Vector2Int(1320, 2868),
+            new Vector2Int(1206, 2622),
+            new Vector2Int(2064, 2752),
+        };
+
         public static PhoneScreen Of(int width, int height)
         {
             switch (width)
             {
                 case 1170: return new PhoneScreen(width, height, 141, 102);
                 case 1290: return new PhoneScreen(width, height, 177, 102);
+                case 1206:
+                case 1320: return new PhoneScreen(width, height, 186, 102);
+                case 2064: return new PhoneScreen(width, height, 48, 40);
                 case 2048:
                 case 1640: return new PhoneScreen(width, height, 0, 40);
                 default: return new PhoneScreen(width, height, 0, 0);

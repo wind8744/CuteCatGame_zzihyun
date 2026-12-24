@@ -66,6 +66,11 @@ namespace CatGames.CatGolf.Editor
         // 그림과 소리. 표는 만드는 스크립트의 옆에 있다 (게임에 실리지 않는다).
         public const string ArtFolder = ProjectRoot + "/Art";
         public const string AtlasFolder = ArtFolder + "/Atlases";
+
+        // 게임 안에서 그리지 않는 앱의 그림. 만드는 것은 Art/Pipeline/golf 의 golf_app.py 다.
+        public const string AppFolder = ArtFolder + "/App";
+        public const string AppIcon = AppFolder + "/SPR_App_Icon.png";
+        public const string LaunchMark = AppFolder + "/SPR_App_Launch.png";
         public const string AudioFolder = ProjectRoot + "/Audio";
         public const string ArtManifest = "../../Art/Pipeline/golf/GolfArt.json";
         public const string SoundManifest = "../../Art/Pipeline/golf/sound/sounds.json";

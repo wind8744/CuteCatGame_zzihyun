@@ -1,12 +1,13 @@
 """고양이 골프의 그림을 만든다.
 
   python golf_build.py                     전부
-  python golf_build.py Holes,Play          묶음 몇 개만 (Holes, Course, Play, UI, Book, Story, Logo, Icon)
+  python golf_build.py Holes,Play          묶음 몇 개만 (Holes, Course, Play, UI, Book, Story, Logo, Icon, App)
   python golf_build.py Holes --holes 2,7   홀 몇 개만
   python golf_build.py --out DIR           게임 폴더 대신 DIR 에 (짜임은 같다). 표는 DIR 옆의 GolfArt.next.json
   python golf_build.py --jobs 4            한꺼번에 굽는 수 (기본 3. 하나에 1–2 GB 를 쓴다)
 
-나오는 곳: Games/CatGolf/Assets/_Project/Art/<묶음>/SPR_*.png. 로고와 앱 아이콘 시안은 고르기 전이라 이 폴더의 logo/, icon/ 에 둔다.
+나오는 곳: Games/CatGolf/Assets/_Project/Art/<묶음>/SPR_*.png. 로고와 앱 아이콘의 시안은 이 폴더의 logo/, icon/ 에 둔다.
+App 은 앱 아이콘과 실행 화면이다 (golf_app.py). 게임 안에서 그리지 않으므로 표에는 없다.
 numpy, scipy, pillow 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.md). 결정적이다: 두 번 돌려도, 몇 장을 한꺼번에 구워도 같은 바이트.
 홀의 배치를 고쳤으면 Holes,UI 를 다시 굽는다 (UI 에 규칙서의 작은 배치 그림이 있다).
 
@@ -27,6 +28,7 @@ import golf_balls  # noqa: F401
 import golf_device  # noqa: F401
 import golf_book  # noqa: F401
 import golf_story  # noqa: F401
+import golf_app
 import golf_icon
 import golf_kit
 import golf_logo
@@ -35,7 +37,7 @@ import hole_text
 from courses import COURSES
 from golf_kit import HERE, SPRITES, draw
 
-GROUPS = ("Holes", "Course", "Play", "UI", "Book", "Story", "Logo", "Icon")
+GROUPS = ("Holes", "Course", "Play", "UI", "Book", "Story", "Logo", "Icon", golf_app.GROUP)
 
 
 def save(im, path):
@@ -112,6 +114,9 @@ def main():
     if "Icon" in want:
         for name, im in golf_icon.build():
             save(im, os.path.join(HERE, "icon", name + ".png"))
+    if golf_app.GROUP in want:
+        for name, im in golf_app.build():
+            save(im, os.path.join(golf_kit.ART, golf_app.GROUP, name + ".png"))
     os.makedirs(os.path.dirname(golf_kit.TABLE), exist_ok=True)
     table()
 

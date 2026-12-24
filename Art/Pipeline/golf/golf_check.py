@@ -17,6 +17,7 @@ from PIL import Image
 from scipy import ndimage
 
 import hole_text
+import golf_app
 import golf_kit
 from golf_kit import CATS, CREAM, INK, PINK, rgb
 
@@ -232,7 +233,8 @@ def main():
                     fail(f"{r['name']}: 이음매가 보인다")
 
     print("파일과 표")
-    files = {os.path.basename(p)[:-4]: p for p in glob.glob(os.path.join(golf_kit.ART, "*", "*.png"))}
+    files = {os.path.basename(p)[:-4]: p for p in glob.glob(os.path.join(golf_kit.ART, "*", "*.png"))
+             if os.path.basename(p)[:-4] not in golf_app.NAMES}
     for name in sorted(set(files) ^ set(rows)):
         fail(f"{name}: 표와 폴더 가운데 한쪽에만 있다")
     for name, p in files.items():

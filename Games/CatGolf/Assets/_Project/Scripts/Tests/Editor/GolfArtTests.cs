@@ -41,6 +41,9 @@ namespace CatGames.CatGolf.Tests.Editor
                 // 로고는 고르기 전의 임시 그림이라 표 밖에 있다
                 if (path == GolfPaths.Logo(GolfStrings.KoreanCode) || path == GolfPaths.Logo(GolfStrings.EnglishCode)) continue;
                 if (path.StartsWith(GolfPaths.AtlasFolder)) continue;
+
+                // 앱 아이콘과 실행 화면은 게임 안에서 그리지 않는다
+                if (path == GolfPaths.AppIcon || path == GolfPaths.LaunchMark) continue;
                 Assert.IsTrue(known.Contains(path), "표에 없는 그림이다: " + path);
             }
         }
