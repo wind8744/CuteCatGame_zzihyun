@@ -1,0 +1,29 @@
+{
+  "name": "CatGames.CatMakja.Tests.NetTransport",
+  "rootNamespace": "CatGames.CatMakja.Tests.NetTransport",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "CatGames.CatMakja.Sim",
+    "CatGames.CatMakja.Net",
+    "CatGames.CatMakja.Tests.Net",
+    "CatGames.Net",
+    "CatGames.Net.TestSupport",
+    "CatGames.Net.Transport"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

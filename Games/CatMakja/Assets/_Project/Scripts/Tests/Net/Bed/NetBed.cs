@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
+using CatGames.Net;
 using CatGames.Net.TestSupport;
 
 namespace CatGames.CatMakja.Tests.Net
@@ -21,9 +22,16 @@ namespace CatGames.CatMakja.Tests.Net
         private int _chaosAt;
 
         public NetBed(BedOptions options)
+            : this(options, new FakeWire(options.Seed * 7919u + 3u))
+        {
+        }
+
+        /// <summary>wire 가 채널을 내주고 판의 시계를 움직인다 (진짜 전송 위의 판은 실제 시간으로 돈다).</summary>
+        public NetBed(BedOptions options, IBedWire wire)
         {
             Options = options;
-            Net = new FakeNet(options.Seed * 7919u + 3u);
+            Wire = wire;
+            Net = (wire as FakeWire)?.Net;
             Setups = new TurnSetup[options.Turns];
             for (int k = 0; k < Setups.Length; k++)
             {
@@ -36,8 +44,7 @@ namespace CatGames.CatMakja.Tests.Net
             {
                 var tuning = new RollbackTuning { HashEvery = 1 };
                 options.Tune?.Invoke(tuning, i);
-                FakeNetChannel channel = Net.AddPeer();
-                if (i > 0) Net.SetProfile(i, options.Links[i]);
+                INetChannel channel = wire.Open(i, options.Links[i]);
                 var clock = new FakeDeviceClock(options.Seed * 31u + (uint)i, options.Profiles[i]);
                 var hand = new ScriptedHand(options.Seed * 131u + (uint)i, Setup.SeatOf(i) == 0) { IsQuiet = true };
                 var linkTuning = new LinkTuning();
@@ -48,13 +55,16 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         public BedOptions Options { get; }
+        public IBedWire Wire { get; }
+
+        /// <summary>가짜 방 (진짜 전송 위의 판에서는 null).</summary>
         public FakeNet Net { get; }
         /// <summary>턴마다의 차림. Setup 은 첫 턴의 것이다.</summary>
         public TurnSetup[] Setups { get; }
         public TurnSetup Setup => Setups[0];
         public BedDevice[] Devices { get; }
         public BedDevice Host => Devices[0];
-        public double Now => Net.Now;
+        public double Now => Wire.Now;
 
         /// <summary>갱신마다 부른다 (시험이 끼워 넣는 검사).</summary>
         public Action<NetBed, BedDevice> Updated { get; set; }
@@ -76,7 +86,7 @@ namespace CatGames.CatMakja.Tests.Net
         public void Kill(int device, bool notify)
         {
             Devices[device].IsDead = true;
-            Net.Kill(device, notify);
+            Wire.Kill(device, notify);
         }
 
         /// <summary>살아 있는 기기가 모두 끝날 때까지 돈다. 제한 시간을 넘기면 교착이다.</summary>
@@ -89,8 +99,8 @@ namespace CatGames.CatMakja.Tests.Net
             if (!AllEnded) throw new BedException("제한 시간 안에 끝나지 않았다 (교착)\n" + Dump());
 
             // 남은 말 (끝 기록) 이 마저 가게 조금 더 돌린다
-            double until = Net.Now + 1.0;
-            while (Net.Now < until && TickOne())
+            double until = Wire.Now + 1.0;
+            while (Wire.Now < until && TickOne())
             {
             }
         }
@@ -102,7 +112,7 @@ namespace CatGames.CatMakja.Tests.Net
             {
             }
 
-            Net.AdvanceTo(time);
+            Wire.AdvanceTo(time);
         }
 
         /// <summary>조건이 설 때까지 돈다. 제한 시간을 넘기면 던진다.</summary>
@@ -110,14 +120,14 @@ namespace CatGames.CatMakja.Tests.Net
         {
             while (!condition())
             {
-                if (Net.Now > Options.MaxSeconds || !TickOne()) throw new BedException("기다리던 일이 일어나지 않았다: " + what + "\n" + Dump());
+                if (Wire.Now > Options.MaxSeconds || !TickOne()) throw new BedException("기다리던 일이 일어나지 않았다: " + what + "\n" + Dump());
             }
         }
 
         /// <summary>기기 하나를 한 번 갱신한다. 모두 끝났거나 제한 시간을 넘겼으면 거짓.</summary>
         public bool Tick()
         {
-            if (AllEnded || Net.Now > Options.MaxSeconds) return false;
+            if (AllEnded || Wire.Now > Options.MaxSeconds) return false;
             return TickOne();
         }
 
@@ -142,23 +152,23 @@ namespace CatGames.CatMakja.Tests.Net
         {
             BedDevice d = Next();
             if (d == null) return false;
-            Net.AdvanceTo(d.Clock.NextUpdate);
-            while (_chaosAt < Options.Chaos.Count && Options.Chaos[_chaosAt].Key <= Net.Now)
+            Wire.AdvanceTo(d.Clock.NextUpdate);
+            while (_chaosAt < Options.Chaos.Count && Options.Chaos[_chaosAt].Key <= Wire.Now)
             {
                 Options.Chaos[_chaosAt++].Value(this);
             }
 
             // 벌어진 일이 이 기기를 죽였거나 얼렸을 수 있다
-            if (d.IsDead || d.Clock.NextUpdate > Net.Now) return true;
-            double local = d.Clock.Local(Net.Now);
+            if (d.IsDead || d.Clock.NextUpdate > Wire.Now) return true;
+            double local = d.Clock.Local(Wire.Now);
 
             // 진짜 주인의 차례: 받고 (Pump) → 턴을 돌리고 → 보낸다 (Flush)
             d.Link.Pump(local);
             BedTurn turn = d.Turn;
             if (turn.Session.Phase == SessionPhase.Ended)
             {
-                if (turn.EndedAt < 0.0) turn.EndedAt = Net.Now;
-                if (turn.Number < Setups.Length - 1 && Net.Now >= turn.EndedAt + Options.OpenGaps[d.Index])
+                if (turn.EndedAt < 0.0) turn.EndedAt = Wire.Now;
+                if (turn.Number < Setups.Length - 1 && Wire.Now >= turn.EndedAt + Options.OpenGaps[d.Index])
                 {
                     turn = d.BeginTurn(turn.Number + 1, Setups[turn.Number + 1]);
                 }
@@ -197,7 +207,7 @@ namespace CatGames.CatMakja.Tests.Net
             int knownBefore = seat >= 0 ? stampedBefore : 0;
             int packetsBefore = s.Stats.PacketsSent;
             d.Hand.IsQuiet = !wasRunning || seat < 0 || s.Confirmed.IsDone;
-            PackedInput input = d.Hand.Sample(Net.Now);
+            PackedInput input = d.Hand.Sample(Wire.Now);
             if (input.ItemPress && !turn.HasPendingPress)
             {
                 turn.HasPendingPress = true;
@@ -226,7 +236,7 @@ namespace CatGames.CatMakja.Tests.Net
                 throw new BedException("기기 " + d.Index + " 가 갱신에서 아무것도 보내지 않았다 (프레임 " + s.Frame + ")");
             }
 
-            if (s.Phase == SessionPhase.Ended && turn.EndedAt < 0.0) turn.EndedAt = Net.Now;
+            if (s.Phase == SessionPhase.Ended && turn.EndedAt < 0.0) turn.EndedAt = Wire.Now;
             Check(d);
             TraceClock(d);
             Updated?.Invoke(this, d);
@@ -326,11 +336,11 @@ namespace CatGames.CatMakja.Tests.Net
             if (d.Session.Confirmed.IsDone || h.Session.Confirmed.IsDone) return;
             double mine = d.Session.Epoch - d.Clock.Offset;
             double theirs = h.Session.Epoch - h.Clock.Offset;
-            if (Net.Now < theirs) return;
+            if (Wire.Now < theirs) return;
             double frames = Math.Abs(mine - theirs) * FramesPerSecond;
             d.ClockSamples++;
             if (frames <= 1.0) d.ClockWithinOne++;
-            else d.ClockLastBadAt = Net.Now;
+            else d.ClockLastBadAt = Wire.Now;
             if (frames > d.ClockWorst) d.ClockWorst = frames;
         }
 
@@ -500,7 +510,7 @@ namespace CatGames.CatMakja.Tests.Net
         public string Dump()
         {
             var text = new StringBuilder();
-            text.Append("씨앗 ").Append(Options.Seed).Append(", 가상 시각 ").Append(Net.Now.ToString("F3")).Append(", D ").Append(Setup.Delay).Append('\n');
+            text.Append("씨앗 ").Append(Options.Seed).Append(", 가상 시각 ").Append(Wire.Now.ToString("F3")).Append(", D ").Append(Setup.Delay).Append('\n');
             if (Host.Session.Outcome == SessionOutcome.Desync)
             {
                 DesyncInfo info = Host.Session.Desync;

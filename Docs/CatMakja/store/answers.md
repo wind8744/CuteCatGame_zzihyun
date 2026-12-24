@@ -1,12 +1,12 @@
 # 설문 답안과 근거
 
-App Store Connect 가 묻는 순서대로 적었다. 답을 바꿔야 하는 일(광고, 분석, 온라인, 결제를 넣을 때)이 생기면 이 문서와 시험 `OfflineTests`, `IosSubmissionTests` 를 함께 고친다. 애플의 문항은 2026년 12월에 공식 도움말에서 확인했다.
+App Store Connect 가 묻는 순서대로 적었다. 답을 바꿔야 하는 일(광고, 분석, 온라인, 결제를 넣을 때)이 생기면 이 문서와 시험 `NetworkFenceTests`, `IosSubmissionTests` 를 함께 고친다. 애플의 문항은 2026년 12월에 공식 도움말에서 확인했다.
 
 ## 앱 개인정보 (App Privacy)
 
 | 물음 | 답 | 근거 |
 |---|---|---|
-| 이 앱에서 데이터를 수집하는가 | **아니요** (Data Not Collected) | 네트워크를 쓰는 코드와 온라인 SDK 가 없다. 시험 `OfflineTests` 가 지킨다 |
+| 이 앱에서 데이터를 수집하는가 | **아니요** (Data Not Collected) | 앱이 내보내는 것이 없다: 웹 요청, 기기 식별자, 광고·분석·결제 SDK, Unity 의 분석·진단이 없다. M2 (온라인, 만드는 중) 부터 전송 패키지 Unity Transport 가 프로젝트에 있지만 경기·화면·저장의 어셈블리는 그것을 참조하지 않고 오프라인 경기는 전송을 열지 않는다. 시험 `NetworkFenceTests`, `NetworkFencePlayTests` 가 지킨다. 온라인을 켜는 때 (M2 S8) 이 답을 다시 쓴다 |
 | 추적(Tracking) | 묻지 않는다 (수집이 없으면 나오지 않는다). 묻는다면 **아니요** | 앱 안의 `PrivacyInfo.xcprivacy` 도 추적 없음, 수집 없음으로 적혀 있다 |
 | 개인정보 처리방침 URL | [주인이 채움] | `privacy-policy.ko.md`, `privacy-policy.en.md` 를 올린 주소. 필수 칸이다 |
 

@@ -1,23 +1,29 @@
 using CatGames.CatMakja.Net;
+using CatGames.Net;
 using CatGames.Net.TestSupport;
 
 namespace CatGames.CatMakja.Tests.Net
 {
     /// <summary>
-    /// 아무것도 적지 않는 방: 가짜 채널, 가짜 기기 시계, 세션, 손만 있다. 꾸준한 상태에서 할당이 없는지, 갱신 하나가 얼마나 걸리는지 잴 때 쓴다
+    /// 아무것도 적지 않는 방: 채널, 가짜 기기 시계, 세션, 손만 있다. 꾸준한 상태에서 할당이 없는지, 갱신 하나가 얼마나 걸리는지 잴 때 쓴다
     /// (판은 기록을 쌓느라 스스로 할당한다).
     /// </summary>
     internal sealed class LeanRoom
     {
-        private readonly FakeNet _net;
+        private readonly IBedWire _net;
         private readonly FakeDeviceClock[] _clocks;
         private readonly NetLink[] _links;
         private readonly RollbackSession[] _sessions;
         private readonly ScriptedHand[] _hands;
 
         public LeanRoom(BedOptions options)
+            : this(options, new FakeWire(options.Seed * 7919u + 3u))
         {
-            _net = new FakeNet(options.Seed * 7919u + 3u);
+        }
+
+        public LeanRoom(BedOptions options, IBedWire wire)
+        {
+            _net = wire;
             Setup = options.BuildSetup();
             _clocks = new FakeDeviceClock[options.Devices];
             _links = new NetLink[options.Devices];
@@ -28,8 +34,7 @@ namespace CatGames.CatMakja.Tests.Net
             {
                 var tuning = new RollbackTuning();
                 options.Tune?.Invoke(tuning, i);
-                FakeNetChannel channel = _net.AddPeer();
-                if (i > 0) _net.SetProfile(i, options.Links[i]);
+                INetChannel channel = wire.Open(i, options.Links[i]);
                 if (i > 0) guests[i - 1] = i;
                 _clocks[i] = new FakeDeviceClock(options.Seed * 31u + (uint)i, options.Profiles[i]);
                 _hands[i] = new ScriptedHand(options.Seed * 131u + (uint)i, Setup.SeatOf(i) == 0);

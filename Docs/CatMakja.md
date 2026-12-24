@@ -530,6 +530,10 @@
 | Liberation Sans | TextMesh Pro 기본 | SIL OFL 1.1 | TMP 기본 글꼴이라 함께 실림 |
 | (받은 것) | | | |
 
+Unity 에디터에 든 패키지는 받은 것이 아니라 위 표 (= 크레딧 화면) 에 넣지 않는다. M2 에서 매니페스트에 더한 것만 여기 적는다:
+- Unity Transport (`com.unity.transport` 6.6.0, 2.4 MB, Unity Companion License): M2 의 전송. 직접 UDP 는 개발용 루프백만 쓴다. 딸려 오는 `collections`, `burst`, `mathematics` 도 에디터에 든 것이고 같은 라이선스다.
+  크레딧에 올릴지는 온라인을 켜는 S8 에서 UGS 의 패키지와 함께 정한다.
+
 ## 17. 버린 대안
 
 | 대안 | 버린 까닭 |

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CatGames.CatMakja.Net;
+using CatGames.Net;
 using CatGames.Net.TestSupport;
 
 namespace CatGames.CatMakja.Tests.Net
@@ -7,7 +8,7 @@ namespace CatGames.CatMakja.Tests.Net
     /// <summary>판 위의 기기 하나: 채널, 시계, 링크 (방이 사는 동안), 손, 그리고 턴마다의 세션과 기록.</summary>
     internal sealed class BedDevice
     {
-        public BedDevice(int index, FakeNetChannel channel, FakeDeviceClock clock, INetSimFactory factory, RollbackTuning tuning, LinkTuning linkTuning, ScriptedHand hand)
+        public BedDevice(int index, INetChannel channel, FakeDeviceClock clock, INetSimFactory factory, RollbackTuning tuning, LinkTuning linkTuning, ScriptedHand hand)
         {
             Index = index;
             Channel = channel;
@@ -20,7 +21,7 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         public int Index { get; }
-        public FakeNetChannel Channel { get; }
+        public INetChannel Channel { get; }
         public FakeDeviceClock Clock { get; }
         public INetSimFactory Factory { get; }
         public RollbackTuning Tuning { get; }

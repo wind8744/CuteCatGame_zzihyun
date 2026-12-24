@@ -125,6 +125,36 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void NextSessionAttaching_AfterThePreviousDetached_StillDropsThatTurnsLateMessages()
+        {
+            var channel = new StubChannel(Guest, 0);
+            var link = new NetLink(channel);
+            var old = new StubMatch(Turn) { Link = link };
+            link.Attach(old);
+            link.Detach(old);
+            var next = new StubMatch(Turn + 1) { Link = link };
+            link.Attach(next);
+
+            // 앞 턴의 신뢰 메시지가 다음 세션이 붙은 뒤에 닿는다 (턴을 잇는 흔한 차례다)
+            channel.Arrive(0, NetDelivery.Reliable, Match(MessageKind.SeatToAi, Turn, 2));
+            channel.Arrive(0, NetDelivery.Reliable, Match(MessageKind.TurnResult, Turn + 1, 3));
+            link.Pump(1.0);
+
+            Assert.AreEqual(1, link.Stats.StaleDropped, "끝난 턴의 늦은 메시지는 버린다");
+            Assert.AreEqual(0, link.Stats.Held, "든 자리를 기한까지 차지하지 않는다");
+            Assert.AreEqual(1, next.Messages.Count);
+
+            // 같은 턴을 다시 여는 세션 (넘겨받은 방장) 에게는 그 턴이 끝난 턴이 아니다
+            link.Detach(next);
+            var again = new StubMatch(Turn + 1) { Link = link };
+            link.Attach(again);
+            channel.Arrive(0, NetDelivery.Reliable, Match(MessageKind.TurnResult, Turn + 1, 4));
+            link.Pump(1.1);
+            Assert.AreEqual(1, again.Messages.Count);
+            Assert.AreEqual(1, link.Stats.StaleDropped);
+        }
+
+        [Test]
         public void SessionEndingInsideAMessage_StopsReceivingAtOnce()
         {
             var channel = new StubChannel(Guest, 0);

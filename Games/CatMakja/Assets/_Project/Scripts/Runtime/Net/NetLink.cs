@@ -214,7 +214,8 @@ namespace CatGames.CatMakja.Net
         internal void Attach(IMatchListener match)
         {
             if (match == null) throw new ArgumentNullException(nameof(match));
-            _closedTurn = _match != null && !ReferenceEquals(_match, match) ? _match.Turn : NoTurn;
+            // 앞 세션이 이미 떨어졌으면 Detach 가 적어 둔 턴을 그대로 둔다: 지우면 그 턴의 늦은 메시지가 든 자리를 기한까지 차지한다
+            if (_match != null && !ReferenceEquals(_match, match)) _closedTurn = _match.Turn;
             _match = match;
             if (_closedTurn == match.Turn) _closedTurn = NoTurn;
         }

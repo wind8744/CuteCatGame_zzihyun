@@ -84,7 +84,7 @@ namespace CatGames.CatMakja.Editor
                 + "CFBundleName = \"" + (isKorean ? GameName.Korean : GameName.English) + "\";\n";
         }
 
-        // 추적도 수집도 하지 않는다 (OfflineTests 가 지킨다)
+        // 추적도 수집도 하지 않는다 (NetworkFenceTests 가 지킨다)
         internal static void WritePrivacy(string path)
         {
             var plist = new PlistDocument();

@@ -214,7 +214,7 @@ namespace CatGames.CatMakja.Editor
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 기기 통계를 Unity 에 보내는 설정. 앱은 아무것도 보내지 않는다 (OfflineTests).
+        // 기기 통계를 Unity 에 보내는 설정. 앱은 아무것도 보내지 않는다 (NetworkFenceTests).
         private static void TurnOffStatistics()
         {
             SerializedObject settings = OpenPlayerSettings();
