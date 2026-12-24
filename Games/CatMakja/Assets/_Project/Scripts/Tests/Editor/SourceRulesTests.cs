@@ -101,6 +101,19 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Runtime_NamesTheSoloMatch_OnlyWhereItIsRun()
+        {
+            // 듣는 쪽 (소리, 진동, 중계, HUD, 그림, 하이라이트) 은 경기를 읽는 창 (MatchFeed, IMatchState, IMatchScene, IMatchCast) 만 안다.
+            // 온라인 경기가 같은 창을 채우면 그대로 돈다 (M2 S4a). 혼자 하는 경기의 타입을 부르는 것은 그 경기를 돌리는 넷뿐이다.
+            string[] files = CodeLinesWith(RuntimeFolder, @"\b(MatchDirector|MatchRunner|GameSession)\b", null)
+                .Select(line => line.Substring(0, line.IndexOf(':')))
+                .Distinct()
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray();
+            CollectionAssert.AreEqual(new[] { "GameSession.cs", "MatchDirector.cs", "MatchRunner.cs", "PracticeSession.cs" }, files);
+        }
+
+        [Test]
         public void Runtime_ReadsDevOptions_OnlyBehindTheBuildSwitch()
         {
             // 출시 빌드에서 견줄 값이 경기에 닿는 길이 없다: 읽는 줄마다 BuildFeatures.HasDevOptions 가 앞에 있다

@@ -14,10 +14,11 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// 경기 하나를 돌린다: 입력 → 시뮬레이션 → 카메라와 그림. Game 씬(진짜 그림)과 ProtoMatch 씬(도형 그림, 재미 관문)이 함께 쓴다.
     /// 무엇으로 그릴지는 씬이 꽂은 MatchView 가 정한다. 서비스를 모른다: Game 씬에서는 GameSession 이 아래의 이벤트를 듣고 EventBus 로 옮긴다.
+    /// 소리, 진동, 중계는 이것을 MatchFeed 로만 안다: 혼자 하는 경기의 두 사건 흐름 (느낌, 기록) 은 같은 사건이다.
     /// 키: Esc·P 일시정지, WASD·화살표 이동, Space·J 밀치기(누르고 있으면 모아 치기), K·E 소품, 대진 카드에서 1–5 소품 고르기, R 다시 하기. ProtoMatch 씬에서만 Tab 달리는 순서 바꾸기, 1·2·3 난이도.
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
-    public sealed class MatchRunner : MonoBehaviour
+    public sealed class MatchRunner : MatchFeed
     {
         // EventSystem(순서 0)이 이 프레임의 손가락을 넘긴 뒤에 돈다: 누른 프레임에 시동이 걸린다
         private const int ExecutionOrder = 10;
@@ -56,6 +57,7 @@ namespace CatGames.CatMakja.Match
         private SimConfig _config;
         private MatchDirector[] _directors;
         private MatchDirector _director;
+        private SoloCast _cast;
 
         // Play 로 받은 조건. 없으면 임시 판이다.
         private MatchPlan _plan;
@@ -69,6 +71,7 @@ namespace CatGames.CatMakja.Match
         private bool _built;
         private bool _isPaused;
         private float _resumeLeft;
+        private float _elapsed;
         private bool _wasSwept;
         private bool _isReplaying;
         private int _touchedFrame = -TouchEchoFrames;
@@ -83,21 +86,6 @@ namespace CatGames.CatMakja.Match
         /// <summary>맵의 그림을 읽지 못해 판을 차리지 못했다. 아무것도 돌지 않는다.</summary>
         public event Action MapMissing;
 
-        /// <summary>새 경기가 시작했다 (첫 경기, 다시 하기, 난이도와 순서 바꾸기).</summary>
-        public event Action MatchBegan;
-
-        /// <summary>승패가 났다.</summary>
-        public event Action MatchEnded;
-
-        /// <summary>구간이 바뀌었다.</summary>
-        public event Action StageChanged;
-
-        /// <summary>시뮬레이션의 사건 하나 (소리와 진동이 듣는다).</summary>
-        public event Action<SimEvent> SimEventRaised;
-
-        /// <summary>한 프레임을 나아가고 그렸다. 멈춰 있는 동안에는 오지 않는다.</summary>
-        public event Action Advanced;
-
         /// <summary>일시정지 키가 눌렸다.</summary>
         public event Action PausePressed;
 
@@ -107,13 +95,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>대진 카드에서 소품을 골랐다.</summary>
         public event Action<ItemKind> ItemChosen;
 
-        /// <summary>달리는 중에 소품 단추를 눌렀는데 쓸 것이 없다.</summary>
-        public event Action ItemRefused;
-
-        /// <summary>지금 도는 경기 (테스트와 캡처가 본다).</summary>
+        /// <summary>지금 도는 경기 (혼자 하는 경기의 진입점과 테스트, 캡처가 본다). 듣는 쪽은 State 로 읽는다.</summary>
         public MatchDirector Director => _director;
 
-        public FeelSettingsAsset Feel => _feel;
+        public override IMatchState State => _director;
+        public override IMatchCast Cast => _cast;
+        public override FeelSettingsAsset Feel => _feel;
 
         /// <summary>이 경기의 조건. 임시 판이면 null.</summary>
         public MatchPlan Plan => _plan;
@@ -136,19 +123,18 @@ namespace CatGames.CatMakja.Match
         /// <summary>경기에 가져가는 소품. 판을 차리기 전에 정하고, 카드에서 고르면 따라 바뀐다.</summary>
         public ItemKind Item { get; set; } = ItemKind.Yarn;
 
-        /// <summary>연습인가.</summary>
-        public bool IsPractice => _isPractice;
+        public override bool IsPractice => _isPractice;
+        public override bool IsBouncy => _plan != null && _plan.Mutator != null && _plan.Mutator.IsBouncy;
 
         /// <summary>조준 보정을 쓰는가 (기기 설정).</summary>
         public bool IsAimAssistOn { get; set; } = true;
 
         public bool IsPaused => _isPaused;
 
-        /// <summary>지금까지 흐른 화면의 시간 (초). 멈춰 있거나 이어 하기를 세는 동안에는 가지 않는다.</summary>
-        public float Elapsed { get; private set; }
+        public override float Elapsed => _elapsed;
 
         /// <summary>계속을 누른 뒤 이어지기까지 남은 시간.</summary>
-        public float ResumeSecondsLeft => _resumeLeft;
+        public override float ResumeSecondsLeft => _resumeLeft;
 
         private bool IsFrozen => !_built || _isPaused || _resumeLeft > 0f;
 
@@ -202,26 +188,24 @@ namespace CatGames.CatMakja.Match
             if (_resumeLeft > 0f)
             {
                 _resumeLeft = Mathf.Max(0f, _resumeLeft - deltaTime);
-                Advanced?.Invoke();
+                RaiseAdvanced();
                 return;
             }
 
-            Elapsed += deltaTime;
+            _elapsed += deltaTime;
             _director.Tick(deltaTime, input);
             MoveCamera(deltaTime);
             _view.Render(_isReplaying ? _director.Replay : _director, deltaTime);
             if (_protoHud != null) _protoHud.Render(_director);
-            Advanced?.Invoke();
+            RaiseAdvanced();
         }
 
-        /// <summary>그 고양이가 선 자리가 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
-        public Vector2 ViewOf(int cat)
+        public override Vector2 ViewOf(int cat)
         {
             return ToView(new Vector2(_director.DrawX(cat), _director.DrawY(cat)));
         }
 
-        /// <summary>판의 그 자리가 화면의 어디인가 (왼쪽 아래가 0, 오른쪽 위가 1).</summary>
-        public Vector2 ToView(Vector2 point)
+        public override Vector2 ToView(Vector2 point)
         {
             return _camera.ToView(point);
         }
@@ -271,7 +255,7 @@ namespace CatGames.CatMakja.Match
             }
 
             _director.QueueItem();
-            if (_director.World.GetCat(_director.PlayerCat).ItemUses <= 0) ItemRefused?.Invoke();
+            if (_director.World.GetCat(_director.PlayerCat).ItemUses <= 0) RaiseItemRefused();
         }
 
         /// <summary>가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem).</summary>
@@ -302,7 +286,9 @@ namespace CatGames.CatMakja.Match
             _resumeLeft = 0f;
             _isItemHeldOver = false;
             _enemyRunner = other;
-            _view.Cast = new MatchCast(Look, _partner.Look, other.Look, _enemyMate.Look);
+            _cast = new SoloCast(_player, PlayerLook, _partner, other, _enemyMate);
+            _cast.Watch(_director);
+            _view.Cast = _cast;
             _director.BeginPractice(new PracticeSetup
             {
                 PlayerRuns = scene.PlayerRuns,
@@ -316,7 +302,7 @@ namespace CatGames.CatMakja.Match
                 Seed = seed,
             });
             _view.MarkGoal(scene.Goal == PracticeGoal.Move, new Vector2(0f, scene.GoalY));
-            MatchBegan?.Invoke();
+            RaiseMatchBegan();
         }
 
         /// <summary>카드나 카메라 훑기를 넘긴다.</summary>
@@ -355,23 +341,6 @@ namespace CatGames.CatMakja.Match
             _camera.IsShakeReduced = isReduced;
             _view.IsCalm = isReduced;
         }
-
-        /// <summary>이번 턴에 세계의 그 번호를 맡은 고양이.</summary>
-        public PersonaAsset GetPersona(int cat)
-        {
-            bool playerRuns = _director.PlayerRuns;
-            switch (cat)
-            {
-                case World.RunnerIndex:
-                    return playerRuns ? _player : _enemyRunner;
-                case 1:
-                    return playerRuns ? _enemyRunner : _player;
-                default:
-                    return playerRuns ? _enemyMate : _partner;
-            }
-        }
-
-        private CatLookAsset Look => PlayerLook != null ? PlayerLook : _player.Look;
 
         private bool IsLocked(ItemKind kind)
         {
@@ -432,8 +401,9 @@ namespace CatGames.CatMakja.Match
                 _directors[i] = new MatchDirector(_config, lineup, _feel, _isStaged);
             }
 
+            _cast = new SoloCast(_player, PlayerLook, _partner, _enemyRunner, _enemyMate);
             Use(_plan == null ? Mathf.Clamp(_startLevel, 0, _directors.Length - 1) : 0);
-            _view.Build(_director, new MatchCast(Look, _partner.Look, _enemyRunner.Look, _enemyMate.Look));
+            _view.Build(_director, _cast);
             _camera.Init(_feel, _config.Course.Length);
             return true;
         }
@@ -531,7 +501,7 @@ namespace CatGames.CatMakja.Match
             _resumeLeft = 0f;
             _isItemHeldOver = false;
             _director.Begin(NextSeed(), _playerRunsFirst, showLineup);
-            MatchBegan?.Invoke();
+            RaiseMatchBegan();
         }
 
         // 조건이 정한 씨앗(오늘의 골목)이 먼저다. 그 밖의 정해진 판은 앱이 켜진 동안 이어지는 흐름에서 꺼내고,
@@ -602,6 +572,7 @@ namespace CatGames.CatMakja.Match
         {
             if (_director != null) Unsubscribe(_director);
             _director = _directors[level];
+            _cast.Watch(_director);
             _director.SimEventRaised += OnSimEventRaised;
             if (_director.Replay != null) _director.Replay.EventRaised += OnReplayEventRaised;
             _director.TurnStarted += OnTurnStarted;
@@ -632,7 +603,7 @@ namespace CatGames.CatMakja.Match
         {
             bool isReplay = _director.Stage == MatchStage.Replay;
             if (isReplay != _isReplaying) SwitchScene(isReplay);
-            StageChanged?.Invoke();
+            RaiseStageChanged();
         }
 
         private void SwitchScene(bool isReplay)
@@ -661,14 +632,17 @@ namespace CatGames.CatMakja.Match
 
         private void OnMatchEnded()
         {
-            MatchEnded?.Invoke();
+            RaiseMatchEnded();
         }
 
         private void OnSimEventRaised(SimEvent e)
         {
             _view.OnSimEvent(e);
             Shake(e);
-            SimEventRaised?.Invoke(e);
+
+            // 되돌아갈 예측이 없으니 느낌과 기록이 같은 사건이다
+            RaiseFeel(e);
+            RaiseRecord(e);
         }
 
         private void Shake(SimEvent e)

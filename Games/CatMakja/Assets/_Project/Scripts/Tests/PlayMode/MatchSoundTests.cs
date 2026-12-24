@@ -34,7 +34,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             var all = new HashSet<string>();
 
             // MatchAudio 는 먼저 구독했다: 여기에 올 때 그 사건의 소리는 이미 났다
-            Match.SimEventRaised += e =>
+            Match.RecordRaised += e =>
             {
                 string expected = Expected(e);
                 if (expected != null && Heard.Contains(expected)) heard.Add(expected);

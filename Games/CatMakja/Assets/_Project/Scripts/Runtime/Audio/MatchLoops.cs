@@ -13,7 +13,7 @@ namespace CatGames.CatMakja.Audio
     /// </summary>
     internal sealed class MatchLoops
     {
-        private readonly MatchRunner _match;
+        private readonly MatchFeed _match;
         private readonly AudioSetAsset _set;
         private readonly MatchEar _ear;
         private readonly SoundPlayer _player;
@@ -24,7 +24,7 @@ namespace CatGames.CatMakja.Audio
         private SoundHandle _giant;
         private float _nextBootStep;
 
-        public MatchLoops(MatchRunner match, AudioSetAsset set, MatchEar ear, SoundPlayer player)
+        public MatchLoops(MatchFeed match, AudioSetAsset set, MatchEar ear, SoundPlayer player)
         {
             _match = match;
             _set = set;
@@ -51,9 +51,10 @@ namespace CatGames.CatMakja.Audio
 
         public void Follow()
         {
-            MatchDirector director = _match.Director;
-            World world = director.World;
-            bool isRunning = director.Stage == MatchStage.Run;
+            IMatchState state = _match.State;
+            IMatchCast cast = _match.Cast;
+            World world = state.World;
+            bool isRunning = state.Stage == MatchStage.Run;
             for (int i = 0; i < world.CatCount; i++)
             {
                 CatBody cat = world.GetCat(i);
@@ -61,7 +62,7 @@ namespace CatGames.CatMakja.Audio
                 Keep(ref _vacuums[i], _set.Get(SoundId.VacuumLoop), isRunning && cat.State == CatState.Ride ? _ear.OfCat(i) : 0f, cat.X);
 
                 // 조는 고양이는 다가가야 들린다: 곁을 지날 때 조심하게 된다
-                Keep(ref _purrs[i], _match.GetPersona(i).Voice.Get(CatVoiceId.Purr), isRunning && director.IsDozing(i) ? _ear.Near(cat.Y) : 0f, cat.X);
+                Keep(ref _purrs[i], cast.PersonaOf(i).Voice.Get(CatVoiceId.Purr), isRunning && state.IsDozing(i) ? _ear.Near(cat.Y) : 0f, cat.X);
             }
 
             FollowMovers(world, isRunning);

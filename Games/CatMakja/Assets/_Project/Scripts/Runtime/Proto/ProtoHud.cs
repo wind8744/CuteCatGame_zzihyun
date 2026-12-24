@@ -138,7 +138,7 @@ namespace CatGames.CatMakja.Proto
         }
 
         /// <summary>한 프레임.</summary>
-        public void Render(MatchDirector director)
+        public void Render(IMatchState director)
         {
             World world = director.World;
             MatchStage stage = director.Stage;

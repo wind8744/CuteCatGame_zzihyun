@@ -50,7 +50,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnEnable()
         {
-            _match.SimEventRaised += OnSimEventRaised;
+            _match.RecordRaised += OnRecordRaised;
             _match.Advanced += OnAdvanced;
         }
 
@@ -61,7 +61,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnDisable()
         {
-            _match.SimEventRaised -= OnSimEventRaised;
+            _match.RecordRaised -= OnRecordRaised;
             _match.Advanced -= OnAdvanced;
         }
 
@@ -90,7 +90,7 @@ namespace CatGames.CatMakja.Match
             _bus.Publish(new PracticeStep(_index, _practice.SceneCount, _practice.GetScene(_index).Goal, _isDone, _coach.IsArmored, _isPassed, _help));
         }
 
-        private void OnSimEventRaised(SimEvent e)
+        private void OnRecordRaised(SimEvent e)
         {
             _coach.OnSimEvent(e);
         }

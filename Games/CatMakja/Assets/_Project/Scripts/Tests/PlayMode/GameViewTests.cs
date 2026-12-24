@@ -68,7 +68,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _match.Restart();
             while (Director.Stage != MatchStage.Run) Step();
             int used = 0;
-            _match.SimEventRaised += e => used += e.Type == SimEventType.ItemUsed && e.Actor == _match.Director.PlayerCat ? 1 : 0;
+            _match.RecordRaised += e => used += e.Type == SimEventType.ItemUsed && e.Actor == _match.Director.PlayerCat ? 1 : 0;
             TestDelegate frames = () =>
             {
                 for (int i = 0; i < MeasuredFrames; i++) StepWithItems(i);

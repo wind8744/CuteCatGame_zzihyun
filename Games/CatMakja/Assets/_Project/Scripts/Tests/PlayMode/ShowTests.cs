@@ -43,7 +43,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             int simEvents = 0;
             int replayed = 0;
-            Match.SimEventRaised += e => simEvents++;
+            Match.RecordRaised += e => simEvents++;
             Director.Replay.EventRaised += e => replayed++;
             _told.Clear();
             int stickers = Director.Stickers.Count;

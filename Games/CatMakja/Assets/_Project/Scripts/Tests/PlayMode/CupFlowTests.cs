@@ -294,7 +294,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 help = step.Help;
             };
             Services.Get<EventBus>().Subscribe(onStep);
-            Match.SimEventRaised += e => hits += e.Type == SimEventType.Hit && e.Actor == Director.PlayerCat ? 1 : 0;
+            Match.RecordRaised += e => hits += e.Type == SimEventType.Hit && e.Actor == Director.PlayerCat ? 1 : 0;
 
             // 첫 번은 놓치고, 그 뒤로는 "지금" 이 보이면 손이 따라온다
             while (help == PracticeHelp.None) Match.Advance(Frame, new SimInput { MoveX = 1f });
@@ -414,14 +414,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 isBlocked |= isHit || e.Type == SimEventType.Clash;
             };
             MatchRunner match = Match;
-            match.SimEventRaised += onEvent;
+            match.RecordRaised += onEvent;
             for (int i = 0; i < press + HitFrames && !isBlocked && Director.World.Runner.Y < LastY; i++)
             {
                 if (i == press) match.PressShove();
                 match.Advance(Frame, Hands(isSteering));
             }
 
-            match.SimEventRaised -= onEvent;
+            match.RecordRaised -= onEvent;
             return isBlocked;
         }
 

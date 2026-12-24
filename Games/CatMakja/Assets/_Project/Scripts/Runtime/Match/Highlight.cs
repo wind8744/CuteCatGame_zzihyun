@@ -3,7 +3,7 @@ using CatGames.CatMakja.Sim;
 namespace CatGames.CatMakja.Match
 {
     /// <summary>다시 볼 장면 하나: 언제부터 언제까지(틱), 누구를 비추는지, 얼마나 컸는지.</summary>
-    internal readonly struct Highlight
+    public readonly struct Highlight
     {
         public Highlight(int firstTick, int lastTick, int star, in SimEvent peak, float score)
         {

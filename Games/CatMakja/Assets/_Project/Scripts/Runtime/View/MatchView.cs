@@ -7,8 +7,8 @@ namespace CatGames.CatMakja.View
     /// <summary>경기를 그리는 것. 세계를 읽기만 하고 고치지 않는다. 씬마다 하나를 꽂는다: 진짜 그림(PaintedMatchView)이나 도형(ProtoWorldView).</summary>
     public abstract class MatchView : MonoBehaviour
     {
-        /// <summary>경기에 나오는 넷의 그림. 연습은 장면마다 바꾸고, 다음 BeginTurn 부터 보인다.</summary>
-        public MatchCast Cast { get; set; }
+        /// <summary>자리마다 누구의 그림인가. 연습은 장면마다 바꾸고, 다음 BeginTurn 부터 보인다.</summary>
+        public IMatchCast Cast { get; set; }
 
         /// <summary>흔들림 줄이기를 쓰는가 (기기 설정). 되풀이해 번쩍이는 것과 크게 움직이는 것을 줄인다.</summary>
         public virtual bool IsCalm { get; set; }
@@ -20,7 +20,7 @@ namespace CatGames.CatMakja.View
         }
 
         /// <summary>코스와 고양이를 만든다. 코스가 바뀔 때마다 부른다.</summary>
-        public abstract void Build(IMatchScene scene, MatchCast cast);
+        public abstract void Build(IMatchScene scene, IMatchCast cast);
 
         /// <summary>새 턴이 차려졌다: 누가 달리고 누가 막는지 다시 맞춘다.</summary>
         public abstract void BeginTurn(IMatchScene scene);

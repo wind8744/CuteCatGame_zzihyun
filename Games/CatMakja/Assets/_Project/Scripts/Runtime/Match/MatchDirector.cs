@@ -14,9 +14,9 @@ namespace CatGames.CatMakja.Match
     /// 세계는 고정 1/60 s 로만 나아가고, 히트스톱은 그 시계를 멈출 뿐이라 기록을 바꾸지 않는다.
     /// 매 프레임 Tick 을 부른다. 틱 안에서는 할당하지 않는다.
     /// </summary>
-    public sealed class MatchDirector : IMatchScene
+    public sealed class MatchDirector : IMatchState
     {
-        /// <summary>우리 편의 팀 번호. 뷰가 색과 모양을 가른다.</summary>
+        /// <summary>혼자 하는 경기에서 우리 편의 팀 번호. 늘 같다: 세계를 차릴 때 달리는 쪽의 번호를 관점에 맞춰 준다. 그림은 IMatchScene.PlayerTeam 으로 읽는다.</summary>
         public const int PlayerTeam = 0;
 
         private const int MaxStepsPerFrame = 4;
@@ -109,6 +109,9 @@ namespace CatGames.CatMakja.Match
         public event Action MatchEnded;
 
         public World World => _world;
+
+        /// <summary>혼자 하는 경기에는 되돌아갈 예측이 없다: 보이는 세계가 곧 확정된 세계다.</summary>
+        public World Confirmed => _world;
         public MatchStage Stage => _stage;
 
         /// <summary>지금 구간을 눌러 넘길 수 있는가 (카드는 조금 본 뒤에, 카메라 훑기는 언제나).</summary>
@@ -149,8 +152,10 @@ namespace CatGames.CatMakja.Match
         /// <summary>이번 턴에 우리가 달리는가.</summary>
         public bool PlayerRuns => (_half == 0) == _playerRunsFirst;
 
-        /// <summary>세계 안에서 내 고양이의 번호.</summary>
+        /// <summary>세계 안에서 내 고양이의 번호. 혼자 하는 경기에서는 늘 판에 있다: 달리면 0, 막으면 1 이다.</summary>
         public int PlayerCat => PlayerRuns ? World.RunnerIndex : 1;
+        public int FocusCat => PlayerCat;
+        int IMatchScene.PlayerTeam => PlayerTeam;
 
         /// <summary>함께 막는 짝꿍의 번호. 우리가 달릴 때와 혼자 막는 연습에서는 −1 이다 (짝꿍은 결승선에서 응원한다).</summary>
         public int PartnerCat => PlayerRuns || _isPractice ? NoCat : 2;
@@ -186,11 +191,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>판의 시간이 흐르는 배율. 기록은 틱으로 세므로 이 값과 상관없다.</summary>
         public float TimeScale => _stage == MatchStage.Run ? _slow.Scale : 1f;
 
-        /// <summary>이번 턴의 가장 큰 장면 (테스트가 본다).</summary>
-        internal Highlight BestMoment => _highlights.Best;
+        /// <summary>이번 턴의 가장 큰 장면. 카드가 없는 경기는 고르지 않는다.</summary>
+        public Highlight BestMoment => _highlights != null ? _highlights.Best : default;
 
         /// <summary>다시 보기의 장면. 카드가 없는 경기면 null 이다.</summary>
         public ReplayScene Replay => _replay;
+        public bool IsTurnOver => _world.Phase == TurnPhase.Done;
         public bool HasFirstRecord => _half > 0 || _world.Phase == TurnPhase.Done;
 
         /// <summary>후반까지 끝났는가 (승패가 정해졌다).</summary>

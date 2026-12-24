@@ -15,13 +15,13 @@ namespace CatGames.CatMakja.Audio
         // 하던 말을 끊을 때 뚝 소리가 나지 않을 만큼
         private const float CutSeconds = 0.03f;
 
-        private readonly MatchRunner _match;
+        private readonly MatchFeed _match;
         private readonly MatchEar _ear;
         private readonly SoundPlayer _player;
         private readonly SoundHandle[] _mouths = new SoundHandle[World.MaxCats];
         private readonly float[] _restUntil = new float[World.MaxCats];
 
-        public CatTalk(MatchRunner match, MatchEar ear, SoundPlayer player)
+        public CatTalk(MatchFeed match, MatchEar ear, SoundPlayer player)
         {
             _match = match;
             _ear = ear;
@@ -36,11 +36,11 @@ namespace CatGames.CatMakja.Audio
 
         public void Say(int cat, CatVoiceId id)
         {
-            CatVoice voice = _match.GetPersona(cat).Voice;
+            CatVoice voice = _match.Cast.PersonaOf(cat).Voice;
             bool isSmall = id == CatVoiceId.Effort || id == CatVoiceId.Startle;
             float now = Time.unscaledTime;
             if (isSmall && (now < _restUntil[cat] || _player.IsPlaying(_mouths[cat]))) return;
-            SoundHandle said = _player.Play(voice.Get(id), _ear.OfCat(cat), 1f, _ear.Pan(_match.Director.World.GetCat(cat).X));
+            SoundHandle said = _player.Play(voice.Get(id), _ear.OfCat(cat), 1f, _ear.Pan(_match.State.World.GetCat(cat).X));
             if (!said.IsValid) return;
             _player.Stop(_mouths[cat], CutSeconds);
             _mouths[cat] = said;

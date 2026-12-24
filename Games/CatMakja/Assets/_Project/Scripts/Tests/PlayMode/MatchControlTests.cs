@@ -44,7 +44,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return OpenRun();
             CatBody me = Director.World.GetCat(Director.PlayerCat);
             int starts = 0;
-            Match.SimEventRaised += e => starts += e.Type == SimEventType.ShoveStart && e.Actor == Director.PlayerCat ? 1 : 0;
+            Match.RecordRaised += e => starts += e.Type == SimEventType.ShoveStart && e.Actor == Director.PlayerCat ? 1 : 0;
             Assert.AreEqual(CatState.Free, me.State, "전제: 아직 밀치지 않았다");
 
             Touch(1, TouchPhase.Began, CenterOf(ShoveButton));

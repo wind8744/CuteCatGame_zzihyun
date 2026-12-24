@@ -15,7 +15,7 @@ namespace CatGames.CatMakja.Match
         private const float TailShare = 1f / 3f;
         private const int MaxStepsPerFrame = 4;
 
-        private readonly MatchDirector _director;
+        private readonly IMatchScene _live;
         private readonly World _world;
         private readonly TurnTape _tape;
         private readonly FeelSettingsAsset _feel;
@@ -26,9 +26,10 @@ namespace CatGames.CatMakja.Match
         private int _momentTick;
         private float _accumulator;
 
-        internal ReplayScene(MatchDirector director, World world, TurnTape tape, FeelSettingsAsset feel)
+        /// <summary>live 는 이 장면이 다시 보이는 경기다: 턴의 배역과 기록은 거기서 읽는다.</summary>
+        internal ReplayScene(IMatchScene live, World world, TurnTape tape, FeelSettingsAsset feel)
         {
-            _director = director;
+            _live = live;
             _world = world;
             _tape = tape;
             _feel = feel;
@@ -39,17 +40,22 @@ namespace CatGames.CatMakja.Match
         public event Action<SimEvent> EventRaised;
 
         public World World => _world;
-        public int Half => _director.Half;
-        public bool PlayerRuns => _director.PlayerRuns;
-        public int PlayerCat => _director.PlayerCat;
+        public int Half => _live.Half;
+        public bool PlayerRuns => _live.PlayerRuns;
+        public int PlayerCat => _live.PlayerCat;
+        public int FocusCat => _live.FocusCat;
+        public int PlayerTeam => _live.PlayerTeam;
 
         /// <summary>짝꿍이 지키러 가던 자리는 두뇌의 것이라 남아 있지 않다: 표식을 그리지 않는다.</summary>
         public int PartnerCat => -1;
         public float PartnerPostX => 0f;
         public float PartnerPostY => 0f;
-        public TurnRecord FirstRecord => _director.FirstRecord;
-        public bool PlayerWon => _director.PlayerWon;
-        public float StageTime => _director.StageTime;
+        public TurnRecord FirstRecord => _live.FirstRecord;
+        public bool PlayerWon => _live.PlayerWon;
+
+        /// <summary>다시 보는 세계가 그 턴의 끝까지 갔는가. 이미 확정된 턴이다.</summary>
+        public bool IsTurnOver => _world.Phase == TurnPhase.Done;
+        public float StageTime => _live.StageTime;
         public float TimeScale => _feel.ReplaySpeed;
         public bool HitStopActive => false;
         public float DrawLag => (1f - Blend) * SimTuning.Dt;

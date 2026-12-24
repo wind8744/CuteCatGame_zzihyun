@@ -11,10 +11,11 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// 경기의 진동 (허브 §13): 내 돌진은 가볍게, 내가 맞으면 중간, 내 모아 치기가 맞으면 세게, 이기면 성공. 모아 치기가 다 모였을 때도 가볍게 한 번 (손을 뗄 때를 화면을 보지 않고 안다).
     /// 내 고양이의 일에만 울리고 기기 설정(진동)을 따른다. 잇달아 오면 더 센 것만 울린다: 약한 떨림이 이어지면 무슨 일인지 알 수 없다.
+    /// 느낌의 사건을 듣는다. 내가 판에 없는 턴에는 내 고양이가 없어 울리지 않는다.
     /// </summary>
     public sealed class MatchHaptics : MonoBehaviour
     {
-        [SerializeField] private MatchRunner _match;
+        [SerializeField] private MatchFeed _match;
 
         // 이 안에 또 오면 앞의 것보다 센 것만 울린다 (초)
         [SerializeField] private float _minGap = 0.12f;
@@ -28,7 +29,7 @@ namespace CatGames.CatMakja.Match
             GameServices.EnsureRegistered();
             _haptics = new PacedHaptics(Services.Get<IHaptics>(), Services.Get<DeviceSettings>(), _minGap);
             _bus = Services.Get<EventBus>();
-            _match.SimEventRaised += OnSimEventRaised;
+            _match.FeelRaised += OnFeelRaised;
             _match.Advanced += OnAdvanced;
             _bus.Subscribe<MatchEnded>(OnMatchEnded);
             _bus.Subscribe<RewardShown>(OnRewardShown);
@@ -36,7 +37,7 @@ namespace CatGames.CatMakja.Match
 
         private void OnDisable()
         {
-            _match.SimEventRaised -= OnSimEventRaised;
+            _match.FeelRaised -= OnFeelRaised;
             _match.Advanced -= OnAdvanced;
             _bus.Unsubscribe<MatchEnded>(OnMatchEnded);
             _bus.Unsubscribe<RewardShown>(OnRewardShown);
@@ -47,9 +48,10 @@ namespace CatGames.CatMakja.Match
             _haptics.Play(kind, Time.unscaledTimeAsDouble);
         }
 
-        private void OnSimEventRaised(SimEvent e)
+        private void OnFeelRaised(SimEvent e)
         {
-            int me = _match.Director.PlayerCat;
+            // 판에 없으면 MatchSeat.Absent 라 아래의 어느 것과도 같지 않다
+            int me = _match.State.PlayerCat;
             switch (e.Type)
             {
                 case SimEventType.LungeStart when e.Actor == me:
@@ -79,8 +81,15 @@ namespace CatGames.CatMakja.Match
 
         private void OnAdvanced()
         {
-            CatBody me = _match.Director.World.GetCat(_match.Director.PlayerCat);
-            bool isReady = me.State == CatState.Charge && me.HoldTime >= _match.Director.World.Tuning.ChargeMinHold;
+            IMatchState state = _match.State;
+            if (state.PlayerCat < 0)
+            {
+                _wasReady = false;
+                return;
+            }
+
+            CatBody me = state.World.GetCat(state.PlayerCat);
+            bool isReady = me.State == CatState.Charge && me.HoldTime >= state.World.Tuning.ChargeMinHold;
             if (isReady && !_wasReady) Play(HapticKind.Light);
             _wasReady = isReady;
         }

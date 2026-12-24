@@ -73,6 +73,9 @@ namespace CatGames.CatMakja.View
         /// <summary>지금 보이는 속도선의 수 (테스트가 본다).</summary>
         public int LinesShown => _lines.Visible;
 
+        /// <summary>내리고 있는 색종이의 수 (테스트가 본다).</summary>
+        public int ConfettiShown => _confetti.Visible;
+
         /// <summary>마지막에 뜬 딱지가 아직 보이면 그 낱말 (테스트가 본다).</summary>
         public bool TryGetWord(out WordKind word)
         {

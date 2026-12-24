@@ -15,6 +15,7 @@ namespace CatGames.CatMakja.Match
     /// <summary>
     /// Game 씬의 진입점. 서비스를 준비하고, 경기의 모습과 시작·끝을 EventBus 로 옮기고, 화면의 청(멈춤, 다시 하기, 타이틀로)을 받는다.
     /// 화면은 경기를 직접 참조하지 않는다. 기기 설정(조준 보정, 흔들림 줄이기)도 여기서 경기에 건넨다.
+    /// 혼자 하는 경기의 진행과 저장을 쥔다. 화면이 받는 모습 (MatchFrame, MatchEnded) 은 MatchReadout 이 읽어 준다: 저장 없는 경기도 같은 것을 쓴다.
     /// 타이틀에서 고른 것(GameFlow)으로 경기의 조건을 만들고, 승패가 정해진 순간 그 결과를 적는다 (MatchLedger).
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
@@ -22,9 +23,6 @@ namespace CatGames.CatMakja.Match
     {
         // 화면과 경기(순서 0)보다 먼저 깨어나 서비스와 언어를 올리고, 첫 경기의 시작을 놓치지 않게 먼저 구독한다.
         private const int ExecutionOrder = -100;
-
-        // 장치의 가운데가 화면 밖으로 이만큼 나가기 전에는 몸과 제 느낌표가 보인다 (화면 높이에 대한 비율)
-        private const float HazardSeenMargin = 0.05f;
 
         [SerializeField] private MatchRunner _match;
         [SerializeField] private CupAsset _cup;
@@ -193,110 +191,6 @@ namespace CatGames.CatMakja.Match
             _match.SetShakeReduced(_settings.IsReduceShakeOn);
         }
 
-        private MatchFrame ReadFrame()
-        {
-            MatchDirector director = _match.Director;
-            World world = director.World;
-            float left = MatchClock.SecondsLeft(world);
-            bool runs = director.PlayerRuns;
-            CatBody me = world.GetCat(director.PlayerCat);
-            float maxCooldown = me.LungeCharged ? world.Tuning.ChargeCooldown : world.Tuning.ShoveCooldown;
-            bool countsDown = world.HasChallenge && world.Challenge.Finished;
-            bool hasHazard = FindHazard(world, me, out Vector2 hazardView);
-            return new MatchFrame
-            {
-                Stage = director.Stage,
-                IsPractice = IsPractice,
-                StageTime = director.StageTime,
-                CanSkip = director.CanSkip,
-                Half = director.Half,
-                PlayerRuns = runs,
-                PrepSecondsLeft = world.PrepSecondsLeft,
-                ClockSeconds = countsDown ? left : world.ClockSeconds,
-                SecondsLeft = left,
-                IsRush = director.Stage == MatchStage.Run && left <= _match.Feel.RushSeconds,
-                Progress = world.Progress,
-                RunnerPlace = Place(world, World.RunnerIndex),
-                BlockerPlaceA = Place(world, 1),
-                BlockerPlaceB = Place(world, 2),
-                HasGhost = director.Half == 1,
-                GhostPlace = director.GhostProgress,
-                HasRecordPlace = director.Half == 1 && !director.FirstRecord.Finished,
-                RecordPlace = director.FirstRecord.Progress,
-                Verdict = Verdict(director),
-                RunnerView = _match.ViewOf(World.RunnerIndex),
-                BlockerViewA = View(world, 1),
-                BlockerViewB = View(world, 2),
-                RunnerAway = new Vector2(world.Runner.X - me.X, world.Runner.Y - me.Y),
-                Ours = Score(director, director.PlayerRunsFirst),
-                Theirs = Score(director, !director.PlayerRunsFirst),
-                Charge = me.State == CatState.Charge || me.State == CatState.Windup ? Mathf.Clamp01(me.HoldTime / world.Tuning.ChargeMaxHold) : 0f,
-                ChargeReadyAt = world.Tuning.ChargeMinHold / world.Tuning.ChargeMaxHold,
-                Cooldown = maxCooldown > 0f ? Mathf.Clamp01(me.Cooldown / maxCooldown) : 0f,
-                Item = director.PlayerItem,
-                ItemUses = me.ItemUses,
-                ItemUsesFull = me.ItemUsesFull,
-                Map = world.Course.Map,
-                HasHazard = hasHazard,
-                HazardView = hazardView,
-                IsItemReady = director.Stage == MatchStage.Run && me.ItemReady && !me.Boxed && me.State == CatState.Free,
-                CardLeft = director.CardLeft,
-                ResumeSecondsLeft = _match.ResumeSecondsLeft,
-                ResumeSeconds = _match.Feel.ResumeSeconds,
-            };
-        }
-
-        // 화면 밖에 있고 내 쪽으로 오며 가까운 장치. 화면 안의 것은 바닥의 길 표시가 알린다.
-        private bool FindHazard(World world, CatBody me, out Vector2 view)
-        {
-            view = default;
-            float nearest = _match.Feel.HazardPointerRange;
-            bool isFound = false;
-            for (int i = 0; i < world.MoverCount; i++)
-            {
-                Mover mover = world.GetMover(i);
-                float away = mover.Y - me.Y;
-                if (mover.Phase != HazardPhase.Active || Mathf.Abs(away) >= nearest || mover.DirY * away >= 0f) continue;
-                Vector2 at = _match.ToView(new Vector2(mover.X, mover.Y));
-                if (at.y > -HazardSeenMargin && at.y < 1f + HazardSeenMargin) continue;
-                nearest = Mathf.Abs(away);
-                view = at;
-                isFound = true;
-            }
-
-            return isFound;
-        }
-
-        private static float Place(World world, int cat)
-        {
-            return cat < world.CatCount ? Mathf.Clamp01(world.GetCat(cat).Y / world.Course.Length) : 0f;
-        }
-
-        private Vector2 View(World world, int cat)
-        {
-            return cat < world.CatCount ? _match.ViewOf(cat) : MatchFrame.Nowhere;
-        }
-
-        // 먼저 달린 팀의 기록은 전반의 것, 나중 팀은 후반의 것이다. 달리는 동안에는 지금까지 간 거리다.
-        private static TeamScore Score(MatchDirector director, bool ranFirst)
-        {
-            if (ranFirst ? director.HasFirstRecord : director.HasSecondRecord)
-            {
-                TurnRecord record = ranFirst ? director.FirstRecord : director.SecondRecord;
-                return new TeamScore(record.Finished, record.Seconds, record.Progress);
-            }
-
-            bool isRunning = director.Half == (ranFirst ? 0 : 1);
-            return isRunning ? new TeamScore(false, 0f, director.World.Progress) : default;
-        }
-
-        private static RecordVerdict Verdict(MatchDirector director)
-        {
-            if (director.Half == 0 || director.World.Phase != TurnPhase.Done) return RecordVerdict.None;
-            if (MatchRules.IsTie(director.FirstRecord, director.SecondRecord)) return RecordVerdict.Tied;
-            return director.PlayerWon == director.PlayerRuns ? RecordVerdict.Broken : RecordVerdict.Held;
-        }
-
         private void OnMatchBegan()
         {
             ApplySettings();
@@ -344,17 +238,13 @@ namespace CatGames.CatMakja.Match
             var ready = new ResultReady { Mode = _flow.Mode, Next = ResultNext.Again, News = _news };
             _run?.Describe(ref ready);
             _bus.Publish(ready);
-            MatchDirector director = _match.Director;
-            _bus.Publish(new MatchEnded(
-                director.PlayerWon, MatchRules.IsTie(director.FirstRecord, director.SecondRecord),
-                Score(director, director.PlayerRunsFirst), Score(director, !director.PlayerRunsFirst),
-                director.PlayerTrack, director.EnemyTrack));
+            _bus.Publish(MatchReadout.End(_match.Director));
         }
 
         private void OnAdvanced()
         {
             ApplySettings();
-            _bus.Publish(ReadFrame());
+            _bus.Publish(MatchReadout.Frame(_match));
         }
 
         private void OnPausePressed()
@@ -402,7 +292,7 @@ namespace CatGames.CatMakja.Match
         private void OnRestartPressed()
         {
             if (_isLeaving || _match.Director == null) return;
-            if (Verdict(_match.Director) != RecordVerdict.None)
+            if (MatchReadout.Verdict(_match.Director) != RecordVerdict.None)
             {
                 Restart();
                 return;

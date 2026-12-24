@@ -119,7 +119,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(MatchStage.Lineup, Director.Stage);
             _shoves = 0;
             _shovedBeforeRun = false;
-            Match.SimEventRaised += OnSimEventRaised;
+            Match.RecordRaised += OnSimEventRaised;
         }
 
         private IEnumerator HoldStickUp()

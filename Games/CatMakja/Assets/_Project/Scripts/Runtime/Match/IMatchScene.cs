@@ -2,7 +2,7 @@ using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.Match
 {
-    /// <summary>뷰가 그리는 한 장면: 세계와 그것을 어떻게 보일지. 지금 도는 경기(MatchDirector)와 다시 보기(ReplayScene)가 같은 모습으로 낸다.</summary>
+    /// <summary>뷰가 그리는 한 장면: 세계와 그것을 어떻게 보일지. 지금 도는 경기 (IMatchState) 와 다시 보기 (ReplayScene) 가 같은 모습으로 낸다.</summary>
     public interface IMatchScene
     {
         World World { get; }
@@ -10,11 +10,17 @@ namespace CatGames.CatMakja.Match
         /// <summary>0 = 전반, 1 = 후반.</summary>
         int Half { get; }
 
-        /// <summary>이번 턴에 우리가 달리는가.</summary>
+        /// <summary>이번 턴에 우리 팀이 달리는가.</summary>
         bool PlayerRuns { get; }
 
-        /// <summary>세계 안에서 내 고양이의 번호.</summary>
+        /// <summary>세계 안에서 내 고양이의 번호. 내가 이번 턴의 판에 없으면 MatchSeat.Absent 다 (온라인에서 같은 편의 사람이 달리는 턴).</summary>
         int PlayerCat { get; }
+
+        /// <summary>화면과 귀가 따라가는 고양이: 내 고양이, 내가 판에 없으면 우리 편의 달리는 고양이다. 늘 판 위의 번호다.</summary>
+        int FocusCat { get; }
+
+        /// <summary>이번 턴의 세계에서 내 팀의 번호. 턴마다 다를 수 있다 (혼자 하는 경기는 늘 0 이고, 온라인은 달리는 쪽이 0 이다).</summary>
+        int PlayerTeam { get; }
 
         /// <summary>함께 막는 짝꿍의 번호와 그가 지키러 가는 자리. 없으면 −1 이다.</summary>
         int PartnerCat { get; }
@@ -24,6 +30,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>전반의 기록과 승패. 정해진 뒤에만 뜻이 있다.</summary>
         TurnRecord FirstRecord { get; }
         bool PlayerWon { get; }
+
+        /// <summary>
+        /// 이 턴이 끝난 것이 확정됐는가. 판정의 그림 (기쁨과 시무룩, 색종이, 관중) 은 세계의 Phase 가 아니라 이것을 따른다:
+        /// 온라인의 보이는 세계는 먼저 끝났다가 되돌아올 수 있다.
+        /// </summary>
+        bool IsTurnOver { get; }
 
         /// <summary>이 장면에 들어선 뒤의 시간 (초).</summary>
         float StageTime { get; }

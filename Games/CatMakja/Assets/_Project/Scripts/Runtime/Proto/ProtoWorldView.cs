@@ -91,6 +91,7 @@ namespace CatGames.CatMakja.Proto
         private ProtoShapes _shapes;
         private int _nextStar;
         private float _time;
+        private int _myTeam;
 
         private void OnDestroy()
         {
@@ -98,7 +99,7 @@ namespace CatGames.CatMakja.Proto
         }
 
         /// <summary>코스와 고양이 넷의 도형을 만든다. 씬에 한 번만 부른다. 누가 나오는지는 쓰지 않는다 (색으로만 가른다).</summary>
-        public override void Build(IMatchScene scene, MatchCast cast)
+        public override void Build(IMatchScene scene, IMatchCast cast)
         {
             World world = scene.World;
             var shapes = new ProtoShapes();
@@ -221,6 +222,7 @@ namespace CatGames.CatMakja.Proto
             }
 
             int playerCat = scene.PlayerCat;
+            _myTeam = scene.PlayerTeam;
             for (int i = 0; i < _cats.Length; i++)
             {
                 CatRig rig = _cats[i];
@@ -276,7 +278,7 @@ namespace CatGames.CatMakja.Proto
 
         private void DrawCat(CatRig rig, CatBody cat, float x, float y, bool isPlayer, World world, SimTuning tuning, float deltaTime, bool frozen)
         {
-            bool mine = cat.Team == MatchDirector.PlayerTeam;
+            bool mine = cat.Team == _myTeam;
             Color color = isPlayer ? _player : (mine ? _mine : _enemy);
             float scale = Mathf.Sqrt(cat.Spec.Weight);
             float alpha = 1f;

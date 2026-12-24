@@ -12,6 +12,8 @@ namespace CatGames.CatMakja.View
     /// <summary>
     /// 진짜 그림으로 그리는 판 (M1 S3): 맵, 고양이 넷, 짝꿍의 자리 표식, 기록선, 부딪친 자리의 효과.
     /// 세계를 읽기만 하고, 고양이의 자리는 앞 틱과 마지막 틱 사이로 이어 그린다 (IMatchScene.DrawX). 다시 보기도 같은 길로 그린다.
+    /// 누가 우리 편이고 누가 나인지, 자리마다 누구의 그림인지는 턴마다 장면과 배역 (IMatchScene, IMatchCast) 에 묻는다.
+    /// 턴의 끝의 그림 (기쁨과 시무룩, 색종이, 관중) 은 확정된 끝 (IsTurnOver) 에만 낸다.
     /// </summary>
     public sealed class PaintedMatchView : MatchView
     {
@@ -84,6 +86,9 @@ namespace CatGames.CatMakja.View
         /// <summary>폴짝 뛰고 있는 참새의 수 (테스트가 본다).</summary>
         public int SparrowsHopping => _crowd.CountHopping();
 
+        /// <summary>내리고 있는 색종이의 수 (테스트가 본다).</summary>
+        public int ConfettiShown => _fx.ConfettiShown;
+
         /// <summary>골목의 그 자리 소품과 위험한 자리가 보이는가 (테스트가 본다).</summary>
         public bool IsItemShown(int slot, out bool hasZone, out int pathMarks)
         {
@@ -120,7 +125,7 @@ namespace CatGames.CatMakja.View
             return _map != null;
         }
 
-        public override void Build(IMatchScene scene, MatchCast cast)
+        public override void Build(IMatchScene scene, IMatchCast cast)
         {
             Clear();
             Cast = cast;
@@ -152,17 +157,18 @@ namespace CatGames.CatMakja.View
         public override void BeginTurn(IMatchScene scene)
         {
             World world = scene.World;
-            bool playerRuns = scene.PlayerRuns;
+            int myTeam = scene.PlayerTeam;
             for (int i = 0; i < _cats.Length; i++)
             {
                 bool present = i < world.CatCount;
                 if (_cats[i].gameObject.activeSelf != present) _cats[i].gameObject.SetActive(present);
                 if (!present) continue;
-                bool ally = world.GetCat(i).Team == MatchDirector.PlayerTeam;
-                _cats[i].Show(LookOf(i, playerRuns), world.GetCat(i).Spec.Weight, ally, i == scene.PlayerCat, world.GetCat(i).IsRunner);
+                bool ally = world.GetCat(i).Team == myTeam;
+                _cats[i].Show(Cast.LookOf(i), world.GetCat(i).Spec.Weight, ally, i == scene.PlayerCat, world.GetCat(i).IsRunner);
             }
 
-            _cheer.Show(playerRuns ? Cast.Partner : Cast.EnemyMate, 1f, playerRuns, false, false);
+            // 응원하는 것은 달리는 편의 남은 하나다
+            _cheer.Show(Cast.CheerLook, 1f, world.Runner.Team == myTeam, false, false);
             _fx.BeginTurn(scene);
             _items.BeginTurn();
             _hazards.BeginTurn();
@@ -228,7 +234,8 @@ namespace CatGames.CatMakja.View
             deltaTime *= scene.TimeScale;
             float worldDelta = scene.HitStopActive ? 0f : deltaTime;
 
-            bool over = world.Phase == TurnPhase.Done;
+            // 보이는 세계가 끝나 있어도 확정되기 전에는 달리던 모습 그대로 둔다
+            bool over = scene.IsTurnOver;
             int happyTeam = over ? HappyTeam(scene) : -1;
             for (int i = 0; i < world.CatCount; i++)
             {
@@ -249,10 +256,10 @@ namespace CatGames.CatMakja.View
             }
 
             ClearFacesOfFlag(world);
-            if (over && !_wasOver && happyTeam == MatchDirector.PlayerTeam)
+            if (over && !_wasOver && happyTeam == scene.PlayerTeam)
             {
                 // 후반의 끝에는 카메라가 깃발 고양이를 비춘다
-                int center = scene.Half == 1 ? World.RunnerIndex : scene.PlayerCat;
+                int center = scene.Half == 1 ? World.RunnerIndex : scene.FocusCat;
                 _fx.Celebrate(new Vector2(0f, scene.DrawY(center) + CelebrateAbove));
             }
 
@@ -300,7 +307,7 @@ namespace CatGames.CatMakja.View
 
         private static int HappyTeam(IMatchScene scene)
         {
-            if (scene.Half == 1) return scene.PlayerWon ? MatchDirector.PlayerTeam : 1 - MatchDirector.PlayerTeam;
+            if (scene.Half == 1) return scene.PlayerWon ? scene.PlayerTeam : 1 - scene.PlayerTeam;
 
             // 전반의 끝: 들어왔으면 달린 쪽이, 막아 냈으면 막은 쪽이 기쁘다
             int runner = scene.World.Runner.Team;
@@ -322,19 +329,6 @@ namespace CatGames.CatMakja.View
             if (!visible) return;
             _partnerMark.transform.localPosition = new Vector3(scene.PartnerPostX, scene.PartnerPostY, 0f);
             _partnerMark.sortingOrder = DrawOrder.Depth(scene.PartnerPostY);
-        }
-
-        private CatLookAsset LookOf(int cat, bool playerRuns)
-        {
-            switch (cat)
-            {
-                case World.RunnerIndex:
-                    return playerRuns ? Cast.Player : Cast.EnemyRunner;
-                case 1:
-                    return playerRuns ? Cast.EnemyRunner : Cast.Player;
-                default:
-                    return playerRuns ? Cast.EnemyMate : Cast.Partner;
-            }
         }
 
         // 다른 코스로 다시 차릴 때 앞 판의 그림을 치운다. 없애는 것은 프레임의 끝이라 먼저 끈다.

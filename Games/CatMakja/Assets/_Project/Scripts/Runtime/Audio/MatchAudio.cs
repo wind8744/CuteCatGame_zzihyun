@@ -10,8 +10,9 @@ using CatGames.Core.Events;
 namespace CatGames.CatMakja.Audio
 {
     /// <summary>
-    /// 경기의 소리: 시뮬레이션의 사건과 구간을 듣고 효과음, 고양이 목소리, 음악을 튼다. 무엇이 언제 나는지는 여기에(이어지는 소리는 MatchLoops, 결과 카드부터는 CardAudio),
+    /// 경기의 소리: 느낌의 사건 (MatchFeed.FeelRaised) 과 구간을 듣고 효과음, 고양이 목소리, 음악을 튼다. 무엇이 언제 나는지는 여기에(이어지는 소리는 MatchLoops, 결과 카드부터는 CardAudio),
     /// 크기와 겹침의 수는 SO 에 있다. 다시 보기는 본 경기의 소리를 다시 내지 않고 제 소리 셋(되감기, 영사기, 느린 한 방)만 낸다.
+    /// 자리와 자세를 따르는 소리는 보이는 세계를 읽고, 시계의 소리 (막판, 초읽기) 와 판정은 확정된 세계를 읽는다: 되돌아간 예측이 초의 금을 두 번 넘어도 한 번만 난다.
     /// 경기 중에 할당하지 않는다 (소리의 자리는 OnEnable 이 미리 만든다).
     /// </summary>
     public sealed class MatchAudio : MonoBehaviour
@@ -19,7 +20,7 @@ namespace CatGames.CatMakja.Audio
         // 화면의 숫자가 3 부터 센다
         private const int CountFrom = 3;
 
-        [SerializeField] private MatchRunner _match;
+        [SerializeField] private MatchFeed _match;
         [SerializeField] private AudioSetAsset _set;
 
         private SoundPlayer _player;
@@ -52,7 +53,8 @@ namespace CatGames.CatMakja.Audio
             _talk = new CatTalk(_match, _ear, _player);
             _match.MatchBegan += OnMatchBegan;
             _match.StageChanged += OnStageChanged;
-            _match.SimEventRaised += OnSimEventRaised;
+            _match.FeelRaised += OnFeelRaised;
+            _match.RecordRaised += OnRecordRaised;
             _match.Advanced += OnAdvanced;
             _match.ItemRefused += OnItemRefused;
             _bus.Subscribe<PauseChanged>(OnPauseChanged);
@@ -62,7 +64,8 @@ namespace CatGames.CatMakja.Audio
         {
             _match.MatchBegan -= OnMatchBegan;
             _match.StageChanged -= OnStageChanged;
-            _match.SimEventRaised -= OnSimEventRaised;
+            _match.FeelRaised -= OnFeelRaised;
+            _match.RecordRaised -= OnRecordRaised;
             _match.Advanced -= OnAdvanced;
             _match.ItemRefused -= OnItemRefused;
             _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
@@ -76,7 +79,7 @@ namespace CatGames.CatMakja.Audio
 
         private void PlayMatchMusic()
         {
-            MapKind map = _match.Director.World.Course.Map;
+            MapKind map = _match.State.World.Course.Map;
             AudioClip song = _set.GetMatchMusic(map);
             float start = 0f;
             if (_player.CurrentMusic != song) start = song.length / _set.MusicSections * (_songStarts++ % _set.MusicSections);
@@ -112,7 +115,7 @@ namespace CatGames.CatMakja.Audio
 
         private bool IsMine(in SimEvent e)
         {
-            int me = _match.Director.PlayerCat;
+            int me = _match.State.PlayerCat;
             return e.Actor == me || e.Target == me;
         }
 
@@ -122,7 +125,7 @@ namespace CatGames.CatMakja.Audio
             _player.StopAllSounds();
             _isCountingIn = false;
             _player.SetMusicDuck(1f, _set.MusicFadeSeconds);
-            for (int cat = 0; cat < _match.Director.World.CatCount; cat++) _match.GetPersona(cat).Voice.Prepare(_player);
+            for (int cat = 0; cat < _match.State.World.CatCount; cat++) _match.Cast.PersonaOf(cat).Voice.Prepare(_player);
             BeginTurn();
             PlayMatchMusic();
         }
@@ -139,9 +142,9 @@ namespace CatGames.CatMakja.Audio
 
         private void OnStageChanged()
         {
-            MatchDirector director = _match.Director;
+            IMatchState state = _match.State;
             if (_player.IsPlaying(_replay)) EndReplay();
-            switch (director.Stage)
+            switch (state.Stage)
             {
                 case MatchStage.Lineup:
                 case MatchStage.Swap:
@@ -149,7 +152,7 @@ namespace CatGames.CatMakja.Audio
                     break;
                 case MatchStage.Sweep:
                     PlayMatchMusic();
-                    _talk.Say(director.PlayerCat, CatVoiceId.Meow);
+                    _talk.Say(state.FocusCat, CatVoiceId.Meow);
                     break;
                 case MatchStage.Prep:
                     BeginTurn();
@@ -159,11 +162,11 @@ namespace CatGames.CatMakja.Audio
                     Play(SoundId.MatchGo);
                     break;
                 case MatchStage.HalfEnd:
-                    EndTurn(director.FirstRecord.Finished == director.PlayerRuns);
+                    EndTurn(state.FirstRecord.Finished == state.PlayerRuns);
                     break;
                 case MatchStage.MatchEnd:
-                    EndTurn(director.PlayerWon);
-                    if (director.PlayerWon) Play(SoundId.Confetti);
+                    EndTurn(state.PlayerWon);
+                    if (state.PlayerWon) Play(SoundId.Confetti);
                     break;
                 case MatchStage.Replay:
                     _isReplayHitDone = false;
@@ -180,7 +183,7 @@ namespace CatGames.CatMakja.Audio
             _player.Stop(_charge);
             _player.StopMusic(_set.MusicFadeSeconds);
             Play(isGood ? SoundId.MatchWin : SoundId.MatchLose);
-            _talk.Say(_match.Director.PlayerCat, isGood ? CatVoiceId.Happy : CatVoiceId.Sad);
+            _talk.Say(_match.State.FocusCat, isGood ? CatVoiceId.Happy : CatVoiceId.Sad);
             Play(SoundId.Sparrow);
         }
 
@@ -190,7 +193,7 @@ namespace CatGames.CatMakja.Audio
             Play(SoundId.ReplayOut);
         }
 
-        private void OnSimEventRaised(SimEvent e)
+        private void OnFeelRaised(SimEvent e)
         {
             bool isCharged = (e.Flags & SimEvent.FlagCharged) != 0;
             if (CrowdMoment.IsBig(e)) Play(SoundId.Sparrow, _ear.OfEvent(e));
@@ -198,10 +201,10 @@ namespace CatGames.CatMakja.Audio
             {
                 case SimEventType.ShoveStart:
                     // 누른 순간부터 차오른다. 짧게 치면 곧 끊겨 시동 소리로 들린다.
-                    if (e.Actor == _match.Director.PlayerCat) _charge = _player.Play(_set.Get(SoundId.ChargeBuild));
+                    if (e.Actor == _match.State.PlayerCat) _charge = _player.Play(_set.Get(SoundId.ChargeBuild));
                     break;
                 case SimEventType.LungeStart:
-                    if (e.Actor == _match.Director.PlayerCat) _player.Stop(_charge, _set.ChargeCutSeconds);
+                    if (e.Actor == _match.State.PlayerCat) _player.Stop(_charge, _set.ChargeCutSeconds);
                     PlayAt(SoundId.ShoveDash, e);
                     if (isCharged) _talk.Say(e.Actor, CatVoiceId.Effort);
                     break;
@@ -246,6 +249,23 @@ namespace CatGames.CatMakja.Audio
                 case SimEventType.Watchdog:
                     Play(SoundId.CatReturn);
                     break;
+                // 판정의 소리는 기록의 흐름에서 부른다 (OnRecordRaised)
+                case SimEventType.Finish:
+                case SimEventType.TimeUp:
+                case SimEventType.Decided:
+                    break;
+                default:
+                    OnItemEvent(e);
+                    OnHazardEvent(e);
+                    break;
+            }
+        }
+
+        // 판정은 확정된 것만 부른다: 예측이 먼저 끝났다가 되돌아와도 한 번이다
+        private void OnRecordRaised(SimEvent e)
+        {
+            switch (e.Type)
+            {
                 case SimEventType.Finish:
                     Call(SoundId.MatchFinish);
                     break;
@@ -254,11 +274,7 @@ namespace CatGames.CatMakja.Audio
                     break;
                 case SimEventType.Decided:
                     // 앞 팀이 완주했으면 그 시간이 다 된 것이고, 아니면 그 자리를 넘은 것이다
-                    Call(_match.Director.World.Challenge.Finished ? SoundId.MatchTimeUp : SoundId.RecordBroken);
-                    break;
-                default:
-                    OnItemEvent(e);
-                    OnHazardEvent(e);
+                    Call(_match.State.Confirmed.Challenge.Finished ? SoundId.MatchTimeUp : SoundId.RecordBroken);
                     break;
             }
         }
@@ -277,8 +293,7 @@ namespace CatGames.CatMakja.Audio
             _talk.Say(e.Target, isCharged ? CatVoiceId.Fling : CatVoiceId.Startle);
 
             // 풍선 날에는 세게 맞은 고양이가 삐이익 날아간다
-            MatchPlan plan = _match.Plan;
-            if ((isCharged || isHeavy) && plan != null && plan.Mutator != null && plan.Mutator.IsBouncy) PlayAt(SoundId.BalloonFly, e);
+            if ((isCharged || isHeavy) && _match.IsBouncy) PlayAt(SoundId.BalloonFly, e);
         }
 
         private void OnHazardEvent(in SimEvent e)
@@ -336,7 +351,7 @@ namespace CatGames.CatMakja.Audio
                     break;
                 case SimEventType.ItemRefill:
                     // 넷이 한꺼번에 찬다: 내 것만 알린다
-                    if (e.Actor == _match.Director.PlayerCat) Play(SoundId.ItemRefill);
+                    if (e.Actor == _match.State.PlayerCat) Play(SoundId.ItemRefill);
                     break;
                 case SimEventType.YarnThrown:
                     PlayAt(SoundId.YarnThrow, e);
@@ -420,17 +435,17 @@ namespace CatGames.CatMakja.Audio
                 _player.ResumeSounds();
             }
 
-            MatchDirector director = _match.Director;
-            World world = director.World;
-            if (director.Stage == MatchStage.Run)
+            IMatchState state = _match.State;
+            World world = state.World;
+            if (state.Stage == MatchStage.Run)
             {
-                FollowCharge(world, world.GetCat(director.PlayerCat));
-                FollowClock(MatchClock.SecondsLeft(world));
-                FollowSlow(director.IsSlow);
-                FollowGaze(world);
+                FollowCharge(world, state.PlayerCat);
+                FollowClock(MatchClock.SecondsLeft(state.Confirmed));
+                FollowSlow(state.IsSlow);
+                FollowGaze(state, world);
             }
 
-            if (director.Stage == MatchStage.Replay && !_isReplayHitDone && director.Replay.SecondsToMoment <= _set.ReplayHitLead)
+            if (state.Stage == MatchStage.Replay && !_isReplayHitDone && state.Replay.SecondsToMoment <= _set.ReplayHitLead)
             {
                 _isReplayHitDone = true;
                 Play(SoundId.ReplayHit);
@@ -448,13 +463,15 @@ namespace CatGames.CatMakja.Audio
             Play(SoundId.UiCount, 1f, count == 1 ? _set.LastCountPitch : 1f);
         }
 
-        private void FollowCharge(World world, CatBody me)
+        private void FollowCharge(World world, int cat)
         {
-            bool isHolding = me.State == CatState.Windup || me.State == CatState.Charge;
+            // 내가 판에 없는 턴에는 모을 손이 없다
+            CatBody me = cat >= 0 ? world.GetCat(cat) : null;
+            bool isHolding = me != null && (me.State == CatState.Windup || me.State == CatState.Charge);
 
             // 모으다 맞았다
             if (!isHolding) _player.Stop(_charge, _set.ChargeCutSeconds);
-            bool isReady = me.State == CatState.Charge && me.HoldTime >= world.Tuning.ChargeMinHold;
+            bool isReady = me != null && me.State == CatState.Charge && me.HoldTime >= world.Tuning.ChargeMinHold;
             if (isReady && !_wasReady) Play(SoundId.ChargeReady);
             _wasReady = isReady;
         }
@@ -492,11 +509,11 @@ namespace CatGames.CatMakja.Audio
         }
 
         // 좌판 앞에서 한눈을 팔기 시작하면 생선에게 말을 건다
-        private void FollowGaze(World world)
+        private void FollowGaze(IMatchState state, World world)
         {
             for (int i = 0; i < world.CatCount; i++)
             {
-                bool isGazing = _match.Director.IsGazing(i);
+                bool isGazing = state.IsGazing(i);
                 if (isGazing && !_wasGazing[i]) _talk.Say(i, CatVoiceId.Meow);
                 _wasGazing[i] = isGazing;
             }

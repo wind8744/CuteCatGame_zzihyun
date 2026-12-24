@@ -9,7 +9,7 @@ using CatGames.CatMakja.UI;
 namespace CatGames.CatMakja.Match
 {
     /// <summary>
-    /// 이 경기의 중계 문구: 표의 글에 출전한 넷의 이름을 미리 넣어 둔다. 대진 카드가 떠 있는 동안 한 번 만들어,
+    /// 이 경기의 중계 문구: 표의 글에 출전한 고양이들의 이름을 미리 넣어 둔다. 대진 카드가 떠 있는 동안 한 번 만들어,
     /// 달리는 동안에는 표를 읽지도 글을 만들지도 않는다. 초가 들어가는 줄만 턴이 끝난 순간에 만든다.
     /// </summary>
     internal sealed class CommentaryTexts
@@ -26,7 +26,7 @@ namespace CatGames.CatMakja.Match
 
         private readonly CommentarySetAsset _set;
         private readonly string _namePrefix;
-        private readonly PersonaAsset[] _cast = new PersonaAsset[4];
+        private PersonaAsset[] _cast = Array.Empty<PersonaAsset>();
         private readonly string[][] _lines = new string[Kinds][];
         private Locale _locale;
         private CommentaryTone _tone;
@@ -37,14 +37,15 @@ namespace CatGames.CatMakja.Match
             _namePrefix = namePrefix;
         }
 
-        /// <summary>넷의 이름으로 그 말투의 글을 만든다. 앞과 같은 넷이고 언어와 말투도 같으면 아무 일도 하지 않고 false 다.</summary>
-        public bool Prepare(PersonaAsset a, PersonaAsset b, PersonaAsset c, PersonaAsset d, CommentaryTone tone)
+        /// <summary>출전한 고양이들의 이름으로 그 말투의 글을 만든다. 앞과 같은 고양이들이고 언어와 말투도 같으면 아무 일도 하지 않고 false 다.</summary>
+        public bool Prepare(IMatchCast cast, CommentaryTone tone)
         {
             Locale locale = LocalizationSettings.SelectedLocale;
-            if (_locale == locale && _tone == tone && _cast[0] == a && _cast[1] == b && _cast[2] == c && _cast[3] == d) return false;
+            if (_locale == locale && _tone == tone && IsSame(cast)) return false;
             _locale = locale;
             _tone = tone;
-            (_cast[0], _cast[1], _cast[2], _cast[3]) = (a, b, c, d);
+            if (_cast.Length != cast.Count) _cast = new PersonaAsset[cast.Count];
+            for (int i = 0; i < _cast.Length; i++) _cast[i] = cast.Get(i);
             string[] names = Array.ConvertAll(_cast, persona => Text(_namePrefix + persona.PersonaName));
             for (int kind = 0; kind < Kinds; kind++)
             {
@@ -57,6 +58,17 @@ namespace CatGames.CatMakja.Match
                 }
 
                 _lines[kind] = lines;
+            }
+
+            return true;
+        }
+
+        private bool IsSame(IMatchCast cast)
+        {
+            if (_cast.Length != cast.Count) return false;
+            for (int i = 0; i < _cast.Length; i++)
+            {
+                if (_cast[i] != cast.Get(i)) return false;
             }
 
             return true;

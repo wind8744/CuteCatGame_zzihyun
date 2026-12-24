@@ -491,7 +491,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             while (Menu.GetMutator(rule).MutatorName != "GiantYarn") rule++;
             int last = -1;
             int most = -1;
-            Match.SimEventRaised += e =>
+            Match.RecordRaised += e =>
             {
                 if (e.Type == SimEventType.GiantYarnStart) last = Mathf.Max(last, e.Target);
             };

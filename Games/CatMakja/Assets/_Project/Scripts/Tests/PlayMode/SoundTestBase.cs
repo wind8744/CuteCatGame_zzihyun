@@ -43,11 +43,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
             return new SimEvent { Type = type, Actor = actor, Target = 1, Value = value, Flags = flags };
         }
 
-        /// <summary>시뮬레이션이 낸 것처럼 사건 하나를 흘린다.</summary>
+        /// <summary>시뮬레이션이 낸 것처럼 사건 하나를 흘린다. 혼자 하는 경기가 하듯 느낌을 먼저, 기록을 다음에 낸다.</summary>
         protected static void Raise(SimEvent e)
         {
-            FieldInfo field = typeof(MatchRunner).GetField(nameof(MatchRunner.SimEventRaised), BindingFlags.Instance | BindingFlags.NonPublic);
-            ((Action<SimEvent>)field.GetValue(Match)).Invoke(e);
+            Send(nameof(MatchFeed.FeelRaised), e);
+            Send(nameof(MatchFeed.RecordRaised), e);
+        }
+
+        private static void Send(string eventName, SimEvent e)
+        {
+            FieldInfo field = typeof(MatchFeed).GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic);
+            ((Action<SimEvent>)field.GetValue(Match))?.Invoke(e);
         }
 
         protected int CountHeard(string name)
