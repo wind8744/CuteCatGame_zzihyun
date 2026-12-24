@@ -263,7 +263,7 @@ _MEANING = {"Cup": "넣었다", "Flag": "파", "Paw": "고양이의 한 수"}
 
 
 def cup_mark(a, color, pale):
-    """깃털 낚싯대가 꽂힌 컵 (한 색). 도장과 달력이 같이 쓴다: "넣었다" 의 그림이다."""
+    """깃털 낚싯대가 꽂힌 컵 (한 색). 규칙서 표지처럼 크게 그릴 때만 쓴다: 작으면 야자나무로 보인다."""
     a.flat(a.shape(ell(0, 24, 27, 12)), color)
     a.flat(a.shape(ell(0, 23, 19.5, 6.6)), pale)
     a.flat(a.shape(ell(7, 19, 7.5)), color)
@@ -273,6 +273,16 @@ def cup_mark(a, color, pale):
         a.push(9, -28, deg, size)
         a.flat(a.shape(curve([(0, 0), (6, 10), (6, 20), (0, 29), (-6, 20), (-6, 10)], closed=True)), color)
         a.pop()
+
+
+def bell_mark(a, color, pale):
+    """고리가 달린 방울 (한 색). 도장의 "넣었다" 그림이다. 규칙서에서는 12 pt 라 덩어리 하나와 홈으로만 그린다."""
+    a.flat(a.shape(ell(0, -23, 10)), color)
+    a.flat(a.shape(ell(0, -23, 4.4)), pale)
+    a.flat(a.shape(ell(0, 5, 26)), color)
+    a.lines(curve([(-27, 1), (0, 6), (27, 1)]), 4.4, pale)
+    a.flat(a.shape(ell(0, 16, 5)), pale)
+    a.lines([(0, 16), (0, 32)], 4.4, pale)
 
 
 def stamp(kind, inked):
@@ -293,7 +303,7 @@ def stamp(kind, inked):
         a.flat(a.grow(m, -5), pale)
         a.flat(a.grow(m, -8.4) & ~a.grow(m, -10.6), color)
         if kind == "Cup":
-            cup_mark(a, color, pale)
+            bell_mark(a, color, pale)
         elif kind == "Flag":
             a.lines([(-11, 25), (-11, -25)], 6, color)
             a.flat(a.shape(curve([(-9, -26), (8, -22), (24, -25)]) + curve([(24, -4), (8, -1), (-9, -5)])), color)
@@ -465,16 +475,15 @@ def day(done):
     def make():
         a = Art(66, 66, wob=0)
         if done:
-            a.push(32, 35, 0, 0.86)
-            cup_mark(a, STAMPS["Cup"][0], CREAM)
-            a.pop()
+            a.flat(a.shape(ell(33, 33, 30)), INK)
+            bell(a, 33, 33, 20, 3)
         else:
             a.flat(a.shape(ell(33, 33, 8)), "#cdb88c")
         return a
     return make
 
 
-sprite("SPR_Daily_Cup", "UI", note="최근 28일: 넣은 날. 컵 도장과 같은 그림이다 (발바닥은 고양이의 한 수)")(day(True))
+sprite("SPR_Daily_Cup", "UI", note="최근 28일: 넣은 날. 컵에 든 방울이다 (발바닥은 고양이의 한 수라 쓰지 않는다)")(day(True))
 sprite("SPR_Daily_None", "UI", note="최근 28일: 안 한 날 (탓하지 않는 작은 점)")(day(False))
 
 

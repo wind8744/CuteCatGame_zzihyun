@@ -277,7 +277,7 @@
     {"name": "SPR_Slider_Track", "group": "UI", "size": [72, 48], "pivot": [0.5, 0.5], "ppu": 100, "border": [26, 0, 26, 0], "note": "음량의 바탕. 가로로 늘인다"},
     {"name": "SPR_Slider_Fill", "group": "UI", "size": [72, 48], "pivot": [0.5, 0.5], "ppu": 100, "border": [26, 0, 26, 0], "note": "음량의 찬 만큼. 바탕과 같은 높이"},
     {"name": "SPR_Slider_Knob", "group": "UI", "size": [96, 96], "pivot": [0.5, 0.5], "ppu": 100, "note": "음량의 손잡이: 방울공"},
-    {"name": "SPR_Daily_Cup", "group": "UI", "size": [66, 66], "pivot": [0.5, 0.5], "ppu": 100, "note": "최근 28일: 넣은 날. 컵 도장과 같은 그림이다 (발바닥은 고양이의 한 수)"},
+    {"name": "SPR_Daily_Cup", "group": "UI", "size": [66, 66], "pivot": [0.5, 0.5], "ppu": 100, "note": "최근 28일: 넣은 날. 컵에 든 방울이다 (발바닥은 고양이의 한 수라 쓰지 않는다)"},
     {"name": "SPR_Daily_None", "group": "UI", "size": [66, 66], "pivot": [0.5, 0.5], "ppu": 100, "note": "최근 28일: 안 한 날 (탓하지 않는 작은 점)"},
     {"name": "SPR_New_Mark", "group": "UI", "size": [60, 60], "pivot": [0.5, 0.5], "ppu": 100, "note": "아직 안 본 것이 있다는 작은 표시. 분홍은 덮치기의 색이라 쓰지 않는다"},
     {"name": "SPR_FurIcon_CheeseTabby", "group": "UI", "size": [144, 174], "pivot": [0.5, 0.5], "ppu": 100, "note": "털 고르기의 그림. 주인공의 앉은 자세에서 오렸다"},
