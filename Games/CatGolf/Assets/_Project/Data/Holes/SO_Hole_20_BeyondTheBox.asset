@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
-  m_Name: SO_Hole_23_BeyondTheBox
+  m_Name: SO_Hole_20_BeyondTheBox
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
-  _number: 23
+  _number: 20
   _showsWholePath: 0
-  _stamp: 0x8B1BCA206D6CF35B
-  _picture: {fileID: 21300000, guid: 443c3c555d32d42d5b3aa17ec5476ebb, type: 3}
+  _stamp: 0x25BE5D94C5B53439
+  _picture: {fileID: 21300000, guid: 2d7b4c3a5e5f2488da6e5804c38f893e, type: 3}
   _text: "# \uC0C1\uC790 \uB108\uBA38 / Beyond the Box\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 14\npar 4\ntee 2.6 1.4\ncup 2.8 8.4\nwall high -3.8 0.4 3.8 0.4 3.8 12.6 -3.8 12.6 close\nwall high -3.8 6.6 3.8 6.6\ntele -2.4 5.2 -2.6 7.8 90\n! nabi -2.4 11.2 0.8 0 6.0\nwall high 0.4 6.6 0.4 10.2\n"

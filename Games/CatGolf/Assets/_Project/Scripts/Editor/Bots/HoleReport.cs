@@ -13,6 +13,7 @@ namespace CatGames.CatGolf.Bots
 
         // 장치를 뺀 판과 견줄 길의 수. 셋만 보면 똑같이 쉬운 길들에 가려 새로 생긴 길을 놓친다.
         private const int ComparedRoutes = 8;
+        private const double Hundred = 100.0;
 
         private HoleReport(string name, int par)
         {
@@ -31,9 +32,8 @@ namespace CatGames.CatGolf.Bots
         public double HumanAce { get; private set; }
         public double NoviceAce { get; private set; }
 
-        /// <summary>장치를 뺐을 때.</summary>
-        public double ExpertWithoutGimmick { get; private set; } = double.NaN;
-        public double HumanWithoutGimmick { get; private set; } = double.NaN;
+        /// <summary>장치를 하나씩 뺐을 때 (%).</summary>
+        public List<GimmickScore> Gimmicks { get; } = new List<GimmickScore>();
 
         /// <summary>고양이가 어디에나 있다면 들어갈 톡 가운데 진짜 고양이가 못 따라가는 비율.</summary>
         public double FilteredByCat { get; private set; }
@@ -44,30 +44,18 @@ namespace CatGames.CatGolf.Bots
         /// <summary>고양이가 못 가는 데에 공이 서는 톡의 수.</summary>
         public int Stranded { get; private set; }
 
-        /// <summary>긴 홀에서 장치를 뺐을 때, 고르는 봇이 두 타 안에 끝낸 비율.</summary>
-        public double TwoStrokesWithoutGimmick { get; private set; } = double.NaN;
-
-        /// <summary>장치를 빼면 새로 생기거나 사라지는 길: 두 판의 길 여덟씩을 서로의 판에서 쳐 본 확률의 차이 가운데 가장 큰 것.</summary>
-        public double RouteChange { get; private set; } = double.NaN;
-
-        /// <summary>장치를 뺐을 때, 덮치기 없는 사람의 한 수.</summary>
-        public double PlainWithoutGimmick { get; private set; } = double.NaN;
+        /// <summary>오늘의 홀에서만 (DailySolver): 바탕 홀의 첫 톡이 아직 통하는 비율.</summary>
+        public double OldTap { get; set; } = double.NaN;
 
         /// <summary>계획하는 봇의 결과. PlanPolicy 의 차례이고, 안 돌린 것은 null 이다.</summary>
         public PlanResult[] Plans { get; } = new PlanResult[Enum.GetValues(typeof(PlanPolicy)).Length];
         public double Seconds { get; private set; }
 
-        /// <summary>홀의 글을 읽어 푼다. 홀 하나에 몇 초에서 1분쯤 걸린다.</summary>
-        public static HoleReport Solve(string name, string text, ShotTuning tuning, ReportOptions options)
-        {
-            return Solve(name, HoleText.Parse(text), HoleText.HasGimmick(text) ? HoleText.Parse(text, true) : null, tuning, options);
-        }
-
-        /// <summary>배치로 푼다. bare 는 장치를 뺀 홀이고, 빼 볼 장치가 없으면 null 이다.</summary>
-        public static HoleReport Solve(string name, HoleData hole, HoleData bare, ShotTuning tuning, ReportOptions options)
+        /// <summary>홀의 글을 읽어 푼다. 홀 하나에 몇 초에서 몇 분쯤 걸린다. change 가 있으면 읽은 배치를 그것으로 바꿔 푼다 (오늘의 홀의 변형).</summary>
+        public static HoleReport Solve(string name, string text, ShotTuning tuning, ReportOptions options, Func<HoleData, HoleData> change = null)
         {
             Stopwatch clock = Stopwatch.StartNew();
-            var field = new Field(hole, tuning);
+            var field = new Field(Read(text, change), tuning);
             var map = new WalkMap(field);
             var drops = new DropTable(field, map);
             var expert = new AceSearch(field, map, BotNoise.Expert, drops);
@@ -85,7 +73,7 @@ namespace CatGames.CatGolf.Bots
                 Stranded = expert.CountStranded(),
             };
             report.ExpertAce = report.Routes.Count > 0 ? report.Routes[0].Chance : 0.0;
-            if (bare != null) report.SolveWithoutGimmick(new Field(bare, tuning), expert, options);
+            foreach (string gimmick in HoleGimmicks.Of(text)) report.SolveWithout(gimmick, new Field(Read(HoleGimmicks.Without(text, gimmick), change), tuning), expert, options);
 
             foreach (PlanPolicy policy in Enum.GetValues(typeof(PlanPolicy)))
             {
@@ -107,7 +95,6 @@ namespace CatGames.CatGolf.Bots
         /// <summary>합격 기준이 읽는 값만 모은 것 (도장에 적는 것).</summary>
         public HoleScore ToScore()
         {
-            const double Hundred = 100.0;
             PlanResult full = Plan(PlanPolicy.Full);
             PlanResult plain = Plan(PlanPolicy.NoPounce);
             var score = new HoleScore
@@ -126,17 +113,14 @@ namespace CatGames.CatGolf.Bots
                 Unfinished = SightWithoutPounce.Unfinished + Sight.Unfinished,
                 Slow = SightWithoutPounce.Slow + Sight.Slow,
                 Stranded = Stranded,
-                BareExpert = Hundred * ExpertWithoutGimmick,
-                BareHuman = Hundred * HumanWithoutGimmick,
-                BarePlain = Hundred * PlainWithoutGimmick,
-                RouteChange = Hundred * RouteChange,
+                OldTap = Hundred * OldTap,
             };
+            score.Gimmicks.AddRange(Gimmicks);
             if (IsLong)
             {
                 score.Two = Hundred * full.TwoStrokeShare;
                 score.Plan = full.AverageStrokes;
                 score.PlanPlain = plain.AverageStrokes;
-                score.BareTwo = Hundred * TwoStrokesWithoutGimmick;
                 score.Bounces = full.TwoStrokeBounces;
                 return score;
             }
@@ -151,19 +135,29 @@ namespace CatGames.CatGolf.Bots
             return score;
         }
 
-        private void SolveWithoutGimmick(Field bare, AceSearch withGimmick, ReportOptions options)
+        private static HoleData Read(string text, Func<HoleData, HoleData> change)
+        {
+            HoleData hole = HoleText.Parse(text);
+            return change != null ? change(hole) : hole;
+        }
+
+        private void SolveWithout(string gimmick, Field bare, AceSearch withGimmick, ReportOptions options)
         {
             var map = new WalkMap(bare);
             var drops = new DropTable(bare, map);
             var expert = new AceSearch(bare, map, BotNoise.Expert, drops);
             List<AceRoute> routes = expert.FindRoutes(ComparedRoutes);
-            ExpertWithoutGimmick = routes.Count > 0 ? routes[0].Chance : 0.0;
-            RouteChange = 0.0;
-            foreach (AceRoute route in routes) RouteChange = Math.Max(RouteChange, route.Chance - withGimmick.Reaim(route).Chance);
-            foreach (AceRoute route in withGimmick.FindRoutes(ComparedRoutes)) RouteChange = Math.Max(RouteChange, route.Chance - expert.Reaim(route).Chance);
-            HumanWithoutGimmick = BestChance(new AceSearch(bare, map, BotNoise.Human, drops));
-            PlainWithoutGimmick = BestChance(new AceSearch(bare, map, BotNoise.Human, null));
-            if (IsLong) TwoStrokesWithoutGimmick = PlayPlan(bare, map, PlanPolicy.Full, options).TwoStrokeShare;
+            double change = 0.0;
+            foreach (AceRoute route in routes) change = Math.Max(change, route.Chance - withGimmick.Reaim(route).Chance);
+            foreach (AceRoute route in withGimmick.FindRoutes(ComparedRoutes)) change = Math.Max(change, route.Chance - expert.Reaim(route).Chance);
+            Gimmicks.Add(new GimmickScore(gimmick)
+            {
+                Expert = Hundred * (routes.Count > 0 ? routes[0].Chance : 0.0),
+                Human = Hundred * BestChance(new AceSearch(bare, map, BotNoise.Human, drops)),
+                Plain = Hundred * BestChance(new AceSearch(bare, map, BotNoise.Human, null)),
+                RouteChange = Hundred * change,
+                Two = IsLong ? Hundred * PlayPlan(bare, map, PlanPolicy.Full, options).TwoStrokeShare : double.NaN,
+            });
         }
 
         private static PlanResult PlayPlan(Field field, WalkMap map, PlanPolicy policy, ReportOptions options)

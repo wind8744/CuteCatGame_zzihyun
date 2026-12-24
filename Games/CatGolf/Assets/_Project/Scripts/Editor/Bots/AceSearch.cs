@@ -133,6 +133,12 @@ namespace CatGames.CatGolf.Bots
             return holed / (double)MeasureTries;
         }
 
+        /// <summary>외운 첫 톡을 그대로 치고, 덮치는 때와 방향만 이 판을 보고 새로 고른다. 손의 오차를 넣어 들어간 비율(0–1)을 준다.</summary>
+        public double Retap(AceAnswer answer)
+        {
+            return Measure(new AceRoute(answer.Angle, answer.Range, 0.0, 0.0, 0.0)).Chance;
+        }
+
         /// <summary>티에서 어디로 어떻게 쳐도 고양이가 공까지 갈 수 없는 데서 끝나는 톡의 수 (은박지 위는 발끝으로 들어가므로 뺀다). 0 이어야 한다.</summary>
         public int CountStranded()
         {

@@ -124,7 +124,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Views_WithEveryEffect_DoNotChangeTheResult([Values(2, 4, 7, 12, 19, 22, 28, 34)] int number)
+        public IEnumerator Views_WithEveryEffect_DoNotChangeTheResult([Values(2, 4, 7, 12, 19, 24, 28, 34)] int number)
         {
             yield return LoadHole(number);
             yield return PlayToHole(number);
@@ -420,7 +420,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         /// <summary>그리는 양 (허브 §16.5). 장치가 많은 홀에서 굴리고 덮칠 곳을 고르는 동안 가장 많았던 프레임을 잰다.</summary>
         [UnityTest]
-        public IEnumerator Drawing_WhilePlaying_StaysInTheBudget([Values(4, 13, 24, 26, 34)] int number)
+        public IEnumerator Drawing_WhilePlaying_StaysInTheBudget([Values(4, 13, 25, 26, 34, 35)] int number)
         {
             const int MostSetPasses = 40;
             const int MostDraws = 80;

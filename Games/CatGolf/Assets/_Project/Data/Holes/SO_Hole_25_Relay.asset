@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfdad5f4bb5c443ed899d7eff7531867, type: 3}
-  m_Name: SO_Hole_20_Catnip
+  m_Name: SO_Hole_25_Relay
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
-  _number: 20
+  _number: 25
   _showsWholePath: 0
-  _stamp: 0xD3DD507951E822EF
-  _picture: {fileID: 21300000, guid: 2d7b4c3a5e5f2488da6e5804c38f893e, type: 3}
-  _text: "# \uCEA3\uB2E2 / Catnip\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 13\npar 3\ntee -1.8 1.4\ncup 1.4 1.2\nwall high -3.2 0.4 2.4 0.4 2.4 8.3 -3.2 8.3 close\nwall high 0.4 0.4 0.4 5.3\n! nip circle -1.7 2.9 0.6\n"
+  _stamp: 0x8D128E9D0F592CC3
+  _picture: {fileID: 21300000, guid: 68ede480de09044468d2d5ec51c20282, type: 3}
+  _text: "# \uB9B4\uB808\uC774 / Relay\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 15\npar 3\ntee 2.6 1.6\ncup -2.25 13.2\nwall high -3.8 0.4 3.8 0.4 3.8 3.0 -1.2 3.0 -1.2 14.4 -3.8 14.4 close\nnabi -3.0 1.9 0.8 90 6.0\n! kkami -2.3 7.5 0.85 90 6.1\n"

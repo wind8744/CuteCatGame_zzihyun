@@ -91,7 +91,7 @@ namespace CatGames.CatGolf.HoleRunner
             {
                 string name = Path.GetFileNameWithoutExtension(file);
                 string text = File.ReadAllText(file);
-                jobs.Add(new StampJob(name, NumberOf(name), HoleStamp.Of(text, tuningText), () => HoleReport.Solve(name, text, tuning, new ReportOptions())));
+                jobs.Add(new StampJob(name, HoleStamp.Of(text, tuningText), () => HoleReport.Solve(name, text, tuning, new ReportOptions()), score => HoleVerdict.FindFaults(name, NumberOf(name), score)));
             }
 
             int refused = Stamp(jobs, Setting(StampsVariable));
@@ -103,11 +103,8 @@ namespace CatGames.CatGolf.HoleRunner
             foreach (DailyHole hole in DailyHole.Parse(File.ReadAllText(daily)))
             {
                 string room = File.ReadAllText(holes[hole.Variant.Number - 1]);
-                jobs.Add(new StampJob(hole.Name, hole.Variant.Number, hole.StampOf(room, tuningText), () =>
-                {
-                    HoleData bare = HoleText.HasGimmick(room) ? hole.Variant.Apply(HoleText.Parse(room, true)) : null;
-                    return HoleReport.Solve(hole.Name, hole.Variant.Apply(HoleText.Parse(room)), bare, tuning, new ReportOptions());
-                }));
+                jobs.Add(new StampJob(hole.Name, hole.StampOf(room, tuningText), () =>
+                    DailySolver.Solve(hole, room, tuning, new ReportOptions()), score => HoleVerdict.FindDailyFaults(hole.Variant.Number, score)));
             }
 
             refused += Stamp(jobs, Setting(DailyStampsVariable));
@@ -124,12 +121,12 @@ namespace CatGames.CatGolf.HoleRunner
             {
                 lock (book)
                 {
-                    if (book.Has(job.Name, job.Stamp) && HoleVerdict.FindFaults(job.Name, job.Number, book.ScoreOf(job.Name)).Count == 0) return;
+                    if (book.Has(job.Name, job.Stamp) && job.FindFaults(book.ScoreOf(job.Name)).Count == 0) return;
                 }
 
                 HoleReport report = job.Solve();
                 HoleScore score = report.ToScore();
-                List<HoleFault> faults = HoleVerdict.FindFaults(job.Name, job.Number, score);
+                List<HoleFault> faults = job.FindFaults(score);
                 lock (book)
                 {
                     solved++;
@@ -156,18 +153,33 @@ namespace CatGames.CatGolf.HoleRunner
         // 있던 목록 가운데 도장이 아직 맞는 것에서 이어 만든다. 처음부터 만들려면 목록을 비운다.
         private static int MakeDaily(List<string> holes, string tuningText, ShotTuning tuning)
         {
-            const int MostPerRoom = 5;
             if (holes.Count < HoleVerdict.HoleCount) throw new InvalidOperationException("오늘의 홀은 방을 모두 주고 만든다");
             List<string> rooms = holes.ConvertAll(File.ReadAllText);
             string list = Setting(DailyVariable);
             string stamps = Setting(DailyStampsVariable);
             StampBook book = StampBook.Parse(File.Exists(stamps) ? File.ReadAllText(stamps) : string.Empty);
+            var listed = new HashSet<string>();
             List<DailyHole> known = DailyHole.Parse(File.Exists(list) ? File.ReadAllText(list) : string.Empty).FindAll(hole =>
-                book.Has(hole.Name, StampOf(hole)) && HoleVerdict.FindFaults(hole.Name, hole.Variant.Number, book.ScoreOf(hole.Name)).Count == 0);
-            List<DailyHole> made = new DailyMaker(rooms, tuning).Make(MostPerRoom, known, (hole, report) =>
+                listed.Add(hole.Name) && book.Has(hole.Name, StampOf(hole)) && HoleVerdict.FindDailyFaults(hole.Variant.Number, book.ScoreOf(hole.Name)).Count == 0);
+            var progress = new List<DailyHole>(known);
+            List<DailyHole> made = new DailyMaker(rooms, tuning, book.ScoreOf).Make(known, (hole, report) =>
             {
-                lock (book) book.Set(hole.Name, StampOf(hole), report.ToScore());
+                // 오래 걸리므로 하나 찾을 때마다 적는다. 끊어도 찾은 것에서 이어진다.
+                lock (book)
+                {
+                    book.Set(hole.Name, StampOf(hole), report.ToScore());
+                    progress.Add(hole);
+                    File.WriteAllText(list, DailyHole.Format(progress));
+                    File.WriteAllText(stamps, book.Format());
+                }
             });
+            if (made.Count != DailyWeeks.Count)
+            {
+                // 찾은 것은 그대로 둔다. 기준이나 방을 손본 뒤 이어서 찾는다.
+                Console.Error.WriteLine("짜임을 못 채웠다: " + made.Count + "개 (" + DailyWeeks.Count + "). 찾은 것 " + progress.Count + "개는 목록에 남겼다");
+                return 2;
+            }
+
             var names = new HashSet<string>();
             foreach (DailyHole hole in made) names.Add(hole.Name);
             foreach (string name in new List<string>(book.Names))
@@ -177,8 +189,10 @@ namespace CatGames.CatGolf.HoleRunner
 
             File.WriteAllText(list, DailyHole.Format(made));
             File.WriteAllText(stamps, book.Format());
-            Console.WriteLine("오늘의 홀 " + made.Count + "개");
-            return made.Count == DailyMaker.Count ? 0 : 2;
+            Console.WriteLine("오늘의 홀 " + made.Count + "개, 서로 다른 것 " + names.Count + "개");
+            List<string> faults = DailyWeeks.FindFaults(made, book.ScoreOf, number => HoleText.Parse(rooms[number - 1]));
+            foreach (string fault in faults) Console.Error.WriteLine(fault);
+            return faults.Count == 0 ? 0 : 2;
 
             string StampOf(DailyHole hole)
             {
@@ -251,18 +265,18 @@ namespace CatGames.CatGolf.HoleRunner
         // 도장 하나의 일
         private sealed class StampJob
         {
-            public StampJob(string name, int number, string stamp, Func<HoleReport> solve)
+            public StampJob(string name, string stamp, Func<HoleReport> solve, Func<HoleScore, List<HoleFault>> findFaults)
             {
                 Name = name;
-                Number = number;
                 Stamp = stamp;
                 Solve = solve;
+                FindFaults = findFaults;
             }
 
             public string Name { get; }
-            public int Number { get; }
             public string Stamp { get; }
             public Func<HoleReport> Solve { get; }
+            public Func<HoleScore, List<HoleFault>> FindFaults { get; }
         }
     }
 }

@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 7
   _showsWholePath: 0
-  _stamp: 0x77E7B15BFEAA3274
+  _stamp: 0x98EBD14BC486EE17
   _picture: {fileID: 21300000, guid: 865139d23f7ed4b93917abb57758ae5c, type: 3}
-  _text: "# \uBAA8\uCC0C\uC758 \uBCF5\uB3C4 / Mochi's Hallway\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 12\npar 3\ntee -2 1.7\ncup 2.7 8.9\nwall high -3.8 0.4 3.8 0.4 3.8 10.1 2.0 10.1 2.0 2.7 -3.8 2.7 close\n! mochi 3.1 1.4 0.75\n"
+  _text: "# \uBAA8\uCC0C\uC758 \uBCF5\uB3C4 / Mochi's Hallway\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 12\npar 3\ntee -2 1.7\ncup 2.7 8.9\nwall high -3.8 0.4 3.8 0.4 3.8 10.1 2.0 10.1 2.0 2.7 -3.8 2.7 close\n! mochi 3.1 1.8 0.75\n"

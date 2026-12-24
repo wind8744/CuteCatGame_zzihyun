@@ -3,8 +3,8 @@
 size 9 13
 par 2
 tee 0.6 1.4
-cup 2.8 9.8
+cup 2.2 9.8
 wall high -3.8 0.4 3.8 0.4 3.8 11.2 -3.8 11.2 close
 wall high 0.6 6.4 3.8 6.4
-wall high -3.8 6.4 -1.6 6.4
+wall high -3.8 6.4 -2.2 6.4
 ! foil rect -1.0 2.4 3.8 4.8

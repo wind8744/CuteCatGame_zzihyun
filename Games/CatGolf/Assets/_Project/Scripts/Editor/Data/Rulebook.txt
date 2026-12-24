@@ -18,13 +18,13 @@
 17 | 나비는 물 쪽으로도 친다. 책임은 지지 않는다. | Nabi will bat toward water. Nabi accepts no liability.
 18 | 울타리는 막으라고 있는 것이 아니다. 틈이 있으라고 있다. | A fence is not for keeping out. It is for having a gap.
 19 | 상자에는 들어간다. | If box, enter.
-20 | 캣닢은 반칙이 아니다. 반칙이라도 한다. | Catnip is not cheating. Even if it is.
-21 | 멈춘 것은 민다. 까미가 이미 밀었다. | What has stopped shall be pushed. Kkami has already pushed it.
-22 | 볕이 들면 경기를 쉰다. 공에게는 알리지 않았다. | Play is suspended in sunbeams. The ball has not been informed.
-23 | 상자 밖의 일은 상자 안에서 정하지 않는다. | Nothing outside the box is decided inside the box.
-24 | 좋은 것이 둘이면 먼저 만난 것이 이긴다. | Of two good things, the first one met wins.
-25 | 담 위의 일은 담 위의 고양이가 정한다. | What happens on the wall is decided by the cat on the wall.
-26 | 도와준 고양이에게 고맙다고 하지 않는다. 서로 알고 있다. | Thanks are not given for help. It is understood.
+20 | 상자 밖의 일은 상자 안에서 정하지 않는다. | Nothing outside the box is decided inside the box.
+21 | 캣닢은 반칙이 아니다. 반칙이라도 한다. | Catnip is not cheating. Even if it is.
+22 | 멈춘 것은 민다. 까미가 이미 밀었다. | What has stopped shall be pushed. Kkami has already pushed it.
+23 | 담 위의 일은 담 위의 고양이가 정한다. | What happens on the wall is decided by the cat on the wall.
+24 | 볕이 들면 경기를 쉰다. 공에게는 알리지 않았다. | Play is suspended in sunbeams. The ball has not been informed.
+25 | 도와준 고양이에게 고맙다고 하지 않는다. 서로 알고 있다. | Thanks are not given for help. It is understood.
+26 | 좋은 것이 둘이면 먼저 만난 것이 이긴다. | Of two good things, the first one met wins.
 27 | 길을 잃은 것이 아니다. 처음부터 이리로 오려고 했다. | We are not lost. This was always the plan.
 28 | 기울어진 것은 땅이다. 고양이는 똑바르다. | It is the ground that is crooked.
 29 | 잡은 것은 놓아준다. 그래야 또 잡는다. | What is caught shall be let go. How else could it be caught again.

@@ -13,6 +13,7 @@ namespace CatGames.CatGolf.Bots
     public sealed class HoleScore
     {
         private const char Equal = '=';
+        private const char Dot = '.';
         private const string NumberFormat = "0.####";
 
         /// <summary>홀의 글에 적힌 파.</summary>
@@ -57,24 +58,18 @@ namespace CatGames.CatGolf.Bots
         /// <summary>고양이가 못 가는 데에 공이 서는 톡의 수.</summary>
         public double Stranded { get; set; } = double.NaN;
 
-        /// <summary>장치를 뺀 홀의 한 수 (전문, 사람)와, 덮치기 없는 사람의 한 수.</summary>
-        public double BareExpert { get; set; } = double.NaN;
-        public double BareHuman { get; set; } = double.NaN;
-        public double BarePlain { get; set; } = double.NaN;
-
-        /// <summary>장치를 빼면 생기거나 사라지는 길 (전문의 확률이 달라지는 만큼 가운데 가장 큰 것).</summary>
-        public double RouteChange { get; set; } = double.NaN;
-
-        /// <summary>긴 홀: 고르는 봇이 두 타 안에 끝낸 비율, 평균 타수, 덮치기 없는 봇의 평균 타수, 장치를 뺀 홀의 두 타 비율.</summary>
+        /// <summary>긴 홀: 고르는 봇이 두 타 안에 끝낸 비율, 평균 타수, 덮치기 없는 봇의 평균 타수.</summary>
         public double Two { get; set; } = double.NaN;
         public double Plan { get; set; } = double.NaN;
         public double PlanPlain { get; set; } = double.NaN;
-        public double BareTwo { get; set; } = double.NaN;
+
+        /// <summary>오늘의 홀에서만 잰다: 바탕 홀의 답 셋의 첫 톡을 그대로 치고 덮치기만 새로 골라 사람이 넣는 비율 가운데 가장 큰 것.</summary>
+        public double OldTap { get; set; } = double.NaN;
 
         public bool IsLong => Long > 0.0;
 
-        /// <summary>장치를 빼 본 홀인가.</summary>
-        public bool HasGimmick => !double.IsNaN(BareExpert);
+        /// <summary>장치를 하나씩 뺀 홀의 값. 장치가 없는 홀은 비어 있다.</summary>
+        public List<GimmickScore> Gimmicks { get; } = new List<GimmickScore>();
 
         /// <summary>`Par=2 Long=0 …` 를 읽는다. 모르는 이름이나 수가 아닌 값이면 던진다.</summary>
         public static HoleScore Parse(IEnumerable<string> words)
@@ -83,13 +78,16 @@ namespace CatGames.CatGolf.Bots
             foreach (string word in words)
             {
                 int equal = word.IndexOf(Equal);
-                PropertyInfo property = equal > 0 ? typeof(HoleScore).GetProperty(word.Substring(0, equal)) : null;
+                string name = equal > 0 ? word.Substring(0, equal) : string.Empty;
+                int dot = name.IndexOf(Dot);
+                object owner = dot > 0 ? score.GimmickOf(name.Substring(0, dot)) : (object)score;
+                PropertyInfo property = owner.GetType().GetProperty(name.Substring(dot + 1));
                 if (property == null || !property.CanWrite || !double.TryParse(word.Substring(equal + 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
                 {
                     throw new FormatException("잰 값은 `이름=수` 다: " + word);
                 }
 
-                property.SetValue(score, value);
+                property.SetValue(owner, value);
             }
 
             return score;
@@ -99,16 +97,30 @@ namespace CatGames.CatGolf.Bots
         public string Format()
         {
             var text = new StringBuilder();
-            foreach (PropertyInfo property in typeof(HoleScore).GetProperties())
+            Append(text, string.Empty, this);
+            foreach (GimmickScore gimmick in Gimmicks) Append(text, gimmick.Gimmick + Dot, gimmick);
+            return text.ToString();
+        }
+
+        private static void Append(StringBuilder text, string prefix, object owner)
+        {
+            foreach (PropertyInfo property in owner.GetType().GetProperties())
             {
                 if (!property.CanWrite) continue;
-                var value = (double)property.GetValue(this);
+                var value = (double)property.GetValue(owner);
                 if (double.IsNaN(value)) continue;
                 if (text.Length > 0) text.Append(' ');
-                text.Append(property.Name).Append(Equal).Append(value.ToString(NumberFormat, CultureInfo.InvariantCulture));
+                text.Append(prefix).Append(property.Name).Append(Equal).Append(value.ToString(NumberFormat, CultureInfo.InvariantCulture));
             }
+        }
 
-            return text.ToString();
+        private GimmickScore GimmickOf(string name)
+        {
+            GimmickScore score = Gimmicks.Find(other => other.Gimmick == name);
+            if (score != null) return score;
+            score = new GimmickScore(name);
+            Gimmicks.Add(score);
+            return score;
         }
     }
 }

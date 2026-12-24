@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 17
   _showsWholePath: 0
-  _stamp: 0xB5931E940F141F69
+  _stamp: 0x76EF07A0D6CEE202
   _picture: {fileID: 21300000, guid: 5cfd1b54c23c54f8c992eed872597b33, type: 3}
-  _text: "# \uBB3C\uAC00\uC758 \uB098\uBE44 / Nabi by the Water\n# \uC815\uD558\uB294 \uAC83: \uB118\uC744 \uACF3\nsize 9 14\npar 4\ntee -2.6 1.4\ncup 2.8 6.4\nwall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close\nwall high -0.8 0.4 -0.8 5.2\n! nabi -2.8 6.8 0.8 -20 6.0\nwater rect 0.4 5.6 1.8 10.6\n"
+  _text: "# \uBB3C\uAC00\uC758 \uB098\uBE44 / Nabi by the Water\n# \uC815\uD558\uB294 \uAC83: \uB118\uC744 \uACF3\nsize 9 14\npar 4\ntee -2.6 1.4\ncup 2.8 6.5\nwall high -3.8 0.4 3.8 0.4 3.8 10.6 -3.8 10.6 close\nwall high -0.8 0.4 -0.8 5.2\nnabi -2.8 6.8 0.8 -20 6.0\n! water rect 0.8 5.3 1.6 9.6\nwall high 1.6 5.3 3.8 5.3\n"

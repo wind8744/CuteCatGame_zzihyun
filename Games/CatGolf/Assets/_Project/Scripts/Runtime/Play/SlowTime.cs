@@ -6,13 +6,19 @@ namespace CatGames.CatGolf.Play
 {
     /// <summary>
     /// 덮칠 때의 느린 시간 (허브 §6.3 의 3, 7). 화면의 시간이 틱으로 바뀌는 빠르기만 정한다: 틱의 수와 결과는 그대로다.
-    /// 누르고 있는 동안에는 한도가 없다. 저절로 느려지기만 실제 시간(초)으로 끝나고 한 타마다 새로 준다.
+    /// 누르고 있는 동안에는 한도가 없다. 저절로 느려지기만 실제 시간(초)으로 끝나고 한 타마다 새로 준다:
+    /// 처음 닿을 때 한 번, 이웃 고양이나 상자가 공을 딴 데로 보낸 뒤 다시 닿을 때 한 번 더.
     /// </summary>
     public sealed class SlowTime
     {
+        private const BallTouch Neighbours = BallTouch.Mochi | BallTouch.Nabi | BallTouch.Kkami | BallTouch.Box;
+
         private readonly FeelSettingsAsset _feel;
         private float _autoLeft;
         private bool _canAuto;
+        private bool _canAutoAgain;
+        private bool _hasMetNeighbour;
+        private bool _hasLostReach;
         private bool _hasPulled;
 
         public SlowTime(FeelSettingsAsset feel)
@@ -31,6 +37,8 @@ namespace CatGames.CatGolf.Play
         {
             _autoLeft = 0f;
             _canAuto = IsAutoOn && range >= _feel.AutoLeastRange;
+            _canAutoAgain = _canAuto;
+            _hasMetNeighbour = false;
         }
 
         /// <summary>덮치기를 새로 눌렀다. 아직 당기지 않았다.</summary>
@@ -47,11 +55,29 @@ namespace CatGames.CatGolf.Play
             _hasPulled = true;
         }
 
-        /// <summary>한 틱이 지났다. 이 타에서 처음 닿게 되는 순간이면 저절로 느려진다.</summary>
+        /// <summary>
+        /// 한 틱이 지났다. 이 타에서 처음 닿게 되는 순간이면 저절로 느려진다. 이웃 고양이나 상자를 지난 공은 처음의 느린 때가 이미 지나가 버려,
+        /// 닿지 않던 공에 다시 닿게 되는 순간 한 번 더 느려진다. 그 뒤로는 이웃을 몇 번 더 거쳐도 이 타에서는 끝이다.
+        /// </summary>
         public void Observe(Stroke stroke)
         {
-            if (!_canAuto || !stroke.CanPounce) return;
-            _canAuto = false;
+            if (!_canAutoAgain) return;
+            if ((stroke.BallAt(stroke.CurrentTick).Touch & Neighbours) != 0)
+            {
+                _hasMetNeighbour = true;
+                _hasLostReach = false;
+            }
+
+            if (!stroke.CanPounce)
+            {
+                _hasLostReach = true;
+                return;
+            }
+
+            if (_canAuto) _canAuto = false;
+            else if (_hasMetNeighbour && _hasLostReach) _canAutoAgain = false;
+            else return;
+            _hasMetNeighbour = false;
 
             // 그대로 들어갈 공은 건드릴 까닭이 없으니 부추기지 않는다
             if (stroke.Outcome != BallEnd.Holed) _autoLeft = _feel.AutoTime;

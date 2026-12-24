@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using CatGames.CatGolf.Bots;
 using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Tests.Sim
@@ -20,7 +21,7 @@ namespace CatGames.CatGolf.Tests.Sim
                 HoleData data = HoleText.Parse(hole.Value);
                 Assert.That(data.Par, Is.InRange(2, 5), hole.Key);
                 Assert.IsNotEmpty(data.Walls, hole.Key);
-                Assert.DoesNotThrow(() => HoleText.Parse(hole.Value, true), hole.Key);
+                foreach (string gimmick in HoleGimmicks.Of(hole.Value)) Assert.DoesNotThrow(() => HoleText.Parse(HoleGimmicks.Without(hole.Value, gimmick)), hole.Key + " " + gimmick);
             }
         }
 
@@ -53,13 +54,18 @@ namespace CatGames.CatGolf.Tests.Sim
         }
 
         [Test]
-        public void Parse_WithoutGimmick_SwapsMarkedLines()
+        public void Without_TakesOutOneKind_AndTheStandInTakesItsPlace()
         {
-            const string Text = "size 9 13 / tee 1 2 / cup 3 4 / ! wall low 0 5 1 5 / ? wall high 0 5 1 5";
+            const string Text = "size 9 13 / tee 1 2 / cup 3 4 / ! wall low 0 5 1 5 / ? wall high 0 5 1 5 # 책\nnabi 1 8 0.8 0 5\nnabi 3 8 0.8 0 5";
 
-            Assert.IsTrue(HoleText.HasGimmick(Text));
+            CollectionAssert.AreEqual(new[] { HoleGimmicks.LowWall, "nabi" }, HoleGimmicks.Of(Text));
             Assert.IsFalse(HoleText.Parse(Text).Walls.Single().IsHigh);
-            Assert.IsTrue(HoleText.Parse(Text, true).Walls.Single().IsHigh);
+            HoleData raised = HoleText.Parse(HoleGimmicks.Without(Text, HoleGimmicks.LowWall));
+            Assert.IsTrue(raised.Walls.Single().IsHigh);
+            Assert.AreEqual(2, raised.Nabis.Length);
+            HoleData lonely = HoleText.Parse(HoleGimmicks.Without(Text, "nabi"));
+            Assert.IsFalse(lonely.Walls.Single().IsHigh, "내세운 장치가 그대로면 대역은 안 들어온다");
+            Assert.IsEmpty(lonely.Nabis);
         }
 
         [TestCase("tee 1 2 / cup 3 4")]

@@ -13,216 +13,6 @@ MonoBehaviour:
   m_Name: SO_DailySet_Main
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.DailySetAsset
   _entries:
-  - _number: 12
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 3.6
-    _cupX: -0.2
-    _cupY: 8.4
-    _par: 2
-  - _number: 3
-    _isFlipped: 1
-    _teeX: 1.8
-    _teeY: 2.6
-    _cupX: 2.8
-    _cupY: 7.2
-    _par: 3
-  - _number: 8
-    _isFlipped: 1
-    _teeX: 1.6
-    _teeY: 3.4
-    _cupX: -2.4
-    _cupY: 10
-    _par: 3
-  - _number: 5
-    _isFlipped: 1
-    _teeX: -2.4
-    _teeY: 1.6
-    _cupX: 2.8
-    _cupY: 6.4
-    _par: 3
-  - _number: 13
-    _isFlipped: 1
-    _teeX: -1.2
-    _teeY: 2.6
-    _cupX: -1.8
-    _cupY: 9.8
-    _par: 4
-  - _number: 10
-    _isFlipped: 1
-    _teeX: -3
-    _teeY: 1.8
-    _cupX: -0.8
-    _cupY: 6.4
-    _par: 3
-  - _number: 4
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 3
-    _cupX: -2
-    _cupY: 9.4
-    _par: 3
-  - _number: 12
-    _isFlipped: 0
-    _teeX: 1.2
-    _teeY: 3.4
-    _cupX: -1.8
-    _cupY: 9.4
-    _par: 2
-  - _number: 23
-    _isFlipped: 1
-    _teeX: 1.2
-    _teeY: 3.2
-    _cupX: 3
-    _cupY: 7.6
-    _par: 4
-  - _number: 34
-    _isFlipped: 1
-    _teeX: -1.2
-    _teeY: 1
-    _cupX: 1
-    _cupY: 11.4
-    _par: 3
-  - _number: 9
-    _isFlipped: 1
-    _teeX: -2.6
-    _teeY: 2.6
-    _cupX: 0.6
-    _cupY: 10.8
-    _par: 5
-  - _number: 31
-    _isFlipped: 1
-    _teeX: 0.6
-    _teeY: 1.4
-    _cupX: 2.6
-    _cupY: 10.8
-    _par: 3
-  - _number: 17
-    _isFlipped: 1
-    _teeX: -1.6
-    _teeY: 3.2
-    _cupX: 2.4
-    _cupY: 8.8
-    _par: 4
-  - _number: 28
-    _isFlipped: 1
-    _teeX: 2.4
-    _teeY: 1
-    _cupX: -1.4
-    _cupY: 10.2
-    _par: 2
-  - _number: 3
-    _isFlipped: 0
-    _teeX: 0.2
-    _teeY: 1.2
-    _cupX: 2
-    _cupY: 7.6
-    _par: 3
-  - _number: 14
-    _isFlipped: 1
-    _teeX: -2.4
-    _teeY: 2.8
-    _cupX: 2.2
-    _cupY: 3.6
-    _par: 4
-  - _number: 25
-    _isFlipped: 1
-    _teeX: -2.6
-    _teeY: 1.4
-    _cupX: 2.8
-    _cupY: 4.2
-    _par: 3
-  - _number: 22
-    _isFlipped: 1
-    _teeX: -1.8
-    _teeY: 1.8
-    _cupX: 2.8
-    _cupY: 8
-    _par: 2
-  - _number: 33
-    _isFlipped: 1
-    _teeX: -1.2
-    _teeY: 1.4
-    _cupX: -2.2
-    _cupY: 10.6
-    _par: 3
-  - _number: 8
-    _isFlipped: 0
-    _teeX: 2.2
-    _teeY: 3.6
-    _cupX: -3
-    _cupY: 7.8
-    _par: 3
-  - _number: 19
-    _isFlipped: 1
-    _teeX: -2
-    _teeY: 3.4
-    _cupX: 1.4
-    _cupY: 6.2
-    _par: 2
-  - _number: 30
-    _isFlipped: 1
-    _teeX: 1.2
-    _teeY: 3.8
-    _cupX: -0.2
-    _cupY: 10.2
-    _par: 3
-  - _number: 5
-    _isFlipped: 0
-    _teeX: -2
-    _teeY: 2.6
-    _cupX: 2.2
-    _cupY: 4.2
-    _par: 2
-  - _number: 27
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 3.4
-    _cupX: -1.8
-    _cupY: 11.2
-    _par: 4
-  - _number: 2
-    _isFlipped: 1
-    _teeX: -1.2
-    _teeY: 1.4
-    _cupX: 1
-    _cupY: 6.4
-    _par: 2
-  - _number: 13
-    _isFlipped: 0
-    _teeX: -3
-    _teeY: 2
-    _cupX: 1.8
-    _cupY: 11
-    _par: 3
-  - _number: 35
-    _isFlipped: 1
-    _teeX: 1.2
-    _teeY: 1.2
-    _cupX: 3
-    _cupY: 13.2
-    _par: 3
-  - _number: 10
-    _isFlipped: 0
-    _teeX: -0.4
-    _teeY: 1
-    _cupX: 0.4
-    _cupY: 9.2
-    _par: 3
-  - _number: 21
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 2.4
-    _cupX: 2.2
-    _cupY: 10.2
-    _par: 4
-  - _number: 32
-    _isFlipped: 1
-    _teeX: -0.2
-    _teeY: 3
-    _cupX: 1.4
-    _cupY: 10.4
-    _par: 3
   - _number: 18
     _isFlipped: 1
     _teeX: 2.6
@@ -230,195 +20,97 @@ MonoBehaviour:
     _cupX: 1.4
     _cupY: 11.8
     _par: 4
-  - _number: 4
-    _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 1
-    _cupX: -1.8
-    _cupY: 7.2
-    _par: 3
-  - _number: 15
-    _isFlipped: 1
-    _teeX: 3
-    _teeY: 1.2
-    _cupX: 2
-    _cupY: 11.4
-    _par: 5
-  - _number: 26
-    _isFlipped: 1
-    _teeX: -2.6
-    _teeY: 2.6
-    _cupX: 1
-    _cupY: 9.4
-    _par: 3
-  - _number: 12
-    _isFlipped: 1
-    _teeX: -2.6
-    _teeY: 3.4
-    _cupX: 0.2
-    _cupY: 10
-    _par: 2
-  - _number: 23
+  - _number: 10
     _isFlipped: 0
     _teeX: 2
-    _teeY: 1.4
-    _cupX: 2.6
-    _cupY: 11
+    _teeY: 8.6
+    _cupX: 1.6
+    _cupY: 1.4
     _par: 3
-  - _number: 34
-    _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 3.8
-    _cupX: -1
-    _cupY: 10.6
-    _par: 4
-  - _number: 9
-    _isFlipped: 0
-    _teeX: -1
-    _teeY: 1
-    _cupX: 0.2
-    _cupY: 10.4
-    _par: 5
-  - _number: 31
-    _isFlipped: 0
-    _teeX: 1.8
-    _teeY: 3
-    _cupX: 1.8
-    _cupY: 9.4
-    _par: 3
-  - _number: 17
-    _isFlipped: 0
-    _teeX: -2.8
-    _teeY: 2.8
-    _cupX: 3
-    _cupY: 8.4
-    _par: 4
-  - _number: 28
-    _isFlipped: 0
-    _teeX: 1.4
-    _teeY: 2.2
-    _cupX: -2.8
-    _cupY: 8.4
-    _par: 3
-  - _number: 3
+  - _number: 19
     _isFlipped: 1
-    _teeX: -0.4
-    _teeY: 3.2
-    _cupX: 2.2
-    _cupY: 9.4
-    _par: 2
-  - _number: 14
-    _isFlipped: 0
-    _teeX: -3
+    _teeX: -1.4
     _teeY: 1.6
-    _cupX: 2.6
-    _cupY: 1.8
-    _par: 4
-  - _number: 25
-    _isFlipped: 0
-    _teeX: -2
-    _teeY: 2.6
-    _cupX: 2.8
-    _cupY: 3.6
-    _par: 3
-  - _number: 11
-    _isFlipped: 1
-    _teeX: -2.8
-    _teeY: 3.6
-    _cupX: 1
-    _cupY: 1.8
-    _par: 3
-  - _number: 22
-    _isFlipped: 0
-    _teeX: 0.6
-    _teeY: 2.2
-    _cupX: 1.4
-    _cupY: 9.6
-    _par: 3
-  - _number: 33
-    _isFlipped: 0
-    _teeX: -0.2
-    _teeY: 2.6
-    _cupX: -2.2
-    _cupY: 8.8
+    _cupX: 2.4
+    _cupY: 6
     _par: 3
   - _number: 8
     _isFlipped: 1
     _teeX: 2.2
-    _teeY: 4
-    _cupX: -1.6
-    _cupY: 10.8
+    _teeY: 3.6
+    _cupX: -3
+    _cupY: 7.8
     _par: 3
-  - _number: 19
+  - _number: 17
     _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 3.2
-    _cupX: 2.8
-    _cupY: 6.4
+    _teeX: -2.4
+    _teeY: 2.8
+    _cupX: 2.2
+    _cupY: 8.6
     _par: 3
-  - _number: 30
-    _isFlipped: 0
-    _teeX: 2
-    _teeY: 3.4
-    _cupX: -2.2
-    _cupY: 10.6
-    _par: 3
-  - _number: 5
-    _isFlipped: 1
-    _teeX: -1.8
-    _teeY: 2.6
-    _cupX: 0.2
-    _cupY: 7.2
-    _par: 3
-  - _number: 27
-    _isFlipped: 0
-    _teeX: -1.4
-    _teeY: 2
-    _cupX: -1
-    _cupY: 12.4
-    _par: 4
-  - _number: 2
-    _isFlipped: 0
-    _teeX: -1.6
-    _teeY: 1.8
-    _cupX: 2.6
-    _cupY: 5.4
-    _par: 2
-  - _number: 13
+  - _number: 16
     _isFlipped: 1
     _teeX: -2.4
-    _teeY: 1.6
-    _cupX: -1.2
-    _cupY: 9.6
+    _teeY: 1.4
+    _cupX: 2.4
+    _cupY: 6.6
+    _par: 3
+  - _number: 15
+    _isFlipped: 0
+    _teeX: 0.8
+    _teeY: 2.2
+    _cupX: -0.8
+    _cupY: 9.4
     _par: 4
+  - _number: 27
+    _isFlipped: 1
+    _teeX: -1.4
+    _teeY: 3.4
+    _cupX: -1.8
+    _cupY: 11.2
+    _par: 4
+  - _number: 22
+    _isFlipped: 0
+    _teeX: 0.4
+    _teeY: 2
+    _cupX: -2.6
+    _cupY: 1.4
+    _par: 3
+  - _number: 28
+    _isFlipped: 1
+    _teeX: 0.2
+    _teeY: 2
+    _cupX: -1.4
+    _cupY: 9
+    _par: 2
+  - _number: 26
+    _isFlipped: 0
+    _teeX: 2.6
+    _teeY: 1.6
+    _cupX: -0.6
+    _cupY: 6.4
+    _par: 2
+  - _number: 12
+    _isFlipped: 1
+    _teeX: -1.4
+    _teeY: 1.6
+    _cupX: 2.8
+    _cupY: 8.2
+    _par: 2
   - _number: 35
     _isFlipped: 0
     _teeX: 2.2
-    _teeY: 3.6
-    _cupX: 2.2
+    _teeY: 3.8
+    _cupX: 1.4
     _cupY: 12.6
-    _par: 4
-  - _number: 10
+    _par: 3
+  - _number: 13
     _isFlipped: 1
-    _teeX: 0.8
-    _teeY: 1
-    _cupX: -2.2
-    _cupY: 6.8
-    _par: 3
-  - _number: 21
-    _isFlipped: 0
-    _teeX: -2.8
-    _teeY: 2.4
-    _cupX: 2.2
-    _cupY: 9.6
-    _par: 3
-  - _number: 32
-    _isFlipped: 0
-    _teeX: -2.8
-    _teeY: 2
-    _cupX: 1.6
-    _cupY: 11
-    _par: 3
+    _teeX: -1.2
+    _teeY: 2.6
+    _cupX: -1.8
+    _cupY: 9.8
+    _par: 4
   - _number: 18
     _isFlipped: 0
     _teeX: 3
@@ -426,195 +118,97 @@ MonoBehaviour:
     _cupX: 2.8
     _cupY: 12.2
     _par: 4
-  - _number: 4
-    _isFlipped: 1
-    _teeX: -1
+  - _number: 31
+    _isFlipped: 0
+    _teeX: 2.6
+    _teeY: 11.6
+    _cupX: 2.4
+    _cupY: 1.4
+    _par: 3
+  - _number: 19
+    _isFlipped: 0
+    _teeX: -1.2
     _teeY: 2.4
-    _cupX: -0.2
-    _cupY: 7.6
+    _cupX: 2.8
+    _cupY: 3
+    _par: 3
+  - _number: 28
+    _isFlipped: 0
+    _teeX: -0.4
+    _teeY: 1.6
+    _cupX: -2.2
+    _cupY: 9.4
+    _par: 3
+  - _number: 24
+    _isFlipped: 0
+    _teeX: 0.2
+    _teeY: 3
+    _cupX: -0.8
+    _cupY: 9.8
+    _par: 2
+  - _number: 5
+    _isFlipped: 1
+    _teeX: -1.8
+    _teeY: 2.6
+    _cupX: 0.2
+    _cupY: 7.2
+    _par: 3
+  - _number: 23
+    _isFlipped: 1
+    _teeX: 1.4
+    _teeY: 2
+    _cupX: -1.8
+    _cupY: 10
+    _par: 4
+  - _number: 27
+    _isFlipped: 0
+    _teeX: -1.4
+    _teeY: 2
+    _cupX: -1
+    _cupY: 12.4
+    _par: 4
+  - _number: 3
+    _isFlipped: 1
+    _teeX: 2.2
+    _teeY: 9
+    _cupX: 2.6
+    _cupY: 3
+    _par: 3
+  - _number: 10
+    _isFlipped: 1
+    _teeX: 0.8
+    _teeY: 1.4
+    _cupX: -0.6
+    _cupY: 6.8
     _par: 3
   - _number: 15
-    _isFlipped: 0
+    _isFlipped: 1
     _teeX: 1.6
     _teeY: 2.8
     _cupX: -0.2
     _cupY: 9.8
     _par: 4
-  - _number: 26
-    _isFlipped: 0
-    _teeX: -3
-    _teeY: 1.2
-    _cupX: 2
-    _cupY: 9
-    _par: 3
-  - _number: 12
-    _isFlipped: 0
-    _teeX: -2.8
+  - _number: 20
+    _isFlipped: 1
+    _teeX: 3
+    _teeY: 2.2
+    _cupX: 2.2
+    _cupY: 8
+    _par: 4
+  - _number: 24
+    _isFlipped: 1
+    _teeX: -0.8
     _teeY: 3.2
-    _cupX: -1.2
-    _cupY: 8.4
-    _par: 2
-  - _number: 23
-    _isFlipped: 1
-    _teeX: 1.6
-    _teeY: 1
-    _cupX: 2.4
-    _cupY: 9.4
-    _par: 4
-  - _number: 34
-    _isFlipped: 1
-    _teeX: 0
-    _teeY: 1.8
-    _cupX: -1.4
-    _cupY: 9.2
-    _par: 4
-  - _number: 9
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 2.6
-    _cupX: 0.6
-    _cupY: 10.4
-    _par: 5
-  - _number: 31
-    _isFlipped: 1
-    _teeX: 2.8
-    _teeY: 3
-    _cupX: 1.6
-    _cupY: 10
-    _par: 3
-  - _number: 17
-    _isFlipped: 1
-    _teeX: -2.8
-    _teeY: 2.4
-    _cupX: 2.6
-    _cupY: 6.4
-    _par: 4
-  - _number: 28
-    _isFlipped: 1
-    _teeX: 1.2
-    _teeY: 1.4
-    _cupX: -0.4
-    _cupY: 7.6
-    _par: 2
-  - _number: 3
-    _isFlipped: 0
-    _teeX: 0.8
-    _teeY: 3
-    _cupX: 0.6
-    _cupY: 8.6
+    _cupX: 1.8
+    _cupY: 9
     _par: 2
   - _number: 14
-    _isFlipped: 1
-    _teeX: -2
-    _teeY: 3.4
-    _cupX: 2.6
-    _cupY: 1.2
-    _par: 4
-  - _number: 25
-    _isFlipped: 1
-    _teeX: -2.6
-    _teeY: 1.4
-    _cupX: 1
-    _cupY: 3.4
-    _par: 3
-  - _number: 11
     _isFlipped: 0
-    _teeX: -2.2
-    _teeY: 3.8
-    _cupX: 2.4
-    _cupY: 2.4
-    _par: 3
-  - _number: 22
-    _isFlipped: 1
-    _teeX: -1.2
-    _teeY: 2.6
-    _cupX: 2
-    _cupY: 8.6
-    _par: 2
-  - _number: 33
-    _isFlipped: 1
-    _teeX: -2.8
-    _teeY: 2.2
-    _cupX: -2.4
-    _cupY: 9.4
-    _par: 3
-  - _number: 8
-    _isFlipped: 0
-    _teeX: 0
-    _teeY: 3.4
-    _cupX: -3
-    _cupY: 9.6
-    _par: 3
-  - _number: 19
-    _isFlipped: 1
-    _teeX: -2
-    _teeY: 3.6
-    _cupX: 0.4
-    _cupY: 7.8
-    _par: 2
-  - _number: 30
-    _isFlipped: 1
-    _teeX: 2.4
-    _teeY: 1
-    _cupX: -0.2
-    _cupY: 10
-    _par: 3
-  - _number: 5
-    _isFlipped: 0
-    _teeX: -3
-    _teeY: 2.6
-    _cupX: -0.2
-    _cupY: 6.2
-    _par: 3
-  - _number: 27
-    _isFlipped: 1
-    _teeX: -1.6
-    _teeY: 3.8
-    _cupX: -3
-    _cupY: 11.2
-    _par: 4
-  - _number: 2
-    _isFlipped: 1
-    _teeX: -1.8
+    _teeX: 2.2
     _teeY: 3.2
-    _cupX: 2.6
-    _cupY: 7.8
-    _par: 2
-  - _number: 13
-    _isFlipped: 0
-    _teeX: -2.8
-    _teeY: 3.6
-    _cupX: 1.2
-    _cupY: 10.4
-    _par: 3
-  - _number: 35
-    _isFlipped: 1
-    _teeX: 0.2
-    _teeY: 3
-    _cupX: 2.6
-    _cupY: 10.8
+    _cupX: -2.6
+    _cupY: 1.4
     _par: 4
-  - _number: 10
-    _isFlipped: 0
-    _teeX: 0.2
-    _teeY: 3.4
-    _cupX: -2
-    _cupY: 8
-    _par: 3
-  - _number: 21
-    _isFlipped: 1
-    _teeX: -2
-    _teeY: 2.6
-    _cupX: 2
-    _cupY: 8.8
-    _par: 3
-  - _number: 32
-    _isFlipped: 1
-    _teeX: -0.4
-    _teeY: 1.6
-    _cupX: 1
-    _cupY: 11
-    _par: 3
   - _number: 18
     _isFlipped: 1
     _teeX: 1.2
@@ -623,40 +217,12 @@ MonoBehaviour:
     _cupY: 11.8
     _par: 4
   - _number: 4
-    _isFlipped: 0
-    _teeX: 0.2
-    _teeY: 2.4
-    _cupX: -1.4
-    _cupY: 9.8
+    _isFlipped: 1
+    _teeX: -1.6
+    _teeY: 9.6
+    _cupX: 0.2
+    _cupY: 2.4
     _par: 3
-  - _number: 15
-    _isFlipped: 1
-    _teeX: 0.8
-    _teeY: 2.2
-    _cupX: -0.8
-    _cupY: 9.4
-    _par: 4
-  - _number: 26
-    _isFlipped: 1
-    _teeX: -2.2
-    _teeY: 1
-    _cupX: 1
-    _cupY: 9.8
-    _par: 3
-  - _number: 12
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 3.6
-    _cupX: -0.6
-    _cupY: 10.2
-    _par: 2
-  - _number: 23
-    _isFlipped: 0
-    _teeX: 2.4
-    _teeY: 1.6
-    _cupX: 2.4
-    _cupY: 7.4
-    _par: 4
   - _number: 34
     _isFlipped: 0
     _teeX: -2.2
@@ -664,166 +230,82 @@ MonoBehaviour:
     _cupX: 0.4
     _cupY: 11
     _par: 3
-  - _number: 9
-    _isFlipped: 0
-    _teeX: -0.6
-    _teeY: 3.6
-    _cupX: 0.6
-    _cupY: 10
-    _par: 5
-  - _number: 31
-    _isFlipped: 0
-    _teeX: 3
-    _teeY: 2.2
-    _cupX: 2.2
-    _cupY: 9.2
-    _par: 3
-  - _number: 6
-    _isFlipped: 1
-    _teeX: 2.2
-    _teeY: 1.8
-    _cupX: 0.8
-    _cupY: 8
-    _par: 2
   - _number: 17
-    _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 2
-    _cupX: 2.8
-    _cupY: 5.2
-    _par: 3
-  - _number: 28
-    _isFlipped: 0
-    _teeX: 3
-    _teeY: 1.6
-    _cupX: -1.4
-    _cupY: 8.8
-    _par: 2
-  - _number: 3
     _isFlipped: 1
-    _teeX: 0.8
-    _teeY: 3
-    _cupX: 2.2
-    _cupY: 7
-    _par: 3
-  - _number: 14
-    _isFlipped: 0
-    _teeX: -1
-    _teeY: 1.2
+    _teeX: -0.2
+    _teeY: 2.4
     _cupX: 2.8
-    _cupY: 2.8
-    _par: 3
-  - _number: 25
+    _cupY: 8.4
+    _par: 4
+  - _number: 3
     _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 3.8
-    _cupX: 0.6
-    _cupY: 1.2
+    _teeX: 1.6
+    _teeY: 3.6
+    _cupX: 1.6
+    _cupY: 7.8
     _par: 3
-  - _number: 36
+  - _number: 23
+    _isFlipped: 0
+    _teeX: 2.4
+    _teeY: 3.2
+    _cupX: -1.6
+    _cupY: 8.8
+    _par: 3
+  - _number: 31
+    _isFlipped: 1
+    _teeX: 0.6
+    _teeY: 1.4
+    _cupX: 2.8
+    _cupY: 7.6
+    _par: 3
+  - _number: 27
     _isFlipped: 1
     _teeX: -1.6
-    _teeY: 2
-    _cupX: 1
-    _cupY: 13.2
-    _par: 2
-  - _number: 11
-    _isFlipped: 1
-    _teeX: -3
-    _teeY: 3.2
-    _cupX: 3
-    _cupY: 2.8
-    _par: 3
-  - _number: 22
-    _isFlipped: 0
-    _teeX: 1.4
-    _teeY: 2.2
-    _cupX: 0.6
-    _cupY: 9.6
-    _par: 3
-  - _number: 33
-    _isFlipped: 0
-    _teeX: -0.2
-    _teeY: 1.2
-    _cupX: -2
-    _cupY: 9.4
-    _par: 3
-  - _number: 8
-    _isFlipped: 1
-    _teeX: 2.4
-    _teeY: 2.4
-    _cupX: -2.2
-    _cupY: 10.8
-    _par: 3
-  - _number: 19
-    _isFlipped: 0
-    _teeX: -2.2
-    _teeY: 1
-    _cupX: 0.6
-    _cupY: 6.4
-    _par: 3
-  - _number: 30
-    _isFlipped: 0
-    _teeX: 2.2
-    _teeY: 2
-    _cupX: -2.4
-    _cupY: 9.4
-    _par: 3
+    _teeY: 3.8
+    _cupX: -3
+    _cupY: 11.2
+    _par: 4
   - _number: 5
     _isFlipped: 1
-    _teeX: -2.8
-    _teeY: 3.8
-    _cupX: 1.2
-    _cupY: 7.2
-    _par: 2
-  - _number: 27
-    _isFlipped: 0
-    _teeX: -0.4
-    _teeY: 1.4
+    _teeX: 2.6
+    _teeY: 6.2
     _cupX: -3
-    _cupY: 12.2
-    _par: 4
-  - _number: 2
-    _isFlipped: 0
-    _teeX: -1
-    _teeY: 3.2
-    _cupX: 2.6
-    _cupY: 6.8
-    _par: 2
-  - _number: 13
-    _isFlipped: 1
-    _teeX: -1.4
-    _teeY: 1.4
-    _cupX: 0.4
-    _cupY: 10.4
+    _cupY: 3
     _par: 3
-  - _number: 35
-    _isFlipped: 0
-    _teeX: 2.8
-    _teeY: 2
-    _cupX: 1.8
-    _cupY: 11
-    _par: 4
   - _number: 10
-    _isFlipped: 1
-    _teeX: -2.4
-    _teeY: 2.4
-    _cupX: -1.8
+    _isFlipped: 0
+    _teeX: 2
+    _teeY: 1.2
+    _cupX: 0
     _cupY: 6.6
     _par: 3
-  - _number: 21
-    _isFlipped: 0
-    _teeX: -2
+  - _number: 30
+    _isFlipped: 1
+    _teeX: 1.2
     _teeY: 3.8
-    _cupX: 2.4
-    _cupY: 9.6
-    _par: 4
+    _cupX: -0.2
+    _cupY: 10.2
+    _par: 3
   - _number: 32
     _isFlipped: 0
-    _teeX: -2.6
-    _teeY: 2.2
-    _cupX: 0.4
-    _cupY: 10.2
+    _teeX: -0.8
+    _teeY: 2.8
+    _cupX: 2.4
+    _cupY: 11
+    _par: 3
+  - _number: 14
+    _isFlipped: 1
+    _teeX: 1.4
+    _teeY: 1.2
+    _cupX: -2.8
+    _cupY: 1.8
+    _par: 3
+  - _number: 12
+    _isFlipped: 0
+    _teeX: -1.4
+    _teeY: 1.4
+    _cupX: 1.6
+    _cupY: 10
     _par: 2
   - _number: 18
     _isFlipped: 0
@@ -832,24 +314,94 @@ MonoBehaviour:
     _cupX: 2
     _cupY: 12.2
     _par: 4
-  - _number: 4
+  - _number: 24
+    _isFlipped: 1
+    _teeX: -1.8
+    _teeY: 9
+    _cupX: 0.8
+    _cupY: 1.6
+    _par: 2
+  - _number: 8
+    _isFlipped: 0
+    _teeX: 1.4
+    _teeY: 2.2
+    _cupX: -1.8
+    _cupY: 9.8
+    _par: 2
+  - _number: 5
+    _isFlipped: 0
+    _teeX: -3
+    _teeY: 2.6
+    _cupX: -0.2
+    _cupY: 6.2
+    _par: 3
+  - _number: 26
+    _isFlipped: 1
+    _teeX: 3
+    _teeY: 3.2
+    _cupX: -1.2
+    _cupY: 5.6
+    _par: 2
+  - _number: 20
+    _isFlipped: 0
+    _teeX: 2
+    _teeY: 3
+    _cupX: 2.6
+    _cupY: 8
+    _par: 4
+  - _number: 30
+    _isFlipped: 0
+    _teeX: 2
+    _teeY: 3.4
+    _cupX: -2.2
+    _cupY: 10.6
+    _par: 3
+  - _number: 27
+    _isFlipped: 0
+    _teeX: -0.4
+    _teeY: 1.4
+    _cupX: -3
+    _cupY: 12.2
+    _par: 4
+  - _number: 10
+    _isFlipped: 0
+    _teeX: 0.8
+    _teeY: 8.8
+    _cupX: 1
+    _cupY: 1.2
+    _par: 3
+  - _number: 31
+    _isFlipped: 0
+    _teeX: 0.4
+    _teeY: 3.6
+    _cupX: 1.8
+    _cupY: 9
+    _par: 3
+  - _number: 3
+    _isFlipped: 1
+    _teeX: -0.4
+    _teeY: 2.2
+    _cupX: 2.6
+    _cupY: 8
+    _par: 3
+  - _number: 34
     _isFlipped: 1
     _teeX: -1.2
-    _teeY: 2
-    _cupX: -2.4
-    _cupY: 7.2
+    _teeY: 1
+    _cupX: 1
+    _cupY: 11.4
     _par: 3
-  - _number: 15
-    _isFlipped: 0
+  - _number: 35
+    _isFlipped: 1
     _teeX: 0.2
-    _teeY: 2
-    _cupX: 1
-    _cupY: 9.8
-    _par: 5
-  - _number: 26
-    _isFlipped: 0
-    _teeX: -2.8
-    _teeY: 3.6
-    _cupX: 1
-    _cupY: 8.2
+    _teeY: 3.8
+    _cupX: 2.4
+    _cupY: 12.8
+    _par: 3
+  - _number: 32
+    _isFlipped: 1
+    _teeX: -0.8
+    _teeY: 1
+    _cupX: 2.2
+    _cupY: 10.2
     _par: 3

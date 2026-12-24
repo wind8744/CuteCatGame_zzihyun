@@ -1,9 +1,10 @@
 # 놓아주기 / Let Go
 # 정하는 것: 세울 곳
-size 9 14
+size 9 12
 par 3
-tee -2.6 1.4
-cup 1.8 2.2
-wall high -3.8 0.4 3.8 0.4 3.8 11.6 -3.8 11.6 close
-wall high -0.8 0.4 -0.8 7.4
-slope rect -0.8 3.8 3.8 10.2 0 -3.6
+tee -1.6 1.4
+cup 3.1 2.4
+wall high -3.8 0.4 3.8 0.4 3.8 8.8 -3.8 8.8 close
+wall high 2.4 0.4 2.4 5.4
+! slope rect 2.4 0.4 3.8 8.8 0 -4.0
+foil rect 2.4 0.4 3.8 5.3

@@ -5,7 +5,7 @@
 #   run.sh plans 02 04      계획하는 봇 다섯까지 돌리고 허브 §17.3 의 목표를 표로 낸다 (M1 §7.3)
 #   run.sh hash             홀마다의 지문. EditMode 의 DeterminismTests 와 같은 수여야 한다
 #   run.sh stamp            글이나 수치가 바뀐 홀만 다시 풀어 검증 도장(Editor/Data/HoleStamps.txt)을 쓴다. 그다음 CatGames > Setup > Rebuild World
-#   run.sh daily            오늘의 홀 120개를 만든다 (Editor/Data/DailyHoles.txt, DailyStamps.txt). 도장이 맞는 것은 남기고 모자란 것만 찾는다. 처음부터면 한 시간 남짓이다
+#   run.sh daily            오늘의 홀 56일을 만든다 (Editor/Data/DailyHoles.txt, DailyStamps.txt). 도장이 맞는 것은 남기고 모자란 것만 찾는다. 처음부터면 한 시간 남짓이다
 # HOLES_DIR 를 주면 다른 폴더의 홀을, TUNING 을 주면 다른 수치를 읽는다.
 set -euo pipefail
 

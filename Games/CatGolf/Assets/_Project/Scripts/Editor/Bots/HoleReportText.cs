@@ -47,7 +47,7 @@ namespace CatGames.CatGolf.Bots
                 report.Name,
                 Percent(report.ExpertWithoutPounce) + " / " + Percent(report.HumanWithoutPounce),
                 ace,
-                double.IsNaN(report.ExpertWithoutGimmick) ? Missing : Percent(report.ExpertWithoutGimmick) + " / " + Percent(report.HumanWithoutGimmick),
+                report.Gimmicks.Count == 0 ? Missing : string.Join(" · ", report.Gimmicks.ConvertAll(bare => FormatBare(bare))),
                 double.IsNaN(report.FilteredByCat) ? Missing : Percent(report.FilteredByCat),
                 Number(report.SightWithoutPounce.AverageStrokes, "F2") + " → " + Number(report.Sight.AverageStrokes, "F2") + ", " + Percent(report.Sight.OneStrokeShare),
                 report.Par + " (" + Number(report.SightWithoutPounce.AverageStrokes, "F0") + ")",
@@ -57,6 +57,12 @@ namespace CatGames.CatGolf.Bots
                 Number(report.Seconds, "F0"),
             };
             return "| " + string.Join(" | ", cells) + " |";
+        }
+
+        private static string FormatBare(GimmickScore bare)
+        {
+            string ace = Number(bare.Expert, "F0") + " / " + Number(bare.Human, "F0");
+            return bare.Gimmick + " " + (double.IsNaN(bare.Two) ? ace : "두 타 " + Number(bare.Two, "F0"));
         }
 
         /// <summary>덮치기가 하는 일 (M1 §7.3): 계획하는 봇 다섯의 평균. 첫 톡의 홀처럼 덮치기 없이도 한 타에 되는 홀은 names 로 뺀다.</summary>

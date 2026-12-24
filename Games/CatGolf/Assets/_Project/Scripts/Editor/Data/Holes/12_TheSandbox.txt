@@ -2,7 +2,7 @@
 # 정하는 것: 넘을 곳
 size 9 13
 par 2
-tee -1.2 1.4
-cup -1.8 9.6
-wall high -3.8 0.4 3.8 0.4 3.8 11 -3.8 11 close
-! sand rect -3.8 5.2 2.4 7.8
+tee 1.2 1.4
+cup 1.8 9.2
+wall high 3.8 0.4 -3.8 0.4 -3.8 11 3.8 11 close
+! sand rect -2.4 5.2 3.8 7.8

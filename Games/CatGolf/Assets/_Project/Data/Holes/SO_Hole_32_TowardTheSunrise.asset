@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 32
   _showsWholePath: 0
-  _stamp: 0xC595734FEA76C5D8
+  _stamp: 0x23748CB5FA2075F5
   _picture: {fileID: 21300000, guid: f9d26fc81ccc3495fb539f00d6da5a4f, type: 3}
-  _text: "# \uD574 \uB728\uB294 \uCABD / Toward the Sunrise\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 14\npar 3\ntee -2.8 1.4\ncup 2.6 10.2\nwall high -3.8 0.4 3.8 0.4 3.8 11.8 -3.8 11.8 close\nwall high -1.0 8.2 3.8 8.2\nslope rect -3.8 3.8 3.8 7.4 1.8 0\n! sun rect -3.8 3.6 -2.2 8.2\n"
+  _text: "# \uD574 \uB728\uB294 \uCABD / Toward the Sunrise\n# \uC815\uD558\uB294 \uAC83: \uACE0\uC591\uC774\uB97C \uB370\uB824\uAC08 \uACF3\nsize 9 14\npar 3\ntee -2.8 1.4\ncup 2.6 10.2\nwall high -3.8 0.4 3.8 0.4 3.8 11.8 -3.8 11.8 close\nwall high -1.0 8.2 3.8 8.2\nslope rect -3.8 3.8 3.8 7.4 1.8 0\n! sun rect -3.8 3.6 -2.3 8.2\n"

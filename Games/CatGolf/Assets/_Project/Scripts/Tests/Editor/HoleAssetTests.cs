@@ -34,14 +34,12 @@ namespace CatGames.CatGolf.Tests.Editor
         [Test]
         public void Exceptions_AreStillNeeded()
         {
-            StampBook daily = StampBook.Parse(File.ReadAllText(GolfPaths.DailyStamps));
             foreach (HoleException exception in HoleExceptions.All)
             {
                 HoleSource hole = HoleSource.ReadAll().Find(source => source.FileName == exception.Name);
-                HoleScore score = hole != null ? Stamps().ScoreOf(hole.FileName) : daily.ScoreOf(exception.Name);
-                Assert.IsNotNull(score, "없는 홀의 예외다: " + exception.Name);
-                if (hole == null) continue;
-                Assert.IsTrue(HoleVerdict.Judge(hole.Number, score).Exists(fault => fault.Rule == exception.Rule), "이제 기준 안이다. 예외 표에서 지운다: " + exception.Name + " " + exception.Rule);
+                Assert.IsNotNull(hole, "없는 홀의 예외다: " + exception.Name);
+                HoleScore score = Stamps().ScoreOf(hole.FileName);
+                Assert.IsTrue(HoleVerdict.Judge(hole.Number, score).Exists(exception.Covers), "이제 기준 안이다. 예외 표에서 지운다: " + exception.Name + " " + exception.Rule + " " + exception.Gimmick);
             }
         }
 

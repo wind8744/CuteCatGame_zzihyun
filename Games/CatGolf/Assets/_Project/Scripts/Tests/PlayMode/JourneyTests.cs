@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -48,7 +49,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(StoryPage.Start, Flow.Story);
             yield return FindHole();
 
-            int skipped = 0;
+            var skipped = new List<int>();
             for (int number = HoleNumbers.First; number <= HoleNumbers.Last; number++)
             {
                 Assert.AreEqual(number, Game.HoleNumber);
@@ -61,7 +62,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 }
                 else
                 {
-                    skipped++;
+                    skipped.Add(number);
                     yield return TapButton("LaterButton");
                 }
 
@@ -73,7 +74,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 yield return number == HoleNumbers.CourseLength ? WaitOutStory(story) : PassStory();
             }
 
-            TestContext.WriteLine("나중에로 넘긴 홀 " + skipped);
+            TestContext.WriteLine("나중에로 넘긴 홀 " + skipped.Count + ": " + string.Join(", ", skipped));
             yield return PlayEnding();
             Assert.IsTrue(Course.IsEndingSeen);
             Assert.IsTrue(Course.Owns(BallKind.Golf), "집사가 준 공");

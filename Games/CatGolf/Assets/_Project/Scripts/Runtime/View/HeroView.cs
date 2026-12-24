@@ -196,7 +196,9 @@ namespace CatGames.CatGolf.View
             }
         }
 
-        public void Draw(in PlayPose pose, Vector2 ball, float seconds)
+        /// <param name="ball">공의 바닥 자리.</param>
+        /// <param name="shown">그려진 공의 자리. 뜬 공은 바닥보다 위에 있어, 얼굴은 이것에서 비킨다.</param>
+        public void Draw(in PlayPose pose, Vector2 ball, Vector2 shown, float seconds)
         {
             // 화면의 시간이 섰다 (일시정지). 하던 자세 그대로다.
             if (seconds <= 0f && _isPlaced) return;
@@ -232,7 +234,7 @@ namespace CatGames.CatGolf.View
             else if (_digLeft > 0f && (ball - Feet).sqrMagnitude < DigDistance * DigDistance) degrees = ShowDig(ball, seconds);
             else ShowRest(ball);
 
-            Put(pose, ball, degrees, 1f - crouch, seconds);
+            Put(pose, ball, shown, degrees, 1f - crouch, seconds);
 
             // 상자 속을 지나는 동안은 보이지 않는다
             bool isInBox = _play.Session.IsRolling && pose.CatMode == CatMode.InBox;
@@ -241,7 +243,7 @@ namespace CatGames.CatGolf.View
             _glow.enabled = !isInBox;
         }
 
-        private void Put(in PlayPose pose, Vector2 ball, float degrees, float squat, float seconds)
+        private void Put(in PlayPose pose, Vector2 ball, Vector2 shown, float degrees, float squat, float seconds)
         {
             float lift = _play.Session.IsRolling ? pose.CatLift : 0f;
             float scale = Scale * squat;
@@ -254,19 +256,19 @@ namespace CatGames.CatGolf.View
                 // 친 공이 얼굴 앞을 지나가면 그만큼 물러난다
                 TryGetFaceOffset(out Vector2 offset);
                 Vector2 face = feet + shift + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * offset) * scale;
-                shift += FaceGuard.ShiftFor(face, ball, FaceGuard.BallRadius, scale);
+                shift += FaceGuard.ShiftFor(face, shown, FaceGuard.BallRadius, scale);
             }
             else if (TryGetFaceOffset(out Vector2 offset))
             {
                 Vector2 face = feet + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * offset) * scale;
-                shift = FaceGuard.ShiftFor(face, ball, _play.Session.IsRolling && _play.Session.Stroke.CanPounce ? FaceGuard.RingRadius : FaceGuard.BallRadius, scale);
+                shift = FaceGuard.ShiftFor(face, shown, _play.Session.IsRolling && _play.Session.Stroke.CanPounce ? FaceGuard.RingRadius : FaceGuard.BallRadius, scale);
             }
 
             _shift = Vector2.MoveTowards(_shift, shift, ShiftSpeed * seconds);
             Vector2 body = feet + _shift;
             if (_animator.ActionPose == CatActionPose.ShoveSide && TryGetFaceOffset(out Vector2 leaping))
             {
-                body += FaceGuard.HopOver(body + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * leaping) * scale, ball, scale);
+                body += FaceGuard.HopOver(body + (Vector2)(Quaternion.Euler(0f, 0f, degrees) * leaping) * scale, shown, scale);
             }
 
             SpritePen.Put(_body, body, scale);

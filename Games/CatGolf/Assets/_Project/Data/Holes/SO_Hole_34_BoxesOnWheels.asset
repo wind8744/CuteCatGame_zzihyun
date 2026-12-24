@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 34
   _showsWholePath: 0
-  _stamp: 0x9307C63689726C38
+  _stamp: 0x37E16ED9DCA5A737
   _picture: {fileID: 21300000, guid: 203e5426e1733422c9622ccd70247030, type: 3}
   _text: "# \uCE74\uD2B8\uC758 \uC0C1\uC790 / Boxes on Wheels\n# \uC815\uD558\uB294 \uAC83: \uB9E1\uAE38 \uACE0\uC591\uC774\nsize 9 14\npar 3\ntee -2.6 1.4\ncup -0.6 11.4\nwall high -3.8 0.4 3.8 0.4 3.8 12.6 -3.8 12.6 close\nwall high -3.8 6.2 1.0 6.2\nwall high 1.0 0.4 1.0 6.2\n! tele -2.4 5.2 2.5 1.6 90\nkkami 2.5 8.4 0.85 180 5.6\nwall high -3.8 9.6 -2.4 9.6\n"

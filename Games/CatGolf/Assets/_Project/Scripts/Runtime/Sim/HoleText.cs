@@ -6,7 +6,7 @@ namespace CatGames.CatGolf.Sim
 {
     /// <summary>
     /// 사람이 읽는 홀의 글을 읽는다 (허브 §16.2, 문법은 M1 부록). 한 줄에 하나이고, 한 줄로 이어 쓸 때는 `/` 가 줄바꿈이다.
-    /// `!` 줄은 이 홀의 장치라 장치를 빼 보는 시험에서 빠지고, `?` 줄은 그때만 들어온다.
+    /// `!` 는 이 홀이 내세우는 장치이고, `?` 줄은 봇이 그 장치를 빼 볼 때만 들어오는 대역이라 읽지 않는다.
     /// </summary>
     public static class HoleText
     {
@@ -15,8 +15,8 @@ namespace CatGames.CatGolf.Sim
         private const string CloseWord = "close";
         private const char Comment = '#';
 
-        /// <summary>글을 읽는다. withoutGimmick 이면 장치를 뺀 홀이다.</summary>
-        public static HoleData Parse(string text, bool withoutGimmick = false)
+        /// <summary>글을 읽는다. 모양이 틀리면 던진다.</summary>
+        public static HoleData Parse(string text)
         {
             var reader = new Reader();
             foreach (string raw in text.Split('\n'))
@@ -27,30 +27,12 @@ namespace CatGames.CatGolf.Sim
                 {
                     string[] words = part.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                     if (words.Length == 0) continue;
-                    int first = 0;
-                    if (words[0] == GimmickMark || words[0] == StandInMark)
-                    {
-                        if (withoutGimmick == (words[0] == GimmickMark)) continue;
-                        first = 1;
-                    }
-
-                    reader.Read(new Line(part.Trim(), words, first));
+                    if (words[0] == StandInMark) continue;
+                    reader.Read(new Line(part.Trim(), words, words[0] == GimmickMark ? 1 : 0));
                 }
             }
 
             return reader.Finish();
-        }
-
-        /// <summary>장치를 빼 보는 시험이 있는 홀인가.</summary>
-        public static bool HasGimmick(string text)
-        {
-            foreach (string raw in text.Split('\n', '/'))
-            {
-                string line = raw.TrimStart();
-                if (line.StartsWith(GimmickMark, StringComparison.Ordinal) || line.StartsWith(StandInMark, StringComparison.Ordinal)) return true;
-            }
-
-            return false;
         }
 
         private readonly struct Line

@@ -121,7 +121,7 @@ namespace CatGames.CatGolf.View
             _yesterday.Draw(_runner.Ghost, _golf.IsGhostOn && !_play.Session.IsHoled, seconds);
             _aim.Draw();
             _ball.Draw(pose, seconds);
-            _cat.Draw(pose, _ball.Ground, seconds);
+            _cat.Draw(pose, _ball.Ground, _ball.Shown, seconds);
             _mochis.Draw(seconds);
             _gimmicks.Draw(_cat.Feet, seconds);
             _nabis.Draw(seconds);

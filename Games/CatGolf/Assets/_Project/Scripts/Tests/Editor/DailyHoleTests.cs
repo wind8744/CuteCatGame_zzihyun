@@ -11,13 +11,10 @@ using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Tests.Editor
 {
-    /// <summary>오늘의 홀 (허브 §9.2, §16.4): 날짜로 고르기, 변형 120개의 도장과 합격 기준, 에셋.</summary>
+    /// <summary>오늘의 홀 (허브 §9.2, §16.4): 날짜로 고르기, 여덟 주의 짜임, 변형의 도장과 합격 기준, 에셋.</summary>
     public sealed class DailyHoleTests
     {
-        private const int Count = 120;
-
-        // 같은 방이 다시 나오기까지의 날
-        private const int LeastDaysApart = 7;
+        private const int Count = DailyWeeks.Count;
 
         [Test]
         public void Day_IsTheDateOnThePhone_NotTheDateInGreenwich()
@@ -73,22 +70,36 @@ namespace CatGames.CatGolf.Tests.Editor
         public void Holes_AreAllSolvedAsTheyAreNow_AndPass()
         {
             CollectionAssert.IsEmpty(DailySource.FindFaults(Daily(), HoleSource.ReadAll(), Stamps(), File.ReadAllText(GolfPaths.ShotTuningText)));
-            CollectionAssert.AreEquivalent(Daily().Select(hole => hole.Name), Stamps().Names);
+            CollectionAssert.AreEquivalent(Daily().Select(hole => hole.Name).Distinct(), Stamps().Names);
         }
 
         [Test]
-        public void Holes_AreAHundredAndTwenty_AndARoomRestsForAWeek()
+        public void Holes_FillEightWeeks_ByTheDayOfTheWeek()
         {
-            List<DailyHole> holes = Daily();
-            Assert.AreEqual(Count, holes.Count);
-            CollectionAssert.AllItemsAreUnique(holes.Select(hole => hole.Name));
-            for (int i = 0; i < Count; i++)
+            List<HoleSource> rooms = HoleSource.ReadAll();
+
+            CollectionAssert.IsEmpty(DailyWeeks.FindFaults(Daily(), Stamps().ScoreOf, number => HoleText.Parse(rooms[number - 1].Text)));
+        }
+
+        // 달력의 요일과 목록의 자리가 어긋나면 토요일에 긴 홀이 나오지 않는다
+        [Test]
+        public void KindOfDay_FollowsTheCalendar()
+        {
+            for (var date = new DateTime(2026, 12, 24); date < new DateTime(2027, 3, 1); date = date.AddDays(1))
             {
-                for (int apart = 1; apart < LeastDaysApart; apart++)
-                {
-                    Assert.AreNotEqual(holes[i].Variant.Number, holes[(i + apart) % Count].Variant.Number, i + "일째와 " + apart + "일 뒤");
-                }
+                DailyKind expected = date.DayOfWeek == DayOfWeek.Saturday ? DailyKind.Long : date.DayOfWeek == DayOfWeek.Sunday ? DailyKind.Reversed : DailyKind.Shifted;
+                Assert.AreEqual(expected, DailyWeeks.KindAt(DailyCalendar.IndexOf(DailyCalendar.DayOf(date), Count)), date.ToString("yyyy-MM-dd"));
             }
+        }
+
+        [Test]
+        public void WeekFaults_OutOfPlace_AreReported()
+        {
+            List<HoleSource> rooms = HoleSource.ReadAll();
+            List<DailyHole> holes = Daily();
+            (holes[0], holes[2]) = (holes[2], holes[0]);
+
+            CollectionAssert.IsNotEmpty(DailyWeeks.FindFaults(holes, Stamps().ScoreOf, number => HoleText.Parse(rooms[number - 1].Text)));
         }
 
         [Test]

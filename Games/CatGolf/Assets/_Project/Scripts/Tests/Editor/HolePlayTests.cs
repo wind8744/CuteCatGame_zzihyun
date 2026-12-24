@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools.Constraints;
 using CatGames.CatGolf.Data;
@@ -110,6 +111,31 @@ namespace CatGames.CatGolf.Tests.Editor
             HolePlay off = Open(2);
             off.IsAutoSlowOn = false;
             Assert.AreEqual(0f, SlowSeconds(off, LongPull));
+        }
+
+        // 나비가 옆방 쪽으로 보내면 고양이는 다시 쫓아가 닿는다. 처음의 느린 때는 나비에게 가는 동안 끝났다.
+        [Test]
+        public void AutoSlow_AfterANeighbour_HappensOnceMoreAndNoMore()
+        {
+            int again = 0;
+            foreach (string room in new[] { "nabi 0 8 0.8 0 6", "kkami 0 8 0.9 0 6", "mochi 0 8.6 0.75", "tele 0 8 -2.6 2 90", "nabi 0 8 0.8 0 6 / nabi 3 8 0.8 180 6 / mochi 0 11 0.75" })
+            {
+                for (float side = -4f; side <= 4f; side += 0.5f)
+                {
+                    int slows = CountSlows(OpenRoom(room), new Vector2(side, -20f), true, out bool hasMet);
+                    Assert.LessOrEqual(slows, hasMet ? 2 : 1, room + " " + side);
+                    if (slows == 2) again++;
+                    Assert.AreEqual(0, CountSlows(OpenRoom(room), new Vector2(side, -20f), false, out _));
+                }
+            }
+
+            Assert.Greater(again, 0, "이웃을 거친 뒤 한 번 더 느려진 판이 있다");
+        }
+
+        [Test]
+        public void AutoSlow_WithoutANeighbour_HappensOnceHoweverOftenItIsReached()
+        {
+            for (float side = -16f; side <= 16f; side += 2f) Assert.LessOrEqual(CountSlows(OpenRoom(string.Empty), new Vector2(side, -14f), true, out _), 1);
         }
 
         // 더 느리게는 화면의 시간만 늘린다. 같은 입력이면 켜든 끄든 같은 판이다.
@@ -251,6 +277,24 @@ namespace CatGames.CatGolf.Tests.Editor
             play.Press(Vector2.zero, _time += 0.2);
             play.Move(pull, _time += 0.2);
             play.Release(pull, _time += 0.2);
+        }
+
+        // 컵을 구석에 치운 넓은 방
+        private HolePlay OpenRoom(string parts)
+        {
+            HoleData hole = HoleText.Parse("size 9 14 / par 2 / tee 0 2 / cup -3.2 12.8 / wall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close / " + parts);
+            return new HolePlay(hole, AssetDatabase.LoadAssetAtPath<ShotTuningAsset>(GolfPaths.ShotTuning).ToTuning(), _feel, false);
+        }
+
+        // 저절로 느려진 때를 센다. 느린 채 닿지 않게 되었다 남은 시간이 이어지는 것은 새로 느려진 것이 아니다: 쓴 시간으로 센다.
+        private int CountSlows(HolePlay play, Vector2 pull, bool isOn, out bool hasMet)
+        {
+            const BallTouch Neighbours = BallTouch.Mochi | BallTouch.Nabi | BallTouch.Kkami | BallTouch.Box;
+            play.IsAutoSlowOn = isOn;
+            float slow = SlowSeconds(play, pull);
+            hasMet = false;
+            for (int tick = 0; tick <= play.Session.Stroke.LastTick; tick++) hasMet |= (play.Session.Stroke.BallAt(tick).Touch & Neighbours) != 0;
+            return Mathf.CeilToInt((slow - 2f * Frame) / _feel.AutoTime);
         }
 
         private static void Finish(HolePlay play)

@@ -66,7 +66,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         /// <summary>장치마다 덮치지 않은 톡 하나를 이어지는 그림으로 남긴다. 움직임과 효과가 읽히는지 눈으로 본다.</summary>
         [UnityTest]
-        public IEnumerator Capture_Gimmick_InMotion([Values(7, 10, 11, 12, 19, 20, 21, 22, 28)] int number)
+        public IEnumerator Capture_Gimmick_InMotion([Values(7, 10, 11, 12, 19, 21, 22, 24, 28)] int number)
         {
             const float Step = 0.2f;
             OpenFolder();
@@ -96,7 +96,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return Save("h9_card");
             yield return new WaitForSeconds(1.8f);
             yield return Save("h9");
-            foreach (int number in new[] { 18, 21, 27, 34, 35, 36 })
+            foreach (int number in new[] { 18, 23, 27, 34, 35, 36 })
             {
                 Game.Open(number);
                 yield return new WaitForSeconds(3.2f);
@@ -198,7 +198,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             {
                 case 10: return (90.0, 4.5);
                 case 12: return (90.0, 5.0);
-                case 22: return (125.0, 8.2);
+                case 24: return (125.0, 8.2);
                 default: return HoleBot.RouteOf(number);
             }
         }

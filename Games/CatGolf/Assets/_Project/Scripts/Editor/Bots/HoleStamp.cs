@@ -8,7 +8,7 @@ namespace CatGames.CatGolf.Bots
     public static class HoleStamp
     {
         // 재는 법을 바꿔 모든 홀을 다시 풀어야 할 때 올린다. 기준만 바꾸면 적힌 값으로 다시 판정하므로 올리지 않는다.
-        private const long Version = 2;
+        private const long Version = 3;
         private const char Comment = '#';
         private const string Prefix = "0x";
 

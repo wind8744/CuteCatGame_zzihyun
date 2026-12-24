@@ -16,7 +16,7 @@ namespace CatGames.CatGolf.Data
         // 바퀴 달린 상자를 쓰는 코스 (새벽 골프장)
         private const int WheeledCourse = 3;
 
-        // 코스의 마지막 긴 홀 넷은 두 타가 가장 좋은 수다 (허브 §6.5)
+        // 긴 홀 셋은 두 타가 가장 좋은 수다 (허브 §6.5)
         private const int BestOfLong = 2;
 
         /// <summary>"고양이의 한 수" 도장을 받는 타수: 짧은 홀은 한 번, 긴 홀은 두 번이다.</summary>
@@ -27,7 +27,6 @@ namespace CatGames.CatGolf.Data
                 case 9:
                 case 18:
                 case 27:
-                case 35:
                     return BestOfLong;
                 default:
                     return 1;

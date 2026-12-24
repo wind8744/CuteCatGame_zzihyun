@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CatGames.CatGolf.Bots;
 using CatGames.CatGolf.Sim;
@@ -7,17 +8,15 @@ using CatGames.CatGolf.Sim;
 namespace CatGames.CatGolf.HoleRunner
 {
     /// <summary>
-    /// 오늘의 홀을 만든다 (허브 §9.2): 방마다 티와 컵을 옮기고 좌우를 뒤집어 보고, 합격 기준을 넘고 바탕 홀의 답이 안 통하는 것만 남긴다.
-    /// 씨앗이 방의 번호라 같은 방과 수치에서는 늘 같은 목록이 나온다.
+    /// 오늘의 홀을 만든다 (허브 §9.2): 방마다 티와 컵을 옮기고 좌우를 뒤집어 보고, 합격 기준을 넘고 바탕 홀의 답이 안 통하는 것만 남겨 요일에 맞춰 놓는다.
+    /// 씨앗이 방의 번호라 빈 목록에서 시작하면 같은 방과 수치에서는 늘 같은 목록이 나온다.
     /// </summary>
     internal sealed class DailyMaker
     {
-        public const int Count = 120;
-
-        // 첫 홀은 덮치기 앞의 홀이라 뺀다
-        private const int FirstRoom = 2;
         private const int MostTries = 260;
-        private const int RestDays = 7;
+        private const int LongsPerRoom = 3;
+        private const int ReversedPerRoom = 2;
+        private const int ShiftedPerRoom = 2;
         private const double Shift = 2.6;
         private const double LeastShift = 1.2;
         private const double Grid = 0.2;
@@ -31,68 +30,123 @@ namespace CatGames.CatGolf.HoleRunner
         // 같은 방의 변형끼리, 그리고 바탕과 이만큼은 달라야 한다
         private const double LeastDifference = 1.6;
 
-        // 바탕 홀의 답을 그대로 쳐서 사람이 이만큼 넘게 넣으면 새 문제가 아니다
+        // 바탕 홀의 답을 덮치기까지 그대로 쳐서 사람이 이만큼 넘게 넣으면 새 문제가 아니다
         private const double MostOldAnswer = 0.3;
+
+        // 첫 홀은 덮치기 앞의 홀이라 뺀다
+        private const int FirstTap = 1;
+
+        // 티와 컵을 맞바꿔도 문제가 되는 방. 나머지는 돌아가는 길이 곧거나 기준을 못 넘었다.
+        private static readonly int[] ReversibleRooms = { 10, 22, 31, 3, 4, 5, 24 };
+        private static readonly int[] LongRooms = { 9, 18, 27 };
 
         private readonly ShotTuning _tuning;
         private readonly List<string> _rooms;
+        private readonly Func<string, HoleScore> _scoreOf;
 
-        public DailyMaker(List<string> rooms, ShotTuning tuning)
+        /// <param name="scoreOf">이름으로 잰 값을 준다. onSolved 로 받은 것까지 알아야 한다.</param>
+        public DailyMaker(List<string> rooms, ShotTuning tuning, Func<string, HoleScore> scoreOf)
         {
             _rooms = rooms;
             _tuning = tuning;
+            _scoreOf = scoreOf;
         }
 
-        /// <summary>방마다 most 개까지 만들고 도는 차례대로 섞는다. onSolved 는 새로 만든 것의 보고를 받는다.</summary>
-        /// <param name="known">앞서 만들어 도장이 아직 맞는 것. 다시 풀지 않고 그다음 자리부터 잇는다. 비어 있을 때와 결과가 같다.</param>
-        public List<DailyHole> Make(int most, List<DailyHole> known, Action<DailyHole, HoleReport> onSolved)
+        /// <summary>갈래마다 찾아 여덟 주로 놓는다. onSolved 는 새로 만든 것의 보고를 받는다.</summary>
+        /// <param name="known">앞서 만들어 도장이 아직 맞는 것. 다시 풀지 않고 모자란 것만 찾는다.</param>
+        public List<DailyHole> Make(List<DailyHole> known, Action<DailyHole, HoleReport> onSolved)
         {
-            var found = new List<DailyHole>[_rooms.Count];
-            Parallel.For(FirstRoom - 1, _rooms.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, i =>
+            var jobs = new List<(DailyKind Kind, int Room, int Most)>();
+            foreach (int room in LongRooms) jobs.Add((DailyKind.Long, room, LongsPerRoom));
+            foreach (int room in ReversibleRooms) jobs.Add((DailyKind.Reversed, room, ReversedPerRoom));
+            for (int room = FirstTap + 1; room <= _rooms.Count; room++)
             {
-                found[i] = FindFor(i + 1, _rooms[i], most, known.FindAll(hole => hole.Variant.Number == i + 1), onSolved);
-                Console.Error.WriteLine("방 " + (i + 1).ToString("00") + ": " + found[i].Count + "개");
-            });
-            return Shuffle(found);
+                if (Array.IndexOf(LongRooms, room) < 0) jobs.Add((DailyKind.Shifted, room, ShiftedPerRoom));
+            }
+
+            var found = new List<DailyHole>[jobs.Count];
+            for (int i = 0; i < jobs.Count; i++) found[i] = KnownFor(jobs[i].Kind, jobs[i].Room, jobs[i].Most, known);
+
+            // 앞서 만든 것으로 이미 자리가 다 차는 갈래는 더 뒤지지 않는다
+            List<int> open = Enumerable.Range(0, jobs.Count).Where(i => Of(jobs[i].Kind).Sum(list => list.Count) < WantedOf(jobs[i].Kind)).ToList();
+            ForEachRoom(open.Count, k => found[open[k]] = FindFor(jobs[open[k]].Kind, jobs[open[k]].Room, jobs[open[k]].Most, known, onSolved));
+            FillShort(DailyKind.Long);
+            FillShort(DailyKind.Shifted);
+
+            // 모자라면 제 몫을 다 찾은 방에서 하나씩 더 찾는다. 몫을 못 채운 방은 이미 끝까지 뒤진 방이다.
+            void FillShort(DailyKind kind)
+            {
+                List<int> rich = Enumerable.Range(0, jobs.Count).Where(i => jobs[i].Kind == kind && found[i].Count >= jobs[i].Most).ToList();
+                while (rich.Count > 0 && Of(kind).Sum(list => list.Count) < WantedOf(kind))
+                {
+                    var before = rich.ToDictionary(i => i, i => found[i].Count);
+                    ForEachRoom(rich.Count, k => found[rich[k]] = FindFor(kind, jobs[rich[k]].Room, before[rich[k]] + 1, known.Concat(found[rich[k]]).Distinct().ToList(), onSolved));
+                    rich.RemoveAll(i => found[i].Count == before[i]);
+                }
+            }
+
+            List<List<DailyHole>> Of(DailyKind kind)
+            {
+                var lists = new List<List<DailyHole>>();
+                for (int i = 0; i < jobs.Count; i++)
+                {
+                    if (jobs[i].Kind == kind) lists.Add(found[i]);
+                }
+
+                return lists;
+            }
+
+            return new DailyPlanner(_scoreOf).Arrange(Of(DailyKind.Long), Of(DailyKind.Reversed), Of(DailyKind.Shifted));
         }
 
-        private List<DailyHole> FindFor(int number, string text, int most, List<DailyHole> known, Action<DailyHole, HoleReport> onSolved)
+        private static void ForEachRoom(int count, Action<int> find)
         {
+            Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, find);
+        }
+
+        private static int WantedOf(DailyKind kind)
+        {
+            return kind == DailyKind.Shifted ? DailyWeeks.Weeks * DailyWeeks.WeekdayCount : DailyWeeks.Weeks;
+        }
+
+        private List<DailyHole> KnownFor(DailyKind kind, int number, int most, List<DailyHole> known)
+        {
+            HoleData room = HoleText.Parse(_rooms[number - 1]);
+            List<DailyHole> kept = known.FindAll(hole => hole.Variant.Number == number && DailyWeeks.KindOf(hole.Variant, room, kind == DailyKind.Long) == kind);
+            return kept.Count > most ? kept.GetRange(0, most) : kept;
+        }
+
+        private List<DailyHole> FindFor(DailyKind kind, int number, int most, List<DailyHole> known, Action<DailyHole, HoleReport> onSolved)
+        {
+            string text = _rooms[number - 1];
             HoleData room = HoleText.Parse(text);
-            HoleData bare = HoleText.HasGimmick(text) ? HoleText.Parse(text, true) : null;
+            bool isLong = kind == DailyKind.Long;
+            List<DailyHole> kept = KnownFor(kind, number, most, known);
+            if (kept.Count >= most) return kept;
             var random = new BotRandom(number);
-            List<AceAnswer> old = AnswersOf(room);
-            var kept = new List<DailyHole>();
+            List<AceAnswer> old = DailySolver.AnswersOf(room, _tuning);
+            bool isReversed = kind == DailyKind.Reversed;
             for (int i = 0; i < MostTries && kept.Count < most; i++)
             {
                 // 뒤집은 것과 아닌 것을 번갈아 찾는다
                 bool isFlipped = kept.Count % 2 == 0;
-                double teeX = Near(room.TeeX, random);
-                double teeY = Near(room.TeeY, random);
-                double cupX = Near(room.CupX, random);
-                double cupY = Near(room.CupY, random);
+                double teeX = Near(isReversed ? room.CupX : room.TeeX, random);
+                double teeY = Near(isReversed ? room.CupY : room.TeeY, random);
+                double cupX = Near(isReversed ? room.TeeX : room.CupX, random);
+                double cupY = Near(isReversed ? room.TeeY : room.CupY, random);
                 var draft = new HoleVariant(number, isFlipped, teeX, teeY, cupX, cupY, room.Par);
-                if (known.Count > 0)
-                {
-                    // 아는 것이 남은 동안 지나는 자리는 앞서 버린 자리다
-                    int at = known.FindIndex(hole => IsSamePlace(hole.Variant, draft));
-                    if (at < 0) continue;
-                    kept.Add(known[at]);
-                    known.RemoveAt(at);
-                    continue;
-                }
-
-                if (!IsPlaceable(room, draft) || !IsNew(room, kept, draft)) continue;
-                DailyHole hole = Judge(room, bare, draft, old, onSolved);
+                if (!IsPlaceable(room, draft) || !IsNew(room, kept, draft) || DailyWeeks.KindOf(draft, room, isLong) != kind) continue;
+                DailyHole hole = Judge(text, room, draft, old, onSolved);
                 if (hole == null) continue;
                 kept.Add(hole);
                 Console.Error.WriteLine("  " + hole.Name + " (" + (i + 1) + "번째 자리)");
             }
 
+            Console.Error.WriteLine(kind + " 방 " + number.ToString("00") + ": " + kept.Count + "개");
             return kept;
         }
 
-        private DailyHole Judge(HoleData room, HoleData bare, HoleVariant draft, List<AceAnswer> old, Action<DailyHole, HoleReport> onSolved)
+        private DailyHole Judge(string text, HoleData room, HoleVariant draft, List<AceAnswer> old, Action<DailyHole, HoleReport> onSolved)
         {
             // 싼 것부터 본다: 덮치기 없이 들어가거나 옛 답이 통하면 표를 만들지 않고, 사람의 한 수가 띠 밖이면 끝까지 풀지 않는다
             var field = new Field(draft.Apply(room), _tuning);
@@ -108,28 +162,16 @@ namespace CatGames.CatGolf.HoleRunner
             {
                 if (!HoleVerdict.IsPlainAllowed(draft.Number, PercentOf(plain))) return null;
                 var human = new AceSearch(field, map, BotNoise.Human, new DropTable(field, map));
+                if (100.0 * DailySolver.OldTapOf(old, draft, human) >= HoleVerdict.MostOldTap) return null;
                 if (!HoleVerdict.IsHumanInBand(draft.Number, PercentOf(human))) return null;
             }
 
             double average = new SightBot(field, map, BotNoise.Novice, false).Play(new ReportOptions().SightEpisodes).AverageStrokes;
             var hole = new DailyHole(new HoleVariant(draft.Number, draft.IsFlipped, draft.TeeX, draft.TeeY, draft.CupX, draft.CupY, HoleVerdict.ParOf(average)));
-            HoleReport report = HoleReport.Solve(hole.Name, hole.Variant.Apply(room), bare != null ? hole.Variant.Apply(bare) : null, _tuning, new ReportOptions());
-            List<HoleFault> faults = HoleVerdict.FindFaults(hole.Name, hole.Variant.Number, report.ToScore());
-            if (faults.Count > 0) return null;
+            HoleReport report = DailySolver.Solve(hole, text, _tuning, new ReportOptions());
+            if (HoleVerdict.FindDailyFaults(hole.Variant.Number, report.ToScore()).Count > 0) return null;
             onSolved(hole, report);
             return hole;
-        }
-
-        // 바탕의 답 셋. 한 타의 길이 없는 긴 홀은 비어 있다.
-        private List<AceAnswer> AnswersOf(HoleData room)
-        {
-            const int Remembered = 3;
-            var field = new Field(room, _tuning);
-            var map = new WalkMap(field);
-            var search = new AceSearch(field, map, BotNoise.Human, new DropTable(field, map));
-            List<AceRoute> routes = search.FindRoutes(Remembered);
-            if (routes.Count == 0 || routes[0].Chance < HoleReport.LongHoleChance) return new List<AceAnswer>();
-            return routes.ConvertAll(search.AnswerOf);
         }
 
         private static double PercentOf(AceSearch search)
@@ -209,75 +251,9 @@ namespace CatGames.CatGolf.HoleRunner
             return true;
         }
 
-        private static bool IsSamePlace(HoleVariant a, HoleVariant b)
-        {
-            const double Tiny = 1e-6;
-            return a.IsFlipped == b.IsFlipped && Math.Abs(a.TeeX - b.TeeX) + Math.Abs(a.TeeY - b.TeeY) + Math.Abs(a.CupX - b.CupX) + Math.Abs(a.CupY - b.CupY) < Tiny;
-        }
-
         private static double Difference(double teeX, double teeY, double cupX, double cupY, HoleVariant draft)
         {
             return Geometry.Distance(teeX, teeY, draft.TeeX, draft.TeeY) + Geometry.Distance(cupX, cupY, draft.CupX, draft.CupY);
-        }
-
-        // 많이 남은 방부터 놓되 같은 방은 일주일 안에 다시 놓지 않는다. 끝에서 처음으로 이어지는 곳도 그렇다.
-        // 남은 수가 같으면 코스를 건너뛰는 차례를 따른다.
-        private static List<DailyHole> Shuffle(List<DailyHole>[] found)
-        {
-            const int CourseLeap = 11;
-            int[] left = Share(found);
-            var used = new int[found.Length];
-            var holes = new List<DailyHole>();
-            while (holes.Count < Count)
-            {
-                int best = -1;
-                for (int i = 0; i < found.Length; i++)
-                {
-                    int room = i * CourseLeap % found.Length;
-                    if (left[room] == 0 || best >= 0 && left[room] <= left[best] || !HasRested(holes, room + 1)) continue;
-                    best = room;
-                }
-
-                if (best < 0) break;
-                holes.Add(found[best][used[best]++]);
-                left[best]--;
-            }
-
-            return holes;
-        }
-
-        // 방마다 고르게 나눠 모두 Count 개를 쓴다
-        private static int[] Share(List<DailyHole>[] found)
-        {
-            var shares = new int[found.Length];
-            int total = 0;
-            for (int round = 0; total < Count; round++)
-            {
-                int before = total;
-                for (int i = 0; i < found.Length && total < Count; i++)
-                {
-                    if (found[i] == null || found[i].Count <= round) continue;
-                    shares[i]++;
-                    total++;
-                }
-
-                if (total == before) break;
-            }
-
-            return shares;
-        }
-
-        private static bool HasRested(List<DailyHole> holes, int number)
-        {
-            for (int apart = 1; apart < RestDays; apart++)
-            {
-                int before = holes.Count - apart;
-                if (before >= 0 && holes[before].Variant.Number == number) return false;
-                int after = holes.Count + apart - Count;
-                if (after >= 0 && after < holes.Count && holes[after].Variant.Number == number) return false;
-            }
-
-            return true;
         }
     }
 }

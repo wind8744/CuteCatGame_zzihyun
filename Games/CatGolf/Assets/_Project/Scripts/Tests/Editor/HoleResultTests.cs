@@ -23,7 +23,8 @@ namespace CatGames.CatGolf.Tests.Editor
         [TestCase(1, 2, false)]
         [TestCase(9, 2, true)]
         [TestCase(9, 3, false)]
-        [TestCase(35, 2, true)]
+        [TestCase(35, 1, true)]
+        [TestCase(35, 2, false)]
         [TestCase(36, 2, false)]
         public void Best_OnShortAndLongHoles_IsOneOrTwo(int hole, int strokes, bool expected)
         {

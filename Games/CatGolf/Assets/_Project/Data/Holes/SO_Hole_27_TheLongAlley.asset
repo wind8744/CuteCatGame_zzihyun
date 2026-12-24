@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatGolf::CatGames.CatGolf.Data.HoleAsset
   _number: 27
   _showsWholePath: 0
-  _stamp: 0xD0351D8F714FB576
+  _stamp: 0xC597958E68F04376
   _picture: {fileID: 21300000, guid: 3a12e4ce46ce94d7989f8842997bce43, type: 3}
-  _text: "# \uAE34 \uACE8\uBAA9 / The Long Alley\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 4\ntee -2.6 1.5\ncup -2.6 12.3\nwall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close\nwall high -3.8 5.4 3.8 5.4\ntele 2.6 3.0 -2.4 6.4 90\nwall high -0.8 5.4 -0.8 8.2\nwall high -3.8 10.2 0.8 10.2\nkkami 2.6 11.9 0.9 180 5.8\n"
+  _text: "# \uAE34 \uACE8\uBAA9 / The Long Alley\n# \uC815\uD558\uB294 \uAC83: \uC138\uC6B8 \uACF3\nsize 9 14\npar 4\ntee -2.6 1.5\ncup -2.6 12.3\nwall high -3.8 0.4 3.8 0.4 3.8 13.4 -3.8 13.4 close\nwall high -3.8 5.4 3.8 5.4\ntele 2.6 3.0 -2.4 6.4 90\nwall high -0.8 5.4 -0.8 8.2\nwall high -3.8 10.2 0.8 10.2\n"

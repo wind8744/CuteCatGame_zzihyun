@@ -49,7 +49,7 @@ namespace CatGames.CatGolf.Editor
                     continue;
                 }
 
-                foreach (HoleFault fault in HoleVerdict.FindFaults(hole.Name, hole.Variant.Number, stamps.ScoreOf(hole.Name))) faults.Add(hole.Name + " " + fault);
+                foreach (HoleFault fault in HoleVerdict.FindDailyFaults(hole.Variant.Number, stamps.ScoreOf(hole.Name))) faults.Add(hole.Name + " " + fault);
             }
 
             return faults;

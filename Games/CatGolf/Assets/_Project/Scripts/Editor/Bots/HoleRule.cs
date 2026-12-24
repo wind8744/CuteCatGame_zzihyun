@@ -21,7 +21,10 @@ namespace CatGames.CatGolf.Bots
         /// <summary>덮치기가 하는 일이 있다.</summary>
         PounceWorks,
 
-        /// <summary>장치가 하는 일이 있다.</summary>
+        /// <summary>장치마다 하는 일이 있다.</summary>
         GimmickWorks,
+
+        /// <summary>오늘의 홀: 바탕 홀의 첫 톡이 통하지 않는다.</summary>
+        NewQuestion,
     }
 }
