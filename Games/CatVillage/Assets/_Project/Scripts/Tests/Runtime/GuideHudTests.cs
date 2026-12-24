@@ -446,6 +446,67 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
+        // 의뢰의 것과 재화의 차례가 보이는 순간들 (결정 200·201·202): 게시판의 흐린 재화 줄과 제 차례의 재화 줄, 상자가 남긴 말과 묻는 말, 선물 목표.
+        [UnityTest]
+        public IEnumerator QuestTurns_OnTheScreen_AreCaptured(
+            [Values("board-part", "board-full", "box-kept", "box-ask", "gift")] string id, [Values(KoreanCode, EnglishCode)] string locale)
+        {
+            string pumpkins = PlayModeTestHelpers.SlotJson("Pumpkin", 3);
+            string catnip = PlayModeTestHelpers.SlotJson(CatnipItemId, 4);
+            bool isBoard = id.StartsWith("board", StringComparison.Ordinal);
+            string bag = id == "box-ask" || isBoard ? PlayModeTestHelpers.StarterBagJson(catnip) : PlayModeTestHelpers.StarterBagJson(pumpkins, catnip);
+            int given = id == "board-full" ? 1 : 0;
+            string quest = PlayModeTestHelpers.QuestJson(
+                PlayModeTestHelpers.QuestCatnip * given, PlayModeTestHelpers.QuestCarrot * given, id == "gift" ? 0 : PlayModeTestHelpers.QuestMinnow,
+                PlayModeTestHelpers.QuestClover * given, 0, 0);
+            string known = id == "gift" ? OpeningIds + ",\"greet\"" : OpeningIds + ",\"greet\",\"gift\",\"seeBoard\"";
+            bool isBox = id.StartsWith("box", StringComparison.Ordinal);
+            yield return LoadWild(
+                true, isBox ? FarmId : VillageId, isBox ? new Vector2Int(24, 3) : new Vector2Int(6, 16), id == "gift" ? 3 : 8, Morning, bag,
+                "economy", PlayModeTestHelpers.EconomyJson(isBoard ? 520 : 0, id == "gift" ? new[] { PlayModeTestHelpers.SlotJson("Pumpkin", 100) } : new string[0]), "quest", quest, SectionId, GuideJson(true, known, BothLines));
+            SelectLocale(locale);
+            yield return null;
+            yield return null;
+            switch (id)
+            {
+                case "board-part":
+                case "board-full":
+                    yield return OpenBoard();
+                    Assert.AreEqual(given == 0, Board.IsCoinsWaiting);
+                    break;
+                case "gift":
+                    yield return WaitForGoal(GuideGoalKind.Gift);
+                    break;
+                default:
+                    RequestShip();
+                    string words = id == "box-kept"
+                        ? GameText.Format(GameText.CurrentTable(), TextKeys.NoticeShippedKept, "3", "4")
+                        : GameText.Format(GameText.CurrentTable(), TextKeys.NoticeShipQuest, "4");
+                    Assert.AreEqual(words, Notice.Text);
+                    Assert.AreEqual(4, Bag.CountOf(CatnipItemId));
+                    break;
+            }
+
+            foreach (Vector3Int screen in Screens())
+            {
+                PhoneView view = PhoneView.Begin(screen.x, screen.y);
+                try
+                {
+                    yield return view.Settle(screen.z != 0);
+                    Canvas.ForceUpdateCanvases();
+                    string folder = Environment.GetEnvironmentVariable(CaptureVariable);
+                    if (!string.IsNullOrEmpty(folder))
+                    {
+                        view.Save(Path.Combine(folder, "m10f-fix4-" + id + "-" + screen.x + "-" + locale + ".png"));
+                    }
+                }
+                finally
+                {
+                    view.End();
+                }
+            }
+        }
+
         // ------------------------------------------------------------------ 주인과 함께
 
         [UnityTest]

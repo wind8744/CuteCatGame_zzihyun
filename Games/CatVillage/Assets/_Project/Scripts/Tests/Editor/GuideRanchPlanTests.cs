@@ -21,8 +21,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int PlantedOnDayOne = 4;
         private const int QuestCoins = 500;
 
-        [TestCase(CatnipSeeds, 8)]
-        [TestCase(CarrotSeeds, 10)]
+        [TestCase(CatnipSeeds, 9)]
+        [TestCase(CarrotSeeds, 9)]
         public void FollowingTheGuide_OpensTheRanchInTime(string firstSeedId, int latestDay)
         {
             for (int seed = 1; seed <= 5; seed++)
@@ -35,11 +35,13 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void EveryChoiceOnDayOne_OpensTheRanchByDayTen()
+        public void EveryChoiceOnDayOne_OpensTheRanchByDayNine()
         {
             // 첫날에는 캣닙과 당근을 여섯씩 준다. 넷부터 다 심는 것까지 모든 조합이다. 고침 3 앞에서는 당근이 많은 열세 칸이 13–21일이었다.
             var table = new StringBuilder("첫날의 캣닙 (줄) 과 당근 (칸) 마다 축사를 고친 날");
             int latest = 0;
+            int gifts = 0;
+            int choices = 0;
             for (int catnip = 0; catnip <= StartingSeeds; catnip++)
             {
                 table.Append('\n').Append(catnip).Append(':');
@@ -54,25 +56,65 @@ namespace CatGames.CatVillage.Editor.Tests
                     GuideVillageSim village = new GuideVillageSim(1) { FirstSeedId = CatnipSeeds }.PlantOnDayOne(CatnipSeeds, catnip, CarrotSeeds, carrot);
                     int day = village.Play(DaysPerSeason);
                     latest = System.Math.Max(latest, day);
+                    gifts += village.GiftDay == 3 || village.GiftDay == 4 ? 1 : 0;
+                    choices++;
                     table.Append(day.ToString().PadLeft(4));
                     AssertNothingWasted(village);
                 }
             }
 
             TestContext.Out.WriteLine(table);
-            Assert.LessOrEqual(latest, 10, table.ToString());
+            Assert.LessOrEqual(latest, 9, table.ToString());
+
+            // 선물하기는 줄 것이 있을 때만 뜬다. 셋째 날에 팔 것이 밭에서 나는 판 (당근만 심음) 에서는 마을에 빈손으로 가 뜨지 않기도 한다.
+            Assert.GreaterOrEqual(gifts, choices * 8 / 10, "선물하기가 거의 뜨지 않는다: " + gifts + "/" + choices);
         }
 
         [Test]
-        public void MoneyIsThereButNotTheSeeds_WildGoodsInTheBag_NeitherPaysNorSellsThem([Values(QuestCoins, QuestCoins + 40)] int coins)
+        public void MoneyIsThereButNotTheSeeds_BoardTakesOnlyTheGoods([Values(QuestCoins, QuestCoins + 40)] int coins)
         {
+            // 게시판은 재화를 마지막에 받는다 (결정 202). 재화 500 을 든 채 클로버 하나를 내러 가도 씨앗 값이 남는다.
             var village = new GuideVillageSim(1) { Day = 5, Coins = coins };
             village.SkipFirstDays();
             village.Give(Clover, 1);
             village.Give(Minnow, 2);
-            Assert.AreNotEqual(GuideTarget.Board, village.Pick().Target);
-            Assert.LessOrEqual(village.Play(DaysPerSeason), 14, village.Log);
+            Assert.LessOrEqual(village.Play(DaysPerSeason), 11, village.Log);
             AssertNothingWasted(village);
+        }
+
+        [TestCase(4, 0, 14, TestName = "Restart_DayFour_NothingLeft")]
+        [TestCase(DaysPerSeason, 0, DaysPerSeason + 5, TestName = "Restart_TheLastDayOfSpring_CarrotsWaitForAutumn")]
+        [TestCase(2 * DaysPerSeason - 6, 0, 14, TestName = "Restart_LateSummer")]
+        [TestCase(2 * DaysPerSeason - 4, 760, 14, TestName = "Restart_LateSummerWithMoney")]
+        [TestCase(4 * DaysPerSeason, 540, 14, TestName = "Restart_TheLastDayOfWinter")]
+        [TestCase(4 * DaysPerSeason + 1, 540, 14, TestName = "Restart_TheFirstDayOfSpring")]
+        public void Restart_NearTheEndOfASeason_LosesNoTime(int day, int coins, int within)
+        {
+            // 밭도 가방도 비운 채 다시 시작한 사람이다 (리뷰 3 의 재현). 앞 규칙에서는 넷째 날이 56일, 겨울의 마지막 날이 60일 걸렸다.
+            var village = new GuideVillageSim(1) { Day = day };
+            village.LoseEverything(coins);
+            int last = village.Play(day + 6 * DaysPerSeason);
+            TestContext.Out.WriteLine(day + "일에서 " + (last - day) + "일");
+            Assert.LessOrEqual(last - day, within, village.Log);
+            AssertNothingWasted(village);
+        }
+
+        [Test]
+        public void PlayingAlone_AnyHabit_OpensTheRanchInSpring([Values] bool isShippingAll)
+        {
+            // 안내를 끈 사람: 낼 것이 생길 때마다 내거나, 보이는 것을 다 상자에 넣는다. 앞 규칙에서는 다 넣는 사람이 65일이었다 (상자가 의뢰의 것까지 팔았다).
+            var days = new List<int>();
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var village = new GuideVillageSim(seed);
+                days.Add(village.PlayAlone(isShippingAll, 6 * DaysPerSeason));
+                Assert.AreEqual(0, village.QuestGoodsSold, "의뢰를 안 뒤에 의뢰의 것이 한 번의 누름으로 팔렸다\n" + village.Log);
+            }
+
+            days.Sort();
+            TestContext.Out.WriteLine("안내 없이: 가운데 " + days[days.Count / 2] + ", 끝 " + days[days.Count - 1]);
+            Assert.LessOrEqual(days[days.Count / 2], 14);
+            Assert.LessOrEqual(days[days.Count - 1], DaysPerSeason);
         }
 
         [Test]
@@ -84,7 +126,6 @@ namespace CatGames.CatVillage.Editor.Tests
                 village.FillWithFurniture(emptySlots);
                 Assert.LessOrEqual(village.Play(DaysPerSeason), 14, village.Log);
                 Assert.AreEqual(0, village.Refusals, "가방에 안 들어가는 것을 시켰다\n" + village.Log);
-                Assert.AreEqual(0, village.PaidTooEarlyDay, village.Log);
             }
         }
 
@@ -133,12 +174,12 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.LessOrEqual(village.Play(DaysPerSeason), DaysPerSeason, village.Log);
         }
 
-        // 시킨 대로만 한 판에서: 씨앗 값 없이 재화를 내지 않았고, 의뢰의 들의 것을 팔지 않았고, 할 수 없는 일을 시키지 않았다.
+        // 시킨 대로만 한 판에서: 의뢰의 것을 팔지 않았고, 할 수 없는 일을 시키지 않았고, 팔 것을 든 채 자게 하지 않았다.
         private static void AssertNothingWasted(GuideVillageSim village)
         {
-            Assert.AreEqual(0, village.PaidTooEarlyDay, "씨앗 값이 모자란데 재화를 냈다\n" + village.Log);
             Assert.AreEqual(0, village.QuestGoodsSold, "의뢰에 낼 것을 상자에 넣게 했다\n" + village.Log);
             Assert.AreEqual(0, village.Refusals, "할 수 없는 일을 시켰다\n" + village.Log);
+            Assert.LessOrEqual(village.LongestHeld, 1, "팔 것을 든 채 두 밤 넘게 자게 했다\n" + village.Log);
         }
     }
 }

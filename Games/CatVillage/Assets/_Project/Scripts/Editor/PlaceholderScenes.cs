@@ -1213,6 +1213,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(economy, "_settings", gameSettings);
             SetObject(economy, "_inventory", inventory);
             SetObject(economy, "_seasons", seasons);
+            SetObject(economy, "_quests", questController);
 
             SetObject(follow, "_target", player.transform);
             SetObject(follow, "_settings", gameSettings);
@@ -1300,6 +1301,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(questController, "_inventory", inventory);
             SetObject(questController, "_economy", economy);
             SetObject(questController, "_board", questBoard);
+            SetObject(questController, "_guide", guide);
 
             SetObject(cooking, "_settings", cookingSettings);
             SetObject(cooking, "_inventory", inventory);
@@ -2238,7 +2240,8 @@ namespace CatGames.CatVillage.Editor
                 rowCounts.Add(count);
             }
 
-            CreateQuestCell(
+            // 재화는 재료를 다 낸 뒤에 받으므로 맨 아래 줄이고, 그 전에는 QuestBoardPanel 이 줄 전체를 흐리게 한다.
+            Image coinsRow = CreateQuestCell(
                 window.transform, "Coins", new Vector2(QuestLeftColumnX, QuestBottomRowY), cellSize,
                 coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount);
 
@@ -2260,6 +2263,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowCounts", rowCounts);
             SetObject(panel, "_coinsCount", coinsCount);
+            SetObject(panel, "_coinsRow", coinsRow.gameObject.AddComponent<CanvasGroup>());
 
             contentObject.SetActive(false);
             return panel;

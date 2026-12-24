@@ -927,7 +927,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.DecorJson(BaseLevel, pieceJsons));
         }
 
-        // [정지] 로 Farm 의 출하 상자 아래에서 시작한다. 재화는 0 이고 상자는 비어 있다.
+        // [정지] 로 Farm 의 출하 상자 아래에서 시작한다. 재화는 0 이고 상자는 비어 있다. 의뢰는 아직 모른다 (알면 캣닙을 남긴다, 결정 201).
         private IEnumerator LoadBesideBin(string inventoryJson)
         {
             return LoadWild(
@@ -938,7 +938,9 @@ namespace CatGames.CatVillage.Tests
                 SeededMinute,
                 inventoryJson,
                 "economy",
-                PlayModeTestHelpers.EconomyJson(0));
+                PlayModeTestHelpers.EconomyJson(0),
+                "guide",
+                PlayModeTestHelpers.GuideOffJson());
         }
 
         // 조각이 있는 칸은 무엇을 골랐든 참이다. 열린 바닥은 가구를 골랐을 때만 참이고, 나머지 칸은 언제나 거짓이다.

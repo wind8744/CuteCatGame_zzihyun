@@ -18,6 +18,9 @@ namespace CatGames.CatVillage.UI
     {
         private const string ProgressSeparator = " / ";
 
+        // 아직 차례가 아닌 재화 줄의 진하기. 숫자를 읽을 수는 있어야 한다.
+        private const float WaitingAlpha = 0.45f;
+
         [SerializeField] private GameObject _content;
         [SerializeField] private Button _closeButton;
         [SerializeField] private Button _deliverButton;
@@ -26,6 +29,7 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image[] _rowIcons;
         [SerializeField] private TMP_Text[] _rowCounts;
         [SerializeField] private TMP_Text _coinsCount;
+        [SerializeField] private CanvasGroup _coinsRow;
 
         private EventBus _bus;
         private int _rowCount;
@@ -40,6 +44,9 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>재화의 줄에 보이는 글자 ("0 / 500").</summary>
         public string CoinsText => _coinsCount.text;
+
+        /// <summary>재화의 줄이 흐리면 true: 재료를 다 낸 뒤에 받는다.</summary>
+        public bool IsCoinsWaiting => _coinsRow.alpha < 1f;
 
         /// <summary>완수 표시가 떠 있으면 true (Deliver 는 꺼져 있다).</summary>
         public bool IsCompletedShown => _status.activeSelf;
@@ -100,9 +107,10 @@ namespace CatGames.CatVillage.UI
             _rowCounts[row].text = FormatProgress(delivered, required);
         }
 
-        /// <summary>재화의 줄에 "낸 재화 / 필요 재화"를 넣는다.</summary>
-        public void SetCoins(int delivered, int required)
+        /// <summary>재화의 줄에 "낸 재화 / 필요 재화"를 넣는다. isTheirTurn 이 false 면 줄을 흐리게 한다: 재화는 재료를 다 낸 뒤에 받는다 (결정 202).</summary>
+        public void SetCoins(int delivered, int required, bool isTheirTurn)
         {
+            _coinsRow.alpha = isTheirTurn ? 1f : WaitingAlpha;
             _coinsCount.text = FormatProgress(delivered, required);
         }
 

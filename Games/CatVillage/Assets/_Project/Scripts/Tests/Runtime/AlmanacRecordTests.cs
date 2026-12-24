@@ -274,8 +274,10 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Ship_KeepsRecord()
         {
+            // 의뢰를 모르는 사람이다. 알면 상자가 당근을 남긴다 (결정 201).
             yield return LoadHome(
-                true, _homeFloor, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, 1)));
+                true, _homeFloor, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CarrotItemId, 1)),
+                "guide", PlayModeTestHelpers.GuideOffJson());
 
             RequestShip();
             Assert.AreEqual(0, Bag.CountOf(CarrotItemId), "전제: Carrot 이 가방에서 빠졌다");

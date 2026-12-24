@@ -23,11 +23,12 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int Summer = 0b0010;
         private const int Autumn = 0b0100;
         private const int SeedPrice = 10;
+        private const int CatnipPrice = 25;
+        private const int CarrotPrice = 60;
 
         // 처음 며칠과 첫 만남이 끝난 봄의 하루.
         private const int LaterDay = 8;
 
-        private const int SavingDays = 10;
         private const int SpareSeeds = 6;
 
         private GuideRules _rules;
@@ -37,7 +38,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [SetUp]
         public void SetUp()
         {
-            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SavingDays, SpareSeeds);
+            _rules = new GuideRules(PlaceholderGuide.CreateGoals(), SpareSeeds);
             _ledger = new GuideLedger();
             _ledger.SetOn(true);
             _facts = NewGame();
@@ -84,11 +85,19 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.Coins = 0;
             AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
 
+            // 셋째 날에 아는 것은 줍기다. 의뢰는 아직 모르므로 클로버를 모으라고 하지 않는다.
+            WakeNextDay();
+            _facts.DryCrops = 0;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            _facts.IsBoxFilled = true;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+
             WakeNextDay();
             _facts.DryCrops = 0;
             AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
             _facts.HasOpenedBoard = true;
-            AssertGather(GuideGoalKind.Fish, Minnow, 0);
+            _facts.IsQuestKnown = true;
+            AssertGather(GuideGoalKind.Forage, Clover, 0);
         }
 
         [Test]
@@ -98,19 +107,29 @@ namespace CatGames.CatVillage.Editor.Tests
             _ledger.MarkGoal("greet");
             MakeBroke();
             _facts.Coins = 100;
+            _facts.IsErrandHere = true;
+            _facts.ForageHere = 2;
             SetDay(2);
             AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
-            _facts.Coins = 0;
-            _facts.IsBoxFilled = true;
-            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
 
-            // 스스로 먼저 본 사람은 그대로 이룬 것이고, 이튿날 다시 시키지 않는다.
+            // 셋째 날: 사기 전에 여기 난 것을 주워 밑천에 보탠다.
+            SetDay(3);
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            SetDay(4);
+            AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
+
+            // 스스로 먼저 본 사람은 그대로 이룬 것이고, 넷째 날에 다시 시키지 않는다.
+            SetDay(2);
             _facts.HasOpenedBoard = true;
+            _facts.IsQuestKnown = true;
             Judge();
             SetDay(3);
-            AssertGather(GuideGoalKind.Fish, Minnow, 0);
-            SetDay(4);
             AssertGather(GuideGoalKind.Forage, Clover, 0);
+            _facts.GetEntry(Clover).IsFoundNow = false;
+            Assert.AreNotEqual(GuideGoalKind.Fish, Judge().Goal);
+            SetDay(4);
+            _facts.GetEntry(Clover).IsFoundNow = false;
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
         }
 
         [Test]
@@ -246,11 +265,19 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.ProduceInBag = 1;
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
 
-            // 의뢰의 것이 섞여 있으면 게시판에 갖다준 뒤에 넣는다.
+            // 의뢰의 것이 섞여 있어도 상자가 남기므로 그대로 넣는다. 의뢰의 것뿐이면 팔 것을 더 찾는다.
+            _facts.IsQuestKnown = true;
             _facts.ProduceInBag = 2;
             _facts.GetEntry(Clover).InBag = 1;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+            _facts.ProduceInBag = 1;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
             _facts.GetEntry(Clover).InBag = 0;
+
+            // 여기 난 것이 더 있으면 하나 줍고 상자에 가지 않는다.
+            _facts.ForageHere = 1;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            _facts.ForageHere = 0;
 
             // 넣으면 내일 재화가 된다. 기다리는 동안 다음 목표다.
             Ship();
@@ -333,6 +360,9 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.GetEntry(Clover).Delivered = 5;
             _facts.ProduceInBag = 0;
             AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
+            _facts.ForageHere = 1;
+            AssertShown(GuideGoalKind.FindGoods, 0, 0, GuideTarget.Goods);
+            _facts.ForageHere = 0;
             _facts.Coins = 0;
             AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
         }
@@ -427,29 +457,131 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Sell_NeverWhatTheBoardWants()
+        public void Sell_OnlyWhatTheBoxTakesInOnePress()
         {
             FinishFirstMeetings(LaterDay);
             WaitForWild();
             _facts.IsBoxHere = true;
             _facts.GetEntry(Clover).InBag = 2;
-            _facts.ProduceInBag = 6;
+            _facts.ProduceInBag = 2;
             AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+            _facts.ProduceInBag = 3;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+
+            // 의뢰를 모르는 동안에는 상자가 다 가져간다.
+            _facts.IsQuestKnown = false;
+            _facts.ProduceInBag = 2;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        [Test]
+        public void Sell_WhileFishing_WaitsForTheLastCast()
+        {
+            // 농장의 물가에서 딴 물고기가 물 때마다 상자에 다녀오게 하지 않는다. 그날의 첫 번은 넣는다: 빈 상자로 밤을 넘기지 않는다.
+            FinishFirstMeetings(LaterDay);
+            _facts.IsBoxHere = true;
+            _facts.GetEntry(Clover).IsFoundNow = false;
+            _facts.ProduceInBag = 1;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+            _facts.IsBoxFilled = true;
+            AssertGather(GuideGoalKind.Fish, Minnow, 0);
+            _facts.GetEntry(Minnow).IsFoundNow = false;
+            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
+        }
+
+        // ------------------------------------------------------------------ 이웃에게 선물하기 (결정 200)
+
+        [Test]
+        public void Gift_OnceOnDayThreeOrFour_WhenThereIsSomethingToSpare([Values(2, 3, 4, 5)] int day)
+        {
+            MakeGiftDay(day);
+            Assert.AreEqual(day == 3 || day == 4, Judge().Goal == GuideGoalKind.Gift, "날: " + day);
+
+            // 다섯째 날에는 못 했어도 지나간다. 해낸 것으로 적지 않는다.
+            Assert.IsFalse(_ledger.HasGoal("gift"));
+        }
+
+        [Test]
+        public void Gift_NeverAsksForQuestGoodsOrSeeds([Values] bool isQuestKnown)
+        {
+            MakeGiftDay(3);
+            AssertShown(GuideGoalKind.Gift, 0, 0, GuideTarget.Neighbor);
+            _facts.IsQuestKnown = isQuestKnown;
+            _facts.GetEntry(Catnip).InBag = 1;
+            _facts.PlantableSeeds = 4;
+            Assert.AreNotEqual(GuideGoalKind.Gift, Judge().Goal, "의뢰에 낼 것을 선물하라고 했다");
+            _facts.ProduceInBag = 2;
+            AssertShown(GuideGoalKind.Gift, 0, 0, GuideTarget.Neighbor);
+        }
+
+        [Test]
+        public void Gift_NobodyAroundOrAwayFromTheVillage_IsSkipped([Values] bool isAway)
+        {
+            MakeGiftDay(3);
+            _facts.IsErrandHere = !isAway;
+            _facts.NeighborsOutdoors = isAway ? 2 : 0;
+            Assert.AreNotEqual(GuideGoalKind.Gift, Judge().Goal);
+        }
+
+        [Test]
+        public void Gift_WaitsForWhatGrowsHere()
+        {
+            // 난 것이 남아 있으면 마저 줍고 나서 준다. 재화가 넉넉하면 줍기를 시키지 않으므로 바로다.
+            MakeGiftDay(3);
+            _facts.Coins = 0;
+            _facts.ForageHere = 2;
+            _facts.HasEmptySlot = true;
+            Assert.AreNotEqual(GuideGoalKind.Gift, Judge().Goal);
+            _facts.ForageHere = 0;
+            AssertShown(GuideGoalKind.Gift, 0, 0, GuideTarget.Neighbor);
+        }
+
+        [Test]
+        public void Gift_AlreadyGivenOnce_IsNeverAsked()
+        {
+            MakeGiftDay(2);
+            _facts.HasGifted = true;
+            Judge();
+            SetDay(3);
+            Assert.AreNotEqual(GuideGoalKind.Gift, Judge().Goal);
+            Assert.IsTrue(_ledger.HasGoal("gift"));
+        }
+
+        [Test]
+        public void Gift_StampOnlyWhenGiven_AndNeverHoldsTheFarewell()
+        {
+            MakeGiftDay(4);
+            GuidePick gift = Judge();
+            Assert.AreEqual(GuideGoalKind.Gift, gift.Goal, "전제");
+            SetDay(5);
+            Assert.IsFalse(_rules.IsReached(gift, 0, Judge(), _facts, _ledger), "하지 않은 선물에 도장을 찍었다");
+            CompleteQuest();
+            _facts.HasVisitedRanch = true;
+            _facts.HasTendedAnimal = true;
+            AssertShown(GuideGoalKind.Farewell, 0, 0, GuideTarget.None);
+            _facts.HasGifted = true;
+            Judge();
+            Assert.IsTrue(_rules.IsReached(gift, 0, GuidePick.None, _facts, _ledger));
         }
 
         // ------------------------------------------------------------------ 무엇을 몇 개 살지, 팔지 낼지
 
-        [Test]
-        public void Buy_MoneyIsFarAway_FillsTheHomeFieldWithTheCheapest([Values(4, 40)] int coinsInSeeds)
+        [TestCase(4, 4)]
+        [TestCase(19, 12)]
+        public void Buy_CannotPayForTheQuestSeedsYet_GrowsTheCheapest(int coinsInSeeds, int expected)
         {
+            // 의뢰의 씨앗 스물의 값이 없다. 먼저 심으면 상자가 남기는 것이라 재화로 돌아오지 않는다.
             FinishFirstMeetings(LaterDay);
             WaitForWild();
             _facts.FreeSoil = 12;
             _facts.SpareSoil = 0;
             _facts.PlantableSeeds = 0;
             _facts.Coins = coinsInSeeds * SeedPrice;
-            AssertShown(GuideGoalKind.BuyMore, 0, Math.Min(12, coinsInSeeds), GuideTarget.SeedShop);
-            Assert.AreEqual(GuidePick.NoIndex, Judge().Entry);
+            AssertPurchase(GuidePick.NoIndex, expected);
+
+            // 값이 모이면 철이 먼저 끝나는 의뢰의 것부터다.
+            _facts.Coins = 20 * SeedPrice;
+            AssertPurchase(Carrot, 10);
         }
 
         [TestCase(17, 12, TestName = "Buy_FiveOver_StaysHome")]
@@ -459,6 +591,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             FinishFirstMeetings(LaterDay);
             WaitForWild();
+            MakeQuestSeedsDear();
             _facts.FreeSoil = 12;
             _facts.SpareSoil = 8;
             _facts.Coins = coinsInSeeds * SeedPrice;
@@ -468,15 +601,15 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Buy_MoneyIsInSight_BuysTheMissingQuestCrop()
         {
-            // 이틀 뒤면 모인다: 상자 460, 이틀 안에 거둘 것 200. 의뢰의 씨앗은 스무 개다. 마을에서 차례로 산다.
+            // 할 일을 마저 하면 다 모인다: 상자 300, 밭 200. 의뢰의 씨앗은 스무 개다. 마을에서 차례로 산다.
             FinishFirstMeetings(LaterDay);
             _facts.IsErrandHere = true;
             WaitForWild();
             _facts.FreeSoil = 10;
             _facts.SpareSoil = 8;
             _facts.Coins = 200;
-            _facts.IncomingCoins = 460;
-            _facts.AddRipeningCoins(1, 200);
+            _facts.GoodsCoins = 300;
+            _facts.CropCoins = 200;
             AssertPurchase(Carrot, 10);
             _facts.GetEntry(Carrot).Seeds = 10;
             _facts.PlantableSeeds = 10;
@@ -500,65 +633,101 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void Buy_QuestSeedTooDear_GrowsTheCheapestInstead()
         {
-            // 재화는 이미 냈고 당근만 남았는데 그 씨앗 값이 없다. 여기서 멈추면 다시 움직일 밑천이 없다.
+            // 재화까지 먼저 낸 옛 저장이다. 당근만 남았는데 그 씨앗 값이 없다. 여기서 멈추면 다시 움직일 밑천이 없다.
             FinishFirstMeetings(LaterDay);
             FinishAllBut(Carrot);
             _facts.GetEntry(Carrot).SeedPrice = 2 * SeedPrice;
+            _facts.GetEntry(Carrot).SeedCost = 2 * SeedPrice;
             _facts.Coins = SeedPrice;
             AssertShown(GuideGoalKind.BuyMore, 0, 1, GuideTarget.SeedShop);
             Assert.AreEqual(GuidePick.NoIndex, Judge().Entry);
         }
 
         [Test]
-        public void Crops_AreSoldUntilTheMoneyIsThere_ThenKept()
+        public void Deliver_QuestCropsAtOnce_ButTheMoneyLast()
         {
+            // 게시판은 재료가 다 찬 뒤에만 재화를 받는다 (결정 202). 낼 것이 있으면 재화가 얼마든 가도 되고, 재화만으로는 가지 않는다.
             FinishFirstMeetings(LaterDay);
             WaitForWild();
-            _facts.IsBoxHere = true;
-            _facts.GetEntry(Carrot).InBag = 10;
-            _facts.GetEntry(Catnip).Growing = 10;
-            _facts.ProduceInBag = 10;
-            _facts.Coins = 499;
-            AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
-            _facts.Coins = 500;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-        }
-
-        [Test]
-        public void Pay_WaitsUntilTheLastSeedsAreCoveredToo()
-        {
-            FinishFirstMeetings(LaterDay);
-            WaitForWild();
-            _facts.Coins = 500 + 20 * SeedPrice - 1;
-            Assert.AreEqual(GuideGoalKind.BuyMore, Judge().Goal);
-            _facts.Coins++;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-
-            // 불릴 흙이 없으면 기다리지 않는다.
-            _facts.Coins = 500;
             _facts.FreeSoil = 0;
+            _facts.PromisingCrops = 1;
+            _facts.GetEntry(Carrot).InBag = 1;
+            _facts.ProduceInBag = 1;
+            foreach (int coins in new[] { 0, 499, 500, 540 })
+            {
+                _facts.Coins = coins;
+                AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+            }
+
+            _facts.GetEntry(Carrot).InBag = 0;
+            _facts.ProduceInBag = 0;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+            FinishItems(GuidePick.NoIndex);
+            _facts.Coins = 499;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+            _facts.Coins = 500;
             AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
         }
 
         [Test]
-        public void SeasonEnding_KeepsQuestCropsAndBuysThemFirst()
+        public void Buy_StopsWhenEnoughIsComing()
+        {
+            // 의뢰의 것은 다 심었거나 냈다. 재화가 모자란 만큼만 더 불린다.
+            FinishFirstMeetings(LaterDay);
+            FinishItems(Catnip);
+            _facts.GetEntry(Catnip).Growing = 10;
+            _facts.PromisingCrops = 10;
+            _facts.FreeSoil = 10;
+            _facts.CropCoins = 10 * CatnipPrice;
+            _facts.Coins = 499;
+            AssertPurchase(GuidePick.NoIndex, 10);
+            _facts.Coins = 500;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+
+            // 자라는 캣닙 열은 의뢰의 몫이라 재화로 세지 않는다. 하나 더 자라면 그것은 팔 것이다.
+            _facts.Coins = 499;
+            _facts.GetEntry(Catnip).Growing = 11;
+            _facts.CropCoins = 11 * CatnipPrice;
+            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
+        }
+
+        [Test]
+        public void Buy_KeepsGrowingForTheSeedsOfAnotherSeason()
+        {
+            // 당근은 이 철에 못 심는다. 의뢰의 몫만 모였다고 멈추면 제철이 왔을 때 씨앗을 살 값이 없다.
+            FinishFirstMeetings(LaterDay);
+            FinishItems(Carrot);
+            _facts.GetEntry(Carrot).CanRipen = false;
+            _facts.FreeSoil = 10;
+            _facts.Coins = 500 + (10 * _facts.GetEntry(Carrot).SeedCost) - 1;
+            AssertPurchase(GuidePick.NoIndex, 10);
+            _facts.Coins++;
+            Assert.AreNotEqual(GuideGoalKind.BuyMore, Judge().Goal);
+        }
+
+        [Test]
+        public void SeasonEnding_BuysWhatEndsFirst()
         {
             FinishFirstMeetings(DaysPerSeason - 9);
             WaitForWild();
+            _facts.Coins = 20 * SeedPrice;
             AssertPurchase(Carrot, 10);
-            _facts.IsBoxHere = true;
-            _facts.GetEntry(Carrot).InBag = 1;
-            _facts.ProduceInBag = 1;
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
+            _facts.GetEntry(Carrot).HasSeedRoom = false;
+            AssertPurchase(Catnip, 10);
         }
 
         [Test]
         public void LastDaysOfSpring_SkipsCarrotThatCannotRipen()
         {
-            // 캣닙은 여름에도 자라 급하지 않다. 재화부터 불린다 (가장 싼 씨앗).
             FinishFirstMeetings(DaysPerSeason - 1);
             WaitForWild();
-            AssertPurchase(GuidePick.NoIndex, 10);
+            AssertPurchase(Catnip, 10);
+
+            // 봄의 마지막 날에 심은 캣닙도 여름에 익는다. 재화가 모자라도 멈추지 않는다.
+            SetDay(DaysPerSeason);
+            WaitForWild();
+            _facts.Coins = 40;
+            AssertPurchase(GuidePick.NoIndex, 4);
         }
 
         [Test]
@@ -602,16 +771,13 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.IsBoxFilled = true;
             AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
 
-            // 재화를 모으는 동안에는 시키지 않는다. 밭이 불려 준다.
-            _facts.IsBoxFilled = false;
-            _facts.RemainingQuestCoins = 500;
-            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
         }
 
         [Test]
         public void Ship_OnlyQuestGoodsInTheBag_IsNotAsked()
         {
             FinishOpeningExcept("ship");
+            _facts.IsQuestKnown = true;
             _facts.GetEntry(Clover).InBag = 2;
             _facts.ProduceInBag = 2;
             Assert.AreNotEqual(GuideGoalKind.Ship, Judge().Goal);
@@ -622,72 +788,6 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void MoneyWithoutSeedMoney_KeepsAwayFromTheBoard()
-        {
-            // 게시판은 무엇을 내러 가든 재화 500 을 함께 가져간다. 클로버 하나 때문에 가면 남은 씨앗 스무 개의 값이 없어진다.
-            FinishFirstMeetings(LaterDay);
-            _facts.Coins = 540;
-            _facts.FreeSoil = 0;
-            _facts.PromisingCrops = 18;
-            _facts.GetEntry(Clover).InBag = 1;
-            _facts.ProduceInBag = 1;
-            _facts.IsBoxHere = true;
-            AssertShown(GuideGoalKind.Rest, 0, 0, GuideTarget.Bed);
-            _facts.ProduceInBag = 4;
-            Assert.AreNotEqual(GuideTarget.ShippingBox, Judge().Target, "클로버까지 팔게 한다");
-
-            // 심을 흙이 있으면 씨앗부터 산다. 재화가 의뢰의 몫보다 적어지면 게시판은 아이템만 받는다.
-            _facts.FreeSoil = 10;
-            AssertShown(GuideGoalKind.BuyMore, 0, 10, GuideTarget.SeedShop);
-            _facts.Coins = 440;
-            Assert.AreEqual(GuideGoalKind.Forage, Judge().Goal);
-            WaitForWild();
-            AssertShown(GuideGoalKind.Deliver, 0, 0, GuideTarget.Board);
-        }
-
-        [Test]
-        public void MoneyWithoutSeedMoney_BoardNotSeenYet_Waits()
-        {
-            FinishOpeningExcept(null);
-            _ledger.MarkGoal("greet");
-            _facts.Coins = 540;
-            _facts.PlantableSeeds = 0;
-            _facts.PromisingCrops = 4;
-            WaitForWild();
-            Assert.AreEqual(GuideGoalKind.BuyMore, Judge().Goal);
-            _facts.Coins = 440;
-            AssertShown(GuideGoalKind.SeeBoard, 0, 0, GuideTarget.Board);
-        }
-
-        [Test]
-        public void MoneyWithoutSeedMoney_BagFull_EmptiesIntoTheBox()
-        {
-            FinishFirstMeetings(LaterDay);
-            _facts.Coins = 540;
-            _facts.RipeCrops = 2;
-            _facts.PromisingCrops = 2;
-            _facts.GetEntry(Clover).InBag = 1;
-            _facts.ProduceInBag = 1;
-            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
-        }
-
-        [Test]
-        public void Buy_SeedThatRipensBeforePayday_IsNotBoughtForTheQuest()
-        {
-            // 사흘 뒤에야 모인다. 오늘 심은 캣닙은 이틀이면 익어 그 전에 팔린다: 의뢰의 몫으로 사면 심을 때마다 하나가 다시 모자란다.
-            FinishFirstMeetings(LaterDay);
-            WaitForWild();
-            _facts.FreeSoil = 10;
-            _facts.GetEntry(Carrot).Delivered = 10;
-            _facts.Coins = 100;
-            _facts.AddRipeningCoins(2, 500);
-            AssertPurchase(GuidePick.NoIndex, 10);
-            _facts.ClearRipeningCoins();
-            _facts.AddRipeningCoins(1, 500);
-            AssertPurchase(Catnip, 10);
-        }
-
-        [Test]
         public void Buy_BagFull_AsksToMakeRoom([Values] bool isQuestSeed)
         {
             FinishFirstMeetings(LaterDay);
@@ -695,6 +795,10 @@ namespace CatGames.CatVillage.Editor.Tests
             if (isQuestSeed)
             {
                 FinishAllBut(Carrot);
+            }
+            else
+            {
+                MakeQuestSeedsDear();
             }
 
             _facts.HasCheapestSeedRoom = false;
@@ -723,8 +827,16 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.RipeCrops = 1;
             _facts.HasHarvestRoom = false;
             _facts.CanEmptyBag = true;
+            _facts.ProduceInBag = 3;
             AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
-            _facts.GetEntry(Clover).InBag = 5;
+
+            // 팔 것과 의뢰의 것이 섞였으면 가까운 데서 비운다. 의뢰의 것뿐이면 어디서든 게시판이다: 상자는 그것을 받지 않는다.
+            _facts.GetEntry(Clover).InBag = 2;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.ShippingBox);
+            _facts.IsErrandHere = true;
+            AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.Board);
+            _facts.IsErrandHere = false;
+            _facts.GetEntry(Clover).InBag = 3;
             AssertShown(GuideGoalKind.MakeRoom, 0, 0, GuideTarget.Board);
         }
 
@@ -824,7 +936,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             GuideGoal[] goals = PlaceholderGuide.CreateGoals();
             Array.Resize(ref goals, 8);
-            _rules = new GuideRules(goals, SavingDays, SpareSeeds);
+            _rules = new GuideRules(goals, SpareSeeds);
             FinishFirstMeetings(LaterDay);
             Assert.AreEqual(GuideGoalKind.Farewell, Judge().Goal);
         }
@@ -832,7 +944,7 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void EmptyTable_ShowsNothing()
         {
-            _rules = new GuideRules(Array.Empty<GuideGoal>(), SavingDays, SpareSeeds);
+            _rules = new GuideRules(Array.Empty<GuideGoal>(), SpareSeeds);
             Assert.AreEqual(GuideGoalKind.None, Judge().Goal);
         }
 
@@ -969,9 +1081,15 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.GetEntry(Clover).IsFoundNow = false;
         }
 
+        // 재화까지 먼저 낸 옛 저장. 지금의 게시판에서는 재료가 다 차기 전에 재화를 낼 수 없다.
         private void FinishAllBut(int open)
         {
             _facts.RemainingQuestCoins = 0;
+            FinishItems(open);
+        }
+
+        private void FinishItems(int open)
+        {
             for (int i = 0; i < _facts.EntryCount; i++)
             {
                 _facts.GetEntry(i).Delivered = i == open ? 0 : _facts.GetEntry(i).Required;
@@ -982,6 +1100,28 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             AssertShown(goal, count, _facts.GetEntry(entry).Required, goal == GuideGoalKind.Fish ? GuideTarget.FishingWater : GuideTarget.ForageSpot);
             Assert.AreEqual(entry, Judge().Entry);
+        }
+
+        // 의뢰의 씨앗 값을 다 치르기에는 재화가 한참 모자라다.
+        private void MakeQuestSeedsDear()
+        {
+            _facts.GetEntry(Carrot).SeedCost = 100 * SeedPrice;
+            _facts.GetEntry(Carrot).SeedPrice = 100 * SeedPrice;
+        }
+
+        // 처음 며칠의 하루: 마을에 와 있고 인사했고 들에서 주운 것 하나가 가방에 있다. 상자에 넣고 왔고 살 재화는 없다. 의뢰는 모른다.
+        private void MakeGiftDay(int day)
+        {
+            FinishOpeningExcept(null);
+            _ledger.MarkGoal("greet");
+            _ledger.MarkGoal("seeBoard");
+            MakeBroke();
+            _facts.IsBoxFilled = true;
+            SetDay(day);
+            WaitForWild();
+            _facts.IsErrandHere = true;
+            _facts.HasGreeted = true;
+            _facts.ProduceInBag = 1;
         }
 
         private void AssertPurchase(int entry, int count)
@@ -1031,7 +1171,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private void SetCrop(int index, int seasons, int daysToGrow)
         {
             GuideQuestEntry entry = _facts.GetEntry(index);
-            entry.DaysToGrow = daysToGrow;
+            entry.SellPrice = index == Catnip ? CatnipPrice : CarrotPrice;
             entry.DaysLeft = GuideSeasons.CountDaysLeft(seasons, _facts.Day, DaysPerSeason) - daysToGrow;
             entry.CanRipen = GuideSeasons.CanRipen(seasons, _facts.Day, DaysPerSeason, daysToGrow);
             entry.SeedCost = SeedPrice;
@@ -1117,6 +1257,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _ledger.MarkGoal("seeBoard");
             MakeBroke();
             _facts.Coins = 100;
+            _facts.IsQuestKnown = true;
             SetDay(day);
         }
 

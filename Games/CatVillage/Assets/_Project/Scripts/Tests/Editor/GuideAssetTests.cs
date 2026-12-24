@@ -26,6 +26,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(goals[i].IsOpening, row.IsOpening, row.Id);
                 Assert.AreEqual(goals[i].Picture, row.Picture, row.Id);
                 Assert.AreEqual(goals[i].FromDay, row.FromDay, row.Id);
+                Assert.AreEqual(goals[i].ToDay, row.ToDay, row.Id);
             }
 
             Assert.AreNotEqual(ActionKind.None, settings.GetStatePicture(GuideGoalKind.MakeRoom));
@@ -61,10 +62,11 @@ namespace CatGames.CatVillage.Editor.Tests
                 ids,
                 new[]
                 {
-                    "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "visitRanch", "tendAnimal",
+                    "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "visitRanch", "tendAnimal", "gift",
                 });
             Assert.AreEqual("press", GuideGoal.PressedLineId);
             Assert.AreEqual("walk", GuideGoal.WalkedLineId);
+            Assert.AreEqual("questKnown", GuideGoal.QuestKnownId);
         }
 
         [Test]
@@ -87,6 +89,9 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             AssertInvalid(new GuideGoal("", GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
             AssertInvalid(new GuideGoal(GuideGoal.FarewellId, GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
+            AssertInvalid(new GuideGoal(GuideGoal.QuestKnownId, GuideGoalKind.Greet, 0, true, false, ActionKind.Talk));
+            AssertInvalid(new GuideGoal("gift", GuideGoalKind.Gift, 0, true, false, ActionKind.Talk, 4, 3));
+            AssertInvalid(new GuideGoal("rest", GuideGoalKind.Rest, 0, false, false, ActionKind.Sleep, 0, 3));
             AssertInvalid(new GuideGoal("rest", GuideGoalKind.MakeRoom, 0, true, false, ActionKind.Ship));
             AssertInvalid(new GuideGoal("greet", GuideGoalKind.Greet, 0, false, false, ActionKind.Talk));
             AssertInvalid(new GuideGoal("deliver", GuideGoalKind.Deliver, 0, true, false, ActionKind.Open));

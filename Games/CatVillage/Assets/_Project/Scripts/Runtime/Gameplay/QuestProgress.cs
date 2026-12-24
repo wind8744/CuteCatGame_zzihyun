@@ -91,16 +91,11 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>완수했으면 true. 한 번 완수하면 되돌아가지 않는다.</summary>
         public bool IsComplete => _completedDay >= 1;
 
-        /// <summary>모든 줄과 재화가 찼으면 true. 줄이 없고 재화가 0 이어도 true.</summary>
-        public bool IsSatisfied
+        /// <summary>아이템 줄이 모두 찼으면 true. 재화는 그 뒤에만 낼 수 있다 (결정 202: 먼저 받으면 남은 작물의 씨앗 값이 없어진다). 줄이 없어도 true.</summary>
+        public bool AreItemsDelivered
         {
             get
             {
-                if (_deliveredCoins < _requiredCoins)
-                {
-                    return false;
-                }
-
                 for (int i = 0; i < _itemIds.Length; i++)
                 {
                     if (_deliveredCounts[i] < _requiredCounts[i])
@@ -112,6 +107,9 @@ namespace CatGames.CatVillage.Gameplay
                 return true;
             }
         }
+
+        /// <summary>모든 줄과 재화가 찼으면 true. 줄이 없고 재화가 0 이어도 true.</summary>
+        public bool IsSatisfied => _deliveredCoins >= _requiredCoins && AreItemsDelivered;
 
         /// <summary>index 번째 줄의 아이템 id. 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public string GetItemId(int index)
@@ -160,6 +158,13 @@ namespace CatGames.CatVillage.Gameplay
             return NotFound;
         }
 
+        /// <summary>의뢰가 그 아이템을 더 바라는 수. 의뢰의 것이 아니거나 완수했으면 0. 할당이 없다.</summary>
+        public int CountWanted(string itemId)
+        {
+            int index = IsComplete ? NotFound : IndexOf(itemId);
+            return index == NotFound ? 0 : _requiredCounts[index] - _deliveredCounts[index];
+        }
+
         /// <summary>index 번째 줄에 count 개를 낸다. 남은 수까지만 받고 받은 수를 돌려준다. 완수한 뒤에는 0. count 가 1 보다 작으면 ArgumentOutOfRangeException.</summary>
         public int Deliver(int index, int count)
         {
@@ -180,8 +185,8 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
-        /// 가진 재화 amount 로 남은 재화를 한 번에 낸다. amount 가 남은 재화 이상일 때만 남은 재화 전부를 받고 그 수를 돌려준다.
-        /// 모자라면 한 푼도 받지 않고 0 이다 (나눠 내지 못한다). 완수한 뒤에도 0. amount 가 1 보다 작으면 ArgumentOutOfRangeException.
+        /// 가진 재화 amount 로 남은 재화를 한 번에 낸다. 아이템 줄이 모두 찼고 amount 가 남은 재화 이상일 때만 남은 재화 전부를 받고 그 수를 돌려준다.
+        /// 아이템이 모자라거나 (결정 202) 재화가 모자라면 한 푼도 받지 않고 0 이다 (나눠 내지 못한다). 완수한 뒤에도 0. amount 가 1 보다 작으면 ArgumentOutOfRangeException.
         /// </summary>
         public int DeliverCoins(int amount)
         {
@@ -191,7 +196,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             int remaining = _requiredCoins - _deliveredCoins;
-            if (IsComplete || amount < remaining)
+            if (IsComplete || !AreItemsDelivered || amount < remaining)
             {
                 return 0;
             }

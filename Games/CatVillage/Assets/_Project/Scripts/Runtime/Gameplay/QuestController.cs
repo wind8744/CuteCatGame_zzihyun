@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
     /// 세이브 섹션 "quest" 의 주인. 의뢰 묶음 하나의 진행을 갖고, 가방과 재화에서 낼 수 있는 만큼 받아 적고, 다 차면 완수한다.
-    /// 아이템은 있는 만큼 받고, 재화는 남은 것을 한 번에 낼 수 있을 때만 받는다 (나눠 받지 않는다).
+    /// 아이템은 있는 만큼 받고, 재화는 아이템이 다 찬 뒤 남은 것을 한 번에 낼 수 있을 때만 받는다 (나눠 받지 않는다).
     /// 게시판 창의 내용은 여기서 밀어 넣는다. 규칙은 QuestProgress 가, 복원 검증은 QuestSaveCodec 이 갖는다.
     /// </summary>
     public sealed class QuestController : MonoBehaviour, ISaveable
@@ -28,6 +28,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private EconomyController _economy;
         [SerializeField] private QuestBoardPanel _board;
+        [SerializeField] private GuideController _guide;
 
         private EventBus _bus;
         private SaveSystem _saves;
@@ -35,6 +36,15 @@ namespace CatGames.CatVillage.Gameplay
 
         // 마지막 ClockChanged 의 날짜. 완수한 날로 적힌다.
         private int _day = GameClock.FirstDay;
+
+        // 게임을 연 뒤 게시판 창을 띄웠다. 저장하지 않는다: 껐다 켠 뒤에는 안내의 장부가 안다.
+        private bool _hasShownBoard;
+
+        /// <summary>
+        /// 이 사람이 의뢰를 알면 true: 게시판을 열어 봤거나 무엇이든 냈다. 되돌아가지 않는다. 안내를 꺼 두어도 같다.
+        /// 장부가 없는 저장 (안내가 생기기 전의 것) 은 게시판을 열어 봤는지 적지 않으므로 아는 것으로 친다.
+        /// </summary>
+        public bool IsKnown => _hasShownBoard || _guide.RemembersQuest || HasDelivered();
 
         /// <summary>의뢰를 완수했으면 true. 되돌아가지 않는다.</summary>
         public bool IsComplete => _progress.IsComplete;
@@ -89,15 +99,23 @@ namespace CatGames.CatVillage.Gameplay
             return _progress.GetDelivered(index);
         }
 
+        /// <summary>출하 상자가 남길 수: 의뢰가 그 아이템을 더 바라는 만큼 (결정 201). 의뢰를 모르거나 의뢰의 것이 아니거나 완수했으면 0. 할당이 없다.</summary>
+        public int CountWanted(string itemId)
+        {
+            int wanted = _progress.CountWanted(itemId);
+            return wanted > 0 && IsKnown ? wanted : 0;
+        }
+
         /// <summary>게시판 창을 지금의 진행으로 채워 띄우고 닫힐 때까지 기다린다. DayCycle 의 게시판 흐름만 부른다 (잠근 뒤에).</summary>
         public async Awaitable ShowBoardAsync(CancellationToken cancellationToken)
         {
+            _hasShownBoard = true;
             RefreshBoard();
             await _board.ShowAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 가방과 재화에서 낼 수 있는 만큼 낸다. 아이템은 줄마다 있는 만큼, 재화는 가진 것이 남은 필요 재화 이상일 때만 그 전부를 낸다 (모자라면 한 푼도 나가지 않는다).
+        /// 가방과 재화에서 낼 수 있는 만큼 낸다. 아이템은 줄마다 있는 만큼이다. 재화는 아이템 줄이 모두 찬 뒤에 (이 호출에서 차도 된다, 결정 202), 가진 것이 남은 필요 재화 이상일 때만 그 전부를 낸다 (모자라면 한 푼도 나가지 않는다).
         /// 창이 닫혀 있어도 된다. 낸 것이 있거나 이 호출로 완수됐으면 true. 완수한 뒤에는 아무것도 하지 않고 false.
         /// </summary>
         public bool Deliver()
@@ -143,10 +161,10 @@ namespace CatGames.CatVillage.Gameplay
                 }
             }
 
-            // 재화는 남은 것을 한 번에 낼 수 있을 때만 낸다. 지갑에서 빠진 만큼만 적는다.
+            // 재화는 마지막이고, 남은 것을 한 번에 낼 수 있을 때만 낸다. 지갑에서 빠진 만큼만 적는다.
             int coins = 0;
             int remainingCoins = _progress.RemainingCoins;
-            if (remainingCoins > 0 && _economy.Coins >= remainingCoins && _economy.TrySpend(remainingCoins))
+            if (remainingCoins > 0 && _progress.AreItemsDelivered && _economy.Coins >= remainingCoins && _economy.TrySpend(remainingCoins))
             {
                 coins = _progress.DeliverCoins(remainingCoins);
             }
@@ -180,6 +198,17 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
+        private bool HasDelivered()
+        {
+            bool hasDelivered = _progress.DeliveredCoins > 0;
+            for (int i = 0; i < _progress.EntryCount; i++)
+            {
+                hasDelivered |= _progress.GetDelivered(i) > 0;
+            }
+
+            return hasDelivered;
+        }
+
         // 의뢰 정의의 줄과 재화로 빈 진행을 만든다.
         private QuestProgress CreateProgress()
         {
@@ -205,7 +234,8 @@ namespace CatGames.CatVillage.Gameplay
                 _board.SetRow(i, _quest.GetItem(i).Icon, _progress.GetDelivered(i), _progress.GetRequired(i));
             }
 
-            _board.SetCoins(_progress.DeliveredCoins, _progress.RequiredCoins);
+            // 재료가 다 차기 전의 재화 줄은 흐리다: 지금 모을 것이 아니다. 먼저 받던 때에 낸 저장의 것은 이미 찬 줄이라 또렷하다.
+            _board.SetCoins(_progress.DeliveredCoins, _progress.RequiredCoins, _progress.AreItemsDelivered || _progress.RemainingCoins < 1);
             _board.SetCompleted(_progress.IsComplete);
         }
 

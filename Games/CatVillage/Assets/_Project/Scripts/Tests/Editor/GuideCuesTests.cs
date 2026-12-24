@@ -85,6 +85,8 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.PlantSeeds, GuideTarget.FreeSoil), false));
             Assert.AreEqual(TextKeys.NoticeGuideCrop, GuideCues.HintKey(Pick(GuideGoalKind.WaterCrops, GuideTarget.DryCrop), false));
             Assert.AreEqual(TextKeys.NoticeGuideShop, GuideCues.HintKey(Pick(GuideGoalKind.BuyMore, GuideTarget.SeedShop), false));
+            Assert.AreEqual(TextKeys.NoticeGuideNeighbor, GuideCues.HintKey(Pick(GuideGoalKind.Greet, GuideTarget.Neighbor), false));
+            Assert.AreEqual(TextKeys.NoticeGuideGift, GuideCues.HintKey(Pick(GuideGoalKind.Gift, GuideTarget.Neighbor), false));
         }
 
         [TestCase(GuideTarget.DryCrop, TextKeys.NoticeGuideAway)]

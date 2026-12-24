@@ -9,7 +9,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 의뢰 게시판을 Game 씬에서 확인한다: 창이 뜨고 닫히는 흐름(시계와 입력의 잠금), 줄의 글자, 납품이 가방과 재화에서 가져가는 것, 완수와 정산 줄.
-    /// 아이템은 가방에 있는 만큼 나가고, 재화는 남은 필요 재화를 한 번에 낼 수 있을 때만 그 전부가 나간다.
+    /// 아이템은 가방에 있는 만큼 나가고, 재화는 아이템이 다 찬 뒤 (결정 202) 남은 필요 재화를 한 번에 낼 수 있을 때만 그 전부가 나간다.
     /// 가방과 재화와 진행의 처음 상태는 저장을 심어 만든다. 게시판까지 걸어가는 테스트 하나만 [8배속] 이고 나머지는 [정지] 다:
     /// [정지] 에서는 고양이가 게시판에 도착하지 못하므로 창을 버스의 요청으로 연다.
     /// </summary>
@@ -199,6 +199,11 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.AreEqual(NoCoinsText, Board.CoinsText, "재화의 줄");
+            Assert.IsTrue(Board.IsCoinsWaiting, "재료가 하나도 안 찼는데 재화 줄이 또렷하다");
+            for (int i = 0; i < EntryCount; i++)
+            {
+                Assert.Less(BoardChild("Coins").GetComponent<RectTransform>().anchoredPosition.y - 1f, BoardChild(RowName(i)).GetComponent<RectTransform>().anchoredPosition.y, "재화가 재료보다 위에 있다");
+            }
 
             // 아직 완수 전이다: Deliver 가 켜져 있고 같은 자리의 완수 표시는 꺼져 있다.
             Assert.IsFalse(Board.IsCompletedShown, "새 게임인데 완수 표시가 떠 있다");
@@ -263,9 +268,64 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Deliver_CoinsBeforeTheItems_AreNotTaken()
+        {
+            // 재화만으로도, 재료를 내면서도 가져가지 않는다. 줄이 흐려 "나중에" 라고 말한다.
+            yield return LoadQuest(true, BagWith(CatnipItemId, SomeCatnip), PlentyOfCoins, EmptyQuestJson());
+            yield return OpenBoard();
+            Assert.IsTrue(Board.IsCoinsWaiting, "재료가 덜 찼는데 재화 줄이 또렷하다");
+            RequestDeliver();
+            Assert.AreEqual(SomeCatnip, Quests.GetDelivered(CatnipEntry), "전제: 재료는 냈다");
+            Assert.IsFalse(Quests.Deliver(), "재화만 남았는데 받았다");
+            Assert.AreEqual(PlentyOfCoins, Economy.Coins, "재료가 덜 찼는데 재화가 나갔다");
+            Assert.AreEqual(0, Quests.DeliveredCoins);
+            Assert.IsTrue(Board.IsCoinsWaiting);
+            yield return CloseBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator Deliver_LastItemWithTheCoins_PaysInTheSamePress()
+        {
+            yield return LoadQuest(true, BagWith(PlayModeTestHelpers.CloverItemId, LastClover), PlentyOfCoins, AlmostDoneQuestJson(0));
+            RequestDeliver();
+            Assert.IsTrue(Quests.IsComplete, "마지막 재료와 함께 재화를 받지 않았다");
+            Assert.AreEqual(CoinsLeftOver, Economy.Coins);
+            AssertNotice(BarnRestoredText);
+        }
+
+        [UnityTest]
+        public IEnumerator Deliver_ItemsDoneCoinsShort_ShowsTheCoinsRowAndWaits()
+        {
+            yield return LoadQuest(true, BagWith(PlayModeTestHelpers.CloverItemId, LastClover), CoinsOneShort, AlmostDoneQuestJson(0));
+            yield return OpenBoard();
+            Assert.IsTrue(Board.IsCoinsWaiting, "전제: 클로버 하나가 남았다");
+            RequestDeliver();
+            Assert.IsFalse(Board.IsCoinsWaiting, "재료가 다 찼는데 재화 줄이 아직 흐리다");
+            Assert.AreEqual(NoCoinsText, Board.CoinsText);
+            Assert.AreEqual(CoinsOneShort, Economy.Coins, "모자란 재화가 일부라도 나갔다");
+            Assert.IsFalse(Quests.IsComplete);
+            yield return CloseBoard();
+        }
+
+        [UnityTest]
+        public IEnumerator OldSave_CoinsPaidFirst_KeepsThemAndTheRowIsClear()
+        {
+            yield return LoadQuest(true, BagWith(CatnipItemId, SomeCatnip), PlentyOfCoins, PlayModeTestHelpers.QuestJson(0, 0, 0, 0, PlayModeTestHelpers.QuestCoins, 0));
+            yield return OpenBoard();
+            Assert.AreEqual(AllCoinsText, Board.CoinsText);
+            Assert.IsFalse(Board.IsCoinsWaiting, "이미 낸 재화의 줄이 흐리다");
+            RequestDeliver();
+            Assert.AreEqual(SomeCatnip, Quests.GetDelivered(CatnipEntry));
+            Assert.AreEqual(PlentyOfCoins, Economy.Coins, "이미 낸 재화를 또 받았다");
+            Assert.AreEqual(PlayModeTestHelpers.QuestCoins, Quests.DeliveredCoins);
+            yield return CloseBoard();
+        }
+
+        [UnityTest]
         public IEnumerator Deliver_Coins_PaysOnlyTheRemainingCoins()
         {
-            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins, EmptyQuestJson());
+            // 재료는 다 냈고 재화만 남은 저장. 완수까지 이 한 번이다.
+            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), PlentyOfCoins, ItemsDoneQuestJson());
             Assert.AreEqual(PlentyOfCoins, Economy.Coins, "전제: 심은 재화");
 
             Assert.IsTrue(Quests.Deliver(), "재화를 낼 수 있는데 납품이 false 다");
@@ -275,10 +335,10 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CoinsLeftOver, Economy.Coins, "필요한 재화보다 많이 나갔거나 적게 나갔다");
             Assert.AreEqual(AllCoinsText, Board.CoinsText, "재화의 줄");
             Assert.AreEqual(CoinsLeftOverText, CoinsDisplay.Text, "시계 옆의 재화 글자가 바뀌지 않았다");
-            Assert.IsFalse(Quests.IsComplete, "아이템을 내지 않았는데 완수됐다");
-            AssertNotice(DeliveredText);
+            Assert.IsTrue(Quests.IsComplete, "다 냈는데 완수되지 않았다");
+            AssertNotice(BarnRestoredText);
 
-            // 재화는 이미 다 냈고 시작 가방에는 의뢰의 아이템이 없다. 남은 재화가 필요한 재화보다 많아도 더 나가지 않는다.
+            // 재화는 이미 다 냈다. 남은 재화가 필요한 재화보다 많아도 더 나가지 않는다.
             Assert.IsFalse(Quests.Deliver(), "더 낼 것이 없는데 납품이 true 다");
             Assert.AreEqual(CoinsLeftOver, Economy.Coins, "재화를 다 낸 뒤의 납품이 지갑을 건드렸다");
             Assert.AreEqual(PlayModeTestHelpers.QuestCoins, Quests.DeliveredCoins, "재화를 다 낸 뒤의 납품이 낸 재화를 바꿨다");
@@ -287,8 +347,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Deliver_WithNothing_ShowsNothingToDeliver()
         {
-            // 의뢰의 아이템이 없고, 재화는 필요한 것에 하나 모자란다. 재화는 나눠 내지 못하므로 낼 것이 없다.
-            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), CoinsOneShort, EmptyQuestJson());
+            // 재료는 다 냈고, 재화는 필요한 것에 하나 모자란다. 재화는 나눠 내지 못하므로 낼 것이 없다.
+            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), CoinsOneShort, ItemsDoneQuestJson());
             var itemIds = new string[Bag.SlotCount];
             var counts = new int[Bag.SlotCount];
             for (int i = 0; i < Bag.SlotCount; i++)
@@ -306,12 +366,16 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(counts[i], Bag.GetCount(i), slot + " 의 수가 바뀌었다");
             }
 
+            int[] required =
+            {
+                PlayModeTestHelpers.QuestCatnip, PlayModeTestHelpers.QuestCarrot, PlayModeTestHelpers.QuestMinnow, PlayModeTestHelpers.QuestClover,
+            };
             Assert.AreEqual(CoinsOneShort, Economy.Coins, "모자란 재화가 일부라도 나갔다");
             Assert.AreEqual(0, Quests.DeliveredCoins, "모자란 재화가 일부라도 적혔다");
             Assert.AreEqual(NoCoinsText, Board.CoinsText, "재화의 줄");
             for (int i = 0; i < EntryCount; i++)
             {
-                Assert.AreEqual(0, Quests.GetDelivered(i), RowName(i) + " 의 낸 수");
+                Assert.AreEqual(required[i], Quests.GetDelivered(i), RowName(i) + " 의 낸 수");
             }
 
             AssertNotice(NothingToDeliverText);
@@ -512,15 +576,22 @@ namespace CatGames.CatVillage.Tests
             return PlayModeTestHelpers.QuestJson(0, 0, 0, 0, 0, 0);
         }
 
-        // Clover 하나만 더 내면 다 차는 진행. 재화는 이미 전부 냈다.
-        private static string AlmostDoneQuestJson()
+        // 재료는 다 냈고 재화만 남은 진행.
+        private static string ItemsDoneQuestJson()
+        {
+            return PlayModeTestHelpers.QuestJson(
+                PlayModeTestHelpers.QuestCatnip, PlayModeTestHelpers.QuestCarrot, PlayModeTestHelpers.QuestMinnow, PlayModeTestHelpers.QuestClover, 0, 0);
+        }
+
+        // Clover 하나만 더 내면 재료가 다 차는 진행. coins 를 주지 않으면 재화를 먼저 받던 때의 저장이다.
+        private static string AlmostDoneQuestJson(int coins = PlayModeTestHelpers.QuestCoins)
         {
             return PlayModeTestHelpers.QuestJson(
                 PlayModeTestHelpers.QuestCatnip,
                 PlayModeTestHelpers.QuestCarrot,
                 PlayModeTestHelpers.QuestMinnow,
                 CloverOneShort,
-                PlayModeTestHelpers.QuestCoins,
+                coins,
                 0);
         }
 

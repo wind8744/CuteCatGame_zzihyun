@@ -151,8 +151,14 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(0, progress.GetDelivered(MinnowIndex), "저장에 없는 줄");
             Assert.AreEqual(0, progress.GetDelivered(CloverIndex), "저장에 없는 줄");
 
-            // 0 과 전부 사이의 재화(손으로 고친 저장)는 그대로 읽힌다. 다음 납품은 남은 450 을 한 번에 낼 수 있을 때만 낸다.
+            // 0 과 전부 사이의 재화(손으로 고친 저장)는 그대로 읽힌다. 다음 납품은 아이템이 다 찬 뒤 (결정 202) 남은 450 을 한 번에 낼 수 있을 때만 낸다.
             Assert.AreEqual(50, progress.DeliveredCoins);
+            Assert.AreEqual(0, progress.DeliverCoins(RequiredCoins));
+            for (int i = 0; i < progress.EntryCount; i++)
+            {
+                progress.Deliver(i, progress.GetRequired(i));
+            }
+
             Assert.AreEqual(0, progress.DeliverCoins(449));
             Assert.AreEqual(450, progress.DeliverCoins(RequiredCoins));
             Assert.AreEqual(RequiredCoins, progress.DeliveredCoins);

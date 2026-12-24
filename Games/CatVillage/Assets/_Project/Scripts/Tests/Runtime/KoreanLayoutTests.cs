@@ -372,6 +372,7 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideAway, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
                         TextKeys.NoticeGuideBox, TextKeys.NoticeGuideSleep, TextKeys.NoticeGuideShop, TextKeys.NoticeGuideNeighbor,
                         TextKeys.NoticeGuideBoard, TextKeys.NoticeGuideCrop, TextKeys.NoticeGuideForage, TextKeys.NoticeGuideFish,
+                        TextKeys.NoticeGuideGift,
                         TextKeys.GuideLine("fishing"), TextKeys.GuideLine("seasonEnd"), TextKeys.GuideLine("pet"), TextKeys.GuideLine("map"),
                         TextKeys.GuideLine("festival"), TextKeys.GuideLine("rain"), TextKeys.GuideLine("repeat"), TextKeys.GuideLine("offline"),
                         TextKeys.GuideLine("neighbor"), TextKeys.GuideLine("gift"), TextKeys.GuideLine("board"), TextKeys.GuideLine("forage"),
@@ -386,7 +387,9 @@ namespace CatGames.CatVillage.Tests
 
                 case "NoticeShipped":
                     return One(
-                        NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"), GameText.Format(table, TextKeys.NoticeShipConfirm, "44"));
+                        NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"), GameText.Format(table, TextKeys.NoticeShipConfirm, "44"),
+                        GameText.Format(table, TextKeys.NoticeShippedKept, "444", "44"), GameText.Format(table, TextKeys.NoticeShipKept, "44"),
+                        GameText.Format(table, TextKeys.NoticeShipQuest, "44"));
                 case "NoticeCrateTaken":
                     // 수 하나를 받는 안내들: 받는 상자에서 꺼낸 수, 익는 설비의 남은 밤의 수 (S18).
                     return One(

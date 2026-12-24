@@ -799,7 +799,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 저장을 심는다 (씬은 불러오지 않는다): clock (SeededDay, SeededMinute), world (regionId, catCell),
-        /// 그리고 null 이 아닌 farm, inventory, economy.
+        /// 그리고 null 이 아닌 farm, inventory, economy. 안내는 꺼져 있고 게시판은 아직 보지 않았다: 출하 상자가 의뢰의 것을 남기지 않는다 (결정 201).
         /// 파일의 저장 시각은 부른 순간의 Now 다. 그 뒤에 Now 를 밀고 Relaunch 하면 그만큼 자리를 비운 것이 된다.
         /// </summary>
         protected void WriteSeededSave(string regionId, Vector2Int catCell, string farmJson, string inventoryJson, string economyJson)
@@ -812,6 +812,7 @@ namespace CatGames.CatVillage.Tests
             AddSection(sections, "farm", farmJson);
             AddSection(sections, "inventory", inventoryJson);
             AddSection(sections, "economy", economyJson);
+            AddSection(sections, "guide", PlayModeTestHelpers.GuideOffJson());
 
             // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
             PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());

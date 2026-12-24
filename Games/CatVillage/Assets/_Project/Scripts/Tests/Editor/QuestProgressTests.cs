@@ -125,9 +125,61 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void DeliverCoins_OnlyWhenCoveringRemaining_AcceptsAllAtOnce()
+        public void DeliverCoins_BeforeTheItems_AcceptsNothing()
+        {
+            // 재화는 마지막이다 (결정 202). 한 줄이라도 비어 있으면 받지 않는다.
+            QuestProgress progress = CreateProgress();
+            Assert.AreEqual(0, progress.DeliverCoins(RequiredCoins));
+            progress.Deliver(0, FirstRequired);
+            progress.Deliver(1, SecondRequired - 1);
+            Assert.IsFalse(progress.AreItemsDelivered);
+            Assert.AreEqual(0, progress.DeliverCoins(RequiredCoins));
+            Assert.AreEqual(0, progress.DeliveredCoins);
+            progress.Deliver(1, 1);
+            Assert.IsTrue(progress.AreItemsDelivered);
+            Assert.AreEqual(RequiredCoins, progress.DeliverCoins(RequiredCoins));
+        }
+
+        [Test]
+        public void OldSave_CoinsPaidFirst_StaysPaidAndCompletesWithTheItems()
+        {
+            // 재화를 먼저 받던 때의 저장. 낸 것은 낸 것이다.
+            QuestProgress progress = CreateProgress();
+            progress.SetDeliveredCoins(RequiredCoins);
+            Assert.AreEqual(0, progress.RemainingCoins);
+            Assert.IsFalse(progress.IsSatisfied);
+            progress.Deliver(0, FirstRequired);
+            progress.Deliver(1, SecondRequired);
+            Assert.IsTrue(progress.TryComplete(ThirdDay));
+            Assert.AreEqual(RequiredCoins, progress.DeliveredCoins);
+        }
+
+        [Test]
+        public void CountWanted_IsWhatIsStillMissing()
         {
             QuestProgress progress = CreateProgress();
+            Assert.AreEqual(FirstRequired, progress.CountWanted(FirstId));
+            progress.Deliver(0, 4);
+            Assert.AreEqual(FirstRequired - 4, progress.CountWanted(FirstId));
+            progress.Deliver(0, FirstRequired);
+            Assert.AreEqual(0, progress.CountWanted(FirstId));
+            Assert.AreEqual(0, progress.CountWanted(UnknownId));
+            Assert.AreEqual(0, progress.CountWanted(null));
+
+            // 필요 수가 나중에 는 저장도 완수했으면 더 바라지 않는다.
+            progress.SetCompletedDay(SecondDay);
+            Assert.AreEqual(0, progress.CountWanted(SecondId));
+
+            // 동작 버튼이 프레임마다 묻는다.
+            TestDelegate measured = () => progress.CountWanted(SecondId);
+            measured();
+            Assert.That(measured, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void DeliverCoins_OnlyWhenCoveringRemaining_AcceptsAllAtOnce()
+        {
+            QuestProgress progress = CreateItemsDelivered();
 
             // 모자라면 한 푼도 나가지 않는다 (나눠 내지 못한다).
             Assert.AreEqual(0, progress.DeliverCoins(300));
@@ -146,7 +198,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(RequiredCoins, progress.DeliveredCoins);
 
             // 딱 맞으면 전부 나간다.
-            QuestProgress exact = CreateProgress();
+            QuestProgress exact = CreateItemsDelivered();
             Assert.AreEqual(RequiredCoins, exact.DeliverCoins(RequiredCoins));
             Assert.AreEqual(RequiredCoins, exact.DeliveredCoins);
         }
@@ -246,11 +298,17 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[] { FirstId, SecondId }, new[] { FirstRequired, SecondRequired }, RequiredCoins);
         }
 
-        private static QuestProgress CreateSatisfiedProgress()
+        private static QuestProgress CreateItemsDelivered()
         {
             QuestProgress progress = CreateProgress();
             progress.Deliver(0, FirstRequired);
             progress.Deliver(1, SecondRequired);
+            return progress;
+        }
+
+        private static QuestProgress CreateSatisfiedProgress()
+        {
+            QuestProgress progress = CreateItemsDelivered();
             progress.DeliverCoins(RequiredCoins);
             return progress;
         }

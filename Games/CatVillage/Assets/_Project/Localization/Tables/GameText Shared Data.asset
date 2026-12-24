@@ -1467,6 +1467,26 @@ MonoBehaviour:
     m_Key: guide.quest
     m_Metadata:
       m_Items: []
+  - m_Id: 5433220567916544
+    m_Key: notice.guide.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305152
+    m_Key: notice.shippedKept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305153
+    m_Key: notice.shipKept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305154
+    m_Key: notice.shipQuest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305155
+    m_Key: guide.goal.gift
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -26,7 +26,7 @@ namespace CatGames.CatVillage.Tests
     /// 규칙은 셋이다. 가리킴이 있으면 그리로 걷고, 가리킴이 없고 버튼이 켜져 있으면 누르고, 고를 칸이 또렷하면 그 칸을 누른다.
     /// 배속은 걸음을 거칠게 해 결과를 바꾸므로 쓰지 않는다. 대신 한 프레임이 늘 30분의 1초인 게임을 컴퓨터가 그릴 수 있는 만큼 빨리 그린다.
     /// 축사까지의 주행 (S6) 은 며칠을 가므로 사람의 상식을 넷 더한다: 버튼이 안내가 시킨 일일 때만 누른다, 가게에서는 목표 판에 적힌 씨앗을 적힌 수만큼 산다,
-    /// 낚싯대를 들라는 말을 한 번 읽었으면 기억한다, 눈에 보이는 곳으로 걷던 중이면 가리킴이 옅어져도 마저 간다. 지도는 쓰지 않고 날은 침대에서 넘긴다.
+    /// 낚싯대를 들라는 말과 손에 든 것을 선물한다는 말을 한 번 읽었으면 기억한다 (말을 걸었는데 목표가 그대로면 읽을 말을 기다린다), 눈에 보이는 곳으로 걷던 중이면 가리킴이 옅어져도 마저 간다. 지도는 쓰지 않고 날은 침대에서 넘긴다.
     /// 안내의 시계 (가리킴이 보이는 시간, 늦은 힌트, 도장) 도 게임의 시간으로 흘린다. 그래서 가리킴이 너무 일찍 사라지면 여기서도 막힌다.
     /// CATVILLAGE_MEASURE_DIR 이 있으면 배속 없이 한 번 달려 first-session.csv 에 시간과 누름을 덧붙인다 (FirstSessionTests 와 같은 파일).
     /// </summary>
@@ -138,6 +138,10 @@ namespace CatGames.CatVillage.Tests
         // 며칠의 주행 (S6): 지금 창에서 누른 수, 창에서 산 수, 조작할 수 있던 시간 (초), 축사를 고친 날과 그때까지의 누름과 시간.
         private bool _isLongRun;
         private string _firstSeedId;
+
+        // 이 목표를 보고 말을 걸었다. 목표가 그대로면 같은 말을 또 걸지 않고 어떻게 하는지 읽는다.
+        private bool _hasTalked;
+        private int _gifts;
         private int _mostCoins;
         private int _windowPresses;
         private int _bought;
@@ -263,6 +267,10 @@ namespace CatGames.CatVillage.Tests
             Assert.GreaterOrEqual(_matched, _actions * MinPictureMatch, "판의 그림과 누를 일의 그림이 다르다. " + total);
             CollectionAssert.AllItemsAreUnique(_lines, total);
 
+            // 선물하기는 처음 며칠에 한 번이고, 하는 법까지 화면에 있는 말만 보고 해낸다 (결정 200).
+            Assert.AreEqual(1, _goals.FindAll(goal => goal == GuideGoalKind.Gift).Count, total + "\n" + Diary());
+            Assert.AreEqual(1, _gifts, total + "\n" + Diary());
+
             // 낚시의 한 줄은 스스로 낚으면 말하지 않고 본 것으로 적는다.
             Assert.IsTrue(_guide.HasSeenLine("fishing"), total);
             CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
@@ -272,7 +280,7 @@ namespace CatGames.CatVillage.Tests
         [Timeout(MeasureTimeoutMilliseconds)]
         public IEnumerator NewGame_CarrotFirst_FollowingTheGuide_KeepsTheMoneyForTheSeeds()
         {
-            // 당근이 여문 다음 날에 의뢰의 몫만큼 재화가 모인다. 남은 의뢰의 씨앗 값이 아직 없으므로 안내는 게시판이 아니라 가게로 보낸다.
+            // 당근이 여문 다음 날에 의뢰의 몫만큼 재화가 모인다. 그 재화를 들고 게시판에 들러도 재료가 다 차기 전에는 받지 않는다 (결정 202).
             yield return StartNewGame();
             yield return Open("se-left-en");
             StartLongRun();
@@ -368,6 +376,7 @@ namespace CatGames.CatVillage.Tests
                 if (_plate.IsVisible && !_plate.IsStamping && (_goals.Count == 0 || _goals[_goals.Count - 1] != _plate.Goal))
                 {
                     _goals.Add(_plate.Goal);
+                    _hasTalked = false;
                     ForgetPlaces();
                     Note(_plate.Goal + " '" + _plate.Text + "'");
 
@@ -386,7 +395,12 @@ namespace CatGames.CatVillage.Tests
                 }
                 else if (NeedsRod(out int rod))
                 {
-                    yield return HoldRod(rod);
+                    yield return Hold(rod, "낚싯대");
+                }
+                else if (NeedsGift(out int gift))
+                {
+                    yield return Hold(gift, "선물");
+                    _hasTalked = false;
                 }
                 else if (_pointer.IsShown)
                 {
@@ -434,7 +448,7 @@ namespace CatGames.CatVillage.Tests
         {
             button = SleepConfirm.IsOpen ? ButtonNamed(SleepConfirm, PrimaryButtonName)
                 : SummaryPanel.IsOpen ? ButtonNamed(SummaryPanel, PrimaryButtonName)
-                : DialoguePanel.IsOpen ? ButtonNamed(DialoguePanel, PrimaryButtonName)
+                : DialoguePanel.IsOpen ? DialogueButton()
                 : Board.IsOpen ? BoardButton()
                 : Shop.IsOpen ? ShopButton() : null;
             if (button == null)
@@ -444,6 +458,33 @@ namespace CatGames.CatVillage.Tests
             }
 
             return button != null;
+        }
+
+        // 대사: 목표가 선물이거나 선물하는 법을 읽었는데 "주기" 가 보이면 준다.
+        private RectTransform DialogueButton()
+        {
+            _hasTalked = true;
+            RectTransform give = ButtonNamed(DialoguePanel, DialogueGiveName);
+            bool isGiving = (KnowsGifts() || _plate.Goal == GuideGoalKind.Gift) && give.gameObject.activeInHierarchy;
+            _gifts += isGiving ? 1 : 0;
+            return isGiving ? give : ButtonNamed(DialoguePanel, PrimaryButtonName);
+        }
+
+        private bool KnowsGifts()
+        {
+            return _hints.Contains(TextKeys.NoticeGuideGift) || _lines.Contains("gift");
+        }
+
+        // 말을 걸었는데 목표가 그대로이고 선물하는 법을 읽었으면, 가방의 가장 나중에 얻은 수확물을 든다.
+        private bool NeedsGift(out int gift)
+        {
+            gift = Inventory.NoSelection;
+            for (int i = 0; _hasTalked && KnowsGifts() && _button.ShownKind == ActionKind.Talk && i < Hotbar.SlotCount; i++)
+            {
+                gift = _catalog.TryGetItem(Hotbar.GetItemId(i), out ItemDefinition item) && item.Kind == ItemKind.Produce ? i : gift;
+            }
+
+            return gift != Inventory.NoSelection && !Hotbar.IsSelected(gift);
         }
 
         // 게시판: 내기를 한 번 누르고 닫는다.
@@ -489,7 +530,7 @@ namespace CatGames.CatVillage.Tests
         // 버튼의 일이 안내가 시킨 일인지 (지나가는 이웃에게 말을 걸지 않는다), 줄을 드리웠으면 느낌표를 기다린다.
         private bool IsWorthPressing()
         {
-            return !_isLongRun || (_button.ShownKind != ActionKind.Reel && (Pointed().IsMuted || _button.ShownKind == ActionKind.ReelBite));
+            return !_isLongRun || (_button.ShownKind != ActionKind.Reel && !(_hasTalked && _button.ShownKind == ActionKind.Talk) && (Pointed().IsMuted || _button.ShownKind == ActionKind.ReelBite));
         }
 
         // "낚싯대를 들고 물 앞에 서요" 를 읽은 뒤로는 물 앞에서 낚싯대를 고른다.
@@ -516,14 +557,14 @@ namespace CatGames.CatVillage.Tests
             return rod != Inventory.NoSelection && !Hotbar.IsSelected(rod);
         }
 
-        private IEnumerator HoldRod(int rod)
+        private IEnumerator Hold(int slot, string what)
         {
             if (!Hotbar.IsExpanded)
             {
                 yield return Press((RectTransform)HotbarToggle(), "가방");
             }
 
-            yield return Press((RectTransform)HotbarSlot(rod), "낚싯대");
+            yield return Press((RectTransform)HotbarSlot(slot), what);
         }
 
         // 다른 목표나 다른 지역이면 가 본 칸을 꺼릴 까닭이 없다.
@@ -844,6 +885,8 @@ namespace CatGames.CatVillage.Tests
             _windowPresses = 0;
             _isLongRun = false;
             _firstSeedId = null;
+            _hasTalked = false;
+            _gifts = 0;
             _mostCoins = 0;
             _barnDay = 0;
             _actions = 0;
@@ -954,7 +997,7 @@ namespace CatGames.CatVillage.Tests
             if (!string.IsNullOrEmpty(_shots))
             {
                 Directory.CreateDirectory(_shots);
-                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix3-" : "m10f-s5-") + name + ".png"));
+                _view.SaveAsIs(Path.Combine(_shots, (_isLongRun ? "m10f-fix4-" : "m10f-s5-") + name + ".png"));
             }
         }
     }

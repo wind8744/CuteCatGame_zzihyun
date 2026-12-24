@@ -3,8 +3,6 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>의뢰의 아이템 한 줄에 대해 안내가 아는 사실. GuideController 가 채우고 GuideRules 가 읽는다. 판정할 때마다 새로 만들지 않고 값만 갈아 끼운다.</summary>
     public sealed class GuideQuestEntry
     {
-        private readonly int[] _ripening = new int[GuideFacts.PlanDays];
-
         /// <summary>필요한 수.</summary>
         public int Required { get; set; }
 
@@ -29,9 +27,6 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 심어 날마다 물을 주면 철이 가기 전에 다 자라면 true.</summary>
         public bool CanRipen { get; set; }
 
-        /// <summary>오늘 심어 날마다 물을 주면 거두기까지의 날의 수. 작물이 아니면 0.</summary>
-        public int DaysToGrow { get; set; }
-
         /// <summary>가방에 든 그 작물의 씨앗.</summary>
         public int Seeds { get; set; }
 
@@ -40,6 +35,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>그 씨앗의 값. 지금 팔지 않아도 (철이 아니어도) 있다. 작물이 아니면 0.</summary>
         public int SeedCost { get; set; }
+
+        /// <summary>그 아이템을 상자에 넣으면 받는 값.</summary>
+        public int SellPrice { get; set; }
 
         /// <summary>가방에 그 아이템이 더 들어가면 true.</summary>
         public bool HasRoom { get; set; }
@@ -53,25 +51,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>아직 내지 않은 수.</summary>
         public int Remaining => Required > Delivered ? Required - Delivered : 0;
 
-        /// <summary>날마다 물을 주면 오늘부터 days 일 뒤에 거둘 그 작물의 수 (0 이면 지금 거둘 것).</summary>
-        public int GetRipening(int days)
-        {
-            return _ripening[days];
-        }
-
-        /// <summary>days 일 뒤에 거둘 것을 더한다. 그보다 먼 날은 Growing 에만 든다.</summary>
-        public void AddRipening(int days, int count)
-        {
-            if (days < _ripening.Length)
-            {
-                _ripening[days] += count;
-            }
-        }
-
-        /// <summary>날마다 거둘 것을 비운다. 다시 읽기 전에 부른다.</summary>
-        public void ClearRipening()
-        {
-            System.Array.Clear(_ripening, 0, _ripening.Length);
-        }
+        /// <summary>아직 씨앗조차 없는 수. 들에서 얻는 줄도 센다 (그때는 가방에도 없는 수다).</summary>
+        public int Missing => Remaining - System.Math.Min(Remaining, InBag + Ripe + Growing + Seeds);
     }
 }

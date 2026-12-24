@@ -1470,6 +1470,26 @@ MonoBehaviour:
     m_Localized: Barn {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 5433220567916544
+    m_Localized: Pick a gift, then say hi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305152
+    m_Localized: '{0} shipped, {1} left to give'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305153
+    m_Localized: Kept {0} for the board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305154
+    m_Localized: 'For the barn! Again: sell {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305155
+    m_Localized: Give a neighbor a gift
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

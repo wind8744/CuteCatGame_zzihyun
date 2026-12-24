@@ -120,6 +120,7 @@ namespace CatGames.CatVillage.Core
         public const string NoticeGuideSleep = "notice.guide.sleep";
         public const string NoticeGuideShop = "notice.guide.shop";
         public const string NoticeGuideNeighbor = "notice.guide.neighbor";
+        public const string NoticeGuideGift = "notice.guide.gift";
         public const string NoticeGuideBoard = "notice.guide.board";
         public const string NoticeGuideCrop = "notice.guide.crop";
         public const string NoticeGuideForage = "notice.guide.forage";
@@ -138,6 +139,9 @@ namespace CatGames.CatVillage.Core
         public const string NoticeFestivalNoTickets = "notice.festival.noTickets";
         public const string NoticeShipped = "notice.shipped";
         public const string NoticeShipConfirm = "notice.shipConfirm";
+        public const string NoticeShippedKept = "notice.shippedKept";
+        public const string NoticeShipKept = "notice.shipKept";
+        public const string NoticeShipQuest = "notice.shipQuest";
         public const string NoticeCrateTaken = "notice.crateTaken";
         public const string NoticePetLiked = "notice.pet.liked";
         public const string NoticePetFed = "notice.pet.fed";
@@ -216,6 +220,7 @@ namespace CatGames.CatVillage.Core
         public const string GuideGoalSleep = "guide.goal.sleep";
         public const string GuideGoalBuySeeds = "guide.goal.buySeeds";
         public const string GuideGoalGreet = "guide.goal.greet";
+        public const string GuideGoalGift = "guide.goal.gift";
         public const string GuideGoalSeeBoard = "guide.goal.seeBoard";
         public const string GuideGoalDeliver = "guide.goal.deliver";
         public const string GuideGoalPickCrops = "guide.goal.pickCrops";
@@ -335,6 +340,8 @@ namespace CatGames.CatVillage.Core
                     return GuideGoalBuySeeds;
                 case GuideGoalKind.Greet:
                     return GuideGoalGreet;
+                case GuideGoalKind.Gift:
+                    return GuideGoalGift;
                 case GuideGoalKind.SeeBoard:
                     return GuideGoalSeeBoard;
                 case GuideGoalKind.Deliver:

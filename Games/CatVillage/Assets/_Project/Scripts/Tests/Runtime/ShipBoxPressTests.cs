@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
@@ -18,6 +19,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 출하 상자 앞에서 동작 버튼을 누른다 (M10f S1 나, 결정 195): 씨앗이나 가구는 무엇이 몇 개 팔리는지 보인 뒤 한 번 더 눌러야 간다.
     /// 물음은 다른 칸을 고르거나 상자 앞을 떠나거나 시간이 지나면 풀리고, 연타는 답이 되지 않는다. 가득 찬 가방으로 고른 것 없이 누르면 팔 것을 고르게 한다.
+    /// 의뢰에 낼 것은 남기고 나머지만 간다 (결정 201). 의뢰의 것뿐이면 한 번 더 물은 뒤에만 가고, 의뢰를 모르는 동안에는 남기지 않는다.
     /// 누름은 가상 손가락이다. 두 언어의 화면은 CATVILLAGE_CAPTURE_DIR 이 있을 때만 찍는다.
     /// </summary>
     public sealed class ShipBoxPressTests : SceneTestBase
@@ -26,6 +28,9 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipSeeds = "CatnipSeeds";
         private const string CarrotSeeds = "CarrotSeeds";
         private const string CatnipItemId = "Catnip";
+
+        // 의뢰가 받지 않는 수확물.
+        private const string PumpkinItemId = "Pumpkin";
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string CaptureFilePrefix = "m10f-fix1-box-";
@@ -33,6 +38,8 @@ namespace CatGames.CatVillage.Tests
         private const string AskText = "Press again to sell 6";
         private const string PickText = "Pick what goes in the box";
         private const string NothingText = "Nothing to ship";
+        private const int CatnipInBag = 12;
+        private const int CatnipOverQuest = CatnipInBag - PlayModeTestHelpers.QuestCatnip;
         private const int SeedCount = 6;
         private const int ProduceCount = 3;
         private const int MashPresses = 8;
@@ -98,6 +105,96 @@ namespace CatGames.CatVillage.Tests
             yield return TouchActionButton();
             Assert.AreEqual(AskText, Notice.Text);
             Assert.IsFalse(Button.IsSoftShown, "한 번 더 누르라면서 옅다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_QuestGoodsAmongProduce_KeepsWhatTheBoardWants()
+        {
+            // 게시판이 생기기 전부터 지내던 저장이다 (안내의 장부가 없다). 의뢰를 아는 것으로 친다.
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(CatnipItemId, CatnipInBag), PlayModeTestHelpers.SlotJson(PumpkinItemId, ProduceCount)), null);
+            Assert.IsFalse(Button.IsSoftShown, "넣을 것이 있는데 옅다");
+            yield return TouchActionButton();
+            Assert.AreEqual(CatnipOverQuest, Economy.CountShipped(CatnipItemId), "의뢰에 남는 만큼만 가야 한다");
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(PumpkinItemId));
+            Assert.AreEqual(PlayModeTestHelpers.QuestCatnip, Bag.CountOf(CatnipItemId), "의뢰에 낼 것을 남기지 않았다");
+            Assert.AreEqual("5 shipped, 10 left to give", Notice.Text);
+            yield return null;
+            Assert.IsTrue(Button.IsSoftShown, "남긴 것뿐인데 상자가 할 일처럼 또렷하다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_OnlyQuestGoods_AsksThenSells()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), null);
+            for (int i = 0; i < MashPresses; i++)
+            {
+                Player.Act();
+                yield return null;
+            }
+
+            Assert.AreEqual(0, Economy.ShippedCount, "연타가 의뢰의 것을 팔았다");
+            Assert.AreEqual("For the barn! Again: sell 3", Notice.Text);
+            AssertButton(ActionDetail.Sell, CatnipItemId, "무엇이 팔릴지 버튼에 보이지 않는다");
+
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId), "스스로 팔 수 없다");
+            Assert.AreEqual("Shipped 3", Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Press_OnlyQuestGoodsWhileHoldingSeeds_SaysKeptBeforeAskingAboutTheSeeds()
+        {
+            // 거둔 것을 넣으러 온 손에 씨앗이 들려 있다. 첫 누름의 답이 "씨앗을 팔까요" 면 넣으려던 것의 답인 줄 알고 씨앗을 판다.
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), null);
+            SelectItem(CatnipSeeds);
+            yield return null;
+            yield return TouchActionButton();
+            Assert.AreEqual("Kept 3 for the board", Notice.Text);
+            AssertButton(ActionDetail.None, null, "남겼다고 했는데 팔 딱지가 붙었다");
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(0, Economy.ShippedCount);
+            Assert.AreEqual(AskText, Notice.Text);
+            yield return WaitForShipConfirmGap();
+            yield return TouchActionButton();
+            Assert.AreEqual(SeedCount, Economy.CountShipped(CatnipSeeds));
+            Assert.AreEqual(ProduceCount, Bag.CountOf(CatnipItemId), "씨앗을 팔겠다는 답에 의뢰의 것이 함께 갔다");
+        }
+
+        [UnityTest]
+        public IEnumerator Press_QuestNotKnownYet_SellsAll_UntilTheBoardIsSeen([Values(true, false)] bool isGuideOn)
+        {
+            // 첫 며칠의 수확은 첫 수입이다. 게시판을 한 번 본 뒤부터 남긴다. 안내를 꺼 두어도, 껐다 켜도 같다.
+            yield return LoadAtBox(
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), GuideJson(isGuideOn));
+            yield return TouchActionButton();
+            Assert.AreEqual(ProduceCount, Economy.CountShipped(CatnipItemId), "의뢰를 모르는데 남겼다");
+            Assert.AreEqual("Shipped 3", Notice.Text);
+
+            Assert.IsTrue(PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem(CatnipItemId, out ItemDefinition catnip));
+            Assert.IsTrue(Bag.TryAdd(catnip, ProduceCount), "전제");
+            yield return OpenBoard();
+            yield return CloseBoard();
+            yield return FaceBox();
+            RequestShip();
+            Assert.AreEqual(ProduceCount, Economy.ShippedCount, "게시판을 봤는데 의뢰의 것이 한 번에 팔렸다");
+            Assert.AreEqual(ProduceCount, Bag.CountOf(CatnipItemId));
+
+            Assert.IsTrue(Saver.SaveNow());
+            yield return Relaunch(SceneNames.Game);
+            RequestShip();
+            Assert.AreEqual(ProduceCount, Bag.CountOf(CatnipItemId), "껐다 켰더니 의뢰를 잊었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Offer_WithQuestGoodsOnly_DoesNotAllocate()
+        {
+            yield return LoadAtBox(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(CatnipItemId, ProduceCount)), null);
+            TestDelegate frame = () => Economy.IsBoxIdle();
+            frame();
+            Assert.That(frame, Is.Not.AllocatingGCMemory());
         }
 
         [UnityTest]
@@ -279,11 +376,31 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // [정지] 상자 아래 칸에서 상자를 본다. 밭은 비었고 재화는 0 이다.
+        // [정지] 상자 아래 칸에서 상자를 본다. 밭은 비었고 재화는 0 이다. 의뢰를 아직 모르는 사람이다 (WriteSeededSave).
         private IEnumerator LoadAtBox(string inventoryJson)
         {
             yield return LoadGameWithEconomy(true, FarmRegionId, _boxFront, PlayModeTestHelpers.FarmJson(0), inventoryJson, null);
             yield return FaceBox();
+        }
+
+        // guideJson 이 null 이면 안내의 장부가 없는 저장이다: 의뢰를 아는 것으로 친다.
+        private IEnumerator LoadAtBox(string inventoryJson, string guideJson)
+        {
+            var sections = new List<string> { "economy", PlayModeTestHelpers.EconomyJson(0) };
+            if (guideJson != null)
+            {
+                sections.Add("guide");
+                sections.Add(guideJson);
+            }
+
+            yield return LoadWild(true, FarmRegionId, _boxFront, SeededDay, SeededMinute, inventoryJson, sections.ToArray());
+            yield return FaceBox();
+        }
+
+        // 게시판을 아직 보지 않은 사람의 장부.
+        private static string GuideJson(bool isOn)
+        {
+            return "{\"_isOn\":" + (isOn ? "true" : "false") + ",\"_goalIds\":[\"harvest\"],\"_lineIds\":[]}";
         }
 
         private IEnumerator FaceBox()

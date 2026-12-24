@@ -76,5 +76,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>날마다의 일: 오늘 할 일이 끝났다. 잔다.</summary>
         Rest = 25,
+
+        /// <summary>이웃에게 선물한다. 처음 며칠에 한 번이다.</summary>
+        Gift = 26,
     }
 }

@@ -10,7 +10,7 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 안내를 따라 지내 보는 작은 마을 (M10f 고침 3). 씬 없이 밭, 가방의 칸, 상자, 게시판, 가게, 세 지역만 있고, 값과 철과 날씨와 난 것은 모두 진짜 에셋에서 읽는다.
-    /// 사실은 GuideController.ReadFacts 와 같은 뜻으로 채운다. 게시판과 상자는 진짜처럼 가진 것을 전부 가져간다.
+    /// 사실은 GuideController.ReadFacts 와 같은 뜻으로 채운다. 의뢰는 진짜 QuestProgress 다. 상자는 진짜처럼 의뢰를 안 뒤에 의뢰의 것을 남긴다.
     /// </summary>
     internal sealed class GuideVillageSim
     {
@@ -23,6 +23,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int Home = 2;
         private const int RegionCount = 3;
         private const int NoRegion = -1;
+        private const int HeldGoodsCoins = 100;
+
+        // 안내 없이 지내는 사람이 하루에 드리우는 줄의 수.
+        private const int CastsADay = 4;
         private const int DayStart = 360;
         private const int DayMinutes = 1080;
 
@@ -42,7 +46,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private readonly GuideFacts _facts;
         private readonly Inventory _bag;
         private readonly List<Plot> _plots = new List<Plot>();
-        private readonly int[] _delivered;
+        private readonly QuestProgress _progress;
         private readonly bool[] _isPicked;
         private readonly int[] _soil = new int[RegionCount];
         private readonly int[] _freeSoil = new int[RegionCount];
@@ -51,13 +55,14 @@ namespace CatGames.CatVillage.Editor.Tests
         private readonly Random _random;
         private int _here = Farm;
         private int _errandDay;
+        private int _nightsHeld;
         private int _box;
-        private int _paid;
         private bool _isBoxFilled;
         private bool _hasShipped;
         private bool _hasOpenedShop;
         private bool _hasOpenedBoard;
         private bool _hasGreeted;
+        private bool _hasGifted;
 
         /// <summary>새 게임의 첫 순간이다: 남은 캣닙, 처음 주는 것들, 재화 0.</summary>
         public GuideVillageSim(int seed)
@@ -69,10 +74,18 @@ namespace CatGames.CatVillage.Editor.Tests
                 goals[i] = _settings.GetGoal(i);
             }
 
-            _rules = new GuideRules(goals, _settings.SavingDays, _settings.SpareSeeds);
+            _rules = new GuideRules(goals, _settings.SpareSeeds);
             _ledger.SetOn(true);
             _facts = new GuideFacts(_quest.EntryCount);
-            _delivered = new int[_quest.EntryCount];
+            var questIds = new string[_quest.EntryCount];
+            var questCounts = new int[_quest.EntryCount];
+            for (int i = 0; i < questIds.Length; i++)
+            {
+                questIds[i] = _quest.GetItem(i).Id;
+                questCounts[i] = _quest.GetCount(i);
+            }
+
+            _progress = new QuestProgress(questIds, questCounts, _quest.Coins);
             _isPicked = new bool[_wild.ForageSpotCount];
             _bag = new Inventory(Load<GameSettings>("SO_GameSettings_Main").BagSlotCount);
             for (int i = 0; i < _catalog.ItemCount; i++)
@@ -120,11 +133,14 @@ namespace CatGames.CatVillage.Editor.Tests
         /// <summary>시킨 것이 그 자리에서 되지 않은 횟수 (가방이 찼다, 낼 것이 없다).</summary>
         public int Refusals { get; private set; }
 
-        /// <summary>안내를 따라 재화를 낸 뒤에 남은 의뢰 작물의 씨앗 값이 모자랐던 날. 없으면 0.</summary>
-        public int PaidTooEarlyDay { get; private set; }
-
-        /// <summary>상자에 들어간 의뢰의 들의 것 (피라미, 클로버) 의 수. 시킨 일로 넣은 것만 센다.</summary>
+        /// <summary>의뢰를 안 뒤에 상자에 들어간, 의뢰에 아직 모자란 것의 수. 상자의 규칙이 지켜지면 0 이다.</summary>
         public int QuestGoodsSold { get; private set; }
+
+        /// <summary>팔 것 (HeldGoodsCoins 넘게) 을 든 채 이어서 잔 밤의 가장 긴 수.</summary>
+        public int LongestHeld { get; private set; }
+
+        /// <summary>이웃에게 선물한 날. 안 했으면 0.</summary>
+        public int GiftDay { get; private set; }
 
         /// <summary>날마다의 기록.</summary>
         public string Log => _log.ToString();
@@ -133,19 +149,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private bool IsRaining => _seasons.GetWeather(Day) == Weather.Rain;
 
-        private bool IsDone
-        {
-            get
-            {
-                bool isDone = _paid >= _quest.Coins;
-                for (int i = 0; i < _delivered.Length; i++)
-                {
-                    isDone &= _delivered[i] >= _quest.GetCount(i);
-                }
+        private bool IsDone => _progress.IsSatisfied;
 
-                return isDone;
-            }
-        }
+        // 의뢰를 아는지: 진짜는 장부와 의뢰가 안다 (QuestController.IsKnown).
+        private bool IsQuestKnown => _hasOpenedBoard;
 
         /// <summary>첫날의 거두기를 마치고 그 씨앗들을 심은 채로 시작한다.</summary>
         public GuideVillageSim PlantOnDayOne(string firstSeedId, int firstCount, string secondSeedId, int secondCount)
@@ -222,7 +229,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             for (; Day <= lastDay; Sleep())
             {
-                _log.Append('\n').Append(Day).Append("일 재화 ").Append(Coins).Append(" 냄 ").Append(string.Join("/", _delivered)).Append('/').Append(_paid).Append(':');
+                _log.Append('\n').Append(Day).Append("일 재화 ").Append(Coins).Append(" 냄 ").Append(DeliveredText()).Append(':');
                 if (Day > GameClock.FirstDay + 1 && _random.NextDouble() < Laziness)
                 {
                     _log.Append(" [통째로 잠]");
@@ -237,6 +244,103 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             return lastDay + 1;
+        }
+
+        /// <summary>안내 없이 지내는 사람이 축사를 고친 날. lastDay 까지 못 고치면 lastDay + 1 이다. isShippingAll: 거두고 주운 것을 곧바로 상자에 넣는다. 아니면 게시판에 먼저 들른다.</summary>
+        public int PlayAlone(bool isShippingAll, int lastDay)
+        {
+            for (; Day <= lastDay; Sleep())
+            {
+                _log.Append('\n').Append(Day).Append("일 재화 ").Append(Coins).Append(" 냄 ").Append(DeliveredText()).Append(':');
+                if (Day > GameClock.FirstDay + 1 && _random.NextDouble() < Laziness)
+                {
+                    _log.Append(" [통째로 잠]");
+                    continue;
+                }
+
+                LiveADayAlone(isShippingAll);
+                if (IsDone)
+                {
+                    return Day;
+                }
+            }
+
+            return lastDay + 1;
+        }
+
+        // 아침에 밭을 돌보고, 마을에서 줍고 낚고 내고 씨앗을 사고, 돌아와 심고 남은 것을 상자에 넣고 잔다. 게시판은 셋째 날에 처음 본다.
+        private void LiveADayAlone(bool isShippingAll)
+        {
+            bool isQuestTime = Day > GameClock.FirstDay + 1;
+            _here = Farm;
+            TendFieldHere();
+            if (isShippingAll || !isQuestTime)
+            {
+                ShipProduce();
+            }
+
+            if (Day > GameClock.FirstDay)
+            {
+                Go(Village);
+                TendFieldHere();
+                if (isQuestTime)
+                {
+                    for (int i = 0; i < CastsADay; i++)
+                    {
+                        Fish();
+                    }
+
+                    _hasOpenedBoard = true;
+                    Deliver();
+                }
+
+                BuyAlone(isQuestTime && _random.Next(2) == 0);
+                Go(Farm);
+                TendFieldHere();
+            }
+
+            ShipProduce();
+        }
+
+        // 지금 지역의 다 자란 것을 거두고, 난 것을 줍고, 든 씨앗을 심고, 물을 준다.
+        private void TendFieldHere()
+        {
+            while (Harvest(_plots.Find(plot => plot.Region == _here && plot.IsRipe)))
+            {
+            }
+
+            while (Day > GameClock.FirstDay && Forage(FindSpot(null)))
+            {
+            }
+
+            while (PlantSomething())
+            {
+            }
+
+            _plots.FindAll(plot => plot.Region == _here).ForEach(plot => plot.IsWatered = true);
+        }
+
+        // 빈 흙을 채울 만큼 산다. isForQuest 면 의뢰에 모자란 씨앗부터, 남은 재화로 가장 싼 씨앗이다.
+        private void BuyAlone(bool isForQuest)
+        {
+            int soil = CountFree(Farm) + CountFree(Village);
+            for (int i = 0; i < _quest.EntryCount && isForQuest; i++)
+            {
+                ItemDefinition seed = SeedOf(i);
+                if (seed != null && seed.IsSoldIn(Now) && CanRipen(seed.Crop, seed.Crop.DaysToGrow))
+                {
+                    int missing = Remaining(i) - _bag.CountOf(_quest.GetItem(i).Id) - _plots.FindAll(plot => plot.Crop == seed.Crop).Count;
+                    int count = Math.Min(Math.Min(missing, soil), Coins / seed.BuyPrice);
+                    soil -= count > 0 && Buy(seed, count) ? count : 0;
+                }
+            }
+
+            ItemDefinition cheapest = _catalog.FindCheapestSeedSoldIn(Now);
+            if (cheapest != null && CanRipen(cheapest.Crop, cheapest.Crop.DaysToGrow))
+            {
+                int count = Math.Min(soil, Coins / cheapest.BuyPrice);
+                _ = count > 0 && Buy(cheapest, count);
+            }
         }
 
         private void PlayDay()
@@ -297,11 +401,6 @@ namespace CatGames.CatVillage.Editor.Tests
                 case GuideTarget.RipeCrop:
                     return Harvest(_plots.Find(plot => plot.Region == _here && plot.IsRipe && CanHarvest(plot)));
                 case GuideTarget.ShippingBox:
-                    for (int i = 0; i < _quest.EntryCount; i++)
-                    {
-                        QuestGoodsSold += SeedOf(i) == null && Remaining(i) > 0 ? _bag.CountOf(_quest.GetItem(i).Id) : 0;
-                    }
-
                     return ShipProduce() || ShipOneStack();
                 case GuideTarget.FreeSoil:
                     return PlantSomething();
@@ -316,7 +415,7 @@ namespace CatGames.CatVillage.Editor.Tests
                     return Buy(seed, _random.NextDouble() < Sloppiness ? 1 + _random.Next(pick.Total) : pick.Total);
                 case GuideTarget.Neighbor:
                     _hasGreeted = true;
-                    return true;
+                    return pick.Goal != GuideGoalKind.Gift || Gift();
                 case GuideTarget.ForageSpot:
                     return Forage(FindSpot(_quest.GetItem(pick.Entry)));
                 case GuideTarget.FishingWater:
@@ -404,13 +503,19 @@ namespace CatGames.CatVillage.Editor.Tests
             return true;
         }
 
-        // 상자는 가방의 수확물을 전부 가져간다.
+        // 상자를 한 번 누른다. 의뢰를 알면 의뢰에 모자란 만큼은 남긴다.
         private bool ShipProduce()
         {
             bool isAny = false;
             for (int i = 0; i < _bag.SlotCount; i++)
             {
-                isAny |= _bag.GetCount(i) > 0 && ItemAt(i).Kind == ItemKind.Produce && Ship(i);
+                if (_bag.GetCount(i) > 0 && ItemAt(i).Kind == ItemKind.Produce)
+                {
+                    string id = _bag.GetItemId(i);
+                    int kept = IsQuestKnown ? _progress.CountWanted(id) : 0;
+                    int count = Math.Min(_bag.GetCount(i), _bag.CountOf(id) - kept);
+                    isAny |= count > 0 && Ship(i, count);
+                }
             }
 
             return isAny;
@@ -423,61 +528,59 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 if (_bag.GetCount(i) > 0 && (ItemAt(i).Kind == ItemKind.Seed || ItemAt(i).Kind == ItemKind.Furniture))
                 {
-                    return Ship(i);
+                    return Ship(i, _bag.GetCount(i));
                 }
             }
 
             return false;
         }
 
-        private bool Ship(int slot)
+        private bool Ship(int slot, int count)
         {
-            _box += _bag.GetCount(slot) * ItemAt(slot).SellPrice;
-            _bag.TryRemoveAt(slot, _bag.GetCount(slot));
+            ItemDefinition item = ItemAt(slot);
+            _box += count * item.SellPrice;
+            CountSoldGoods(item, count);
+            _bag.TryRemoveAt(slot, count);
             _hasShipped = true;
             _isBoxFilled = true;
             return true;
         }
 
-        // 게시판은 가방에서 낼 수 있는 것을 전부 내고, 재화는 다 있을 때만 받는다.
+        // 게시판은 가방에서 낼 수 있는 것을 전부 받고, 재화는 아이템이 다 찬 뒤에 (진짜 QuestProgress 가 정한다) 다 있을 때만 받는다.
         private bool Deliver()
         {
             bool isAny = false;
-            for (int i = 0; i < _delivered.Length; i++)
+            for (int i = 0; i < _quest.EntryCount; i++)
             {
                 string id = _quest.GetItem(i).Id;
                 int count = Math.Min(_bag.CountOf(id), Remaining(i));
-                Take(id, count);
-                _delivered[i] += count;
-                isAny |= count > 0;
-            }
-
-            if (_paid == 0 && Coins >= _quest.Coins)
-            {
-                Coins -= _quest.Coins;
-                _paid = _quest.Coins;
-                isAny = true;
-                PaidTooEarlyDay = Coins < CountMissingSeedPrice() ? Day : PaidTooEarlyDay;
-            }
-
-            return isAny;
-        }
-
-        // 남은 의뢰의 작물을 채우는 데 더 사야 할 씨앗의 값. 이 철에 못 심는 것도 넣는다.
-        private int CountMissingSeedPrice()
-        {
-            int price = 0;
-            for (int i = 0; i < _delivered.Length; i++)
-            {
-                ItemDefinition seed = SeedOf(i);
-                if (seed != null)
+                if (count > 0)
                 {
-                    int growing = _plots.FindAll(plot => plot.Crop == seed.Crop).Count * seed.Crop.HarvestCount;
-                    price += Math.Max(0, Remaining(i) - _bag.CountOf(seed.Id) - growing) * seed.BuyPrice;
+                    Take(id, count);
+                    _progress.Deliver(i, count);
+                    isAny = true;
                 }
             }
 
-            return price;
+            int paid = Coins > 0 && _progress.RemainingCoins > 0 ? _progress.DeliverCoins(Coins) : 0;
+            Coins -= paid;
+            return isAny || paid > 0;
+        }
+
+        // 의뢰의 것이 아닌 수확물 하나를 이웃에게 준다.
+        private bool Gift()
+        {
+            for (int i = 0; i < _bag.SlotCount; i++)
+            {
+                if (_bag.GetCount(i) > 0 && ItemAt(i).Kind == ItemKind.Produce && _progress.CountWanted(_bag.GetItemId(i)) == 0)
+                {
+                    _hasGifted = true;
+                    GiftDay = Day;
+                    return _bag.TryRemoveAt(i, 1);
+                }
+            }
+
+            return false;
         }
 
         private bool Buy(ItemDefinition seed, int count)
@@ -520,6 +623,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private void Sleep()
         {
+            CountHeldGoods();
             Coins += _box;
             _box = 0;
             _isBoxFilled = false;
@@ -647,13 +751,15 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.HasOpenedShop = _hasOpenedShop;
             _facts.HasOpenedBoard = _hasOpenedBoard;
             _facts.HasGreeted = _hasGreeted;
+            _facts.HasGifted = _hasGifted;
             _facts.NeighborsOutdoors = 1;
             _facts.CheapestSeedPrice = cheapest != null ? cheapest.BuyPrice : 0;
             _facts.CheapestSeeds = cheapest != null ? _bag.CountOf(cheapest.Id) : 0;
             _facts.IsCheapestSeedUseful = cheapest != null && CanRipen(cheapest.Crop, cheapest.Crop.DaysToGrow);
             _facts.HasCheapestSeedRoom = cheapest != null && CanAdd(cheapest, 1);
             _facts.RequiredQuestCoins = _quest.Coins;
-            _facts.RemainingQuestCoins = _quest.Coins - _paid;
+            _facts.RemainingQuestCoins = _progress.RemainingCoins;
+            _facts.IsQuestKnown = IsQuestKnown;
             _facts.IsQuestComplete = IsDone;
             ReadBag();
             ReadQuest();
@@ -667,7 +773,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.HasEmptySlot = false;
             _facts.CanEmptyBag = false;
             _facts.HasRod = false;
-            _facts.IncomingCoins = _box;
+            _facts.GoodsCoins = _box;
             for (int i = 0; i < _bag.SlotCount; i++)
             {
                 int count = _bag.GetCount(i);
@@ -682,7 +788,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 _facts.CanEmptyBag |= item.Kind == ItemKind.Produce || item.Kind == ItemKind.Seed || item.Kind == ItemKind.Furniture;
                 _facts.PlantableSeeds += item.Kind == ItemKind.Seed && CanRipen(item.Crop, item.Crop.DaysToGrow) ? count : 0;
                 _facts.ProduceInBag += item.Kind == ItemKind.Produce ? count : 0;
-                _facts.IncomingCoins += item.Kind == ItemKind.Produce ? count * item.SellPrice : 0;
+                _facts.GoodsCoins += item.Kind == ItemKind.Produce ? count * item.SellPrice : 0;
             }
 
             _facts.HasLeftoverRoom = CanAdd(_newGame.Crop.Produce, _newGame.Crop.HarvestCount);
@@ -696,18 +802,18 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private void ReadQuest()
         {
-            for (int i = 0; i < _delivered.Length; i++)
+            for (int i = 0; i < _quest.EntryCount; i++)
             {
                 ItemDefinition item = _quest.GetItem(i);
                 ItemDefinition seed = SeedOf(i);
                 GuideQuestEntry entry = _facts.GetEntry(i);
                 entry.Required = _quest.GetCount(i);
-                entry.Delivered = _delivered[i];
+                entry.Delivered = _progress.GetDelivered(i);
+                entry.SellPrice = item.SellPrice;
                 entry.InBag = _bag.CountOf(item.Id);
                 entry.HasRoom = CanAdd(item, 1);
                 entry.Ripe = 0;
                 entry.Growing = 0;
-                entry.ClearRipening();
                 if (seed == null)
                 {
                     _wild.TryFindWild(item.Id, out WildItemDefinition wild, out bool isFish);
@@ -720,12 +826,10 @@ namespace CatGames.CatVillage.Editor.Tests
                     entry.WildTarget = isFish ? GuideTarget.FishingWater : GuideTarget.ForageSpot;
                     entry.DaysLeft = GuideSeasons.CountDaysLeft(seasons, Day, _seasons.DaysPerSeason);
                     entry.IsFoundNow = isFish ? _facts.HasRod && wild.IsInSeason(Now) : FindSpotRegion(item) != NoRegion;
-                    _facts.IncomingCoins -= Math.Min(entry.InBag, entry.Remaining) * item.SellPrice;
                     continue;
                 }
 
                 int daysLeft = GuideSeasons.CountDaysLeft(SeasonsOf(seed.Crop), Day, _seasons.DaysPerSeason);
-                entry.DaysToGrow = seed.Crop.DaysToGrow;
                 entry.Seeds = _bag.CountOf(seed.Id);
                 entry.SeedPrice = seed.IsSoldIn(Now) ? seed.BuyPrice : 0;
                 entry.SeedCost = seed.BuyPrice;
@@ -735,9 +839,11 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             _facts.ForageSpots = 0;
+            _facts.ForageHere = 0;
             for (int i = 0; i < _isPicked.Length; i++)
             {
                 _facts.ForageSpots += IsSpotOpen(i, null) ? 1 : 0;
+                _facts.ForageHere += IsSpotOpen(i, null) && RegionOfSpot(i) == _here ? 1 : 0;
             }
         }
 
@@ -751,7 +857,7 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.DryHere = 0;
             _facts.PromisingCrops = 0;
             _facts.HasHarvestRoom = false;
-            _facts.ClearRipeningCoins();
+            _facts.CropCoins = 0;
             Array.Clear(_isInUse, 0, _isInUse.Length);
             _isInUse[Farm] = true;
             foreach (Plot plot in _plots)
@@ -790,22 +896,58 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             _facts.PromisingCrops++;
-            _facts.AddRipeningCoins(days, plot.Crop.HarvestCount * plot.Crop.Produce.SellPrice);
-            for (int i = 0; i < _delivered.Length; i++)
+            _facts.CropCoins += plot.Crop.HarvestCount * plot.Crop.Produce.SellPrice;
+            for (int i = 0; i < _quest.EntryCount; i++)
             {
                 if (_quest.GetItem(i) == plot.Crop.Produce)
                 {
                     GuideQuestEntry entry = _facts.GetEntry(i);
                     entry.Ripe += plot.IsRipe ? plot.Crop.HarvestCount : 0;
                     entry.Growing += plot.IsRipe ? 0 : plot.Crop.HarvestCount;
-                    entry.AddRipening(days, plot.Crop.HarvestCount);
                 }
             }
         }
 
+        // 의뢰에 모자란 것을 팔았는지 센다. 의뢰를 모르는 동안의 것은 뺀다.
+        private void CountSoldGoods(ItemDefinition item, int count)
+        {
+            int kept = IsQuestKnown ? Math.Max(0, count - Math.Max(0, _bag.CountOf(item.Id) - _progress.CountWanted(item.Id))) : 0;
+            QuestGoodsSold += kept;
+        }
+
+        // 상자가 받을 것을 이만큼 들고 잤다. 팔라고 시켰어야 한다.
+        private void CountHeldGoods()
+        {
+            int coins = 0;
+            for (int i = 0; i < _bag.SlotCount; i++)
+            {
+                coins += _bag.GetCount(i) > 0 && ItemAt(i).Kind == ItemKind.Produce ? _bag.GetCount(i) * ItemAt(i).SellPrice : 0;
+            }
+
+            for (int i = 0; i < _quest.EntryCount; i++)
+            {
+                ItemDefinition item = _quest.GetItem(i);
+                coins -= IsQuestKnown ? Math.Min(_bag.CountOf(item.Id), Remaining(i)) * item.SellPrice : 0;
+            }
+
+            _nightsHeld = coins >= HeldGoodsCoins ? _nightsHeld + 1 : 0;
+            LongestHeld = Math.Max(LongestHeld, _nightsHeld);
+        }
+
+        private string DeliveredText()
+        {
+            var text = new StringBuilder();
+            for (int i = 0; i < _quest.EntryCount; i++)
+            {
+                text.Append(_progress.GetDelivered(i)).Append('/');
+            }
+
+            return text.Append(_progress.DeliveredCoins).ToString();
+        }
+
         private int Remaining(int entry)
         {
-            return _quest.GetCount(entry) - _delivered[entry];
+            return _progress.GetRemaining(entry);
         }
 
         private bool CanRipen(CropDefinition crop, int days)

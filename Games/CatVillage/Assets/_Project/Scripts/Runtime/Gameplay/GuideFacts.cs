@@ -8,11 +8,7 @@ namespace CatGames.CatVillage.Gameplay
     /// </summary>
     public sealed class GuideFacts
     {
-        /// <summary>앞을 내다보는 날의 수 (오늘 포함). 당근 하나가 자라는 사흘까지다.</summary>
-        public const int PlanDays = 4;
-
         private readonly GuideQuestEntry[] _entries;
-        private readonly int[] _ripeningCoins = new int[PlanDays];
 
         /// <summary>entryCount: 의뢰의 아이템 줄의 수. 음수면 ArgumentOutOfRangeException.</summary>
         public GuideFacts(int entryCount)
@@ -101,11 +97,17 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 나 있고 아직 줍지 않은 채집 자리의 수 (모든 지역).</summary>
         public int ForageSpots { get; set; }
 
+        /// <summary>그 가운데 고양이가 있는 지역의 것.</summary>
+        public int ForageHere { get; set; }
+
         /// <summary>가진 재화.</summary>
         public int Coins { get; set; }
 
-        /// <summary>오늘 상자에 넣으면 내일 들어올 재화: 이미 찬 상자와 가방의 팔 것. 의뢰의 채집물과 물고기는 팔 것이 아니다.</summary>
-        public int IncomingCoins { get; set; }
+        /// <summary>찬 상자와 가방의 수확물 전부의 값. 상자가 남길 의뢰의 것도 들어 있다.</summary>
+        public int GoodsCoins { get; set; }
+
+        /// <summary>팔 것이 될 작물 (PromisingCrops) 전부의 값. 의뢰의 것도 들어 있다.</summary>
+        public int CropCoins { get; set; }
 
         /// <summary>다 자란 작물의 칸의 수 (의뢰의 것이 아니어도).</summary>
         public int RipeCrops { get; set; }
@@ -134,8 +136,14 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>이웃 누구와든 말한 적이 있으면 true.</summary>
         public bool HasGreeted { get; set; }
 
+        /// <summary>이웃 누구에게든 선물한 적이 있으면 true.</summary>
+        public bool HasGifted { get; set; }
+
         /// <summary>게임을 연 뒤 게시판을 열었으면 true.</summary>
         public bool HasOpenedBoard { get; set; }
+
+        /// <summary>의뢰를 알면 true: 게시판을 연 적이나 낸 적이 있다. 그때부터 출하 상자가 의뢰의 것을 남긴다.</summary>
+        public bool IsQuestKnown { get; set; }
 
         /// <summary>의뢰를 마쳤으면 true.</summary>
         public bool IsQuestComplete { get; set; }
@@ -164,25 +172,42 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>의뢰의 줄의 수: 아이템 줄과, 재화를 바라면 그 한 줄.</summary>
         public int QuestRows => _entries.Length + (RequiredQuestCoins > 0 ? 1 : 0);
 
-        /// <summary>날마다 물을 주면 오늘부터 days 일 뒤에 거둘 작물 전부의 값 (0 이면 지금 거둘 것).</summary>
-        public int GetRipeningCoins(int days)
+        /// <summary>가방의 수확물 가운데 출하 상자가 남기는 수: 의뢰에 아직 모자란 만큼 (결정 201). 의뢰를 모르는 동안에는 0 이다.</summary>
+        public int CountKept()
         {
-            return _ripeningCoins[days];
+            return IsQuestKnown ? CountQuestGoods() : 0;
         }
 
-        /// <summary>days 일 뒤에 거둘 것의 값을 더한다. PlanDays 보다 먼 날은 버린다.</summary>
-        public void AddRipeningCoins(int days, int coins)
+        /// <summary>가방의 수확물 가운데 이웃에게 줘도 되는 수: 의뢰에 낼 것이 아닌 것. 의뢰를 아직 몰라도 낼 것은 뺀다.</summary>
+        public int CountGifts()
         {
-            if (days < _ripeningCoins.Length)
+            return ProduceInBag - CountQuestGoods();
+        }
+
+        /// <summary>의뢰의 아이템 줄이 모두 찼으면 true. 게시판은 그 뒤에야 재화를 받는다 (결정 202).</summary>
+        public bool AreItemsDelivered()
+        {
+            for (int i = 0; i < _entries.Length; i++)
             {
-                _ripeningCoins[days] += coins;
+                if (_entries[i].Remaining > 0)
+                {
+                    return false;
+                }
             }
+
+            return true;
         }
 
-        /// <summary>날마다 거둘 것의 값을 비운다. 다시 읽기 전에 부른다.</summary>
-        public void ClearRipeningCoins()
+        // 가방의 것 가운데 의뢰에 아직 모자란 만큼.
+        private int CountQuestGoods()
         {
-            Array.Clear(_ripeningCoins, 0, _ripeningCoins.Length);
+            int count = 0;
+            for (int i = 0; i < _entries.Length; i++)
+            {
+                count += Math.Min(_entries[i].InBag, _entries[i].Remaining);
+            }
+
+            return count;
         }
 
         /// <summary>의뢰에서 다 낸 줄의 수.</summary>

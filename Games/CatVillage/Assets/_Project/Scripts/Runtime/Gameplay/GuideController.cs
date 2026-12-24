@@ -68,6 +68,9 @@ namespace CatGames.CatVillage.Gameplay
         private string _boardRegionId;
         private string _boxRegionId;
 
+        // 게시판을 보는 목표가 장부에 적히는 id. 표에 없으면 null.
+        private string _seeBoardId;
+
         // 마지막 ClockChanged 의 날짜와 분. 아직 받지 못했으면 날짜가 NoDay 다.
         private int _day = NoDay;
         private int _minute;
@@ -134,6 +137,12 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>안내가 켜져 있으면 true.</summary>
         public bool IsOn => _ledger.IsOn;
+
+        /// <summary>
+        /// 의뢰를 아는 사람의 장부면 true: 게시판을 본 목표가 적혀 있거나 (꺼 둔 동안에도 적힌다), 장부가 없는 저장이거나, 그런 저장에서 나중에 시작한 장부다.
+        /// 출하 상자의 규칙이 안내를 켰는지에 따라 달라지지 않게 QuestController 가 묻는다. 할당이 없다.
+        /// </summary>
+        public bool RemembersQuest => !_ledger.HasStarted || _ledger.HasGoal(GuideGoal.QuestKnownId) || (_seeBoardId != null && _ledger.HasGoal(_seeBoardId));
 
         /// <summary>지금 목표 판에 보이는 것.</summary>
         public GuidePick Shown => _shown;
@@ -289,6 +298,11 @@ namespace CatGames.CatVillage.Gameplay
                 SkipPlayer();
             }
 
+            if (!_ledger.HasStarted)
+            {
+                _ledger.MarkGoal(GuideGoal.QuestKnownId);
+            }
+
             _ledger.SetOn(isOn);
             _isDirty = true;
             if (!isOn)
@@ -383,6 +397,7 @@ namespace CatGames.CatVillage.Gameplay
             // 읽기 전에 꺼진 장부를 시작해 둔다. 시작하지 않은 채로 두면 다음 저장이 깨진 섹션을 그대로 두어 켤 때마다 저장이 상했다고 알린다.
             _ledger = new GuideLedger();
             _ledger.Start();
+            _ledger.MarkGoal(GuideGoal.QuestKnownId);
 
             // 잘못된 JSON 이면 FromJson 이 던지고, 이 주인이 쓰지 않는 값이면 코덱이 던진다. 버전은 1 하나라 version 을 보지 않는다.
             _ledger = GuideSaveCodec.Restore(JsonUtility.FromJson<GuideSaveData>(json));
@@ -394,9 +409,10 @@ namespace CatGames.CatVillage.Gameplay
             for (int i = 0; i < goals.Length; i++)
             {
                 goals[i] = _settings.GetGoal(i);
+                _seeBoardId = goals[i].Kind == GuideGoalKind.SeeBoard ? goals[i].Id : _seeBoardId;
             }
 
-            return new GuideRules(goals, _settings.SavingDays, _settings.SpareSeeds);
+            return new GuideRules(goals, _settings.SpareSeeds);
         }
 
         // 플레이어가 지난번에 본 뒤로 한 일. 무엇이든 하나 했으면 진전이고, 걷기만 한 것과 가방 판을 펼치기만 한 누름은 진전이 아니다.
@@ -783,7 +799,9 @@ namespace CatGames.CatVillage.Gameplay
             _facts.HasShipped = _hasShipped || _facts.IsBoxFilled;
             _facts.HasOpenedShop = _hasOpenedShop;
             _facts.HasOpenedBoard = _hasOpenedBoard;
+            _facts.IsQuestKnown = _quests.IsKnown;
             _facts.HasGreeted = _residents.HasTalkedToAnyone();
+            _facts.HasGifted = _residents.HasGiftedAnyone();
             _facts.NeighborsOutdoors = CountNeighborsOutdoors();
             ItemDefinition cheapest = _catalog.FindCheapestSeedSoldIn(season);
             _facts.CheapestSeedPrice = cheapest != null ? cheapest.BuyPrice : 0;
@@ -814,8 +832,7 @@ namespace CatGames.CatVillage.Gameplay
                 entry.IsFoundNow = false;
                 entry.Ripe = 0;
                 entry.Growing = 0;
-                entry.ClearRipening();
-                entry.DaysToGrow = 0;
+                entry.SellPrice = source.Item.SellPrice;
                 entry.Seeds = 0;
                 entry.SeedPrice = 0;
                 entry.SeedCost = 0;
@@ -833,7 +850,6 @@ namespace CatGames.CatVillage.Gameplay
                 CropDefinition crop = source.Seed.Crop;
                 entry.HasRoom = _inventory.CanAdd(source.Item, crop.HarvestCount);
                 entry.HasSeedRoom = _inventory.CanAdd(source.Seed, 1);
-                entry.DaysToGrow = crop.DaysToGrow;
                 entry.Seeds = _inventory.CountOf(source.Seed.Id);
                 entry.SeedPrice = source.Seed.IsSoldIn(season) ? source.Seed.BuyPrice : 0;
                 entry.SeedCost = source.Seed.BuyPrice;
@@ -851,7 +867,7 @@ namespace CatGames.CatVillage.Gameplay
             _facts.HasEmptySlot = false;
             _facts.CanEmptyBag = false;
             _facts.HasRod = false;
-            _facts.IncomingCoins = _economy.ShippedCoins;
+            _facts.GoodsCoins = _economy.ShippedCoins;
             for (int i = 0; i < _inventory.SlotCount; i++)
             {
                 int count = _inventory.GetCount(i);
@@ -870,7 +886,7 @@ namespace CatGames.CatVillage.Gameplay
                 {
                     case ItemKind.Produce:
                         _facts.ProduceInBag += count;
-                        _facts.IncomingCoins += count * item.SellPrice;
+                        _facts.GoodsCoins += count * item.SellPrice;
                         _facts.CanEmptyBag = true;
                         break;
                     case ItemKind.Seed:
@@ -884,12 +900,6 @@ namespace CatGames.CatVillage.Gameplay
                         _facts.HasRod = true;
                         break;
                 }
-            }
-
-            for (int i = 0; i < _sources.Length; i++)
-            {
-                GuideQuestEntry entry = _facts.GetEntry(i);
-                _facts.IncomingCoins -= _sources[i].Wild != null ? Mathf.Min(entry.InBag, entry.Remaining) * _sources[i].Item.SellPrice : 0;
             }
 
             _facts.HasFishRoom = true;
@@ -912,7 +922,7 @@ namespace CatGames.CatVillage.Gameplay
             _facts.PromisingCrops = 0;
             _facts.RipeCrops = 0;
             _facts.HasHarvestRoom = false;
-            _facts.ClearRipeningCoins();
+            _facts.CropCoins = 0;
             for (int i = 0; i < _freeSoil.Length; i++)
             {
                 RegionDefinition region = _worldDefinition.GetRegion(i);
@@ -965,7 +975,7 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _facts.PromisingCrops++;
-            _facts.AddRipeningCoins(daysToRipen, crop.HarvestCount * crop.Produce.SellPrice);
+            _facts.CropCoins += crop.HarvestCount * crop.Produce.SellPrice;
             for (int i = 0; i < _sources.Length; i++)
             {
                 if (IsCropOf(_sources[i], plot))
@@ -973,7 +983,6 @@ namespace CatGames.CatVillage.Gameplay
                     GuideQuestEntry entry = _facts.GetEntry(i);
                     entry.Ripe += isRipe ? crop.HarvestCount : 0;
                     entry.Growing += isRipe ? 0 : crop.HarvestCount;
-                    entry.AddRipening(daysToRipen, crop.HarvestCount);
                 }
             }
         }
@@ -1058,7 +1067,9 @@ namespace CatGames.CatVillage.Gameplay
 
         private void ReadForage()
         {
+            string here = HereId();
             _facts.ForageSpots = 0;
+            _facts.ForageHere = 0;
             for (int spot = 0; spot < _wild.ForageSpotCount; spot++)
             {
                 ItemDefinition item = _forage.GetItemAtSpot(spot);
@@ -1068,6 +1079,7 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 _facts.ForageSpots++;
+                _facts.ForageHere += _wild.GetForageRegionId(spot) == here ? 1 : 0;
                 for (int i = 0; i < _sources.Length; i++)
                 {
                     if (_sources[i].Item == item && IsOnTheWay(_wild.GetForageRegionId(spot)))

@@ -158,6 +158,20 @@ namespace CatGames.CatVillage.Gameplay
             return false;
         }
 
+        /// <summary>주민 누구에게든 선물한 적이 있으면 true. 할당이 없다.</summary>
+        public bool HasGiftedAnyone()
+        {
+            for (int i = 0; i < _friendship.Count; i++)
+            {
+                if (_friendship.GetLastGiftDay(i) != Friendship.NeverDay)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 주민의 호감도 점수. 모르는 id 는 0.</summary>
         public int GetPoints(string residentId)
         {

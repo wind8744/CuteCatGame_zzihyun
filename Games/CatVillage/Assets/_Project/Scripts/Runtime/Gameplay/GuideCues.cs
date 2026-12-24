@@ -98,7 +98,8 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideTarget.SeedShop:
                     return TextKeys.NoticeGuideShop;
                 case GuideTarget.Neighbor:
-                    return TextKeys.NoticeGuideNeighbor;
+                    // 선물은 이웃이 보이는 곳에서만 시킨다. 모르는 것은 어디가 아니라 어떻게다.
+                    return pick.Goal == GuideGoalKind.Gift ? TextKeys.NoticeGuideGift : TextKeys.NoticeGuideNeighbor;
                 case GuideTarget.Board:
                     return TextKeys.NoticeGuideBoard;
                 case GuideTarget.ForageSpot:

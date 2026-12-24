@@ -275,10 +275,21 @@ namespace CatGames.CatVillage.UI
 
         private void OnProduceShipped(ProduceShipped message)
         {
-            // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
-            if (message.Count > 0)
+            // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 의뢰에 낼 것을 남겼으면 그 말을 함께 한다: 말이 없으면 상자가 덜 가져간 것처럼 보인다.
+            // 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
+            string count = message.Count.ToString(CultureInfo.InvariantCulture);
+            string kept = message.Kept.ToString(CultureInfo.InvariantCulture);
+            if (message.Count > 0 && message.Kept > 0)
             {
-                ShowFormat(TextKeys.NoticeShipped, message.Count.ToString(CultureInfo.InvariantCulture));
+                ShowFormat(TextKeys.NoticeShippedKept, count, kept);
+            }
+            else if (message.Count > 0)
+            {
+                ShowFormat(TextKeys.NoticeShipped, count);
+            }
+            else if (message.Kept > 0)
+            {
+                ShowFormat(TextKeys.NoticeShipKept, kept);
             }
             else
             {
@@ -291,10 +302,10 @@ namespace CatGames.CatVillage.UI
         {
             if (message.IsAsked)
             {
-                ShowFormat(TextKeys.NoticeShipConfirm, message.Count.ToString(CultureInfo.InvariantCulture));
+                ShowFormat(message.IsForQuest ? TextKeys.NoticeShipQuest : TextKeys.NoticeShipConfirm, message.Count.ToString(CultureInfo.InvariantCulture));
                 _remainingSeconds = _settings.ShipConfirmSeconds;
             }
-            else if (_plate.activeSelf && _shownKey == TextKeys.NoticeShipConfirm)
+            else if (_plate.activeSelf && (_shownKey == TextKeys.NoticeShipConfirm || _shownKey == TextKeys.NoticeShipQuest))
             {
                 HidePlate();
             }

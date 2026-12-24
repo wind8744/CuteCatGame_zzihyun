@@ -41,12 +41,15 @@ namespace CatGames.CatVillage.Tests
         // 마을에 클로버가 난 날.
         private const int CloverDay = 4;
 
+        // 이웃에게 선물하기가 뜨는 첫 날.
+        private const int GiftDay = 3;
+
         // 캣닙이 다 자라는 날수.
         private const int CatnipDays = 2;
         private const int CarrotDays = 3;
         private const int SettleFrames = 600;
 
-        // 철이 열흘 안에 끝나 의뢰의 아이템부터 모으는 날 (그 전에는 재화부터다).
+        // 철마다 한 번씩 볼 날 (철의 스물한째 날).
         private const int LateDay = 21;
         private const int DaysPerSeason = 28;
 
@@ -214,7 +217,12 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Daily_EachSeason_AsksForSomethingThatCanBeDoneNow([Values(0, 1, 2, 3)] int season)
         {
-            yield return LoadGuide(FarmId, s_farmSpot, LateDay + season * DaysPerSeason, MetIds, 100);
+            // 농장에 난 것은 이미 주웠다. 재화가 모자라면 사러 가기 전에 줍는다.
+            yield return LoadGameFrozen();
+            int day = LateDay + season * DaysPerSeason;
+            yield return LoadWild(
+                true, FarmId, s_farmSpot, day, Morning, null, "economy", PlayModeTestHelpers.EconomyJson(100),
+                SectionId, GuideJson(true, MetIds, string.Empty), "forage", NothingGrows(day));
             yield return WaitForGoal(season == 3 ? GuideGoalKind.BuyMore : GuideGoalKind.PlantSeeds);
             Assert.IsTrue(Pointer().HasTarget);
             if (season == 3)
@@ -233,19 +241,21 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Buy_SaysWhichSeedAndHowMany_AndPointsToTheDoor()
         {
-            // 철이 끝나 가면 의뢰의 작물부터, 넉넉하면 가장 싼 씨앗이다. 들의 것은 다 냈다.
-            foreach (int day in new[] { LateDay, LaterDay })
+            // 의뢰의 씨앗 값 (캣닙 열과 당근 열, 300) 이 있으면 의뢰의 작물부터, 모자라면 가장 싼 씨앗이다. 들의 것은 다 냈다.
+            yield return LoadGameFrozen();
+            foreach (int coins in new[] { 300, 100 })
             {
-                yield return LoadNoSeeds(FarmId, s_farmSpot, day, MetIds, 100, "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0));
+                yield return LoadNoSeeds(
+                    FarmId, s_farmSpot, LaterDay, MetIds, coins, "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0), "forage", NothingGrows(LaterDay));
                 yield return WaitForGoal(GuideGoalKind.BuyMore);
                 Watch();
                 PrivateAction(Guide, "Settle")();
                 Field("_shown").SetValue(Guide, GuidePick.None);
                 PrivateAction(Guide, "Show")();
                 GuideGoalChanged goal = _goals[_goals.Count - 1];
-                Assert.AreEqual(day == LateDay ? "CarrotSeeds" : "CatnipSeeds", goal.ItemId);
+                Assert.AreEqual(coins == 300 ? "CarrotSeeds" : "CatnipSeeds", goal.ItemId);
                 Assert.AreEqual(0, goal.Count);
-                Assert.AreEqual(day == LateDay ? 5 : 10, goal.Total, "재화 100 으로 살 수 있는 만큼");
+                Assert.AreEqual(10, goal.Total);
                 Assert.AreEqual(2, goal.QuestDone);
                 Assert.AreEqual(5, goal.QuestTotal);
                 Assert.IsTrue(Pointer().IsExit);
@@ -256,9 +266,10 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Plant_FromTheVillage_PointsHome_UnlessTheHomeFieldIsFull()
         {
-            // 마을에도 흙이 있지만 집의 밭으로 보낸다. 들의 것은 다 냈고 재화가 없어 마을에서 볼 일이 없다.
+            // 마을에도 흙이 있지만 집의 밭으로 보낸다. 난 것은 다 주웠고 재화가 없어 마을에서 볼 일이 없다.
+            yield return LoadGameFrozen();
             yield return LoadWild(
-                true, VillageId, s_villageSpot, LaterDay, Morning, null, "economy", PlayModeTestHelpers.EconomyJson(0),
+                true, VillageId, s_villageSpot, LaterDay, Morning, null, "economy", PlayModeTestHelpers.EconomyJson(0), "forage", NothingGrows(LaterDay),
                 "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0), SectionId, GuideJson(true, MetIds, string.Empty));
             yield return WaitForGoal(GuideGoalKind.PlantSeeds);
             Assert.IsTrue(Pointer().IsExit);
@@ -277,7 +288,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return LoadWild(
                 true, VillageId, s_villageSpot, LaterDay, Morning, PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson("CatnipSeeds", 2)),
-                "farm", PlayModeTestHelpers.FarmJson(0, plots.ToArray()), "economy", PlayModeTestHelpers.EconomyJson(0),
+                "farm", PlayModeTestHelpers.FarmJson(0, plots.ToArray()), "economy", PlayModeTestHelpers.EconomyJson(0), "forage", NothingGrows(LaterDay),
                 "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0), SectionId, GuideJson(true, MetIds, string.Empty));
             yield return WaitForGoal(GuideGoalKind.PlantSeeds);
             Assert.AreEqual(2, Guide.Shown.Total);
@@ -333,6 +344,78 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(pointer.HasTarget);
             Assert.IsFalse(pointer.IsExit);
             Assert.AreEqual(new Vector2Int(6, 17), World.CurrentRegion.WorldToCell(pointer.Position));
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_InTheVillageWithSomethingToSpare_IsAskedOnceAndStamped()
+        {
+            // 셋째 날의 마을. 호박은 의뢰가 받지 않는다. 씨앗도 재화도 없고 상자는 찼다.
+            string bag = PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson("Pumpkin", 2));
+            yield return LoadWild(
+                true, VillageId, s_villageSpot, GiftDay, Morning, bag,
+                "economy", PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson("Pumpkin", 100)),
+                SectionId, GuideJson(true, OpeningIds + ",\"greet\"", "\"neighbor\""));
+            yield return WaitForGoal(GuideGoalKind.Gift);
+            Assert.AreEqual(GuideTarget.Neighbor, Guide.Shown.Target);
+            Assert.IsFalse(Pointer().IsExit);
+            Watch();
+            string residentId = null;
+            for (int i = 0; i < Residents.ResidentCount && residentId == null; i++)
+            {
+                string id = Residents.GetResident(i).Definition.Id;
+                residentId = IsResidentVisible(id) ? id : null;
+            }
+
+            RequestTalk(residentId);
+            yield return PlayModeTestHelpers.WaitUntil(() => DialoguePanel.IsSecondaryShown, "주기 버튼");
+            yield return GiveInDialogue();
+            yield return CloseDialogue();
+            Assert.AreEqual(1, Bag.CountOf("Pumpkin"), "전제: 하나를 주었다");
+            yield return PlayModeTestHelpers.WaitUntil(() => _goals.Count > 0, "선물한 뒤의 목표");
+            Assert.IsTrue(_goals[0].IsPreviousReached, "선물했는데 도장이 없다");
+            Assert.AreNotEqual(GuideGoalKind.Gift, Guide.Shown.Goal);
+            Assert.IsTrue(Saver.SaveNow());
+            StringAssert.Contains("\"gift\"", Section());
+            Assert.IsTrue(Guide.HasSeenLine("gift"), "이미 한 일을 한 줄로 또 말한다");
+        }
+
+        [UnityTest]
+        public IEnumerator Gift_AfterItsDays_PassesWithoutAMark()
+        {
+            string bag = PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson("Pumpkin", 2));
+            yield return LoadWild(
+                true, VillageId, s_villageSpot, GiftDay + 2, Morning, bag, "economy", PlayModeTestHelpers.EconomyJson(0),
+                SectionId, GuideJson(true, MetIds, string.Empty));
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.None, "목표");
+            Assert.AreNotEqual(GuideGoalKind.Gift, Guide.Shown.Goal);
+            Assert.IsTrue(Saver.SaveNow());
+            StringAssert.DoesNotContain("\"gift\"", Section());
+        }
+
+        [UnityTest]
+        public IEnumerator Quest_KnownFromTheLedger_WhateverTheSwitchSays()
+        {
+            // 새 게임은 모른다. 안내가 생기기 전의 저장은 안다: 게시판을 열어 봤는지 적어 두지 않았다.
+            FreezeTime();
+            yield return StartNewGame();
+            yield return WaitForGoal(GuideGoalKind.Harvest);
+            Assert.IsFalse(Quests.IsKnown);
+            Guide.SetOn(false);
+            Assert.IsFalse(Quests.IsKnown, "안내를 껐더니 의뢰를 아는 사람이 됐다");
+            Assert.AreEqual(0, Quests.CountWanted(CatnipId));
+
+            yield return LoadWild(true, FarmId, s_farmSpot, 1, Morning, null);
+            Assert.IsTrue(Quests.IsKnown);
+            Assert.AreEqual(PlayModeTestHelpers.QuestCatnip, Quests.CountWanted(CatnipId));
+
+            // 그런 저장에서 안내를 켜고 이어해도 안다.
+            Guide.SetOn(true);
+            Assert.IsTrue(Quests.IsKnown, "안내를 켰더니 의뢰를 잊었다");
+            Assert.IsTrue(Saver.SaveNow());
+            yield return Relaunch(SceneNames.Game);
+            Assert.IsTrue(Guide.IsOn, "전제: 켠 채로 이어 한다");
+            Assert.IsTrue(Quests.IsKnown, "껐다 켰더니 의뢰를 잊었다");
+            StringAssert.Contains("\"" + GuideGoal.QuestKnownId + "\"", Section());
         }
 
         [UnityTest]
@@ -667,8 +750,11 @@ namespace CatGames.CatVillage.Tests
                 case GuideTarget.Bed:
                     return LoadGuide(FarmId, s_farmSpot, 1, BeforeShip + ",\"ship\"", 0);
                 case GuideTarget.SeedShop:
-                    return LoadNoSeeds(
-                        FarmId, s_farmSpot, LateDay, MetIds, 100, "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0));
+                    // 상자가 차 있어 재화는 곧 넉넉하다. 난 것을 줍지 않고 의뢰의 씨앗을 사러 간다.
+                    return LoadWild(
+                        true, FarmId, s_farmSpot, LaterDay, Morning, NoSeedsJson(),
+                        "economy", PlayModeTestHelpers.EconomyJson(300, PlayModeTestHelpers.SlotJson("Pumpkin", 100)),
+                        "quest", PlayModeTestHelpers.QuestJson(0, 0, 5, 5, 0, 0), SectionId, GuideJson(true, MetIds, string.Empty));
                 case GuideTarget.Ranch:
                     return LoadWild(
                         true, FarmId, s_farmSpot, LaterDay, Morning, null,
@@ -783,6 +869,19 @@ namespace CatGames.CatVillage.Tests
         private static string NoSeedsJson()
         {
             return PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(string.Empty, 0));
+        }
+
+        // 그날 모든 자리의 것을 이미 주웠다. 자리는 불러온 씬의 표에서 읽는다.
+        private string NothingGrows(int day)
+        {
+            var spots = new string[Wilds.ForageSpotCount];
+            for (int i = 0; i < spots.Length; i++)
+            {
+                Vector2Int cell = Wilds.GetForageCell(i);
+                spots[i] = PlayModeTestHelpers.ForageSpotJson(Wilds.GetForageRegionId(i), cell.x, cell.y, day);
+            }
+
+            return PlayModeTestHelpers.ForageJson(spots);
         }
 
         // 심을 것이 없는 날. 시작 가방의 씨앗이 있으면 어느 날이든 심기가 먼저다.
