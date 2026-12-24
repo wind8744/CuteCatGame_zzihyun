@@ -35,13 +35,17 @@ namespace CatGames.CatGolf.View
 
         public static PlayPose Read(HolePlay play)
         {
-            HoleSession session = play.Session;
+            return Read(play.Session, play.Field.Tuning, play.Blend);
+        }
+
+        /// <summary>blend 는 앞 틱에서 지금 틱까지의 자리다 (0–1).</summary>
+        public static PlayPose Read(HoleSession session, ShotTuning tuning, float blend)
+        {
             Stroke stroke = session.Stroke;
             if (!session.IsRolling && !session.IsHoled) return new PlayPose(ToVector(session.BallX, session.BallY), 0f, default, 0f, CatMode.Waiting, false);
 
             int tick = stroke.CurrentTick;
             int before = Mathf.Max(0, tick - 1);
-            float blend = play.Blend;
             ref readonly BallState from = ref stroke.BallAt(before);
             ref readonly BallState to = ref stroke.BallAt(tick);
             CatState catFrom = stroke.CatAt(before);
@@ -53,7 +57,7 @@ namespace CatGames.CatGolf.View
             Vector2 ball = isBallCarried ? ToVector(from.X, from.Y) : Vector2.Lerp(ToVector(from.X, from.Y), ToVector(to.X, to.Y), blend);
             Vector2 catPoint = isCatCarried ? ToVector(cat.X, cat.Y) : Vector2.Lerp(ToVector(catFrom.X, catFrom.Y), ToVector(cat.X, cat.Y), blend);
 
-            float airTicks = SimClock.ToTicks(play.Field.Tuning.BatAirTime);
+            float airTicks = SimClock.ToTicks(tuning.BatAirTime);
             float air = Mathf.Lerp(from.AirTicks, to.AirTicks, blend) / airTicks;
             float leap = stroke.HasPounced ? (before + blend - (stroke.ContactTick - stroke.LeapTicks)) / stroke.LeapTicks : 0f;
             return new PlayPose(ball, Arc(air), catPoint, Arc(leap), cat.Mode, session.IsRolling && cat.HasCatnip);

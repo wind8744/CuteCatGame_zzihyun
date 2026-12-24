@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Sim;
@@ -17,10 +18,14 @@ namespace CatGames.CatGolf.Play
         [SerializeField] private AimPad _pad;
 
         private bool _isAutoSlowOn = true;
+        private bool _isPullForward;
         private MomentWatch _watch;
 
         /// <summary>열린 홀. 열기 전에는 null 이다.</summary>
         public HolePlay Play { get; private set; }
+
+        /// <summary>함께 굴러가는 어제의 나. 없으면 null 이다.</summary>
+        public GhostPlay Ghost { get; private set; }
 
         /// <summary>1 mm 의 픽셀 수. 테스트와 캡처가 폰의 촘촘함으로 바꿔 끼운다.</summary>
         public float PixelsPerMillimeter { get; internal set; }
@@ -33,6 +38,17 @@ namespace CatGames.CatGolf.Play
             {
                 _isAutoSlowOn = value;
                 if (Play != null) Play.IsAutoSlowOn = value;
+            }
+        }
+
+        /// <summary>당기는 방향 (설정). 다음 홀에도 이어진다.</summary>
+        public bool IsPullForward
+        {
+            get => _isPullForward;
+            set
+            {
+                _isPullForward = value;
+                if (Play != null) Play.IsPullForward = value;
             }
         }
 
@@ -68,6 +84,7 @@ namespace CatGames.CatGolf.Play
             if (Play == null) return;
             Play.Advance(Time.deltaTime);
             _watch.Step();
+            Ghost?.Follow(Play);
 
             // 쥔 채 공이 섰으면 그 손가락을 잊는다. 다른 손가락이 바로 겨눌 수 있다.
             if (!Play.IsHeld) _pad.Forget();
@@ -87,9 +104,17 @@ namespace CatGames.CatGolf.Play
         public void Open(HoleData hole, bool showsWholePath)
         {
             _pad.Forget();
-            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn };
+            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsPullForward = _isPullForward };
+            Ghost = null;
             _watch = new MomentWatch(Play);
             _watch.Happened += OnHappened;
+        }
+
+        /// <summary>열린 홀에 어제의 나를 붙인다. null 이면 뗀다. 기록대로 다시 굴러가지 않으면 붙이지 않고 false 다.</summary>
+        public bool TryFollow(IReadOnlyList<StrokeRecord> yesterday)
+        {
+            Ghost = yesterday == null ? null : GhostPlay.Create(Play, yesterday);
+            return yesterday == null || Ghost != null;
         }
 
         /// <summary>쥔 손가락을 놓는다 (일시정지). 톡도 덮치기도 나가지 않고 기회는 남는다.</summary>

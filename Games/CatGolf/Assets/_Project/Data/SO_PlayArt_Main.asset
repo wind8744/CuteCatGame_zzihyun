@@ -69,6 +69,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 1c226fc831476426f864749263ef4547, type: 3}
   _ballShadow: {fileID: 21300000, guid: f835c553fd08d48509cba5349d01fded, type: 3}
   _catShadow: {fileID: 21300000, guid: 38c8be5036da54c89be74b0e7bbf168b, type: 3}
+  _ballGhost: {fileID: 21300000, guid: e6e6d4c702f454ee5bc03e544ede38e6, type: 3}
   _aimDot: {fileID: 21300000, guid: 9e2c6718c99ca4a818798470a6c7f842, type: 3}
   _pouncePaw: {fileID: 21300000, guid: c76a813a964794ace9522d830fa73fdd, type: 3}
   _pounceRing: {fileID: 21300000, guid: 6aa0d50eb7e004936b2ba7752aa90cda, type: 3}

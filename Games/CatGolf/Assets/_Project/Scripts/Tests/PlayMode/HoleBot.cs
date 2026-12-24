@@ -153,6 +153,83 @@ namespace CatGames.CatGolf.Tests.PlayMode
             return best;
         }
 
+        /// <summary>열린 홀을 넣는 입력을 찾는다: 먼저 찾은 것이고 가장 좋은 것은 아니다. 홀의 배치를 외우지 않는다.</summary>
+        public static List<StrokeRecord> Solve(HolePlay play)
+        {
+            const int MostStrokes = 12;
+            var session = new HoleSession(play.Field, play.Map);
+            while (!session.IsHoled && session.Strokes < MostStrokes)
+            {
+                if (!TryFindLast(play, session, out StrokeRecord next)) next = Approach(play, session);
+                session.Tap(next.Shot);
+                while (session.IsRolling)
+                {
+                    HoleReplay.Feed(session, next);
+                    session.Tick();
+                }
+            }
+
+            return new List<StrokeRecord>(session.Records);
+        }
+
+        // 한 타로 넣을 수 없으면 덮치지 않고, 고양이가 걸어서 컵까지 가장 가까운 자리에 세운다. 벽 너머로 가까운 자리에 속지 않는다.
+        private static StrokeRecord Approach(HolePlay play, HoleSession session)
+        {
+            const int Shots = 120;
+            HoleData hole = play.Field.Hole;
+            var stroke = new Stroke(play.Field, play.Map);
+            double nearest = double.MaxValue;
+            ShotInput best = default;
+            foreach (double range in new[] { 10.4, 9.0, 7.5, 6.0, 4.5 })
+            {
+                for (int i = 0; i < Shots; i++)
+                {
+                    ShotInput shot = ShotInput.FromAngle(i * 2.0 * Math.PI / Shots, range, play.Field.Tuning);
+                    stroke.Begin(session.BallX, session.BallY, shot);
+                    stroke.RunTo(stroke.LastTick);
+                    if (stroke.End == BallEnd.Water) continue;
+                    double left = stroke.End == BallEnd.Holed ? 0.0 : play.Map.Distance(stroke.Ball.X, stroke.Ball.Y, hole.CupX, hole.CupY);
+                    if (left >= nearest) continue;
+                    nearest = left;
+                    best = shot;
+                }
+            }
+
+            return new StrokeRecord(best, 0, default);
+        }
+
+        private static bool TryFindLast(HolePlay play, HoleSession session, out StrokeRecord record)
+        {
+            const int Shots = 48;
+            const int Bats = 24;
+            const int TickStep = 6;
+            var stroke = new Stroke(play.Field, play.Map);
+            var track = new BallTrack();
+            foreach (double range in new[] { 10.0, 7.5, 5.0 })
+            {
+                for (int i = 0; i < Shots; i++)
+                {
+                    ShotInput shot = ShotInput.FromAngle(i * 2.0 * Math.PI / Shots, range, play.Field.Tuning);
+                    stroke.Begin(session.BallX, session.BallY, shot);
+                    while (!stroke.IsOver)
+                    {
+                        stroke.Tick();
+                        if (stroke.CurrentTick % TickStep != 0 || !stroke.CanPounce) continue;
+                        for (int j = 0; j < Bats; j++)
+                        {
+                            PounceInput bat = PounceInput.BatAtAngle(j * 2.0 * Math.PI / Bats);
+                            if (!stroke.TryPreviewPounce(bat, track) || track.End != BallEnd.Holed) continue;
+                            record = new StrokeRecord(shot, stroke.CurrentTick, bat);
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            record = default;
+            return false;
+        }
+
         public bool TryFind(HolePlay play)
         {
             Width = 0f;

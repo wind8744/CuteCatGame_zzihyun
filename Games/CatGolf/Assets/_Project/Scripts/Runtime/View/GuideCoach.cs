@@ -7,7 +7,7 @@ namespace CatGames.CatGolf.View
 {
     /// <summary>
     /// "당겨라" 를 손으로 보일 때를 정한다. 처음 두 홀에서, 톡은 처음 칠 때까지, 덮치기는 처음 당겨서 칠 때까지다 (S1b 의 이해 시험에서 나온 것).
-    /// 배운 것은 GameFlow 가 앱이 켜져 있는 동안 기억한다.
+    /// 배운 것은 GameFlow 를 거쳐 저장에 남는다.
     /// </summary>
     internal sealed class GuideCoach
     {
@@ -58,10 +58,10 @@ namespace CatGames.CatGolf.View
             return At(contact);
         }
 
-        // 나갈 쪽(컵)의 반대로 당긴다
+        // 나갈 쪽(컵)의 반대로 당긴다. 당기는 방향을 바꿨으면 그쪽으로 당긴다.
         private PullGuide At(Vector2 ball)
         {
-            Vector2 pull = (ball - _cup).normalized * PullLength;
+            Vector2 pull = (_play.IsPullForward ? _cup - ball : ball - _cup).normalized * PullLength;
 
             // 공보다 컵이 아래면 위로 당기게 된다. 그때도 방의 아래 끝에서 끝난다.
             var place = new Vector2(_bounds.center.x + SideRoom, _bounds.yMin - BelowRoom - Mathf.Max(0f, pull.y));

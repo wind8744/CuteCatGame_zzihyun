@@ -1,17 +1,198 @@
+using System;
+using System.Collections.Generic;
 using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Progress;
+using CatGames.CatGolf.Sim;
 
 namespace CatGames.CatGolf.Core
 {
-    /// <summary>씬 사이에 건네는 것: 어느 홀을 열까, 무엇을 배웠나. 저장하지 않는다 (S5 에서 저장으로 옮긴다).</summary>
+    /// <summary>
+    /// 게임이 도는 차례 (허브 §9.1): 타이틀 → 이어 하기 홀 → 다음 홀 → 코스 사이의 그림 → 엔딩 → 타이틀. 저장된 진행을 보고 다음 단계를 정한다.
+    /// 화면은 이것을 부르고 Step 이 가리키는 것을 보인다. 씬도 화면도 모른다. 홀 중간은 저장하지 않으므로 다시 켜면 그 홀의 처음이다.
+    /// </summary>
     public sealed class GameFlow
     {
-        /// <summary>Game 이 열릴 때의 홀. 홀을 넘기면 함께 바뀐다.</summary>
-        public int HoleNumber { get; set; } = HoleNumbers.First;
+        private readonly CourseProgress _course;
+        private readonly Rulebook _rules;
+        private readonly GolfLedger _ledger;
+        private readonly DayClock _clock;
 
-        /// <summary>당겨서 톡 쳐 보았다. 그 전에는 처음 두 홀에서 안내 손이 보인다.</summary>
-        public bool HasLearnedTap { get; set; }
+        public GameFlow(CourseProgress course, Rulebook rules, GolfLedger ledger, DayClock clock)
+        {
+            _course = course ?? throw new ArgumentNullException(nameof(course));
+            _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+            _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        }
+
+        /// <summary>지금 보일 것.</summary>
+        public FlowStep Step { get; private set; } = FlowStep.Title;
+
+        /// <summary>지금 할 홀. 코스 사이의 그림이면 그 뒤에 열릴 홀이다. 오늘의 홀에서는 쓰지 않는다 (DailyDay 가 정한다).</summary>
+        public int HoleNumber { get; private set; } = HoleNumbers.First;
+
+        /// <summary>오늘의 홀을 하고 있다.</summary>
+        public bool IsDaily { get; private set; }
+
+        /// <summary>오늘의 홀을 시작한 날. 자정을 넘겨도 나갈 때까지 그대로다: 기록은 시작한 날에 속한다.</summary>
+        public int DailyDay { get; private set; }
+
+        /// <summary>Step 이 Story 일 때의 그림.</summary>
+        public StoryPage Story { get; private set; }
+
+        /// <summary>타이틀에 이름을 보일 이어 하기 홀.</summary>
+        public int ResumeHole => ShouldAdvance(_course.LastHole) ? _course.LastHole + 1 : Math.Max(_course.LastHole, HoleNumbers.First);
+
+        /// <summary>오늘의 홀이 열렸는가 (거실을 마쳤다).</summary>
+        public bool IsDailyOpen => ProgressRules.IsDailyOpen(_course.Marks);
+
+        /// <summary>당겨서 톡 쳐 보았다. 다음 저장 때 함께 저장된다.</summary>
+        public bool HasLearnedTap
+        {
+            get => _rules.HasLearnedTap;
+            set => _rules.HasLearnedTap = value;
+        }
 
         /// <summary>당겨서 덮쳐 쳐 보았다 (잡기는 세지 않는다).</summary>
-        public bool HasLearnedPounce { get; set; }
+        public bool HasLearnedPounce
+        {
+            get => _rules.HasLearnedPounce;
+            set => _rules.HasLearnedPounce = value;
+        }
+
+        private bool IsEndingDue => !_course.IsEndingSeen && ProgressRules.IsEveryHolePassed(_course.Marks);
+
+        /// <summary>규칙서에서 그 홀을 고를 수 있는가.</summary>
+        public bool IsOpen(int number)
+        {
+            return ProgressRules.IsOpen(_course.Marks, number);
+        }
+
+        /// <summary>타이틀의 톡: 마지막 홀에서 잇는다. 처음이면 첫 그림부터고, 다 하고 엔딩을 못 봤으면 엔딩이다.</summary>
+        public void Continue()
+        {
+            int last = _course.LastHole;
+            if (last == CourseProgress.NoHole) Tell(StoryPage.Start);
+            else if (IsEndingDue) Step = FlowStep.Ending;
+            else if (ShouldAdvance(last)) Advance(last + 1);
+            else Enter(last);
+        }
+
+        /// <summary>규칙서에서 고른 홀로 간다. 아직 안 열린 홀이면 false 이고 그대로다.</summary>
+        public bool TryPick(int number)
+        {
+            if (!IsOpen(number)) return false;
+            Enter(number);
+            return true;
+        }
+
+        /// <summary>오늘의 홀로 간다. 아직 안 열렸으면 false 이고 그대로다.</summary>
+        public bool TryStartDaily()
+        {
+            if (!IsDailyOpen) return false;
+            IsDaily = true;
+            DailyDay = _clock.Today;
+            Step = FlowStep.Hole;
+            return true;
+        }
+
+        /// <summary>그 판의 strokes 번째 톡을 쳤다.</summary>
+        public void CountTap(int strokes)
+        {
+            if (IsDaily) _ledger.CountDailyTap(DailyDay, strokes);
+            else _ledger.CountTap(strokes);
+        }
+
+        /// <summary>공이 물에 빠졌다.</summary>
+        public void CountSplash()
+        {
+            _ledger.CountSplash();
+        }
+
+        /// <summary>지금 홀을 넣었다. 적고 저장하고, 새로 얻은 것을 돌려준다. 단계는 Next 를 부를 때 바뀐다.</summary>
+        public HoleNews Finish(in HoleResult result, string stamp, IReadOnlyList<StrokeRecord> records)
+        {
+            return IsDaily ? _ledger.FinishDaily(DailyDay, result) : _ledger.FinishHole(HoleNumber, result, stamp, records);
+        }
+
+        /// <summary>"이 홀은 나중에" 를 보일 때인가. 오늘의 홀에는 없다.</summary>
+        public bool CanSkip(int strokes)
+        {
+            return !IsDaily && ProgressRules.CanSkip(strokes);
+        }
+
+        /// <summary>지금 홀을 넘어간다. 적고 저장하고, 새로 얻은 것을 돌려준다. 이어서 Next 를 부른다.</summary>
+        public HoleNews Skip(int strokes)
+        {
+            if (!CanSkip(strokes)) throw new InvalidOperationException("아직 넘어갈 수 없다: " + strokes + "타");
+            return _ledger.SkipHole(HoleNumber);
+        }
+
+        /// <summary>끝낸 홀의 다음으로 간다. 오늘의 홀과 마지막 홀 뒤는 타이틀이고, 엔딩을 아직 못 봤으면 엔딩이 먼저다.</summary>
+        public void Next()
+        {
+            if (Step != FlowStep.Hole) return;
+            if (IsDaily) GoToTitle();
+            else if (!_course.MarkOf(HoleNumber).IsPassed) return;
+            else if (HoleNumber < HoleNumbers.Last) Advance(HoleNumber + 1);
+            else if (IsEndingDue) Step = FlowStep.Ending;
+            else GoToTitle();
+        }
+
+        /// <summary>코스 사이의 그림을 다 보았다. 다음 홀로 간다.</summary>
+        public void EndStory()
+        {
+            if (Step == FlowStep.Story) Enter(HoleNumber);
+        }
+
+        /// <summary>엔딩을 다 보았다. 저장하고 타이틀로 간다. 새로 얻은 것(골프공)을 돌려준다.</summary>
+        public HoleNews EndEnding()
+        {
+            if (Step != FlowStep.Ending) throw new InvalidOperationException("엔딩이 아니다: " + Step);
+            GoToTitle();
+            return _ledger.FinishEnding();
+        }
+
+        /// <summary>하던 홀을 두고 타이틀로 간다.</summary>
+        public void GoToTitle()
+        {
+            IsDaily = false;
+            Step = FlowStep.Title;
+        }
+
+        /// <summary>잠긴 홀이라도 연다 (개발 도구와 테스트).</summary>
+        internal void GoTo(int number)
+        {
+            Enter(number);
+        }
+
+        // 끝낸 홀의 다음이 아직이면 거기가 이을 자리다. 다음도 했으면 전에 한 홀을 다시 하던 것이라 그 홀에 머문다.
+        private bool ShouldAdvance(int last)
+        {
+            return last != CourseProgress.NoHole && last < HoleNumbers.Last && _course.MarkOf(last).IsPassed && !_course.MarkOf(last + 1).IsPassed;
+        }
+
+        // 코스를 막 넘었으면 그림이 먼저다. 이미 해 본 홀로 가는 길이면 다시 보이지 않는다.
+        private void Advance(int number)
+        {
+            if (ProgressRules.IsCourseEnd(number - 1) && !_course.MarkOf(number).IsPassed) Tell((StoryPage)HoleNumbers.CourseOf(number));
+            else Enter(number);
+        }
+
+        private void Tell(StoryPage page)
+        {
+            IsDaily = false;
+            Story = page;
+            HoleNumber = HoleNumbers.First + (int)page * HoleNumbers.CourseLength;
+            Step = FlowStep.Story;
+        }
+
+        private void Enter(int number)
+        {
+            _course.SetLastHole(number);
+            IsDaily = false;
+            HoleNumber = number;
+            Step = FlowStep.Hole;
+        }
     }
 }

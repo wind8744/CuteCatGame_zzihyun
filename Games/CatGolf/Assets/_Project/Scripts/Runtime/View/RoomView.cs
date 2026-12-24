@@ -11,7 +11,7 @@ namespace CatGames.CatGolf.View
         private const float BackdropSize = 48f;
         private const float BackdropTile = 4f;
 
-        public RoomView(PlayArtAsset art, Transform parent, HoleData hole, Sprite picture, Sprite backdrop)
+        public RoomView(PlayArtAsset art, Transform parent, HoleData hole, Sprite picture, bool isFlipped, Sprite backdrop)
         {
             var pen = new SpritePen(parent, art.SpriteMaterial, "Room");
             Vector2 center = HoleFraming.BoundsOf(hole).center;
@@ -19,7 +19,9 @@ namespace CatGames.CatGolf.View
             around.drawMode = SpriteDrawMode.Tiled;
             around.size = Vector2.one * BackdropSize;
             around.transform.localPosition = new Vector2(0f, Mathf.Round(center.y / BackdropTile) * BackdropTile);
-            pen.Add("Floor", picture, ViewOrder.Floor);
+
+            // 방 그림의 축은 방의 원점이라 뒤집으면 뒤집은 배치와 맞는다. 티와 컵은 그림에 없고 아래에서 따로 놓는다.
+            pen.Add("Floor", picture, ViewOrder.Floor).flipX = isFlipped;
             SpritePen.Put(pen.Add("Tee", art.TeeMat, ViewOrder.Mat).transform, new Vector2((float)hole.TeeX, (float)hole.TeeY));
             SpritePen.Put(pen.Add("Cup", art.CupHole, ViewOrder.Cup).transform, new Vector2((float)hole.CupX, (float)hole.CupY));
             foreach (MochiData mochi in hole.Mochis)

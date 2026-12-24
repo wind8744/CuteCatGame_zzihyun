@@ -33,9 +33,9 @@ namespace CatGames.CatGolf.Play
             _hitStopTime = feel.HitStopTime;
             _showsWholePath = showsWholePath;
             Field = new Field(hole, tuning);
-            var map = new WalkMap(Field);
-            Session = new HoleSession(Field, map);
-            Preview = new ShotPreview(Field, map);
+            Map = new WalkMap(Field);
+            Session = new HoleSession(Field, Map);
+            Preview = new ShotPreview(Field, Map);
             Gesture = new PullGesture(feel);
             Trail = _teeTrail;
         }
@@ -49,6 +49,9 @@ namespace CatGames.CatGolf.Play
         }
 
         public Field Field { get; }
+
+        /// <summary>이 방의 고양이의 길 표. 만든 뒤 바뀌지 않는다.</summary>
+        public WalkMap Map { get; }
 
         /// <summary>규칙의 상태. 뷰는 읽기만 한다.</summary>
         public HoleSession Session { get; }
@@ -106,6 +109,12 @@ namespace CatGames.CatGolf.Play
             get => _slow.IsAutoOn;
             set => _slow.IsAutoOn = value;
         }
+
+        /// <summary>당기는 방향의 설정: 참이면 당긴 쪽으로 나간다. 거짓이면 새총처럼 반대쪽이다.</summary>
+        public bool IsPullForward { get; set; }
+
+        /// <summary>지난 Advance 에서 판의 시간이 흐른 만큼 (초). 느려지면 짧고, 멈춰 있으면 0 이다. 공이 서 있을 때는 실제 시간이다.</summary>
+        public float Elapsed { get; private set; }
 
         /// <summary>손가락이 닿았다 (mm, 초). 공이 서 있으면 겨누기, 구르고 있으면 덮치기다.</summary>
         public void Press(Vector2 point, double time)
@@ -188,6 +197,7 @@ namespace CatGames.CatGolf.Play
         /// <summary>실제 시간이 흘렀다. 배율이 바뀌는 순간마다 나눠 가므로 프레임의 길이가 결과를 바꾸지 않는다.</summary>
         public void Advance(float seconds)
         {
+            Elapsed = 0f;
             if (IsSuspended) return;
             Stroke stroke = Session.Stroke;
             float left = Math.Min(seconds, LongestFrame);
@@ -206,10 +216,12 @@ namespace CatGames.CatGolf.Play
                 float step = Math.Min(left, Math.Min(toTick, scaleLeft));
                 _slow.Pass(stroke, step);
                 left -= step;
+                Elapsed += step * scale;
                 if (step < toTick) _intoTick += step * scale;
                 else Tick();
             }
 
+            Elapsed += left;
             if (IsPouncing) PreviewPounce();
         }
 
@@ -244,14 +256,15 @@ namespace CatGames.CatGolf.Play
             if (Session.Strokes == 1) _teeTrail.Record(Session.Stroke);
         }
 
-        // 당김을 지금 하는 일의 입력으로 읽는다. 나가는 쪽은 당긴 쪽의 반대다.
+        // 당김을 지금 하는 일의 입력으로 읽는다. 나가는 쪽은 당긴 쪽의 반대이고, 설정으로 바꾼다.
         private void Read(Vector2 pull)
         {
+            Vector2 toward = IsPullForward ? pull : -pull;
             bool isPulled = Gesture.IsPulled(pull);
             if (_grip == Grip.Pounce)
             {
                 if (isPulled) _slow.Pull();
-                Pounce = isPulled ? PounceInput.BatToward(-pull.x, -pull.y) : PounceInput.Catch;
+                Pounce = isPulled ? PounceInput.BatToward(toward.x, toward.y) : PounceInput.Catch;
                 PreviewPounce();
                 return;
             }
@@ -259,7 +272,7 @@ namespace CatGames.CatGolf.Play
             bool hadShot = HasShot;
             HasShot = isPulled;
             if (!isPulled) return;
-            ShotInput shot = ShotInput.FromPull(-pull.x, -pull.y, Gesture.StrengthOf(pull), _tuning);
+            ShotInput shot = ShotInput.FromPull(toward.x, toward.y, Gesture.StrengthOf(pull), _tuning);
             if (hadShot && shot.Equals(Shot)) return;
             Shot = shot;
             Preview.Compute(Session.BallX, Session.BallY, shot, _showsWholePath);

@@ -100,19 +100,20 @@ namespace CatGames.CatGolf.Tests.PlayMode
             StringAssert.StartsWith(_dataRoot, settingsPath, "기기 설정이 임시 폴더 밖에 있었다");
         }
 
-        /// <summary>앱을 새로 켠 상태로 만든다: 서비스를 비우고 임시 폴더로 등록하고 시작 언어를 다시 고르게 한다. 그다음 씬을 연다.</summary>
-        protected void ColdStart(SystemLanguage deviceLanguage)
+        /// <summary>앱을 새로 켠 상태로 만든다: 서비스를 비우고 임시 폴더로 등록하고 시작 언어를 다시 고르게 한다. 그다음 씬을 연다. 폴더는 한 테스트 동안 같다.</summary>
+        /// <param name="utcNow">가짜 시계 (유닉스 초). null 이면 기기의 시계다.</param>
+        protected void ColdStart(SystemLanguage deviceLanguage, Func<long> utcNow = null)
         {
             Services.Clear();
             Services.Register<ISystemLanguageSource>(new FixedLanguageSource(deviceLanguage));
-            GameServices.EnsureRegistered(_dataRoot);
+            GameServices.EnsureRegistered(_dataRoot, utcNow, () => TimeZoneInfo.Utc);
             LocalizationSettings.Instance.ResetState();
         }
 
         /// <summary>Game 씬을 그 번호의 홀로 연다.</summary>
         protected IEnumerator LoadHole(int number)
         {
-            Services.Get<GameFlow>().HoleNumber = number;
+            Services.Get<GameFlow>().GoTo(number);
             yield return SceneManager.LoadSceneAsync(SceneNames.Game, LoadSceneMode.Single);
             yield return FindHole();
             Assert.AreEqual(number, Game.HoleNumber);

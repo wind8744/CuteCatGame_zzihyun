@@ -11,9 +11,11 @@ namespace CatGames.CatGolf.View
     /// </summary>
     internal sealed class BallView
     {
+        /// <summary>가장 높이 떴을 때 그림이 올라가는 높이(u)와 커지는 정도.</summary>
+        internal const float LiftHeight = 0.55f;
+        internal const float LiftScale = 0.22f;
+
         private const float RollStep = 0.17f;
-        private const float LiftHeight = 0.55f;
-        private const float LiftScale = 0.22f;
         private const float ShadowLiftScale = 0.6f;
         private const float EnterTime = 0.6f;
         private const float EnterDistance = 2.2f;

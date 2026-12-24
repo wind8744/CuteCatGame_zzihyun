@@ -209,6 +209,7 @@ namespace CatGames.CatGolf.Editor
                 ("_mochiCushion", Play("SPR_Mochi_Cushion")),
                 ("_ballShadow", Play("SPR_Ball_Shadow")),
                 ("_catShadow", Play("SPR_Cat_Shadow")),
+                ("_ballGhost", Play("SPR_Fx_BallGhost")),
                 ("_aimDot", Play("SPR_Aim_Dot")),
                 ("_pouncePaw", Play("SPR_Pounce_Paw")),
                 ("_pounceRing", Play("SPR_Pounce_Ring")),

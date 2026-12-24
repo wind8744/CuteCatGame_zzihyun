@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Progress;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
@@ -31,28 +32,43 @@ namespace CatGames.CatGolf.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, GameFlow, HoleShelf, ISystemLanguageSource, DeviceSettings, IHaptics.
-        /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 파일 없는 설정을 준다.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(CourseProgress, Rulebook, BallChoice, GhostBook, DailyDiary), DayClock, GameFlow, HoleShelf, ISystemLanguageSource, DeviceSettings, GolfSettings, IHaptics.
+        /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 두 설정 모두 파일이 없다.
         /// </summary>
-        public static void EnsureRegistered(string dataRoot)
+        /// <param name="utcNow">저장과 오늘의 홀이 함께 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
+        /// <param name="zone">오늘을 정하는 시간대. null 이면 기기의 것이다.</param>
+        public static void EnsureRegistered(string dataRoot, Func<long> utcNow = null, Func<TimeZoneInfo> zone = null)
         {
+            utcNow ??= () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (!Services.IsRegistered<ISceneFlow>()) Services.Register<ISceneFlow>(new SceneFlow());
             if (!Services.IsRegistered<EventBus>()) Services.Register(new EventBus());
             if (!Services.IsRegistered<SaveSystem>())
             {
                 if (string.IsNullOrEmpty(dataRoot)) throw new ArgumentException("데이터 루트 경로가 비어 있다", nameof(dataRoot));
-                Services.Register(new SaveSystem(Path.Combine(dataRoot, SaveFolderName)));
+                Services.Register(new SaveSystem(Path.Combine(dataRoot, SaveFolderName), utcNow));
             }
 
-            if (!Services.IsRegistered<GameFlow>()) Services.Register(new GameFlow());
+            // 섹션의 주인은 만들어지면서 저장된 값을 되찾는다. 새 섹션은 여기에 한 줄씩 더한다. 주인이 없는 섹션도 SaveSystem 이 읽은 그대로 다시 쓴다.
+            var saves = Services.Get<SaveSystem>();
+            if (!Services.IsRegistered<CourseProgress>()) Services.Register(new CourseProgress(saves));
+            if (!Services.IsRegistered<Rulebook>()) Services.Register(new Rulebook(saves));
+            if (!Services.IsRegistered<BallChoice>()) Services.Register(new BallChoice(saves, Services.Get<CourseProgress>()));
+            if (!Services.IsRegistered<GhostBook>()) Services.Register(new GhostBook(saves));
+            if (!Services.IsRegistered<DailyDiary>()) Services.Register(new DailyDiary(saves));
+            if (!Services.IsRegistered<DayClock>()) Services.Register(new DayClock(utcNow, zone));
+            if (!Services.IsRegistered<GameFlow>()) Services.Register(CreateFlow(saves));
             if (!Services.IsRegistered<HoleShelf>()) Services.Register(new HoleShelf());
             if (!Services.IsRegistered<ISystemLanguageSource>()) Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());
+
+            // 기기 설정의 파일 하나를 두 주인이 나눠 쓴다. SaveSystem 을 둘 만들면 나중에 쓴 쪽이 앞의 것을 지운다.
             if (!Services.IsRegistered<DeviceSettings>())
             {
-                Services.Register(string.IsNullOrEmpty(dataRoot)
-                    ? DeviceSettings.CreateVolatile()
-                    : new DeviceSettings(new SaveSystem(Path.Combine(dataRoot, SettingsFolderName))));
+                SaveSystem store = string.IsNullOrEmpty(dataRoot) ? null : new SaveSystem(Path.Combine(dataRoot, SettingsFolderName), utcNow);
+                Services.Register(store == null ? DeviceSettings.CreateVolatile() : new DeviceSettings(store));
+                if (!Services.IsRegistered<GolfSettings>()) Services.Register(new GolfSettings(store));
             }
+
+            if (!Services.IsRegistered<GolfSettings>()) Services.Register(new GolfSettings(null));
 
             if (!Services.IsRegistered<IHaptics>()) Services.Register(HapticsFactory.Create());
         }
@@ -64,6 +80,14 @@ namespace CatGames.CatGolf.Core
         {
             AsyncOperationHandle<LocalizationSettings> initialization = LocalizationSettings.InitializationOperation;
             if (!initialization.IsDone) initialization.WaitForCompletion();
+        }
+
+        private static GameFlow CreateFlow(SaveSystem saves)
+        {
+            var course = Services.Get<CourseProgress>();
+            var rules = Services.Get<Rulebook>();
+            var ledger = new GolfLedger(saves, course, rules, Services.Get<GhostBook>(), Services.Get<DailyDiary>());
+            return new GameFlow(course, rules, ledger, Services.Get<DayClock>());
         }
     }
 }

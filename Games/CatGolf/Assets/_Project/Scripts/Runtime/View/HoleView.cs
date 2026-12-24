@@ -2,6 +2,7 @@ using UnityEngine;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.CatGolf.Play;
+using CatGames.CatGolf.Progress;
 using CatGames.CatGolf.Sim;
 using CatGames.Cats;
 using CatGames.Core;
@@ -42,6 +43,7 @@ namespace CatGames.CatGolf.View
         private Vignette _dark;
         private Camera _camera;
         private DeviceSettings _settings;
+        private GolfSettings _golf;
         private FingerView _finger;
         private Transform _root;
         private HolePlay _play;
@@ -55,6 +57,7 @@ namespace CatGames.CatGolf.View
         private WandView _wand;
         private PounceView _pounce;
         private GhostView _ghosts;
+        private YesterdayView _yesterday;
         private EffectView _effects;
         private GuideCoach _coach;
         private float _zoom = 1f;
@@ -62,7 +65,7 @@ namespace CatGames.CatGolf.View
         private Vector2 _focus;
         private BallKind _ballKind;
 
-        /// <summary>그릴 공. 구르는 중에도 바꿀 수 있고 다음 홀에도 이어진다.</summary>
+        /// <summary>그릴 공. 홀을 열 때 고른 공(BallChoice)이 되고, 구르는 중에도 바꿀 수 있다.</summary>
         public BallKind BallKind
         {
             get => _ballKind;
@@ -91,6 +94,7 @@ namespace CatGames.CatGolf.View
         internal AimView Aim => _aim;
         internal PounceView Pounce => _pounce;
         internal FingerView Finger => _finger;
+        internal YesterdayView Yesterday => _yesterday;
 
         private void Awake()
         {
@@ -114,6 +118,7 @@ namespace CatGames.CatGolf.View
             if (_play == null) return;
             float seconds = Time.deltaTime;
             PlayPose pose = PlayPose.Read(_play);
+            _yesterday.Draw(_runner.Ghost, _golf.IsGhostOn && !_play.Session.IsHoled, seconds);
             _aim.Draw();
             _ball.Draw(pose, seconds);
             _cat.Draw(pose, _ball.Ground, seconds);
@@ -139,10 +144,13 @@ namespace CatGames.CatGolf.View
 
         /// <summary>막 연 홀을 그리기 시작한다.</summary>
         /// <param name="picture">그 홀의 구운 방.</param>
-        public void Show(int holeNumber, Sprite picture)
+        /// <param name="isFlipped">좌우를 뒤집은 홀이다 (오늘의 홀). 배치는 이미 뒤집혀 있고 방 그림만 여기서 뒤집는다.</param>
+        public void Show(int holeNumber, Sprite picture, bool isFlipped = false)
         {
             if (_root != null) Destroy(_root.gameObject);
             _settings = Services.Get<DeviceSettings>();
+            _golf = Services.Get<GolfSettings>();
+            _ballKind = Services.Get<BallChoice>().Ball;
             _play = _runner.Play;
             _root = new GameObject("Hole").transform;
             _root.SetParent(transform, false);
@@ -150,10 +158,11 @@ namespace CatGames.CatGolf.View
             _framing.LookAt(hole);
             _zoom = 1f;
             _aceLeft = 0f;
-            new RoomView(_art, _root, hole, picture, _gimmickArt.GetBackdrop(holeNumber));
+            new RoomView(_art, _root, hole, picture, isFlipped, _gimmickArt.GetBackdrop(holeNumber));
             _gimmicks = new GimmickView(_art.SpriteMaterial, _gimmickArt, _root, hole, HoleNumbers.HasWheeledBoxes(holeNumber));
             _nabis = new PusherView(_nabi, _nabiActions, MomentKind.NabiBatted, _root, hole.Nabis);
             _kkamis = new PusherView(_kkami, _kkamiActions, MomentKind.KkamiPushed, _root, hole.Kkamis);
+            _yesterday = new YesterdayView(_art, _look, _root);
             _aim = new AimView(_art, _look, _root, _play);
             _ball = new BallView(_art, _ballKind, _root, _play);
             _cat = new HeroView(_art, _look, HoleNumbers.IsNight(holeNumber) ? _gimmickArt.CatGlow : null, _hero, _root, _play);

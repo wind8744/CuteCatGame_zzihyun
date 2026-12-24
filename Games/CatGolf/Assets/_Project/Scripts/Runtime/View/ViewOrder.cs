@@ -7,10 +7,13 @@ namespace CatGames.CatGolf.View
     internal static class ViewOrder
     {
         public const int Backdrop = -10;
-        public const int Floor = 0;
-        public const int Zone = 1;
-        public const int ZoneMark = 2;
-        public const int Mat = 3;
+        public const int Floor = -1;
+        public const int Zone = 0;
+        public const int ZoneMark = 1;
+        public const int Mat = 2;
+
+        /// <summary>어제의 나. 바닥에 배어 있는 것처럼, 읽어야 하는 것 모두의 아래다.</summary>
+        public const int Yesterday = 3;
         public const int Cup = 4;
         public const int Box = 5;
         public const int BoxArrow = 6;

@@ -185,7 +185,16 @@ namespace CatGames.CatGolf.Editor
                 ("_kkamiActions", GolfArtBuilder.Load<CatActionSet>(CatPoseSetBuilder.ResidentActionSetPath(GolfArtBuilder.Kkami))));
 
             var game = new GameObject(nameof(GameScreen)).AddComponent<GameScreen>();
-            SceneFields.Fill(game, ("_runner", runner), ("_view", view), ("_audio", sound), ("_hud", hud), ("_card", card), ("_result", result), ("_pause", pause));
+            SceneFields.Fill(
+                game,
+                ("_runner", runner),
+                ("_view", view),
+                ("_audio", sound),
+                ("_hud", hud),
+                ("_card", card),
+                ("_result", result),
+                ("_pause", pause),
+                ("_daily", GolfArtBuilder.Load<DailySetAsset>(GolfPaths.DailySet)));
             UiSceneKit.Save(scene);
         }
 

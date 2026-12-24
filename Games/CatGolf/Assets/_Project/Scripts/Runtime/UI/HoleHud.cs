@@ -4,12 +4,14 @@ using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Play;
+using CatGames.Core;
+using CatGames.Core.Settings;
 using TMPro;
 
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 다시 하기.
+    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 다시 하기. 왼손 배치면 다시 하기가 왼쪽이다.
     /// 덮칠 수 있는지는 여기서 말하지 않는다: 공을 두른 고리가 말한다.
     /// </summary>
     public sealed class HoleHud : MonoBehaviour
@@ -23,6 +25,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private Button _restart;
         [SerializeField] private GameObject _suspended;
 
+        private DeviceSettings _settings;
+        private bool _isMirrored;
         private int _shownStrokes = -1;
         private int _shownPar = -1;
         private bool _isBottomShown = true;
@@ -34,6 +38,19 @@ namespace CatGames.CatGolf.UI
         {
             _restart.onClick.AddListener(OnRestartClicked);
             _pause.onClick.AddListener(OnPauseClicked);
+        }
+
+        private void Start()
+        {
+            _settings = Services.Get<DeviceSettings>();
+        }
+
+        // 누르는 것만 뒤집는다. 위의 띠는 읽는 것이라 그대로다.
+        private void Update()
+        {
+            if (_settings.IsLeftHanded == _isMirrored) return;
+            _isMirrored = _settings.IsLeftHanded;
+            Mirror((RectTransform)_restart.transform);
         }
 
         private void OnDisable()
@@ -75,6 +92,17 @@ namespace CatGames.CatGolf.UI
             if (_isBottomShown == isShown) return;
             _isBottomShown = isShown;
             _restart.gameObject.SetActive(isShown);
+        }
+
+        /// <summary>부모의 세로 가운데를 축으로 자리를 뒤집는다.</summary>
+        internal static void Mirror(RectTransform rect)
+        {
+            Vector2 min = rect.anchorMin;
+            Vector2 max = rect.anchorMax;
+            Vector2 position = rect.anchoredPosition;
+            rect.anchorMin = new Vector2(1f - max.x, min.y);
+            rect.anchorMax = new Vector2(1f - min.x, max.y);
+            rect.anchoredPosition = new Vector2(-position.x, position.y);
         }
 
         private void OnRestartClicked()

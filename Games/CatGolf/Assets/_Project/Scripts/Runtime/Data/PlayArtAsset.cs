@@ -25,6 +25,8 @@ namespace CatGames.CatGolf.Data
         [SerializeField] private Sprite[] _ballRolls = Array.Empty<Sprite>();
         [SerializeField] private Sprite _ballShadow;
         [SerializeField] private Sprite _catShadow;
+        [Tooltip("The faint ball of the player's best round.")]
+        [SerializeField] private Sprite _ballGhost;
 
         [Header("Aim")]
         [SerializeField] private Sprite _aimDot;
@@ -53,6 +55,7 @@ namespace CatGames.CatGolf.Data
         public Sprite MochiCushion => _mochiCushion;
         public Sprite BallShadow => _ballShadow;
         public Sprite CatShadow => _catShadow;
+        public Sprite BallGhost => _ballGhost;
         public Sprite AimDot => _aimDot;
         public Sprite PouncePaw => _pouncePaw;
         public Sprite PounceRing => _pounceRing;

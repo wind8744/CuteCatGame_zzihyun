@@ -7,12 +7,13 @@ using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
 using CatGames.Core;
 using CatGames.Core.Audio;
+using CatGames.Core.Settings;
 
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
     /// 넣은 뒤 아래에서 올라오는 결과 띠 (허브 §11): 타수의 이름, 도장 셋, 다시, 다음. 도장은 하나씩 쿵 찍힌다.
-    /// 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 다음 홀로 간다.
+    /// 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 다음 홀로 간다. 왼손 배치면 단추가 왼쪽, 도장이 오른쪽이다.
     /// </summary>
     public sealed class ResultBand : MonoBehaviour
     {
@@ -37,6 +38,8 @@ namespace CatGames.CatGolf.UI
         private readonly bool[] _isEarned = new bool[3];
         private readonly bool[] _isStamped = new bool[3];
         private SoundPlayer _player;
+        private DeviceSettings _settings;
+        private bool _isMirrored;
         private float _time;
         private float _jingleAt = NotYet;
         private bool _canGoOn;
@@ -66,11 +69,13 @@ namespace CatGames.CatGolf.UI
         private void Start()
         {
             _player = Services.Get<SoundPlayer>();
+            _settings = Services.Get<DeviceSettings>();
         }
 
         private void Update()
         {
             if (!IsShown) return;
+            FollowHand();
             _time += Time.deltaTime;
             Rise();
             for (int i = 0; i < _stamps.Length; i++) Stamp(i);
@@ -120,6 +125,21 @@ namespace CatGames.CatGolf.UI
         public void SetCanGoOn(bool canGoOn)
         {
             _canGoOn = canGoOn;
+        }
+
+        private void FollowHand()
+        {
+            if (_settings.IsLeftHanded == _isMirrored) return;
+            _isMirrored = _settings.IsLeftHanded;
+            HoleHud.Mirror((RectTransform)_restart.transform);
+            HoleHud.Mirror((RectTransform)_next.transform);
+            HoleHud.Mirror((RectTransform)_score.transform);
+            foreach (CanvasGroup stamp in _stamps) HoleHud.Mirror((RectTransform)stamp.transform);
+
+            // 도장은 자리만 옮기고 차례는 왼쪽부터 그대로다
+            var first = (RectTransform)_stamps[0].transform;
+            var last = (RectTransform)_stamps[_stamps.Length - 1].transform;
+            (first.anchoredPosition, last.anchoredPosition) = (last.anchoredPosition, first.anchoredPosition);
         }
 
         private void Rise()
