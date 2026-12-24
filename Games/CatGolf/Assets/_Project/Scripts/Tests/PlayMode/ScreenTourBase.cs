@@ -61,6 +61,10 @@ namespace CatGames.CatGolf.Tests.PlayMode
             }
 
             notice.gameObject.SetActive(false);
+            yield return ShowTwoNews();
+            yield return onShown("title_news");
+            foreach (NewsRow row in FindScreen<NewsTag>().GetComponentsInChildren<NewsRow>(true)) row.enabled = true;
+            FindScreen<NewsTag>().Clear();
             yield return TapButton("CatButton");
             yield return new WaitForSeconds(Settled);
             yield return onShown("furs");
@@ -86,6 +90,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 yield return new WaitForSeconds(Settled);
                 yield return onShown("book_" + page.ToString("00"));
             }
+
+            book.Turn(RulebookPanel.PageCount - CreditsSheet.PageCount + CreditsSheet.FontPage);
+            yield return new WaitForSeconds(Settled);
+            yield return TapButton("LicensesButton");
+            yield return null;
+            yield return onShown("licenses");
 
             Services.Get<CourseProgress>().SeeEnding();
             book.Turn(RulebookPanel.PageCount - 2);
@@ -155,6 +165,16 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 yield return onShown("ending_page" + page);
                 if (page < CreditsSheet.PageCount - 1) yield return TapEnding(ending);
             }
+        }
+
+        // 엔딩에서 돌아온 타이틀처럼 공과 부칙을 잇달아 말한다. 둘 다 보일 때 시간을 세운다.
+        private static IEnumerator ShowTwoNews()
+        {
+            var tag = FindScreen<NewsTag>();
+            tag.Show(new HoleNews { Balls = new[] { BallKind.Yarn }, Extras = new[] { RuleExtra.FirstSplash } }, 0, 0f);
+            NewsRow[] rows = tag.GetComponentsInChildren<NewsRow>(true);
+            yield return WaitUntil(() => Array.TrueForAll(rows, row => row.Alpha >= 1f), "소식 두 줄");
+            foreach (NewsRow row in rows) row.enabled = false;
         }
 
         protected IEnumerator TapEnding(EndingScreen ending)

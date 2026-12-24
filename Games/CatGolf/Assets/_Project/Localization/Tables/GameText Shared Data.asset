@@ -663,6 +663,14 @@ MonoBehaviour:
     m_Key: save.newer
     m_Metadata:
       m_Items: []
+  - m_Id: 281233434075136
+    m_Key: book.licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281233442463744
+    m_Key: book.licensepage
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

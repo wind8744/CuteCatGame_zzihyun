@@ -22,7 +22,9 @@ namespace CatGames.CatGolf.Editor
         public const float ButtonHeight = 158f / ArtScale;
         public const float LeastTextSize = 11f;
 
-        private const float LeastTouch = 60f;
+        /// <summary>누르는 자리의 가장 짧은 변. 가장 작은 화면(640×1136 px)에서 1 pt 가 0.67 pt 로 줄어도 44 pt 가 남는다.</summary>
+        public const float LeastTouch = 66f;
+
         private const float WideTextSize = 21f;
         private const float LeastWideTextSize = 13f;
 
@@ -54,6 +56,29 @@ namespace CatGames.CatGolf.Editor
             body = UiSceneKit.CreateFill(area, "Body");
             SceneFields.Fill(window, ("_body", body));
             return window;
+        }
+
+        /// <summary>창의 몸을 남는 자리만큼 키운다 (RoomyArea). 돌려준 자리에 창의 것을 넣고, WindowMotion 이 움직이는 몸도 이것이 된다.</summary>
+        /// <param name="height">안에 든 것이 다 들어가는 높이.</param>
+        public static RectTransform AddRoom(RectTransform body, float height)
+        {
+            var roomy = body.gameObject.AddComponent<RoomyArea>();
+            RectTransform room = UiSceneKit.CreateRect(body, "Room", Middle, Vector2.zero, new Vector2(ReferenceWidth, height));
+            SceneFields.Fill(roomy, ("_room", room));
+            var serialized = new SerializedObject(roomy);
+            SceneFields.Find(serialized, "_need").vector2Value = new Vector2(ReferenceWidth, height);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return room;
+        }
+
+        /// <summary>누르는 자리를 그림보다 넓혀 least 까지 채운다. 그림은 그대로다.</summary>
+        /// <param name="down">화면의 위 끝에 붙은 단추가 자리를 아래로 옮기는 거리.</param>
+        public static void Reach(Image image, float least = LeastTouch, float down = 0f)
+        {
+            Vector2 size = image.rectTransform.sizeDelta;
+            float wide = Mathf.Min(0f, (size.x - least) * 0.5f);
+            float tall = Mathf.Min(0f, (size.y - least) * 0.5f);
+            image.raycastPadding = new Vector4(wide, tall - down, wide, tall + down);
         }
 
         /// <summary>표의 글. 여러 줄로 접히고, 자리에 안 들어가면 줄어든다.</summary>
@@ -99,6 +124,7 @@ namespace CatGames.CatGolf.Editor
             string art = isAccent ? "SPR_WideButton_Accent" : "SPR_WideButton_Plain";
             RectTransform rect = AddPlate(parent, name, anchor, position, size, art + "_Normal");
             Button button = UiSceneKit.AddButton(rect.GetComponent<Image>());
+            Reach(rect.GetComponent<Image>());
             SwapWhenPressed(button, art);
             RectTransform label = UiSceneKit.CreateFill(rect, name + "Text");
             label.offsetMin = new Vector2(14f, 6f + WideFaceLift);
@@ -122,7 +148,7 @@ namespace CatGames.CatGolf.Editor
         {
             RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, position, new Vector2(ButtonWidth, ButtonHeight) * grow);
             Image image = AddPicture(rect, GolfArtBuilder.Ui(art + "_Normal"));
-            image.raycastPadding = Vector4.one * Mathf.Min(0f, (ButtonWidth * grow - LeastTouch) * 0.5f);
+            Reach(image);
             Button button = UiSceneKit.AddButton(image);
             SwapWhenPressed(button, art);
             return button;
@@ -189,9 +215,10 @@ namespace CatGames.CatGolf.Editor
 
         /// <summary>새로 얻은 것을 말하는 딱지 둘. 번갈아 쓴다.</summary>
         /// <param name="step">둘째 딱지가 첫째에서 떨어진 자리.</param>
-        public static NewsTag AddNews(Transform parent, Vector2 anchor, Vector2 position, Vector2 step)
+        /// <param name="height">딱지의 높이.</param>
+        public static NewsTag AddNews(Transform parent, Vector2 anchor, Vector2 position, Vector2 step, float height)
         {
-            RectTransform root = UiSceneKit.CreateRect(parent, "NewsTag", anchor, position, new Vector2(306f, 44f));
+            RectTransform root = UiSceneKit.CreateRect(parent, "NewsTag", anchor, position, new Vector2(306f, height));
             var tag = root.gameObject.AddComponent<NewsTag>();
             SceneFields.Fill(
                 tag,
@@ -200,16 +227,17 @@ namespace CatGames.CatGolf.Editor
                 ("_daily", GolfArtBuilder.Ui("SPR_DailyButton_Normal")),
                 ("_sounds", Sounds()));
             SceneFields.FillArray(tag, "_balls", BallIcons());
-            SceneFields.FillArray(tag, "_rows", AddNewsRow(root, "NewsRow1", Vector2.zero), AddNewsRow(root, "NewsRow2", step));
+            SceneFields.FillArray(tag, "_rows", AddNewsRow(root, "NewsRow1", Vector2.zero, height), AddNewsRow(root, "NewsRow2", step, height));
             return tag;
         }
 
-        private static NewsRow AddNewsRow(RectTransform parent, string name, Vector2 position)
+        private static NewsRow AddNewsRow(RectTransform parent, string name, Vector2 position, float height)
         {
-            RectTransform plate = AddPlate(parent, name, Middle, position, new Vector2(306f, 44f));
-            Image icon = AddPicture(UiSceneKit.CreateRect(plate, "NewsIcon", Left, new Vector2(28f, 0f), Vector2.one * 34f), GolfArtBuilder.Ui("SPR_Stamp_Flag"));
+            const float IconGap = 5f;
+            RectTransform plate = AddPlate(parent, name, Middle, position, new Vector2(306f, height));
+            Image icon = AddPicture(UiSceneKit.CreateRect(plate, "NewsIcon", Left, new Vector2(28f, 0f), Vector2.one * (height - 2f * IconGap)), GolfArtBuilder.Ui("SPR_Stamp_Flag"));
             icon.preserveAspect = true;
-            TMP_Text line = AddLine(UiSceneKit.CreateRect(plate, "NewsLine", Middle, new Vector2(18f, 0f), new Vector2(246f, 32f)), GameText.NewsRule, "규칙서에 부칙이 늘었다", 18f);
+            TMP_Text line = AddLine(UiSceneKit.CreateRect(plate, "NewsLine", Middle, new Vector2(18f, 0f), new Vector2(246f, 30f)), GameText.NewsRule, "규칙서에 부칙이 늘었다", 18f);
             var row = plate.gameObject.AddComponent<NewsRow>();
             var group = plate.GetComponent<CanvasGroup>();
             group.interactable = false;

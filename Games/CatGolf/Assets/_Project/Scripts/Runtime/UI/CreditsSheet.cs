@@ -13,6 +13,9 @@ namespace CatGames.CatGolf.UI
         /// <summary>크레딧의 장 수: 겉장, 그림, 소리와 글꼴, 마지막 장.</summary>
         public const int PageCount = 4;
 
+        /// <summary>글꼴의 장. 규칙서에서는 여기서 라이선스 전문을 연다.</summary>
+        public const int FontPage = 2;
+
         [SerializeField] private LocalizeStringEvent _title;
         [SerializeField] private LocalizeStringEvent _body;
         [SerializeField] private RectTransform _bodyRect;

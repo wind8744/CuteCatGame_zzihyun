@@ -639,7 +639,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564039
-    m_Localized: "\uC18C\uB9AC\uC640 \uACE0\uC591\uC774\uC758 \uBAA9\uC18C\uB9AC\uC640 \uC74C\uC545\uC740 \uCF54\uB4DC\uB85C \uB9CC\uB4E4\uC5C8\uB2E4.\n\nJua\nCopyright 2018 The Jua Project Authors\n\nFredoka One\nCopyright 2010 The Fredoka Project Authors\n\nLiberation Sans\nCopyright 2010 Google, 2012 Red Hat\n\nSIL Open Font License 1.1"
+    m_Localized: "\uC18C\uB9AC\uC640 \uACE0\uC591\uC774\uC758 \uBAA9\uC18C\uB9AC\uC640 \uC74C\uC545\uC740 \uCF54\uB4DC\uB85C \uB9CC\uB4E4\uC5C8\uB2E4.\n\nJua\nCopyright 2018 The Jua Project Authors\n\nFredoka One\nCopyright 2010 The Fredoka Project Authors\n\nLiberation Sans\nCopyright 2010 Google, 2012 Red Hat\n\nSIL Open Font License 1.1\n\nJson.NET, SmartFormat\nMIT License"
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564040
@@ -664,6 +664,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 233202189852674
     m_Localized: "\uB354 \uC0C8 \uBC84\uC804\uC758 \uC800\uC7A5\uC774\uB77C \uC77D\uC9C0 \uBABB\uD588\uB2E4. \uAC8C\uC784\uC744 \uC5C5\uB370\uC774\uD2B8\uD558\uC790."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281233434075136
+    m_Localized: "\uB77C\uC774\uC120\uC2A4 \uC804\uBB38"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281233442463744
+    m_Localized: "\uB77C\uC774\uC120\uC2A4 {0}/{1}"
     m_Metadata:
       m_Items: []
   references:

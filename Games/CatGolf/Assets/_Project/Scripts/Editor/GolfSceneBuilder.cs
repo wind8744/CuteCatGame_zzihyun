@@ -32,13 +32,13 @@ namespace CatGames.CatGolf.Editor
 
         // 위의 줄
         private const float TopLine = -24f;
-        private const float CardLine = -70f;
+        private const float NewsLine = -70f;
         private const float PlateHeight = 34f;
         private const float NumberSize = 21f;
         private const float NameSize = 18f;
 
         // 아래의 줄
-        private const float BottomLine = 30f;
+        private const float BottomLine = 33f;
 
         // 방의 테는 단추에서 이만큼 떨어진다
         private const float RoomGap = 6f;
@@ -56,8 +56,9 @@ namespace CatGames.CatGolf.Editor
         // 띠가 홈 표시줄 밑까지 이어지고, 튀어 올라도 아래가 비지 않는다
         private const float BandDepth = 80f;
 
-        // 새 공과 부칙이 함께 왔을 때 둘째 줄이 서는 곳
+        // 새 공과 부칙이 함께 왔을 때 둘째 줄이 서는 곳. 타이틀에서는 위의 여백이 큰 화면에서도 두 줄이 로고의 방울과 귀 위에 든다.
         private static Vector2 NewsStep => new Vector2(0f, -48f);
+        private static Vector2 TitleNewsStep => new Vector2(0f, -36f);
         private static Vector2 CatPlace => new Vector2(-0.25f, -1.55f);
         private static Vector2 BallPlace => new Vector2(0.95f, -1.5f);
         private static Color Background => new Color32(0x9C, 0xB6, 0xA0, 0xFF);
@@ -100,7 +101,7 @@ namespace CatGames.CatGolf.Editor
             TMP_Text number = Labels.AddNumber(UiSceneKit.CreateRect(badge, "Number", Middle, Vector2.zero, Vector2.one * 30f), GolfStrings.KoreanCode, 19f, Ink);
 
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
-            AddLogo(UiSceneKit.CreateRect(content, "Logo", Middle, new Vector2(0f, 205f), new Vector2(340f, 222f)));
+            AddLogo(UiSceneKit.CreateRect(content, "Logo", Middle, new Vector2(0f, 195f), new Vector2(340f, 222f)));
             RectTransform menu = UiSceneKit.CreateFill(content, "Menu");
             Button settings = AddCaptioned(menu, "SettingsButton", Bottom, new Vector2(-118f, 62f), "SPR_SettingsButton", GolfStrings.TitleSettings, "설정");
             Button book = AddCaptioned(menu, "BookButton", Bottom, new Vector2(0f, 62f), "SPR_BookButton", GolfStrings.TitleBook, "규칙서");
@@ -110,7 +111,7 @@ namespace CatGames.CatGolf.Editor
             SceneFields.FillArray(menu.gameObject.AddComponent<HandMirror>(), "_targets", settings.transform, daily.transform);
 
             // 아래쪽은 홀의 이름표와 단추의 자리다. 로고 위에 뜬다.
-            NewsTag news = AddNews(content, Top, new Vector2(0f, -30f), NewsStep);
+            NewsTag news = AddNews(content, Top, new Vector2(0f, -18f), TitleNewsStep, 34f);
             SaveNotice notice = AddSaveNotice(content);
             UiSceneKit.FitSafeArea(canvas, content);
 
@@ -224,8 +225,8 @@ namespace CatGames.CatGolf.Editor
             RectTransform padRect = UiSceneKit.CreateFill(canvas, "AimPad");
             padRect.gameObject.AddComponent<Image>().color = Color.clear;
             var pad = padRect.gameObject.AddComponent<AimPad>();
-            HoleCard card = AddCard(canvas, out RectTransform cardArea);
             HoleHud hud = AddHud(canvas);
+            HoleCard card = AddCard(canvas, out RectTransform cardArea);
             ResultBand result = AddResult(canvas, out RectTransform resultArea);
             PausePanel pause = AddPause(canvas, out RectTransform pauseArea);
             RectTransform room = UiSceneKit.CreateFill(canvas, "Room");
@@ -311,6 +312,7 @@ namespace CatGames.CatGolf.Editor
                 UiSceneKit.CreateRect(parPlate, "Par", Middle, new Vector2(15f, 0f), new Vector2(26f, 30f)), GolfStrings.KoreanCode, NumberSize, Ink);
 
             Button pause = AddArtButton(root, "PauseButton", Vector2.one, new Vector2(-34f, TopLine), "SPR_PauseButton");
+            Reach(pause.GetComponent<Image>(), LeastTouch, LeastTouch * 0.5f + TopLine);
             Button restart = AddArtButton(root, "RestartButton", new Vector2(1f, 0f), new Vector2(-44f, BottomLine), "SPR_RestartButton", GolfSoundId.UiTap);
             Button later = AddWideButton(root, "LaterButton", Vector2.zero, new Vector2(90f, BottomLine), new Vector2(152f, 52f), false, GolfStrings.HudLater, "이 홀은 나중에", GolfSoundId.UiTap, 17f);
             later.gameObject.SetActive(false);
@@ -332,15 +334,16 @@ namespace CatGames.CatGolf.Editor
             return hud;
         }
 
+        // 이름표 줄을 잠깐 덮는다: 그 밑에 두면 큰 홀의 위쪽을 가린다. 일시정지 단추 앞에서 끝난다.
         private static HoleCard AddCard(RectTransform canvas, out RectTransform area)
         {
             area = UiSceneKit.CreateFill(canvas, "CardArea");
-            RectTransform plate = AddPlate(area, "HoleCard", Top, new Vector2(0f, CardLine), new Vector2(354f, 44f));
+            RectTransform plate = AddPlate(area, "HoleCard", Top, new Vector2(-27f, TopLine), new Vector2(320f, 44f));
             var card = plate.gameObject.AddComponent<HoleCard>();
             var group = plate.GetComponent<CanvasGroup>();
             group.interactable = false;
             group.blocksRaycasts = false;
-            SceneFields.Fill(card, ("_rule", AddRule(plate, 0f, new Vector2(334f, 38f))));
+            SceneFields.Fill(card, ("_rule", AddRule(plate, 0f, new Vector2(300f, 38f))));
             return card;
         }
 
@@ -352,8 +355,8 @@ namespace CatGames.CatGolf.Editor
             band.pivot = Bottom;
             RectTransform plate = AddPlate(band, "Plate", Middle, new Vector2(0f, -BandDepth * 0.5f), new Vector2(ReferenceWidth - 6f, BandHeight + BandDepth), "SPR_Result_Band");
             plate.SetAsFirstSibling();
-            // 새 소식은 조문이 뜨던 자리다: 띠 위에 두면 컵 곁의 고양이를 덮는다
-            NewsTag news = AddNews(area, Top, new Vector2(0f, CardLine), NewsStep);
+            // 새 소식은 이름표 줄 밑이다: 띠 위에 두면 컵 곁의 고양이를 덮는다
+            NewsTag news = AddNews(area, Top, new Vector2(0f, NewsLine), NewsStep, 44f);
             RectTransform ribbon = UiSceneKit.CreateRect(band, "Ribbon", Left, new Vector2(108f, 27f), new Vector2(188f, 52f));
             Slice(ribbon, "SPR_Result_Ribbon", 1.3f);
             TMP_Text score = AddLine(UiSceneKit.CreateRect(ribbon, "Score", Middle, new Vector2(0f, 3f), new Vector2(140f, 34f)), GameText.Score(ScoreName.Par), "파", 26f, 13f);

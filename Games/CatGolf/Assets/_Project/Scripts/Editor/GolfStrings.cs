@@ -24,6 +24,7 @@ namespace CatGames.CatGolf.Editor
         public const string HudLater = "hud.later";
         public const string FurTitle = "fur.title";
         public const string DailyPlay = "daily.play";
+        public const string BookLicenses = "book.licenses";
         public const string EndingFirst = "ending.first";
         public const string EndingSecond = "ending.second";
         public const string EndingAgain = "ending.again";
@@ -41,7 +42,7 @@ namespace CatGames.CatGolf.Editor
 
         // 크레딧의 항목과 라이선스는 허브 §19 의 표와 같다
         private const string PictureLicenses = "Animagine XL 4.0\nCreativeML Open RAIL++-M\n\nControlNet, IP-Adapter\nApache License 2.0";
-        private const string FontLicenses = "Jua\nCopyright 2018 The Jua Project Authors\n\nFredoka One\nCopyright 2010 The Fredoka Project Authors\n\nLiberation Sans\nCopyright 2010 Google, 2012 Red Hat\n\nSIL Open Font License 1.1";
+        private const string FontLicenses = "Jua\nCopyright 2018 The Jua Project Authors\n\nFredoka One\nCopyright 2010 The Fredoka Project Authors\n\nLiberation Sans\nCopyright 2010 Google, 2012 Red Hat\n\nSIL Open Font License 1.1\n\nJson.NET, SmartFormat\nMIT License";
         private const string CreditPicturesKorean = "고양이의 자세는 아래의 모델로 그리고 손보았다.\n\n" + PictureLicenses + "\n\n홀과 공, 책과 단추는 코드로 그렸다.";
         private const string CreditPicturesEnglish = "The cats' poses were drawn with these models, then touched up.\n\n" + PictureLicenses + "\n\nHoles, balls, books and buttons were drawn by code.";
         private const string CreditSoundsKorean = "소리와 고양이의 목소리와 음악은 코드로 만들었다.\n\n" + FontLicenses;
@@ -100,12 +101,14 @@ namespace CatGames.CatGolf.Editor
                 Line(GameText.BookExtras, "부칙", "Addenda"),
                 Line(GameText.BookBalls, "공", "Balls"),
                 Line(GameText.BookCredits, "만든 것들", "Credits"),
+                Line(BookLicenses, "라이선스 전문", "Full licenses"),
+                Line(GameText.BookLicensePage, "라이선스 {0}/{1}", "Licenses {0}/{1}"),
                 Line(GameText.BookUnwritten, "아직 쓰지 않은 조문", "Not written yet"),
                 Line(GameText.BookArticle, "제{0}조", "Art. {0}"),
                 Line(GameText.BookExtra, "부칙 {0}", "Add. {0}"),
                 Line(GameText.BallOwned, "누르면 이 공으로 친다. 구르는 것은 모두 같다.", "Tap a ball to play with it. They all roll the same."),
-                Line(GameText.BallNext, "도장 {0}개를 더 모으거나 코스를 하나 마치면 나온다.", "Collect {0} more stamps, or finish a course."),
-                Line(GameText.BallNextStamps, "도장 {0}개를 더 모으면 나온다.", "Collect {0} more stamps."),
+                Line(GameText.BallNext, "도장 {0}개를 더 모으거나 코스를 하나 마치면 나온다.", "Stamps to go: {0}. Or finish a course."),
+                Line(GameText.BallNextStamps, "도장 {0}개를 더 모으면 나온다.", "Stamps to go: {0}."),
                 Line(GameText.BallNextCourse, "코스를 하나 마치면 나온다.", "Finish a course."),
                 Line(GameText.BallLater, "앞의 공이 나온 다음에 나온다.", "It comes after the balls before it."),
                 Line(GameText.BallGolf, "마지막 홀 뒤에 집사가 준다.", "The human gives it to you after the last hole."),

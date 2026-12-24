@@ -17,8 +17,15 @@ namespace CatGames.CatGolf.Tests.PlayMode
     /// </summary>
     internal static class LayoutCheck
     {
-        // 390 폭의 화면에서 pt
+        // 그 기기의 진짜 pt. 캔버스의 단위로 재면 작은 기기에서 단추가 함께 줄어든 것을 못 본다.
         private const float LeastTouch = 44f;
+        private const float TouchSlack = 0.25f;
+
+        // 이웃한 누르는 자리가 이보다 깊이 겹치면 엉뚱한 것이 눌린다 (pt)
+        private const float MostOverlap = 3f;
+        // 가장 흔한 폰에서 읽는 글의 크기 (pt). 작은 화면에서는 화면과 함께 줄어든다.
+        private const float LeastText = 14f;
+        private const float UsualPixelsPerPoint = 3f;
         private const float Slack = 1.5f;
         private const float LeastVisible = 0.05f;
 
@@ -44,13 +51,15 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 : null;
         }
 
-        // 덮인 것은 보지 않는다: 이야기 > 창 > 일시정지 > 나머지
+        // 덮인 것은 보지 않는다: 이야기 > 라이선스 > 창 > 일시정지 > 나머지
         private static Transform[] Fronts()
         {
             var story = Object.FindAnyObjectByType<StoryScreen>();
             if (story != null) return new[] { story.transform };
             var ending = Object.FindAnyObjectByType<EndingScreen>();
             if (ending != null) return new[] { ending.transform };
+            var licenses = Object.FindAnyObjectByType<LicensePages>();
+            if (licenses != null) return new[] { licenses.transform };
             WindowMotion window = Object.FindObjectsByType<WindowMotion>().FirstOrDefault(shown => shown.IsOpen);
             if (window != null) return new[] { window.transform };
             GameObject pause = GameObject.Find("PausePanel/Area");
@@ -60,13 +69,18 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         private static void CheckTexts(PhoneScreen phone, Transform[] fronts, string where, List<string> faults)
         {
-            TMP_Text[] texts = fronts.SelectMany(front => front.GetComponentsInChildren<TMP_Text>()).Where(text => text.enabled && !string.IsNullOrEmpty(text.text) && AlphaOf(text) > LeastVisible).ToArray();
+            TMP_Text[] texts = fronts.SelectMany(front => front.GetComponentsInChildren<TMP_Text>()).Where(text => text.enabled && !string.IsNullOrEmpty(text.text) && AlphaOf(text) > LeastVisible)
+
+                // 밀어 읽는 글은 창에서 잘리는 것이 맞다
+                .Where(text => text.GetComponentInParent<RectMask2D>() == null).ToArray();
             Assert.IsNotEmpty(texts, where + "글이 하나도 없다");
             var boxes = new Rect[texts.Length];
             for (int i = 0; i < texts.Length; i++)
             {
                 string fault = FaultOf(texts[i]);
                 if (fault != null) faults.Add(where + texts[i].name + " " + fault);
+                float points = texts[i].fontSize * texts[i].transform.lossyScale.y / phone.Camera.orthographicSize / 2f * phone.Height / phone.PixelsPerPoint;
+                if (phone.PixelsPerPoint >= UsualPixelsPerPoint && points < LeastText - 0.05f) faults.Add(where + "'" + texts[i].text + "' 의 글자가 작다: " + points + " pt");
                 Bounds shown = texts[i].textBounds;
                 boxes[i] = OnScreen(phone, texts[i].transform, shown.min, shown.max);
                 if (!Contains(phone.SafeArea, boxes[i])) faults.Add(where + texts[i].name + " '" + texts[i].text + "' 가 안전 영역 밖이다: " + boxes[i]);
@@ -79,22 +93,39 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         private static void CheckButtons(PhoneScreen phone, Transform[] fronts, string where, List<string> faults)
         {
+            var touches = new List<(Selectable Button, Rect Area)>();
             foreach (Selectable button in fronts.SelectMany(front => front.GetComponentsInChildren<Selectable>()))
             {
                 if (!button.IsInteractable()) continue;
                 var rect = (RectTransform)button.transform;
-                Vector4 padding = button.TryGetComponent(out Image image) ? image.raycastPadding : Vector4.zero;
-                float width = rect.rect.width - padding.x - padding.z;
-                float height = rect.rect.height - padding.y - padding.w;
-                if (width < LeastTouch || height < LeastTouch) faults.Add(where + button.name + " 이 작다: " + width + "x" + height);
+                Rect touch = TouchOf(phone, button);
+                Vector2 points = touch.size / phone.PixelsPerPoint;
+                if (points.x < LeastTouch - TouchSlack || points.y < LeastTouch - TouchSlack) faults.Add(where + button.name + " 이 작다: " + points + " pt");
                 Vector2 middle = OnScreen(phone, rect, rect.rect.min, rect.rect.max).center;
                 if (!phone.SafeArea.Contains(middle)) faults.Add(where + button.name + " 이 안전 영역 밖이다: " + middle);
 
                 // 창의 바탕 전체가 단추인 것은 가운데에 다른 것이 얹혀 있어도 된다
                 if (button.GetComponent<WindowMotion>() != null) continue;
+                foreach ((Selectable other, Rect area) in touches)
+                {
+                    if (button.transform.IsChildOf(other.transform) || other.transform.IsChildOf(button.transform)) continue;
+                    float deep = Mathf.Min(Mathf.Min(touch.xMax, area.xMax) - Mathf.Max(touch.xMin, area.xMin), Mathf.Min(touch.yMax, area.yMax) - Mathf.Max(touch.yMin, area.yMin));
+                    if (deep > MostOverlap * phone.PixelsPerPoint) faults.Add(where + button.name + " 와 " + other.name + " 의 누르는 자리가 겹친다: " + deep / phone.PixelsPerPoint + " pt");
+                }
+
+                touches.Add((button, touch));
                 GameObject hit = HitAt(middle);
                 if (hit != button.gameObject) faults.Add(where + button.name + " 의 가운데를 누르면 " + (hit == null ? "아무것도 아니다" : hit.name + " 이다"));
             }
+        }
+
+        /// <summary>그 단추가 듣는 자리 (픽셀). 그림보다 넓힌 몫을 더하고 화면 밖은 뺀다.</summary>
+        public static Rect TouchOf(PhoneScreen phone, Selectable button)
+        {
+            Rect rect = ((RectTransform)button.transform).rect;
+            Vector4 padding = button.TryGetComponent(out Image image) ? image.raycastPadding : Vector4.zero;
+            Rect touch = OnScreen(phone, button.transform, rect.min + new Vector2(padding.x, padding.y), rect.max - new Vector2(padding.z, padding.w));
+            return Rect.MinMaxRect(Mathf.Max(0f, touch.xMin), Mathf.Max(0f, touch.yMin), Mathf.Min(phone.Width, touch.xMax), Mathf.Min(phone.Height, touch.yMax));
         }
 
         private static GameObject HitAt(Vector2 pixel)

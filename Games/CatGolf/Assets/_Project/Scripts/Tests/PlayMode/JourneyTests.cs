@@ -105,6 +105,53 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.IsFalse(Title.IsWindowOpen);
         }
 
+        /// <summary>처음 하는 사람을 흉내 낸다: 안내 손의 한 바퀴를 보고, 사람이 겨누는 만큼 있다가 따라 한다. 첫 톡은 5초, 첫 덮치기는 40초 안이다 (M1 §4).</summary>
+        [UnityTest]
+        public IEnumerator FirstTapAndPounce_FollowingTheHand_ComeInTime()
+        {
+            const float WatchTime = 1.2f;
+            const float AimTime = 2f;
+            const float ReadTime = 2.6f;
+            const float ReactTime = 0.4f;
+            const float MostTime = 40f;
+            yield return LoadHole(1);
+            var view = Object.FindAnyObjectByType<CatGames.CatGolf.View.HoleView>();
+            float began = Time.time;
+            yield return WaitUntil(() => view.IsGuideShown, "안내 손");
+            yield return new WaitForSeconds(WatchTime);
+            float tapped = 0f;
+            while (Services.Get<GameFlow>().HasLearnedPounce == false)
+            {
+                Assert.Less(Time.time - began, MostTime, "아직 덮치지 못했다");
+                if (Play.Session.IsHoled)
+                {
+                    yield return new WaitForSeconds(ReadTime);
+                    yield return TapButton("NextButton");
+                    yield return null;
+                }
+
+                yield return new WaitForSeconds(AimTime);
+                (double degrees, double range) = HoleBot.RouteOf(Game.HoleNumber);
+                yield return Pull(PullFor(degrees, range));
+                if (tapped <= 0f) tapped = Time.time - began;
+                Assert.Greater(Play.Session.Strokes, 0);
+
+                // 공이 구르는 동안 손이 다시 나타나면 그대로 따라 당겨 친다
+                yield return WaitUntil(() => view.IsGuideShown || !Play.Session.IsRolling, "덮치라는 손");
+                if (!Play.Session.IsRolling) continue;
+                yield return new WaitForSeconds(ReactTime);
+                yield return Touch(First, TouchPhase.Began, Vector2.zero);
+                yield return Touch(First, TouchPhase.Moved, new Vector2(-PounceLength, 0f));
+                yield return Touch(First, TouchPhase.Ended, new Vector2(-PounceLength, 0f));
+                yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            }
+
+            float pounced = Time.time - began;
+            TestContext.WriteLine("첫 톡 " + tapped.ToString("0.0") + "초, 첫 덮치기 " + pounced.ToString("0.0") + "초");
+            Assert.LessOrEqual(tapped, 5f);
+            Assert.LessOrEqual(pounced, MostTime);
+        }
+
         [UnityTest]
         public IEnumerator Rulebook_PicksAHoleFromTheTitleAndFromThePause()
         {

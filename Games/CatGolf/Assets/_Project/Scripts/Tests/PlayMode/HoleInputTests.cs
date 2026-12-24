@@ -6,8 +6,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
+using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Play;
 using CatGames.CatGolf.Sim;
+using CatGames.CatGolf.UI;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -203,6 +205,88 @@ namespace CatGames.CatGolf.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AppGoesBack_WhileRollingAndPouncing_EndsInTheSameState()
+        {
+            yield return LoadHole(2);
+            yield return Pull(PullFor(LongDegrees, LongRange));
+            ShotInput shot = Play.Shot;
+            yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            ulong whole = Play.Session.Hash;
+
+            Runner.Restart();
+            yield return Pull(PullFor(LongDegrees, LongRange));
+            Assert.IsTrue(Play.Shot.Equals(shot), "전제: 같은 톡이다");
+            yield return WaitUntil(() => Stroke.CurrentTick > 5, "구르기");
+            yield return LeaveAndComeBack();
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => Stroke.IsAimingPounce, "닿는 거리");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(-9f, 3f));
+            yield return LeaveAndComeBack();
+            yield return Touch(First, TouchPhase.Ended, new Vector2(-9f, 3f));
+            Assert.IsFalse(Stroke.HasPounced, "나간 것은 놓은 것이 아니다");
+            yield return WaitUntil(() => !Play.Session.IsRolling, "공이 서기");
+            Assert.AreEqual(whole, Play.Session.Hash);
+        }
+
+        [UnityTest]
+        public IEnumerator Release_OutsideTheScreen_TapsOnceWhereItWasAimed()
+        {
+            yield return LoadHole(1);
+            var outside = new Vector2(0f, -PhoneHeight);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, outside);
+            ShotInput aimed = Play.Shot;
+            Assert.Less((Middle + outside * Runner.PixelsPerMillimeter).y, 0f, "전제: 화면 밖이다");
+            yield return Touch(First, TouchPhase.Ended, outside);
+            Assert.AreEqual(1, Play.Session.Strokes);
+            Assert.IsTrue(Play.Shot.Equals(aimed));
+        }
+
+        /// <summary>앞 홀이나 이야기의 그림에서부터 대고 있던 손가락은 떼었다 다시 댈 때까지 듣지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator FingerHeld_AcrossAScreenChange_DoesNothingOnTheNextHole()
+        {
+            yield return LoadHole(1);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(0f, -12f));
+            Game.Open(2);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(0f, -14f));
+            Assert.IsFalse(Play.IsHeld);
+            yield return Touch(First, TouchPhase.Ended, new Vector2(0f, -14f));
+            Assert.AreEqual(0, Play.Session.Strokes);
+
+            var story = Object.FindAnyObjectByType<StoryScreen>(FindObjectsInactive.Include);
+            story.Show(StoryPage.AfterLiving);
+            yield return new WaitForSeconds(0.5f);
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return WaitUntil(() => !story.isActiveAndEnabled, "저절로 걷히기");
+            yield return Touch(First, TouchPhase.Moved, new Vector2(0f, -14f));
+            Assert.IsFalse(Play.IsHeld);
+            yield return Touch(First, TouchPhase.Ended, new Vector2(0f, -14f));
+            Assert.AreEqual(0, Play.Session.Strokes);
+
+            yield return Pull(new Vector2(0f, -12f));
+            Assert.AreEqual(1, Play.Session.Strokes, "새로 댄 손가락은 듣는다");
+        }
+
+        /// <summary>가장 센 톡은 어느 기기에서나 손의 22–26 mm 다 (M1 §4). 값은 기기의 1인치 픽셀 수다.</summary>
+        [UnityTest]
+        public IEnumerator StrongestPull_OnEveryDensity_IsTheSameLengthOfTheHand([Values(264f, 326f, 460f)] float dotsPerInch)
+        {
+            const float Least = 22f;
+            const float Most = 26f;
+            yield return LoadHole(1);
+            Runner.PixelsPerMillimeter = dotsPerInch / 25.4f;
+            yield return Touch(First, TouchPhase.Began, Vector2.zero);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(0f, -Least));
+            Assert.Less(Play.Strength, 1f);
+            yield return Touch(First, TouchPhase.Moved, new Vector2(0f, -Most));
+            Assert.AreEqual(1f, Play.Strength);
+            yield return Touch(First, TouchPhase.Moved, Vector2.zero);
+            yield return Touch(First, TouchPhase.Ended, Vector2.zero);
+        }
+
+        [UnityTest]
         public IEnumerator DevelopmentTools_ChangeHoleAndSetting()
         {
             yield return LoadHole(1);
@@ -315,6 +399,19 @@ namespace CatGames.CatGolf.Tests.PlayMode
             MouseState state = new MouseState { position = Middle + offset * Runner.PixelsPerMillimeter }.WithButton(MouseButton.Left, isDown);
             InputSystem.QueueStateEvent(Mouse, state);
             yield return null;
+        }
+
+        // 나갔다 와서 한 번 눌러 이어 굴린다. 나가기 전에 쥐었던 손가락은 이미 떨어져 있다.
+        private IEnumerator LeaveAndComeBack()
+        {
+            int tick = Stroke.CurrentTick;
+            SendFocus(false);
+            yield return new WaitForSecondsRealtime(0.1f);
+            SendFocus(true);
+            Assert.AreEqual(tick, Stroke.CurrentTick);
+            yield return Touch(Second, TouchPhase.Began, Vector2.zero);
+            yield return Touch(Second, TouchPhase.Ended, Vector2.zero);
+            Assert.IsFalse(Play.IsSuspended);
         }
 
         // 배치 모드에는 앱이 뒤로 가는 일이 없다. Unity 가 부르는 메시지를 그대로 보낸다.

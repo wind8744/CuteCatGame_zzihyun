@@ -26,6 +26,9 @@ namespace CatGames.CatGolf.UI
         private const float StampFrom = 2.4f;
         private const int NoStamp = -1;
 
+        // 창을 연 채 자정이 지나는지 보는 사이 (초)
+        private const float DayCheckTime = 0.5f;
+
         [SerializeField] private WindowMotion _window;
         [SerializeField] private Button _close;
         [SerializeField] private Button _play;
@@ -49,6 +52,7 @@ namespace CatGames.CatGolf.UI
         private int? _stampDay;
         private int _stamped = NoStamp;
         private float _stampTime;
+        private float _dayTime;
 
         /// <summary>하러 가기를 눌렀다.</summary>
         public event Action PlayPressed;
@@ -65,6 +69,7 @@ namespace CatGames.CatGolf.UI
 
         private void Update()
         {
+            WatchDay();
             if (_stamped == NoStamp) return;
             _stampTime += Time.unscaledDeltaTime;
             float part = Mathf.Clamp01((_stampTime - StampDelay) / StampTime);
@@ -90,7 +95,16 @@ namespace CatGames.CatGolf.UI
             if (!isPaused) TryRenew();
         }
 
-        /// <summary>창을 연다. 연 채로 날이 바뀌면 돌아올 때와 하러 갈 때 새 날로 다시 채운다.</summary>
+        // 보는 앞에서 새 날로 바뀌어야 "하러 가기" 를 한 번만 눌러도 보이던 홀로 간다
+        private void WatchDay()
+        {
+            _dayTime += Time.unscaledDeltaTime;
+            if (_dayTime < DayCheckTime) return;
+            _dayTime = 0f;
+            TryRenew();
+        }
+
+        /// <summary>창을 연다. 연 채로 날이 바뀌면 바로 새 날로 다시 채운다.</summary>
         /// <param name="arrival">막 넣고 돌아온 길이면 그날의 자리에 발자국이 찍힌다.</param>
         public void Open(TitleArrival arrival)
         {

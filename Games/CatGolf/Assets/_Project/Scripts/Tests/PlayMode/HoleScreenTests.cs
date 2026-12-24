@@ -72,6 +72,14 @@ namespace CatGames.CatGolf.Tests.PlayMode
                     var around = new Rect(shown.x - gap, shown.y - gap, shown.width + 2f * gap, shown.height + 2f * gap);
                     Assert.IsFalse(around.Overlaps(hole), name + " 이 홀 " + number + " 에 붙는다: " + shown + ", " + hole);
                 }
+
+                // 넓혀 둔 누르는 자리는 벽 안쪽에 닿지 않는다: 홀 위에서 당기려던 손가락이 단추를 누르면 안 된다
+                Rect floor = ScreenRectOf(HoleFraming.BoundsOf(Play.Field.Hole));
+                foreach (string name in new[] { "PauseButton", "RestartButton" })
+                {
+                    Rect touch = LayoutCheck.TouchOf(_screen, GameObject.Find(name).GetComponent<UnityEngine.UI.Selectable>());
+                    Assert.IsFalse(touch.Overlaps(floor), name + " 의 누르는 자리가 홀 " + number + " 에 닿는다: " + touch + ", " + floor);
+                }
             }
         }
 
@@ -266,7 +274,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
 
         /// <summary>창이 낮은 화면에서는 조문 카드가 방의 위 벽을 덮는다. 컵은 언제나 보여야 한다.</summary>
         [UnityTest]
-        public IEnumerator Card_OnSixScreens_NeverCoversTheCup([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
+        public IEnumerator Card_OnSixScreens_NeverCoversTheHole([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
         {
             yield return LoadHole(1);
             _screen = PhoneScreen.Of(size.x, size.y);
@@ -277,11 +285,10 @@ namespace CatGames.CatGolf.Tests.PlayMode
             {
                 Game.Open(number);
                 yield return null;
-                HoleData hole = Play.Field.Hole;
-                Vector2 room = Vector2.one * (float)Play.Field.Tuning.CupRadius;
-                Rect cup = ScreenRectOf(new Rect(new Vector2((float)hole.CupX, (float)hole.CupY) - room, 2f * room));
+                Rect hole = ScreenRectOf(HoleFraming.FrameOf(Play.Field.Hole));
                 Rect card = ScreenRectOf(Object.FindAnyObjectByType<HoleCard>().gameObject);
-                Assert.IsFalse(card.Overlaps(cup), "홀 " + number + ": 카드 " + card + ", 컵 " + cup);
+                Assert.IsFalse(card.Overlaps(hole), "홀 " + number + ": 카드 " + card + ", 홀 " + hole);
+                Assert.IsFalse(card.Overlaps(ScreenRectOf(GameObject.Find("PauseButton"))), "카드가 일시정지를 덮는다");
             }
         }
 

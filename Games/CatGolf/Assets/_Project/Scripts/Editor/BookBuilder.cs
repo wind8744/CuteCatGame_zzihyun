@@ -18,6 +18,9 @@ namespace CatGames.CatGolf.Editor
         private const float PageBottom = 112f;
         private const float PageTop = 6f;
         private const float BarHeight = 66f;
+
+        // 조문 아홉 줄과 홀 아홉 칸이 다 드는 높이
+        private const float Need = 736f;
         private const int Columns = 3;
 
         private static Color Cover => new Color32(0x3A, 0x7A, 0x68, 0xFF);
@@ -26,7 +29,8 @@ namespace CatGames.CatGolf.Editor
         public static RulebookPanel Add(RectTransform canvas, out RectTransform area)
         {
             WindowMotion window = AddWindow(canvas, "RulebookPanel", Cover, out area, out RectTransform body);
-            RectTransform page = UiSceneKit.CreateRect(body, "BookPage", Bottom, Vector2.zero, Vector2.zero);
+            RectTransform room = AddRoom(body, Need);
+            RectTransform page = UiSceneKit.CreateRect(room, "BookPage", Bottom, Vector2.zero, Vector2.zero);
             page.anchorMax = Top;
             page.offsetMin = new Vector2(-PageWidth * 0.5f, PageBottom);
             page.offsetMax = new Vector2(PageWidth * 0.5f, -PageTop);
@@ -40,15 +44,17 @@ namespace CatGames.CatGolf.Editor
             BookBallsPage balls = AddBallsPage(sheet);
             CreditsSheet credits = AddCredits(sheet, 78f);
             Button replay = AddWideButton(credits.transform, "ReplayButton", Bottom, new Vector2(0f, 50f), new Vector2(270f, 60f), true, GolfStrings.EndingAgain, "마지막 장면 다시 보기", GolfSoundId.UiTap, 20f);
-            ChoiceButton[] tabs = AddTabs(body, out GameObject newMark, out GameObject newBallMark);
+            Button openLicenses = AddWideButton(credits.transform, "LicensesButton", Bottom, new Vector2(0f, 50f), new Vector2(240f, 60f), false, GolfStrings.BookLicenses, "라이선스 전문", GolfSoundId.UiTap, 20f);
+            LicensePages licenses = AddLicenses(page);
+            ChoiceButton[] tabs = AddTabs(room, out GameObject newMark, out GameObject newBallMark);
 
-            RectTransform bar = AddPlate(body, "BookBar", Bottom, new Vector2(0f, BarHeight * 0.5f + 2f), new Vector2(380f, BarHeight));
+            RectTransform bar = AddPlate(room, "BookBar", Bottom, new Vector2(0f, BarHeight * 0.5f + 2f), new Vector2(380f, BarHeight));
             Button close = AddArtButton(bar, "BookCloseButton", Middle, new Vector2(-154f, 0f), "SPR_CloseButton", GolfSoundId.UiBack);
             RectTransform titleRect = UiSceneKit.CreateRect(bar, "BookTitle", Middle, new Vector2(-28f, 0f), new Vector2(180f, 34f));
             TMP_Text title = AddLine(titleRect, GameText.BookRules, "조문", 21f);
             RectTransform turning = UiSceneKit.CreateRect(bar, "Turning", Middle, new Vector2(122f, 0f), new Vector2(120f, BarHeight));
-            Button previous = AddArtButton(turning, "BookPreviousButton", Middle, new Vector2(-32f, 0f), "SPR_BackButton");
-            Button next = AddArtButton(turning, "BookNextButton", Middle, new Vector2(32f, 0f), "SPR_BackButton");
+            Button previous = AddArtButton(turning, "BookPreviousButton", Middle, new Vector2(-33f, 0f), "SPR_BackButton");
+            Button next = AddArtButton(turning, "BookNextButton", Middle, new Vector2(33f, 0f), "SPR_BackButton");
             next.transform.localScale = new Vector3(-1f, 1f, 1f);
             foreach (Button button in new[] { previous, next }) FadeWhenOff(button);
             SceneFields.FillArray(bar.gameObject.AddComponent<HandMirror>(), "_targets", close.transform, titleRect, turning);
@@ -70,7 +76,9 @@ namespace CatGames.CatGolf.Editor
                 ("_rules", rules),
                 ("_balls", balls),
                 ("_credits", credits),
-                ("_replay", replay));
+                ("_replay", replay),
+                ("_openLicenses", openLicenses),
+                ("_licenses", licenses));
             SceneFields.FillArray(panel, "_tabs", tabs);
             window.gameObject.SetActive(false);
             return panel;
@@ -94,12 +102,63 @@ namespace CatGames.CatGolf.Editor
             return sheet;
         }
 
+        // 책장 위에 덮이는 한 장. 글은 위아래로 밀어 읽고, 장은 아래의 단추로 넘긴다.
+        private static LicensePages AddLicenses(RectTransform page)
+        {
+            const float TextSize = 13f;
+            const float ButtonLine = 42f;
+            RectTransform root = UiSceneKit.CreateFill(page, "LicensePages");
+            Slice(root, "SPR_Book_Page").raycastTarget = true;
+            TMP_Text title = AddLine(UiSceneKit.CreateRect(root, "LicenseTitle", Top, new Vector2(0f, -32f), new Vector2(320f, 34f)), GameText.BookLicensePage, "라이선스 1/9", 22f);
+            RectTransform view = UiSceneKit.CreateFill(root, "LicenseView");
+            view.offsetMin = new Vector2(22f, 84f);
+            view.offsetMax = new Vector2(-22f, -56f);
+            view.gameObject.AddComponent<RectMask2D>();
+            view.gameObject.AddComponent<Image>().color = Color.clear;
+
+            RectTransform content = UiSceneKit.CreateRect(view, "LicenseText", Vector2.up, Vector2.zero, Vector2.zero);
+            content.anchorMax = Vector2.one;
+            content.pivot = Top;
+
+            // 법의 글은 영어뿐이고 작게 많이 보인다. 가는 획의 한글 글꼴이 더 잘 읽힌다.
+            TMP_Text text = Labels.AddNumber(content, GolfStrings.KoreanCode, TextSize, Ink);
+            text.richText = false;
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.alignment = TextAlignmentOptions.TopLeft;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.content = content;
+            scroll.viewport = view;
+            scroll.horizontal = false;
+
+            Button previous = AddArtButton(root, "LicensePreviousButton", Bottom, new Vector2(-84f, ButtonLine), "SPR_BackButton");
+            Button close = AddArtButton(root, "LicenseCloseButton", Bottom, new Vector2(0f, ButtonLine), "SPR_CloseButton", GolfSoundId.UiBack);
+            Button next = AddArtButton(root, "LicenseNextButton", Bottom, new Vector2(84f, ButtonLine), "SPR_BackButton");
+            next.transform.localScale = new Vector3(-1f, 1f, 1f);
+            FadeWhenOff(previous);
+            FadeWhenOff(next);
+
+            var pages = root.gameObject.AddComponent<LicensePages>();
+            SceneFields.Fill(
+                pages,
+                ("_title", EventOf(title)),
+                ("_text", text),
+                ("_scroll", scroll),
+                ("_close", close),
+                ("_previous", previous),
+                ("_next", next),
+                ("_sounds", Sounds()));
+            SceneFields.FillArray(pages, "_files", System.Array.ConvertAll(GolfPaths.Licenses, path => (Object)GolfArtBuilder.Load<TextAsset>(path)));
+            root.gameObject.SetActive(false);
+            return pages;
+        }
+
         private static BookCoursePage AddCoursePage(RectTransform sheet)
         {
             const float CardHeight = 96f;
             const float SlotWidth = 112f;
             const float SlotHeight = 160f;
-            const float FirstRow = -200f;
+            const float FirstRow = -195f;
             RectTransform root = UiSceneKit.CreateFill(sheet, "CoursePage");
             RectTransform window = UiSceneKit.CreateRect(root, "Card", Top, new Vector2(0f, -14f - CardHeight * 0.5f), new Vector2(PageWidth - 26f, CardHeight));
             window.gameObject.AddComponent<RectMask2D>();
@@ -112,7 +171,7 @@ namespace CatGames.CatGolf.Editor
             var slots = new Object[HoleNumbers.CourseLength];
             for (int i = 0; i < slots.Length; i++)
             {
-                var place = new Vector2((i % Columns - 1) * (SlotWidth + 4f), FirstRow - i / Columns * (SlotHeight + 5f));
+                var place = new Vector2((i % Columns - 1) * (SlotWidth + 4f), FirstRow - i / Columns * (SlotHeight + 3f));
                 slots[i] = AddHoleSlot(root, "HoleSlot" + (i + 1), place, new Vector2(SlotWidth, SlotHeight));
             }
 
@@ -167,7 +226,7 @@ namespace CatGames.CatGolf.Editor
             var lines = new Object[HoleNumbers.CourseLength];
             for (int i = 0; i < lines.Length; i++)
             {
-                RectTransform row = UiSceneKit.CreateRect(root, "RuleLine" + (i + 1), Top, new Vector2(0f, -18f - LineHeight * (i + 0.5f)), new Vector2(PageWidth - 28f, LineHeight));
+                RectTransform row = UiSceneKit.CreateRect(root, "RuleLine" + (i + 1), Top, new Vector2(0f, -14f - LineHeight * (i + 0.5f)), new Vector2(PageWidth - 28f, LineHeight));
                 TMP_Text number = AddLine(UiSceneKit.CreateRect(row, "RuleNumber", Left, new Vector2(40f, 0f), new Vector2(58f, 26f)), GameText.BookArticle, "제1조", 16f);
                 TMP_Text text = AddText(UiSceneKit.CreateRect(row, "RuleText", Left, new Vector2(204f, 0f), new Vector2(262f, 60f)), GameText.Rule(HoleNumbers.First), "공은 톡 친다.", 16f, TextAlignmentOptions.Left);
                 RectTransform mark = AddPicture(row, "RuleNew", "SPR_New_Mark", Left, new Vector2(12f, 14f), 0.7f);
@@ -195,7 +254,7 @@ namespace CatGames.CatGolf.Editor
                 RectTransform rect = AddPlate(root, "BallSlot" + (BallKind)i, Top, place, new Vector2(SlotWidth, SlotHeight), "SPR_Book_Slot_Open");
                 AddSound(UiSceneKit.AddButton(rect.GetComponent<Image>()), GolfSoundId.UiTap);
                 Image icon = AddPicture(UiSceneKit.CreateRect(rect, "BallIcon", Middle, new Vector2(0f, 12f), Vector2.one * 62f), (Sprite)icons[i]);
-                TMP_Text name = AddLine(UiSceneKit.CreateRect(rect, "BallName", Bottom, new Vector2(0f, 21f), new Vector2(SlotWidth - 14f, 24f)), GameText.Ball((BallKind)i), "방울공", 15f, 9f);
+                TMP_Text name = AddLine(UiSceneKit.CreateRect(rect, "BallName", Bottom, new Vector2(0f, 21f), new Vector2(SlotWidth - 4f, 24f)), GameText.Ball((BallKind)i), "방울공", 15f, 9f);
                 RectTransform mark = AddPicture(rect, "BallNew", "SPR_New_Mark", Vector2.up, new Vector2(16f, -16f), 0.7f);
                 var slot = rect.gameObject.AddComponent<BallSlot>();
                 SceneFields.Fill(
@@ -223,9 +282,13 @@ namespace CatGames.CatGolf.Editor
         }
 
         // 갈피의 평평한 아래는 줄의 바탕 뒤로 들어간다. 그래서 줄보다 먼저 만든다.
-        private static ChoiceButton[] AddTabs(RectTransform body, out GameObject newMark, out GameObject newBallMark)
+        private static ChoiceButton[] AddTabs(RectTransform room, out GameObject newMark, out GameObject newBallMark)
         {
+            // 그림보다 넓게 듣는다. 이웃 갈피와는 겹치지 않고, 줄의 바탕 뒤로 든 아래쪽만큼 위로 더 듣는다.
             const float Line = 86f;
+            const float TouchWidth = 57.5f;
+            const float TouchHeight = 57f;
+            const float TouchBottom = BarHeight + 2f;
             string[] arts = { "Living", "Backyard", "Alley", "Lawn", "Rules", "Balls", "Credits" };
             var tabs = new ChoiceButton[arts.Length];
             newMark = null;
@@ -233,8 +296,11 @@ namespace CatGames.CatGolf.Editor
             for (int i = 0; i < arts.Length; i++)
             {
                 string art = "SPR_Book_Tab_" + arts[i];
-                RectTransform tab = AddPicture(body, "Tab" + arts[i], art, Bottom, new Vector2((i - (arts.Length - 1) * 0.5f) * 52f, Line));
+                RectTransform tab = AddPicture(room, "Tab" + arts[i], art, new Vector2((i + 0.5f) / arts.Length, 0f), new Vector2(0f, Line));
                 tabs[i] = AddChoice(tab, art, art, 5f, false);
+                Vector2 beyond = (tab.sizeDelta - new Vector2(TouchWidth, TouchHeight)) * 0.5f;
+                float up = TouchBottom + TouchHeight * 0.5f - Line;
+                tab.GetComponent<Image>().raycastPadding = new Vector4(beyond.x, beyond.y + up, beyond.x, beyond.y - up);
                 if (i == ProgressRules.CourseCount) newMark = AddTabMark(tab, "TabNew");
                 if (i == ProgressRules.CourseCount + 1) newBallMark = AddTabMark(tab, "TabBallsNew");
             }

@@ -47,6 +47,9 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private BookBallsPage _balls;
         [SerializeField] private CreditsSheet _credits;
         [SerializeField] private Button _replay;
+        [Tooltip("On the page about the fonts.")]
+        [SerializeField] private Button _openLicenses;
+        [SerializeField] private LicensePages _licenses;
 
         private readonly PictureShelf _shelf = new PictureShelf();
 
@@ -73,6 +76,7 @@ namespace CatGames.CatGolf.UI
             _previous.onClick.AddListener(OnPreviousClicked);
             _next.onClick.AddListener(OnNextClicked);
             _replay.onClick.AddListener(OnReplayClicked);
+            _openLicenses.onClick.AddListener(_licenses.Open);
             _swipe.Swiped += OnSwiped;
             _course.HolePicked += OnHolePicked;
             _balls.Chosen += OnBallChosen;
@@ -85,6 +89,7 @@ namespace CatGames.CatGolf.UI
             _previous.onClick.RemoveListener(OnPreviousClicked);
             _next.onClick.RemoveListener(OnNextClicked);
             _replay.onClick.RemoveListener(OnReplayClicked);
+            _openLicenses.onClick.RemoveListener(_licenses.Open);
             _swipe.Swiped -= OnSwiped;
             _course.HolePicked -= OnHolePicked;
             _balls.Chosen -= OnBallChosen;
@@ -127,6 +132,8 @@ namespace CatGames.CatGolf.UI
             else if (isRules) _rules.Show(Page - FirstRules);
             else if (isBalls) _balls.Show();
             else _credits.Show(Page - FirstCredits);
+            _openLicenses.gameObject.SetActive(Page == FirstCredits + CreditsSheet.FontPage);
+            _licenses.Close();
             _replay.gameObject.SetActive(Page == PageCount - 1 && Services.Get<GameFlow>().IsEndingSeen);
             ShowTurning();
         }

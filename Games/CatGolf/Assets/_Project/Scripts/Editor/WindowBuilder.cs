@@ -13,7 +13,9 @@ namespace CatGames.CatGolf.Editor
     /// <summary>설정, 오늘의 홀, 털 고르기의 창을 만든다. 설정은 타이틀과 홀의 씬에 같은 것이 하나씩 있다.</summary>
     internal static class WindowBuilder
     {
-        private const float RowHeight = 50f;
+        // 가장 작은 화면에서 창이 커지면(RoomyArea) 한 줄이 44 pt 다
+        private const float RowHeight = 57f;
+        private const float SettingsNeed = 727f;
         private const float RowWidth = 330f;
         private const float RowText = 18f;
         private const float SwitchWidth = 156f / ArtScale;
@@ -29,8 +31,9 @@ namespace CatGames.CatGolf.Editor
         public static SettingsPanel AddSettings(RectTransform canvas, out RectTransform area)
         {
             WindowMotion window = AddWindow(canvas, "SettingsPanel", Shade, out area, out RectTransform body);
-            RectTransform page = AddPlate(body, "SettingsPage", Middle, new Vector2(0f, 30f), new Vector2(370f, 580f), "SPR_Book_Page");
-            AddLine(UiSceneKit.CreateRect(page, "SettingsTitle", Top, new Vector2(0f, -36f), new Vector2(300f, 34f)), GolfStrings.TitleSettings, "설정", 26f);
+            RectTransform room = AddRoom(body, SettingsNeed);
+            RectTransform page = AddPlate(room, "SettingsPage", Middle, new Vector2(0f, 38f), new Vector2(370f, 636f), "SPR_Book_Page");
+            AddLine(UiSceneKit.CreateRect(page, "SettingsTitle", Top, new Vector2(0f, -32f), new Vector2(300f, 34f)), GolfStrings.TitleSettings, "설정", 26f);
 
             int row = 0;
             RectTransform language = AddRow(page, "LanguageRow", row++, GolfStrings.SettingLanguage, "언어", 100f);
@@ -45,7 +48,7 @@ namespace CatGames.CatGolf.Editor
             SettingSwitch autoSlow = AddSwitch(page, "AutoSlowSwitch", row++, GolfStrings.SettingAutoSlow, "저절로 느려지기");
             SettingSwitch slower = AddSwitch(page, "SlowerSwitch", row++, GolfStrings.SettingSlower, "당길 때 더 느리게");
             SettingSwitch ghost = AddSwitch(page, "GhostSwitch", row, GolfStrings.SettingGhost, "어제의 나");
-            Button close = AddArtButton(body, "SettingsCloseButton", Bottom, new Vector2(0f, CloseLine), "SPR_CloseButton", GolfSoundId.UiBack);
+            Button close = AddArtButton(room, "SettingsCloseButton", Bottom, new Vector2(0f, CloseLine), "SPR_CloseButton", GolfSoundId.UiBack);
 
             var panel = window.gameObject.AddComponent<SettingsPanel>();
             SceneFields.Fill(
@@ -141,8 +144,8 @@ namespace CatGames.CatGolf.Editor
 
         private static RectTransform AddRow(RectTransform page, string name, int index, string key, string preview, float labelWidth)
         {
-            const float FirstRow = -82f;
-            RectTransform row = UiSceneKit.CreateRect(page, name, Top, new Vector2(0f, FirstRow - index * RowHeight), new Vector2(RowWidth, RowHeight - 2f));
+            const float FirstRow = -80f;
+            RectTransform row = UiSceneKit.CreateRect(page, name, Top, new Vector2(0f, FirstRow - index * RowHeight), new Vector2(RowWidth, RowHeight));
             RectTransform label = UiSceneKit.CreateRect(row, name + "Text", Left, new Vector2(8f + labelWidth * 0.5f, 0f), new Vector2(labelWidth, 32f));
             AddLine(label, key, preview, RowText).alignment = TextAlignmentOptions.CaplineLeft;
             return row;
@@ -153,6 +156,7 @@ namespace CatGames.CatGolf.Editor
             RectTransform rect = AddPlate(row, name, Right, new Vector2(x, 0f), new Vector2(98f, 46f), "SPR_WideButton_Plain_Normal");
             TMP_Text label = Labels.AddNumber(UiSceneKit.CreateRect(rect, name + "Text", Middle, new Vector2(0f, 2f), new Vector2(88f, 28f)), code, 17f, Ink);
             label.text = text;
+            Reach(rect.GetComponent<Image>(), RowHeight);
             return AddChoice(rect, "SPR_WideButton_Plain_Normal", "SPR_WideButton_Accent_Normal", 0f);
         }
 
@@ -176,7 +180,7 @@ namespace CatGames.CatGolf.Editor
             const float Width = 200f;
             const float KnobSize = 34f;
             const float TrackHeight = 48f / ArtScale;
-            RectTransform rect = UiSceneKit.CreateRect(row, name, Right, new Vector2(-4f - Width * 0.5f, 0f), new Vector2(Width, RowHeight - 4f));
+            RectTransform rect = UiSceneKit.CreateRect(row, name, Right, new Vector2(-4f - Width * 0.5f, 0f), new Vector2(Width, RowHeight));
             Image touch = rect.gameObject.AddComponent<Image>();
             touch.color = Color.clear;
 

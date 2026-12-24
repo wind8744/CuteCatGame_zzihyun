@@ -96,7 +96,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public static (double Degrees, double Range) TapToward(HolePlay play, Vector2 stop)
         {
             const int StepDegrees = 3;
-            var stroke = new Stroke(play.Field, new WalkMap(play.Field));
+            var stroke = new Stroke(play.Field, play.Map);
             (double Degrees, double Range) best = default;
             double least = double.MaxValue;
             for (double range = 4.0; range <= 11.0; range += 0.5)
@@ -124,7 +124,7 @@ namespace CatGames.CatGolf.Tests.PlayMode
             const int TickStep = 8;
             HoleSession from = play.Session;
             HoleData hole = play.Field.Hole;
-            var stroke = new Stroke(play.Field, new WalkMap(play.Field));
+            var stroke = new Stroke(play.Field, play.Map);
             var track = new BallTrack();
             (double Degrees, double Range) best = (Math.Atan2(hole.CupY - from.BallY, hole.CupX - from.BallX) * 180.0 / Math.PI, 8.0);
             int most = 0;

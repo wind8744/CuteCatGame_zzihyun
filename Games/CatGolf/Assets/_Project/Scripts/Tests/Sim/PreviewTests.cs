@@ -102,6 +102,42 @@ namespace CatGames.CatGolf.Tests.Sim
         }
 
         [Test]
+        public void Tick_OnEveryHole_StaysInTheBudget()
+        {
+            const double MostPerTick = 50.0;
+            const int Shots = 40;
+            const int Repeats = 3;
+            double worst = 0.0;
+            string slowest = string.Empty;
+            foreach ((string name, Field field, WalkMap map) in GolfBed.Fields())
+            {
+                var stroke = new Stroke(field, map);
+                double least = double.MaxValue;
+                for (int repeat = 0; repeat < Repeats; repeat++)
+                {
+                    long ticks = 0;
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    foreach (ShotInput shot in GolfBed.Spread(Shots))
+                    {
+                        stroke.Begin(field.Hole.TeeX, field.Hole.TeeY, shot);
+                        while (!stroke.IsOver) stroke.Tick();
+                        ticks += stroke.LastTick;
+                    }
+
+                    // 톡을 풀어 두는 시간까지 틱에 나눠 싣는다. 다른 프로그램이 끼어든 것은 가장 짧은 것으로 뺀다.
+                    least = Math.Min(least, watch.Elapsed.TotalMilliseconds * 1000.0 / ticks);
+                }
+
+                if (least <= worst) continue;
+                worst = least;
+                slowest = name;
+            }
+
+            TestContext.WriteLine("가장 느린 틱 " + worst.ToString("0.0") + " µs (" + slowest + ")");
+            Assert.Less(worst, MostPerTick, slowest);
+        }
+
+        [Test]
         public void Compute_OnEveryHole_TakesLessThanAMillisecond()
         {
             double worst = 0;

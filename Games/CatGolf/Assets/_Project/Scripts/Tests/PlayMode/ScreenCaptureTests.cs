@@ -23,20 +23,12 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private string _prefix;
 
         [UnityTest]
-        public IEnumerator Capture_EveryScreen([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
+        public IEnumerator Capture_EveryScreen_OnEveryAspect(
+            [ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
         {
-            Open(language + "_");
-            var size = new Vector2Int(1170, 2532);
+            Open("aspect_" + size.x + "x" + size.y + "_" + language + "_");
             yield return TourTitle(language, size, Save);
             yield return TourGame(language, size, Save);
-        }
-
-        [UnityTest]
-        public IEnumerator Capture_EveryScreen_OnEveryAspect([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
-        {
-            Open("aspect_" + size.x + "x" + size.y + "_");
-            yield return TourTitle(SystemLanguage.English, size, Save);
-            yield return TourGame(SystemLanguage.English, size, Save);
         }
 
         /// <summary>엔딩을 시간 순서로. 기다리는 곳에서 한 번씩 톡 친다.</summary>

@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using NUnit.Framework;
 using UnityEditor;
@@ -148,6 +149,40 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.Greater(slower, plain * 1.5f);
         }
 
+        /// <summary>
+        /// 손이 두 배로 느린 사람이 더 느리게를 켜면 넣는 만큼이 그대로다 (M1 §4). 놓을 때를 화면의 시간(초)으로 어긋나게 해서 덮친다.
+        /// 어긋남은 사람 흉내 봇의 것(BotNoise.Human)이 당기는 동안의 느린 시간에서 난 것으로 본다.
+        /// </summary>
+        [Test]
+        public void Slower_WithTwiceTheTimingError_HolesAsOften()
+        {
+            const int Tries = 25;
+            const float Spread = 2.2f;
+            float error = (float)CatGames.CatGolf.Bots.BotNoise.Human.Time / _feel.PullScale;
+            int plain = 0;
+            int clumsy = 0;
+            int slower = 0;
+
+            // 홀마다 실행기의 trace 가 찾은 톡 (방향, 세기)
+            var taps = new[] { (2, 140.0, 10.4), (3, 125.0, 9.3), (5, 148.0, 8.8), (12, 86.0, 10.4), (19, 118.0, 10.4), (24, 43.0, 10.8) };
+            foreach ((int number, double degrees, double range) in taps)
+            {
+                HolePlay play = Open(number);
+                StrokeRecord route = FindAce(play, degrees, range);
+                for (int i = 0; i < Tries; i++)
+                {
+                    float late = error * Spread * (2f * i / (Tries - 1) - 1f);
+                    if (HolesWith(play, route, late, false)) plain++;
+                    if (HolesWith(play, route, 2f * late, false)) clumsy++;
+                    if (HolesWith(play, route, 2f * late, true)) slower++;
+                }
+            }
+
+            TestContext.WriteLine("그대로 " + plain + ", 때 오차 두 배 " + clumsy + ", 두 배에 더 느리게 " + slower + " / " + taps.Length * Tries);
+            Assert.Less(clumsy, plain, "전제: 때가 어긋나면 덜 들어간다");
+            Assert.That(slower, Is.InRange(plain - 6, plain + 6));
+        }
+
         [Test]
         public void AutoSlow_ForAWeakTapOrABallGoingIn_DoesNotHappen()
         {
@@ -265,6 +300,74 @@ namespace CatGames.CatGolf.Tests.Editor
             string file = Directory.GetFiles(GolfPaths.HolesFolder, number.ToString("00") + "_*.txt")[0];
             ShotTuning tuning = ShotTuningText.Parse(File.ReadAllText(GolfPaths.ShotTuningText));
             return new HolePlay(HoleText.Parse(File.ReadAllText(file)), tuning, feel, false);
+        }
+
+        // 그 톡에서 한 타로 넣는 덮치기: 이어서 넣을 수 있는 때가 가장 긴 방향의 한가운데
+        private static StrokeRecord FindAce(HolePlay play, double degrees, double range)
+        {
+            const int Bats = 72;
+            ShotInput shot = ShotInput.FromAngle(degrees * Math.PI / 180.0, range, play.Field.Tuning);
+            var stroke = new Stroke(play.Field, play.Map);
+            var track = new BallTrack();
+            int most = 0;
+            StrokeRecord best = default;
+            for (int i = 0; i < Bats; i++)
+            {
+                PounceInput bat = PounceInput.BatAtAngle(i * 2.0 * Math.PI / Bats);
+                stroke.Begin(play.Session.BallX, play.Session.BallY, shot);
+                int good = 0;
+                while (!stroke.IsOver)
+                {
+                    stroke.Tick();
+                    bool isIn = stroke.CanPounce && stroke.TryPreviewPounce(bat, track) && track.End == BallEnd.Holed;
+                    good = isIn ? good + 1 : 0;
+                    if (good <= most) continue;
+                    most = good;
+                    best = new StrokeRecord(shot, stroke.CurrentTick - good / 2, bat);
+                }
+            }
+
+            if (most > 0) return best;
+            throw new InvalidOperationException("한 타 길이 없다: 컵 " + play.Field.Hole.CupX + ", " + play.Field.Hole.CupY);
+        }
+
+        // 그 톡을 치고, 일찍 눌러 당긴 채 기다렸다가 놓는다. 놓을 때는 화면의 시간으로 late 초 어긋난다.
+        private bool HolesWith(HolePlay play, StrokeRecord route, float late, bool isSlower)
+        {
+            play.IsAutoSlowOn = false;
+            play.IsSlowerOn = isSlower;
+            float right = SecondsUntil(play, route, float.MaxValue);
+            SecondsUntil(play, route, right + late);
+            play.Release(PullOf(route), _time += 1.0);
+            while (play.Session.IsRolling) play.Advance(Frame);
+            return play.Session.IsHoled;
+        }
+
+        // 기록된 때나 seconds 가 될 때까지 당긴 채 굴리고, 톡에서 그때까지의 화면의 시간을 돌려준다
+        private float SecondsUntil(HolePlay play, StrokeRecord route, float seconds)
+        {
+            const float Step = 1f / 240f;
+            play.Restart();
+            play.Session.Tap(route.Shot);
+            play.Press(Vector2.zero, _time += 1.0);
+            play.Move(PullOf(route), _time += 1.0);
+            bool isTimed = seconds < float.MaxValue;
+            float passed = 0f;
+            while (play.Session.IsRolling && (isTimed ? passed < seconds : play.Session.Stroke.CurrentTick < route.PounceTick))
+            {
+                play.Advance(Step);
+                passed += Step;
+            }
+
+            return passed;
+        }
+
+        // 치는 쪽의 반대로 당긴다
+        private static Vector2 PullOf(StrokeRecord route)
+        {
+            const float Length = 12f;
+            route.Pounce.GetDirection(out double x, out double y);
+            return -new Vector2((float)x, (float)y) * Length;
         }
 
         private HolePlay Open(int number)

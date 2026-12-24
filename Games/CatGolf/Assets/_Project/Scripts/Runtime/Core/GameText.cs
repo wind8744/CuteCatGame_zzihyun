@@ -30,6 +30,7 @@ namespace CatGames.CatGolf.Core
         public const string BookExtras = "book.extras";
         public const string BookBalls = "book.balls";
         public const string BookCredits = "book.credits";
+        public const string BookLicensePage = "book.licensepage";
         public const string BookUnwritten = "book.unwritten";
         public const string BookArticle = "book.article";
         public const string BookExtra = "book.extra";

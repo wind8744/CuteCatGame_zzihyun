@@ -1,6 +1,6 @@
 # 규칙서의 조문. 홀 번호, 한국어, English 를 | 로 나눈다. 빌더가 문구 표를 여기에 맞춘다.
 01 | 공은 톡 친다. 세게 치는 법은 나중에 배운다. | The ball shall be tapped. Hitting comes later.
-02 | 도망가는 공은 덮친다. 공이 먼저 도망갔다. | A fleeing ball may be pounced upon. It started it.
+02 | 도망가는 공은 덮친다. 공이 먼저 도망갔다. | A fleeing ball may be pounced upon. The ball started it.
 03 | 덮치기는 한 번 칠 때 한 번만 한다. 품위가 있으니까. | One pounce per tap. We have our dignity.
 04 | 낮은 것은 넘으라고 낮다. | Low things are low so that they may be jumped.
 05 | 벽이 한 일은 벽의 책임이다. | What the wall does is the wall's business.
@@ -14,7 +14,7 @@
 13 | 섬에는 볼일이 있을 때만 간다. 볼일은 늘 있다. | Visit the island only on business. There is always business.
 14 | 나비에게 준 공은 선물이 아니다. 돌아온다. | A ball given to Nabi is not a gift. It comes back.
 15 | 개울이 둘이면 하나만 뛴다. 나머지는 생각한다. | Two streams, one jump. Think about the other.
-16 | 넓은 물 앞에서는 모찌를 깨우지 않는다. 배만 빌린다. | Do not wake Mochi at the pond. Merely borrow the belly.
+16 | 넓은 물 앞에서는 모찌를 깨우지 않는다. 배만 빌린다. | Do not wake Mochi at the pond. One may borrow the belly.
 17 | 나비는 물 쪽으로도 친다. 책임은 지지 않는다. | Nabi will bat toward water. Nabi accepts no liability.
 18 | 울타리는 막으라고 있는 것이 아니다. 틈이 있으라고 있다. | A fence is not for keeping out. It is for having a gap.
 19 | 상자에는 들어간다. | If box, enter.
@@ -27,7 +27,7 @@
 26 | 좋은 것이 둘이면 먼저 만난 것이 이긴다. | Of two good things, the first one met wins.
 27 | 길을 잃은 것이 아니다. 처음부터 이리로 오려고 했다. | We are not lost. This was always the plan.
 28 | 기울어진 것은 땅이다. 고양이는 똑바르다. | It is the ground that is crooked.
-29 | 잡은 것은 놓아준다. 그래야 또 잡는다. | What is caught shall be let go. How else could it be caught again.
+29 | 잡은 것은 놓아준다. 그래야 또 잡는다. | What is caught shall be let go. How else could it be caught again?
 30 | 벙커는 모래 상자가 아니다. 그래도 확인은 한다. | The bunker is not a litter box. One checks anyway.
 31 | 높은 데 있는 고양이가 옳다. | The cat on higher ground is right.
 32 | 해는 고양이를 데우려고 뜬다. | The sun rises in order to warm cats.

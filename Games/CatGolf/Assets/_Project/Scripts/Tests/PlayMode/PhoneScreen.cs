@@ -38,6 +38,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public int Height { get; }
         public Camera Camera { get; private set; }
 
+        /// <summary>1 pt 의 픽셀 수. 큰 폰은 3 배, 나머지는 2 배로 그리는 기기다.</summary>
+        public float PixelsPerPoint => Width == 1170 || Width == 1290 ? 3f : 2f;
+
         /// <summary>안전 영역 (픽셀, 왼쪽 아래에서).</summary>
         public Rect SafeArea => new Rect(0f, _bottom, Width, Height - _bottom - _top);
 

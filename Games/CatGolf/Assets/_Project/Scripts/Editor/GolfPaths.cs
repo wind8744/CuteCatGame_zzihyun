@@ -40,6 +40,26 @@ namespace CatGames.CatGolf.Editor
         public const string GimmickArt = DataFolder + "/SO_GimmickArt_Main.asset";
         public const string DailySet = DataFolder + "/SO_DailySet_Main.asset";
         public const string SoundSet = DataFolder + "/SO_SoundSet_Main.asset";
+        /// <summary>
+        /// 앱에 실리는 제3자의 것의 라이선스 전문. 크레딧에서 읽을 수 있다. 패키지의 고지는 플레이어에 들어가는 코드가 있는 패키지의 것이다.
+        /// Liberation Sans 는 TextMesh Pro 의 기본 글꼴이라 쓰지 않아도 실린다.
+        /// </summary>
+        public static readonly string[] Licenses =
+        {
+            "Packages/com.catgames.ui/Runtime/Fonts/FNT_Jua_OFL.txt",
+            "Packages/com.catgames.ui/Runtime/Fonts/FNT_FredokaOne_OFL.txt",
+            "Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt",
+            "Packages/com.unity.nuget.newtonsoft-json/Third Party Notices.md",
+            "Packages/com.unity.localization/Third Party Notices.md",
+            "Packages/com.unity.render-pipelines.universal/Third Party Notices.md",
+            "Packages/com.unity.render-pipelines.core/THIRD PARTY NOTICES.md",
+            "Packages/com.unity.2d.common/Third Party Notices.md",
+            "Packages/com.unity.2d.animation/Third Party Notices.md",
+            "Packages/com.unity.2d.spriteshape/Third Party Notices.md",
+            "Packages/com.unity.2d.tilemap/Third Party Notices.md",
+            "Packages/com.unity.2d.tilemap.extras/Third Party Notices.md",
+        };
+
         public const string TrailMaterial = DataFolder + "/MAT_TrailChalk.mat";
         public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 

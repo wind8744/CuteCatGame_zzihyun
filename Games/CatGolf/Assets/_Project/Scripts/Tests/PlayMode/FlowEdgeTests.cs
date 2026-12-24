@@ -181,17 +181,30 @@ namespace CatGames.CatGolf.Tests.PlayMode
             string second = DailyDate();
             Assert.AreNotEqual(first, second);
 
-            // 켜 둔 채 자정을 넘겼다: 보이던 홀이 아닌 홀로 데려가지 않고 새 날을 먼저 보인다
+            // 켜 둔 채 자정을 넘겼다: 창이 스스로 새 날로 바뀌고, 한 번 누르면 보이는 그 홀로 간다
             _now += OneDay;
-            yield return TapButton("DailyPlayButton");
-            yield return new WaitForSeconds(Settled);
-            Assert.AreEqual(SceneNames.Title, Services.Get<ISceneFlow>().CurrentScene);
-            Assert.AreNotEqual(second, DailyDate());
+            yield return WaitUntil(() => DailyDate() != second, "새 날의 창");
             int shown = Services.Get<DayClock>().Today;
             yield return TapButton("DailyPlayButton");
             yield return WaitForScene(SceneNames.Game);
             Assert.IsTrue(Flow.IsDaily);
             Assert.AreEqual(shown, Flow.DailyDay);
+        }
+
+        /// <summary>창이 바뀌기도 전에 눌렀다: 보이던 홀이 아닌 홀로 데려가지 않는다.</summary>
+        [UnityTest]
+        public IEnumerator DailyWindow_PressedAtMidnightItself_ShowsTheNewDayFirst()
+        {
+            FinishLivingRoom();
+            yield return OpenTitle();
+            yield return TapButton("DailyButton");
+            yield return new WaitForSeconds(Settled);
+            string first = DailyDate();
+            _now += OneDay;
+            GameObject.Find("DailyPlayButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            Assert.AreNotEqual(first, DailyDate());
+            yield return new WaitForSeconds(Settled);
+            Assert.AreEqual(SceneNames.Title, Services.Get<ISceneFlow>().CurrentScene);
         }
 
         [UnityTest]
@@ -295,6 +308,46 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(isFailing, GameObject.Find("SaveNotice") != null);
             Assert.AreEqual(isFailing ? 0f : 1f, GameObject.Find("NewsRow1").GetComponent<CanvasGroup>().alpha);
             if (isFailing) Directory.Delete(blocked);
+        }
+
+        /// <summary>9번 홀을 넣고, 그림을 보고, 10번으로 간다. 그림이 옅어지는 동안 밑에 비치는 것은 처음부터 10번이어야 한다.</summary>
+        [UnityTest]
+        public IEnumerator Story_AfterTheNinthHole_FadesOverTheTenth()
+        {
+            PassHoles(8);
+            yield return LoadHole(9);
+            HoleReplay.Run(Play.Session, HoleBot.Solve(Play));
+            Assert.IsTrue(Play.Session.IsHoled, "전제");
+            var band = Object.FindAnyObjectByType<ResultBand>();
+            yield return WaitUntil(() => band.IsSettled, "결과 띠");
+            yield return TapButton("NextButton");
+            yield return null;
+            var story = Object.FindAnyObjectByType<StoryScreen>();
+            Assert.IsNotNull(story);
+            var veil = story.GetComponent<CanvasGroup>();
+            Assert.AreEqual(1f, veil.alpha, "그림이 올 때는 옅어지며 오지 않는다: 밑의 홀이 비치지 않는다");
+            yield return new WaitForSeconds(Settled);
+            yield return TouchAt(Second, TouchPhase.Began, PixelOf(story.gameObject));
+            yield return TouchAt(Second, TouchPhase.Ended, PixelOf(story.gameObject));
+            string name = UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, GameText.HoleName(10));
+            HoleData tenth = Services.Get<HoleShelf>().Take(10).ToHole();
+            int seen = 0;
+            while (story.isActiveAndEnabled)
+            {
+                if (veil.alpha < 1f)
+                {
+                    seen++;
+                    Assert.AreEqual(10, Game.HoleNumber);
+                    Assert.AreEqual((tenth.CupX, tenth.CupY, tenth.TeeX, tenth.TeeY), (Play.Field.Hole.CupX, Play.Field.Hole.CupY, Play.Field.Hole.TeeX, Play.Field.Hole.TeeY));
+                    Assert.AreEqual("10", GameObject.Find("HoleBadge").GetComponentInChildren<TMPro.TMP_Text>().text);
+                    Assert.IsTrue(Array.Exists(GameObject.Find("NamePlate").GetComponentsInChildren<TMPro.TMP_Text>(), text => text.text == name), "이름표");
+                    Assert.IsFalse(band.IsShown, "앞 홀의 결과 띠");
+                }
+
+                yield return null;
+            }
+
+            Assert.Greater(seen, 0, "전제: 옅어지는 프레임이 있었다");
         }
 
         [UnityTest]

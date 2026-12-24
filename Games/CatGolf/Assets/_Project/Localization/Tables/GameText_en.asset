@@ -211,7 +211,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071809
-    m_Localized: A fleeing ball may be pounced upon. It started it.
+    m_Localized: A fleeing ball may be pounced upon. The ball started it.
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071810
@@ -267,7 +267,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071823
-    m_Localized: Do not wake Mochi at the pond. Merely borrow the belly.
+    m_Localized: Do not wake Mochi at the pond. One may borrow the belly.
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071824
@@ -319,7 +319,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071836
-    m_Localized: What is caught shall be let go. How else could it be caught again.
+    m_Localized: What is caught shall be let go. How else could it be caught again?
     m_Metadata:
       m_Items: []
   - m_Id: 18941870071837
@@ -489,11 +489,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564001
-    m_Localized: Collect {0} more stamps, or finish a course.
+    m_Localized: 'Stamps to go: {0}. Or finish a course.'
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564002
-    m_Localized: Collect {0} more stamps.
+    m_Localized: 'Stamps to go: {0}.'
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564003
@@ -674,7 +674,12 @@ MonoBehaviour:
       Copyright 2010 Google, 2012 Red Hat
 
 
-      SIL Open Font License 1.1'
+      SIL Open Font License 1.1
+
+
+      Json.NET, SmartFormat
+
+      MIT License'
     m_Metadata:
       m_Items: []
   - m_Id: 145657204564040
@@ -701,6 +706,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 233202189852674
     m_Localized: This save is from a newer version. Please update the game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281233434075136
+    m_Localized: Full licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 281233442463744
+    m_Localized: Licenses {0}/{1}
     m_Metadata:
       m_Items: []
   references:
