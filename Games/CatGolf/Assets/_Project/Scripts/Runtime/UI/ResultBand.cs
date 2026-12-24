@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using CatGames.CatGolf.Audio;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Settings;
@@ -12,33 +13,51 @@ using CatGames.Core.Settings;
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 넣은 뒤 아래에서 올라오는 결과 띠 (허브 §11): 타수의 이름, 도장 셋, 다시, 다음. 도장은 하나씩 쿵 찍힌다.
-    /// 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 다음 홀로 간다. 왼손 배치면 단추가 왼쪽, 도장이 오른쪽이다.
+    /// 넣은 뒤 아래에서 올라오는 결과 띠 (허브 §11): 타수의 이름, 도장 셋, 다시, 다음. 새로 받은 도장만 손잡이가 내려와 하나씩 꾹 찍고, 전에 받은 것은 처음부터 찍혀 있다.
+    /// 오늘의 홀은 도장 대신 발자국 하나와 "내일도 한다." 다. 찍는 동안에도 다시와 다음이 눌리고, 띠의 바탕은 누름을 받지 않는다: 아무 데나 눌러 다음 홀로 간다.
     /// </summary>
     public sealed class ResultBand : MonoBehaviour
     {
+        private const int StampCount = ProgressRules.StampsPerHole;
         private const float RiseTime = 0.25f;
-        private const float FirstStamp = 0.3f;
-        private const float StampGap = 0.2f;
-        private const float StampTime = 0.14f;
-        private const float StampFrom = 1.9f;
-        private const float EmptyAlpha = 0.18f;
+        private const float FirstStamp = 0.42f;
+        private const float StampGap = 0.36f;
+        private const float DropTime = 0.14f;
+        private const float LiftTime = 0.16f;
+        private const float DropHeight = 58f;
+        private const float PressedSize = 1.3f;
+        private const float SettleTime = 0.12f;
+        private const float NewsGap = 0.2f;
         private const float PulseSpeed = 5f;
         private const float PulseSize = 0.05f;
         private const float NotYet = -1f;
 
         [SerializeField] private RectTransform _plate;
         [SerializeField] private LocalizeStringEvent _score;
+        [SerializeField] private RectTransform _ribbon;
         [Tooltip("In the cup, par, the cat's best: in this order.")]
-        [SerializeField] private CanvasGroup[] _stamps = Array.Empty<CanvasGroup>();
+        [SerializeField] private StampSlot[] _stamps = Array.Empty<StampSlot>();
+        [Tooltip("Holds the three stamps and the handle.")]
+        [SerializeField] private RectTransform _stampRow;
+        [Tooltip("Comes down and presses each new stamp. Its pivot is the bottom.")]
+        [SerializeField] private RectTransform _handle;
+
+        [Header("The hole of the day")]
+        [SerializeField] private RectTransform _dailyRow;
+        [SerializeField] private StampSlot _dailyPaw;
+
+        [SerializeField] private NewsTag _news;
         [SerializeField] private Button _restart;
         [SerializeField] private Button _next;
         [SerializeField] private SoundSetAsset _sounds;
 
-        private readonly bool[] _isEarned = new bool[3];
-        private readonly bool[] _isStamped = new bool[3];
+        // 새로 찍을 도장의 차례. 앞에서부터 _pressCount 개다.
+        private readonly StampSlot[] _presses = new StampSlot[StampCount];
+        private readonly GolfSoundId[] _pressSounds = new GolfSoundId[StampCount];
         private SoundPlayer _player;
         private DeviceSettings _settings;
+        private int _pressCount;
+        private int _pressed;
         private bool _isMirrored;
         private float _time;
         private float _jingleAt = NotYet;
@@ -50,9 +69,12 @@ namespace CatGames.CatGolf.UI
         /// <summary>띠가 올라와 있다.</summary>
         public bool IsShown => _plate.gameObject.activeSelf;
 
-        private static GolfSoundId SoundOf(int stamp)
+        /// <summary>찍을 도장을 다 찍었다.</summary>
+        public bool IsStamped => _pressed >= _pressCount;
+
+        private static GolfSoundId SoundOf(StampKind stamp)
         {
-            return stamp == 0 ? GolfSoundId.StampIn : stamp == 1 ? GolfSoundId.StampPar : GolfSoundId.StampBest;
+            return stamp == StampKind.In ? GolfSoundId.StampIn : stamp == StampKind.Par ? GolfSoundId.StampPar : GolfSoundId.StampBest;
         }
 
         private void Awake()
@@ -78,7 +100,7 @@ namespace CatGames.CatGolf.UI
             FollowHand();
             _time += Time.deltaTime;
             Rise();
-            for (int i = 0; i < _stamps.Length; i++) Stamp(i);
+            Press();
             if (_jingleAt >= 0f && _time >= _jingleAt)
             {
                 _jingleAt = NotYet;
@@ -97,28 +119,33 @@ namespace CatGames.CatGolf.UI
         }
 
         /// <summary>띠를 올린다.</summary>
-        public void Show(HoleResult result)
+        /// <param name="mark">이 판까지 더한 그 홀의 기록.</param>
+        /// <param name="news">이 판에서 새로 얻은 것.</param>
+        /// <param name="isDaily">오늘의 홀이다. mark 는 쓰지 않는다.</param>
+        public void Show(in HoleResult result, HoleMark mark, HoleNews news, bool isDaily)
         {
             _time = 0f;
-            _isEarned[0] = true;
-            _isEarned[1] = result.IsPar;
-            _isEarned[2] = result.IsBest;
-            _jingleAt = result.Strokes == 1 ? FirstStamp + 2f * StampGap + StampTime + _sounds.JingleDelay : NotYet;
-            for (int i = 0; i < _stamps.Length; i++)
-            {
-                _isStamped[i] = false;
-                _stamps[i].alpha = EmptyAlpha;
-                _stamps[i].transform.localScale = Vector3.one;
-            }
-
+            _pressed = 0;
+            _pressCount = 0;
+            _stampRow.gameObject.SetActive(!isDaily);
+            _dailyRow.gameObject.SetActive(isDaily);
+            _handle.gameObject.SetActive(false);
+            if (isDaily) Queue(_dailyPaw, GolfSoundId.StampIn);
+            else ShowStamps(mark, news);
+            _handle.SetParent(isDaily ? _dailyRow : _stampRow, false);
+            float stampsEnd = FirstStamp + _pressCount * StampGap;
+            _jingleAt = result.Strokes == 1 ? stampsEnd + _sounds.JingleDelay : NotYet;
             _score.SetEntry(GameText.Score(result.Name));
             _plate.gameObject.SetActive(true);
+            _news.Show(news, result.Strokes, stampsEnd + NewsGap);
             Rise();
         }
 
         public void Hide()
         {
-            if (IsShown) _plate.gameObject.SetActive(false);
+            if (!IsShown) return;
+            _news.Clear();
+            _plate.gameObject.SetActive(false);
         }
 
         /// <summary>누르면 넘어갈 수 있게 되면 다음 단추가 숨쉰다.</summary>
@@ -127,19 +154,37 @@ namespace CatGames.CatGolf.UI
             _canGoOn = canGoOn;
         }
 
+        private void ShowStamps(HoleMark mark, HoleNews news)
+        {
+            for (int i = 0; i < _stamps.Length; i++)
+            {
+                var kind = (StampKind)i;
+                bool isNew = false;
+                for (int j = 0; j < news.Stamps.Count; j++) isNew |= news.Stamps[j] == kind;
+                if (isNew) Queue(_stamps[i], SoundOf(kind));
+                else _stamps[i].Show(mark.Has(kind));
+                _stamps[i].SetSize(1f);
+            }
+        }
+
+        private void Queue(StampSlot slot, GolfSoundId sound)
+        {
+            slot.Show(false);
+            slot.SetSize(1f);
+            _presses[_pressCount] = slot;
+            _pressSounds[_pressCount++] = sound;
+        }
+
+        // 도장은 줄째로 옮겨 차례가 왼쪽부터 그대로다
         private void FollowHand()
         {
             if (_settings.IsLeftHanded == _isMirrored) return;
             _isMirrored = _settings.IsLeftHanded;
             HoleHud.Mirror((RectTransform)_restart.transform);
             HoleHud.Mirror((RectTransform)_next.transform);
-            HoleHud.Mirror((RectTransform)_score.transform);
-            foreach (CanvasGroup stamp in _stamps) HoleHud.Mirror((RectTransform)stamp.transform);
-
-            // 도장은 자리만 옮기고 차례는 왼쪽부터 그대로다
-            var first = (RectTransform)_stamps[0].transform;
-            var last = (RectTransform)_stamps[_stamps.Length - 1].transform;
-            (first.anchoredPosition, last.anchoredPosition) = (last.anchoredPosition, first.anchoredPosition);
+            HoleHud.Mirror(_ribbon);
+            HoleHud.Mirror(_stampRow);
+            HoleHud.Mirror(_dailyRow);
         }
 
         private void Rise()
@@ -148,17 +193,33 @@ namespace CatGames.CatGolf.UI
             _plate.anchoredPosition = new Vector2(0f, -_plate.rect.height * left * left);
         }
 
-        private void Stamp(int index)
+        // 손잡이가 내려와 누르는 순간에 도장이 나타나고, 손잡이가 올라가며 제 크기로 돌아온다
+        private void Press()
         {
-            if (!_isEarned[index]) return;
-            float part = (_time - FirstStamp - index * StampGap) / StampTime;
-            if (part < 0f) return;
-            float size = Mathf.Lerp(StampFrom, 1f, part * part);
-            _stamps[index].transform.localScale = new Vector3(size, size, 1f);
-            _stamps[index].alpha = 1f;
-            if (_isStamped[index] || part < 1f) return;
-            _isStamped[index] = true;
-            _player.Play(_sounds.Get(SoundOf(index)));
+            if (_pressed < _pressCount && _time >= PressTime(_pressed))
+            {
+                _presses[_pressed].Show(true);
+                _player.Play(_sounds.Get(_pressSounds[_pressed]));
+                _pressed++;
+            }
+
+            for (int i = 0; i < _pressed; i++) _presses[i].SetSize(Mathf.Lerp(PressedSize, 1f, (_time - PressTime(i)) / SettleTime));
+
+            if (_pressed > 0 && _time < PressTime(_pressed - 1) + LiftTime) PlaceHandle(_pressed - 1, (_time - PressTime(_pressed - 1)) / LiftTime);
+            else if (_pressed < _pressCount && _time > PressTime(_pressed) - DropTime) PlaceHandle(_pressed, (PressTime(_pressed) - _time) / DropTime);
+            else if (_handle.gameObject.activeSelf) _handle.gameObject.SetActive(false);
+        }
+
+        private static float PressTime(int index)
+        {
+            return FirstStamp + index * StampGap;
+        }
+
+        /// <param name="away">0 이면 도장에 닿았고 1 이면 다 올라갔다.</param>
+        private void PlaceHandle(int index, float away)
+        {
+            if (!_handle.gameObject.activeSelf) _handle.gameObject.SetActive(true);
+            _handle.anchoredPosition = ((RectTransform)_presses[index].transform).anchoredPosition + new Vector2(0f, DropHeight * away * away);
         }
 
         private void OnRestartClicked()

@@ -347,6 +347,306 @@ MonoBehaviour:
     m_Key: rule.36
     m_Metadata:
       m_Items: []
+  - m_Id: 145657175203840
+    m_Key: title.settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563968
+    m_Key: title.book
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563969
+    m_Key: title.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563970
+    m_Key: hud.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563971
+    m_Key: fur.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563972
+    m_Key: news.best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563973
+    m_Key: news.ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563974
+    m_Key: news.rule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563975
+    m_Key: news.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563976
+    m_Key: settings.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563977
+    m_Key: settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563978
+    m_Key: settings.effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563979
+    m_Key: settings.vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563980
+    m_Key: settings.calm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563981
+    m_Key: settings.lefthand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563982
+    m_Key: settings.pull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563983
+    m_Key: settings.autoslow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563984
+    m_Key: settings.slower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563985
+    m_Key: settings.ghost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563986
+    m_Key: daily.form
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563987
+    m_Key: daily.date
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563988
+    m_Key: daily.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563989
+    m_Key: daily.tried
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563990
+    m_Key: daily.fresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563991
+    m_Key: daily.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563992
+    m_Key: book.stamps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563993
+    m_Key: book.rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563994
+    m_Key: book.extras
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563995
+    m_Key: book.balls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563996
+    m_Key: book.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563997
+    m_Key: book.unwritten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563998
+    m_Key: book.article
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563999
+    m_Key: book.extra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564000
+    m_Key: balls.owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564001
+    m_Key: balls.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564002
+    m_Key: balls.next.stamps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564003
+    m_Key: balls.next.course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564004
+    m_Key: balls.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564005
+    m_Key: balls.golf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564006
+    m_Key: balls.moon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564007
+    m_Key: ball.bell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564008
+    m_Key: ball.yarn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564009
+    m_Key: ball.pingpong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564010
+    m_Key: ball.walnut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564011
+    m_Key: ball.tomato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564012
+    m_Key: ball.foil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564013
+    m_Key: ball.mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564014
+    m_Key: ball.bottlecap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564015
+    m_Key: ball.acorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564016
+    m_Key: ball.snowball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564017
+    m_Key: ball.golf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564018
+    m_Key: ball.moon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564019
+    m_Key: course.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564020
+    m_Key: course.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564021
+    m_Key: course.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564022
+    m_Key: course.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564023
+    m_Key: extra.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564024
+    m_Key: extra.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564025
+    m_Key: extra.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564026
+    m_Key: extra.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564027
+    m_Key: story.0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564028
+    m_Key: story.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564029
+    m_Key: story.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564030
+    m_Key: story.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564031
+    m_Key: ending.first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564032
+    m_Key: ending.second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564033
+    m_Key: ending.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564034
+    m_Key: credit.0.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564035
+    m_Key: credit.0.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564036
+    m_Key: credit.1.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564037
+    m_Key: credit.1.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564038
+    m_Key: credit.2.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564039
+    m_Key: credit.2.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564040
+    m_Key: credit.3.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564041
+    m_Key: credit.3.body
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

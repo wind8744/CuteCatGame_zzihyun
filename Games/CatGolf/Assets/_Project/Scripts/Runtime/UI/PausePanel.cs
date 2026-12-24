@@ -7,7 +7,7 @@ using CatGames.CatGolf.Core;
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 일시정지의 가장 간단한 판: 홀의 이름과 조문, 계속, 다시, 타이틀로. 설정과 규칙서는 S5 에서 붙는다.
+    /// 일시정지: 홀의 이름과 조문, 계속, 다시, 규칙서, 설정, 타이틀로. 바로 뜨고 바로 닫힌다: 멈춘 손을 기다리게 하지 않는다.
     /// 맨 아래 줄은 해 보는 동안의 도구다 (앞뒤 홀, 저절로 느려지기). 개발 빌드에서만 보인다.
     /// </summary>
     public sealed class PausePanel : MonoBehaviour
@@ -19,6 +19,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private LocalizeStringEvent _rule;
         [SerializeField] private Button _resume;
         [SerializeField] private Button _restart;
+        [SerializeField] private Button _book;
+        [SerializeField] private Button _settings;
         [SerializeField] private Button _title;
 
         [Header("Development builds only")]
@@ -30,6 +32,8 @@ namespace CatGames.CatGolf.UI
 
         public event Action ResumePressed;
         public event Action RestartPressed;
+        public event Action BookPressed;
+        public event Action SettingsPressed;
         public event Action TitlePressed;
         public event Action PreviousPressed;
         public event Action NextPressed;
@@ -46,6 +50,8 @@ namespace CatGames.CatGolf.UI
         {
             _resume.onClick.AddListener(OnResumeClicked);
             _restart.onClick.AddListener(OnRestartClicked);
+            _book.onClick.AddListener(OnBookClicked);
+            _settings.onClick.AddListener(OnSettingsClicked);
             _title.onClick.AddListener(OnTitleClicked);
             _previous.onClick.AddListener(OnPreviousClicked);
             _next.onClick.AddListener(OnNextClicked);
@@ -56,6 +62,8 @@ namespace CatGames.CatGolf.UI
         {
             _resume.onClick.RemoveListener(OnResumeClicked);
             _restart.onClick.RemoveListener(OnRestartClicked);
+            _book.onClick.RemoveListener(OnBookClicked);
+            _settings.onClick.RemoveListener(OnSettingsClicked);
             _title.onClick.RemoveListener(OnTitleClicked);
             _previous.onClick.RemoveListener(OnPreviousClicked);
             _next.onClick.RemoveListener(OnNextClicked);
@@ -90,6 +98,16 @@ namespace CatGames.CatGolf.UI
         private void OnRestartClicked()
         {
             RestartPressed?.Invoke();
+        }
+
+        private void OnBookClicked()
+        {
+            BookPressed?.Invoke();
+        }
+
+        private void OnSettingsClicked()
+        {
+            SettingsPressed?.Invoke();
         }
 
         private void OnTitleClicked()

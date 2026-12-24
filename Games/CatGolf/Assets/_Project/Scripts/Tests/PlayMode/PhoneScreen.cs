@@ -16,6 +16,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private const int DepthBits = 24;
         private const float CanvasDistance = 1f;
 
+        // 방의 그림들보다 앞
+        private const int CanvasOrder = 100;
+
         private readonly RenderTexture _texture;
         private readonly int _top;
         private readonly int _bottom;
@@ -34,6 +37,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
         public int Width { get; }
         public int Height { get; }
         public Camera Camera { get; private set; }
+
+        /// <summary>안전 영역 (픽셀, 왼쪽 아래에서).</summary>
+        public Rect SafeArea => new Rect(0f, _bottom, Width, Height - _bottom - _top);
 
         /// <summary>M1 §4 의 여섯 화면비.</summary>
         public static Vector2Int[] Sizes => new[]
@@ -69,7 +75,9 @@ namespace CatGames.CatGolf.Tests.PlayMode
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = Camera;
                 canvas.planeDistance = CanvasDistance;
-                canvas.sortingOrder = 100;
+
+                // 창과 이야기는 홀의 화면 위에 그대로 있어야 한다
+                if (canvas.sortingOrder < CanvasOrder) canvas.sortingOrder += CanvasOrder;
             }
 
             // 글자는 바뀐 배율로 다시 그려야 또렷하다

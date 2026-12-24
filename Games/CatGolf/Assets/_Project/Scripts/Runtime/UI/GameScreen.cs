@@ -15,7 +15,7 @@ using CatGames.Core.Scenes;
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// Game 씬의 진입점: GameFlow 가 가리키는 단계를 보인다. 홀을 읽어 열고, 넣은 순간 기록하고, 결과 띠를 올리고, 다음으로 넘긴다. 일시정지도 여기서 여닫는다.
+    /// Game 씬의 진입점: GameFlow 가 가리키는 단계를 보인다. 홀을 읽어 열고, 넣은 순간 기록하고, 결과 띠를 올리고, 다음으로 넘긴다. 일시정지와 그 위의 규칙서와 설정도 여기서 여닫는다. 코스 사이의 그림과 엔딩은 홀 위에 덮인다.
     /// 앞뒤 홀과 느린 시간의 단추, 화살표와 T 키는 해 보는 동안의 도구라 개발 빌드에서만 듣는다.
     /// </summary>
     public sealed class GameScreen : MonoBehaviour
@@ -34,6 +34,10 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private ResultBand _result;
         [SerializeField] private PausePanel _pause;
         [SerializeField] private DailySetAsset _daily;
+        [SerializeField] private StoryScreen _story;
+        [SerializeField] private EndingScreen _ending;
+        [SerializeField] private RulebookPanel _book;
+        [SerializeField] private SettingsPanel _settingsPanel;
 
         private HoleShelf _shelf;
         private GameFlow _flow;
@@ -56,10 +60,13 @@ namespace CatGames.CatGolf.UI
         public HoleNews News { get; private set; }
 
         /// <summary>"이 홀은 나중에" 를 보일 때인가.</summary>
-        public bool CanSkip => _flow.Step == FlowStep.Hole && !_runner.Play.Session.IsHoled && _flow.CanSkip(_runner.Play.Session.Strokes);
+        public bool CanSkip => _flow.Step == FlowStep.Hole && _runner.Play != null && !_runner.Play.Session.IsHoled && _flow.CanSkip(_runner.Play.Session.Strokes);
 
         /// <summary>일시정지 판이 떠 있다.</summary>
         public bool IsPaused => _pause.IsShown;
+
+        /// <summary>일시정지 위에 규칙서나 설정이 떠 있다.</summary>
+        public bool IsWindowOpen => _book.Window.IsOpen || _settingsPanel.Window.IsOpen;
 
         /// <summary>해 보는 동안의 도구를 보인다. 테스트가 출시 빌드의 모습으로 바꿔 끼운다.</summary>
         internal bool HasTools { get; set; }
@@ -91,11 +98,21 @@ namespace CatGames.CatGolf.UI
         {
             _hud.RestartPressed += OnRestartPressed;
             _hud.PausePressed += OnPausePressed;
+            _hud.LaterPressed += OnLaterPressed;
             _result.RestartPressed += OnRestartPressed;
             _result.NextPressed += OnNextPressed;
             _pause.ResumePressed += Resume;
             _pause.RestartPressed += OnRestartPressed;
             _pause.TitlePressed += OnTitlePressed;
+            _pause.BookPressed += OnBookPressed;
+            _pause.SettingsPressed += _settingsPanel.Window.Open;
+            _book.Closed += _book.Window.Close;
+            _book.HolePicked += OnHolePicked;
+            _book.EndingPicked += OnEndingPicked;
+            _book.BallChosen += OnBallChosen;
+            _settingsPanel.Closed += _settingsPanel.Window.Close;
+            _story.Finished += OnStoryFinished;
+            _ending.Finished += OnEndingFinished;
             _pause.NextPressed += OnToolNextPressed;
             _pause.PreviousPressed += OnPreviousPressed;
             _pause.SlowPressed += OnSlowPressed;
@@ -117,10 +134,12 @@ namespace CatGames.CatGolf.UI
 
         private void Update()
         {
-            if (_runner.Play == null) return;
+            // 그림이나 엔딩이 덮고 있으면 밑의 홀은 끝난 판이다
+            if (_runner.Play == null || _flow.Step != FlowStep.Hole) return;
             if (_restartKey.WasPressedThisFrame()) OnRestartPressed();
             if (HasTools) ReadToolKeys();
             _hud.Show(_runner.Play);
+            _hud.ShowLater(CanSkip);
             UpdateResult();
         }
 
@@ -128,11 +147,21 @@ namespace CatGames.CatGolf.UI
         {
             _hud.RestartPressed -= OnRestartPressed;
             _hud.PausePressed -= OnPausePressed;
+            _hud.LaterPressed -= OnLaterPressed;
             _result.RestartPressed -= OnRestartPressed;
             _result.NextPressed -= OnNextPressed;
             _pause.ResumePressed -= Resume;
             _pause.RestartPressed -= OnRestartPressed;
             _pause.TitlePressed -= OnTitlePressed;
+            _pause.BookPressed -= OnBookPressed;
+            _pause.SettingsPressed -= _settingsPanel.Window.Open;
+            _book.Closed -= _book.Window.Close;
+            _book.HolePicked -= OnHolePicked;
+            _book.EndingPicked -= OnEndingPicked;
+            _book.BallChosen -= OnBallChosen;
+            _settingsPanel.Closed -= _settingsPanel.Window.Close;
+            _story.Finished -= OnStoryFinished;
+            _ending.Finished -= OnEndingFinished;
             _pause.NextPressed -= OnToolNextPressed;
             _pause.PreviousPressed -= OnPreviousPressed;
             _pause.SlowPressed -= OnSlowPressed;
@@ -187,10 +216,12 @@ namespace CatGames.CatGolf.UI
                     OpenHole();
                     break;
                 case FlowStep.Story:
-                    ShowStory();
+                    _story.Show(_flow.Story);
                     break;
                 case FlowStep.Ending:
-                    ShowEnding();
+                    // 구르던 공의 소리가 장면 밑에 남지 않게 한다 (다시 보기는 판의 가운데에서도 고른다)
+                    if (_runner.Play != null && _runner.Play.Session.IsRolling) _runner.Restart();
+                    _ending.Show(_flow.IsEndingSeen);
                     break;
                 default:
                     GoToTitle();
@@ -223,15 +254,15 @@ namespace CatGames.CatGolf.UI
             _card.Show(number, _runner.Play);
         }
 
-        // 코스 사이의 그림의 자리 (_flow.Story). 그릴 것이 아직 없어 바로 넘긴다.
-        private void ShowStory()
+        // 홀이 먼저 열리고 그림은 그 위에서 옅어진다
+        private void OnStoryFinished()
         {
             _flow.EndStory();
             ShowStep();
         }
 
-        // 엔딩의 자리. 그릴 것이 아직 없어 본 것으로 친다.
-        private void ShowEnding()
+        // 엔딩의 화면은 타이틀의 씬이 올 때까지 그대로 덮고 있다
+        private void OnEndingFinished()
         {
             News = _flow.EndEnding();
             ShowStep();
@@ -261,6 +292,7 @@ namespace CatGames.CatGolf.UI
         private void ApplySettings()
         {
             _runner.IsAutoSlowOn = _settings.IsAutoSlowOn;
+            _runner.IsSlowerOn = _settings.IsSlowerOn;
             _runner.IsPullForward = _settings.IsPullForward;
         }
 
@@ -291,7 +323,10 @@ namespace CatGames.CatGolf.UI
             _result.SetCanGoOn(CanGoOn);
             if (_result.IsShown || _sinceHoled < ResultDelay) return;
             _hud.ShowBottom(false);
-            _result.Show(ResultOf(_runner.Play));
+
+            // 새 소식이 카드의 자리에 뜬다
+            _card.Hide();
+            _result.Show(ResultOf(_runner.Play), Services.Get<CourseProgress>().MarkOf(HoleNumber), News, _flow.IsDaily);
         }
 
         private void ClearResult()
@@ -324,6 +359,8 @@ namespace CatGames.CatGolf.UI
         private void Resume()
         {
             if (!IsPaused) return;
+            _book.Window.CloseNow();
+            _settingsPanel.Window.CloseNow();
             _pause.Hide();
             _audio.SetPaused(false);
             Time.timeScale = 1f;
@@ -334,6 +371,33 @@ namespace CatGames.CatGolf.UI
             Settle();
             _flow.GoToTitle();
             ShowStep();
+        }
+
+        private void OnBookPressed()
+        {
+            _book.Open(HoleNumber);
+        }
+
+        private void OnHolePicked(int number)
+        {
+            Settle();
+            if (_flow.TryPick(number)) ShowStep();
+        }
+
+        private void OnEndingPicked()
+        {
+            Settle();
+            if (_flow.TryReplayEnding()) ShowStep();
+        }
+
+        private void OnBallChosen()
+        {
+            _view.BallKind = Services.Get<BallChoice>().Ball;
+        }
+
+        private void OnLaterPressed()
+        {
+            if (CanSkip) Skip();
         }
 
         private async void GoToTitle()
@@ -349,8 +413,10 @@ namespace CatGames.CatGolf.UI
             }
         }
 
+        // 두 손가락이 한 프레임에 눌러도 한 홀만 넘어간다
         private void OnNextPressed()
         {
+            if (_flow.Step != FlowStep.Hole || !_runner.Play.Session.IsHoled) return;
             Settle();
             _flow.Next();
             ShowStep();

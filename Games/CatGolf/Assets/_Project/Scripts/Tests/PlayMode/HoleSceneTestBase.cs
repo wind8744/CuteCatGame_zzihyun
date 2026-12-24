@@ -119,13 +119,30 @@ namespace CatGames.CatGolf.Tests.PlayMode
             Assert.AreEqual(number, Game.HoleNumber);
         }
 
-        /// <summary>열려 있는 Game 씬의 홀을 잡는다. 화면의 크기와 상관없이 폰의 mm 로 재게 한다.</summary>
+        /// <summary>떠 있는 이야기의 그림을 눌러 넘기고, 그림이 다 걷힐 때까지 기다린다.</summary>
+        protected IEnumerator PassStory()
+        {
+            var story = Object.FindAnyObjectByType<StoryScreen>();
+            while (story.isActiveAndEnabled)
+            {
+                if (story.IsShown)
+                {
+                    yield return TouchAt(Second, TouchPhase.Began, PixelOf(story.gameObject));
+                    yield return TouchAt(Second, TouchPhase.Ended, PixelOf(story.gameObject));
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>열려 있는 Game 씬의 홀을 잡는다. 이야기의 그림이 덮고 있으면 먼저 넘긴다. 화면의 크기와 상관없이 폰의 mm 로 재게 한다.</summary>
         protected IEnumerator FindHole()
         {
             yield return null;
             Runner = Object.FindAnyObjectByType<HoleRunner>();
             Game = Object.FindAnyObjectByType<GameScreen>();
             Assert.IsNotNull(Runner, "씬에 HoleRunner 가 없다. CatGames > Golf > Rebuild World 를 돌린다");
+            if (Object.FindAnyObjectByType<StoryScreen>() != null) yield return PassStory();
             yield return WaitUntil(() => Play != null, "첫 홀");
             Runner.PixelsPerMillimeter = UnityEngine.Screen.height / PhoneHeight;
             Middle = new Vector2(UnityEngine.Screen.width, UnityEngine.Screen.height) * 0.5f;

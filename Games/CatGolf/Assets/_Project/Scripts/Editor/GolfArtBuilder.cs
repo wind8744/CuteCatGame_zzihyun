@@ -51,7 +51,7 @@ namespace CatGames.CatGolf.Editor
             foreach (string code in new[] { GolfStrings.KoreanCode, GolfStrings.EnglishCode }) ImportLogo(GolfPaths.Logo(code));
 
             EnsureFolder(GolfPaths.AtlasFolder);
-            BuildAtlas(PlayAtlas, manifest.Sprites.Where(entry => entry.Group == PlayGroup && !entry.IsTiled).Select(entry => entry.Path), TextureImporterFormat.ASTC_6x6);
+            BuildAtlas(PlayAtlas, manifest.Sprites.Where(entry => entry.Group == PlayGroup && !entry.IsTiled && !IsHeroPrint(entry.Path)).Select(entry => entry.Path), TextureImporterFormat.ASTC_6x6);
             BuildAtlas(UiAtlas, manifest.Sprites.Where(entry => entry.Group == UiGroup).Select(entry => entry.Path), TextureImporterFormat.ASTC_4x4);
             foreach (string fur in CatPoseSetBuilder.HeroFurIds()) BuildAtlas(CatAtlasPrefix + CatPoseSetBuilder.HeroName + fur, HeroSprites(fur), TextureImporterFormat.ASTC_4x4);
             BuildAtlas(CatAtlasPrefix + Mochi, ResidentSprites(Mochi), TextureImporterFormat.ASTC_4x4);
@@ -83,7 +83,19 @@ namespace CatGames.CatGolf.Editor
             return CatPoseSetBuilder.Poses().Select(pose => CatPoseSetBuilder.HeroSpritePath(fur, pose))
                 .Append(CatPoseSetBuilder.HeroRunBackPath(fur, CatRunBackStep.Left))
                 .Append(CatPoseSetBuilder.HeroRunBackPath(fur, CatRunBackStep.Right))
-                .Concat(CatPoseSetBuilder.ActionPoses().Select(pose => CatPoseSetBuilder.HeroActionPath(fur, pose)));
+                .Concat(CatPoseSetBuilder.ActionPoses().Select(pose => CatPoseSetBuilder.HeroActionPath(fur, pose)))
+                .Append(HeroPrintPath(fur));
+        }
+
+        // 발자국은 그 털의 아틀라스에 함께 든다: 털의 묶음이 놀이의 아틀라스를 끌고 들어가지 않는다
+        private static string HeroPrintPath(string fur)
+        {
+            return GolfPaths.ArtFolder + "/" + PlayGroup + "/SPR_PawPrint_" + fur + ".png";
+        }
+
+        private static bool IsHeroPrint(string path)
+        {
+            return CatPoseSetBuilder.HeroFurIds().Any(fur => HeroPrintPath(fur) == path);
         }
 
         private static void Import(GolfArtEntry entry)
@@ -293,7 +305,7 @@ namespace CatGames.CatGolf.Editor
                 ("_poses", Load<CatPoseSet>(CatPoseSetBuilder.HeroPoseSetPath(fur))),
                 ("_runBack", Load<CatRunBackSet>(CatPoseSetBuilder.HeroRunBackSetPath(fur))),
                 ("_actions", Load<CatActionSet>(CatPoseSetBuilder.HeroActionSetPath(fur))),
-                ("_pawPrint", Play("SPR_PawPrint_" + fur)));
+                ("_pawPrint", Load<Sprite>(HeroPrintPath(fur))));
 
             // 값이 그대로여도 다시 쓴다: 코드에서 지운 칸이 파일에 남아 없는 그림을 가리키지 않게
             EditorUtility.SetDirty(look);

@@ -60,6 +60,12 @@ namespace CatGames.CatGolf.Core
             set => _rules.HasLearnedPounce = value;
         }
 
+        /// <summary>엔딩을 본 적이 있다: 규칙서에서 다시 볼 수 있다.</summary>
+        public bool IsEndingSeen => _course.IsEndingSeen;
+
+        /// <summary>오늘의 홀이나 엔딩을 막 끝내고 타이틀로 왔다. 타이틀이 한 번 읽고 지운다 (TakeArrival).</summary>
+        public TitleArrival Arrival { get; private set; }
+
         private bool IsEndingDue => !_course.IsEndingSeen && ProgressRules.IsEveryHolePassed(_course.Marks);
 
         /// <summary>규칙서에서 그 홀을 고를 수 있는가.</summary>
@@ -90,10 +96,28 @@ namespace CatGames.CatGolf.Core
         public bool TryStartDaily()
         {
             if (!IsDailyOpen) return false;
+            Arrival = default;
             IsDaily = true;
             DailyDay = _clock.Today;
             Step = FlowStep.Hole;
             return true;
+        }
+
+        /// <summary>엔딩을 다시 본다. 아직 못 봤으면 false 이고 그대로다.</summary>
+        public bool TryReplayEnding()
+        {
+            if (!IsEndingSeen) return false;
+            IsDaily = false;
+            Step = FlowStep.Ending;
+            return true;
+        }
+
+        /// <summary>타이틀에 어떻게 왔는지 꺼내고 지운다.</summary>
+        public TitleArrival TakeArrival()
+        {
+            TitleArrival arrival = Arrival;
+            Arrival = default;
+            return arrival;
         }
 
         /// <summary>그 판의 strokes 번째 톡을 쳤다.</summary>
@@ -112,6 +136,7 @@ namespace CatGames.CatGolf.Core
         /// <summary>지금 홀을 넣었다. 적고 저장하고, 새로 얻은 것을 돌려준다. 단계는 Next 를 부를 때 바뀐다.</summary>
         public HoleNews Finish(in HoleResult result, string stamp, IReadOnlyList<StrokeRecord> records)
         {
+            if (IsDaily) Arrival = TitleArrival.FromDaily(DailyDay);
             return IsDaily ? _ledger.FinishDaily(DailyDay, result) : _ledger.FinishHole(HoleNumber, result, stamp, records);
         }
 
@@ -150,7 +175,9 @@ namespace CatGames.CatGolf.Core
         {
             if (Step != FlowStep.Ending) throw new InvalidOperationException("엔딩이 아니다: " + Step);
             GoToTitle();
-            return _ledger.FinishEnding();
+            HoleNews news = _ledger.FinishEnding();
+            Arrival = TitleArrival.FromEnding(news);
+            return news;
         }
 
         /// <summary>하던 홀을 두고 타이틀로 간다.</summary>
@@ -190,6 +217,7 @@ namespace CatGames.CatGolf.Core
         private void Enter(int number)
         {
             _course.SetLastHole(number);
+            Arrival = default;
             IsDaily = false;
             HoleNumber = number;
             Step = FlowStep.Hole;

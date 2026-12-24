@@ -3,7 +3,7 @@ using CatGames.Cats;
 
 namespace CatGames.CatGolf.Data
 {
-    /// <summary>내 고양이의 털 하나에 딸린 그림 (`SO_HeroLook_Fur`): 자세와 발자국. 빌더가 채운다. 쓰는 털 하나만 씬이 가리킨다.</summary>
+    /// <summary>내 고양이의 털 하나에 딸린 그림 (`SO_HeroLook_Fur`): 자세와 발자국. 빌더가 채운다. 쓰는 털 하나만 HeroWardrobe 가 읽는다.</summary>
     public sealed class HeroLookAsset : ScriptableObject
     {
         [SerializeField] private CatPoseSet _poses;

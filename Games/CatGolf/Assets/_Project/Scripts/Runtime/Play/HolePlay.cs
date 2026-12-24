@@ -110,6 +110,13 @@ namespace CatGames.CatGolf.Play
             set => _slow.IsAutoOn = value;
         }
 
+        /// <summary>더 느리게를 켰는가. 당기고 있는 중에도 바로 듣는다.</summary>
+        public bool IsSlowerOn
+        {
+            get => _slow.IsSlowerOn;
+            set => _slow.IsSlowerOn = value;
+        }
+
         /// <summary>당기는 방향의 설정: 참이면 당긴 쪽으로 나간다. 거짓이면 새총처럼 반대쪽이다.</summary>
         public bool IsPullForward { get; set; }
 

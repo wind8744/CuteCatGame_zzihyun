@@ -97,7 +97,8 @@ namespace CatGames.CatGolf.Tests.Editor
                 foreach (SharedTableData.SharedTableEntry shared in Strings().SharedData.Entries)
                 {
                     string text = Table(code).GetEntry(shared.Id).Value;
-                    Assert.IsEmpty(Missing(code, text), code + "/" + shared.Key + " 의 글자가 글꼴에 없다: " + text);
+                    // 줄 바꿈은 그리는 글자가 아니다
+                    Assert.IsEmpty(Missing(code, text.Replace("\n", string.Empty)), code + "/" + shared.Key + " 의 글자가 글꼴에 없다: " + text);
                 }
             }
 

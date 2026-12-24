@@ -39,7 +39,7 @@ namespace CatGames.CatGolf.Core
         /// <summary>저절로 느려지기 (허브 §6.3 의 7).</summary>
         public bool IsAutoSlowOn { get; private set; } = DefaultAutoSlow;
 
-        /// <summary>더 느리게 (허브 §15). 저장만 한다: 그 빠르기가 FeelSettings 에 아직 없어 느린 시간은 이 값을 읽지 않는다.</summary>
+        /// <summary>더 느리게 (허브 §15): 덮치려고 당기는 동안의 시간이 절반으로 더 느리다 (FeelSettings 의 SlowerPullScale).</summary>
         public bool IsSlowerOn { get; private set; } = DefaultSlower;
 
         /// <summary>어제의 나를 보인다.</summary>

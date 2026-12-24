@@ -343,6 +343,50 @@ namespace CatGames.CatGolf.Tests.Editor
             for (int i = 0; i < DailyDiary.CalendarDays; i++) Assert.AreEqual(3, MarkOf(today + i).BestStrokes, "앞날로 적힌 것이 오늘의 발자국을 밀어냈다");
         }
 
+        [Test]
+        public void Ending_Replayed_OnlyAfterItWasSeen_AndGivesNothingNew()
+        {
+            Assert.IsFalse(Flow.TryReplayEnding());
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Assert.IsFalse(Flow.TryReplayEnding(), "아직 보지 않은 엔딩을 규칙서가 먼저 보여 주면 안 된다");
+            Flow.Next();
+            Flow.EndEnding();
+            Assert.AreEqual(HoleNumbers.Last, Flow.ResumeHole);
+
+            Assert.IsTrue(Flow.TryReplayEnding());
+            Assert.AreEqual(FlowStep.Ending, Flow.Step);
+            Assert.AreEqual(0, Flow.EndEnding().Balls.Count, "골프공은 한 번만 얻는다");
+            Assert.AreEqual(FlowStep.Title, Flow.Step);
+            Assert.AreEqual(HoleNumbers.Last, Flow.ResumeHole, "다시 본 것은 이어 하기를 바꾸지 않는다");
+        }
+
+        [Test]
+        public void Arrival_TellsTheTitleOnce_WhereThePlayerCameFrom()
+        {
+            StartDaily();
+            Flow.GoToTitle();
+            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "넣지 않고 나왔으면 발자국도 없다");
+
+            _bed.Now = At(2026, 12, 31, 23, 59);
+            Flow.TryStartDaily();
+            int started = Flow.DailyDay;
+            _bed.Now += 10L * 60L;
+            _bed.Finish(3);
+            Flow.Next();
+            TitleArrival daily = Flow.TakeArrival();
+            Assert.IsTrue(daily.IsFromDaily);
+            Assert.AreEqual(started, daily.Day, "자정을 넘겨도 시작한 날의 칸이다");
+            Assert.IsFalse(Flow.TakeArrival().IsFromDaily, "한 번 읽으면 지운다");
+
+            _bed.FinishThrough(HoleNumbers.Last, 2);
+            Flow.Next();
+            Flow.EndEnding();
+            TitleArrival ending = Flow.TakeArrival();
+            Assert.IsFalse(ending.IsFromDaily);
+            CollectionAssert.AreEqual(new[] { BallKind.Golf }, ending.EndingNews.Balls);
+            Assert.IsNull(Flow.TakeArrival().EndingNews);
+        }
+
         private static long At(int year, int month, int day, int hour, int minute)
         {
             return new DateTimeOffset(year, month, day, hour, minute, 0, TimeSpan.Zero).ToUnixTimeSeconds();

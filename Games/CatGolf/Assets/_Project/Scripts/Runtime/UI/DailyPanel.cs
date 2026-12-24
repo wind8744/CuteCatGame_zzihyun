@@ -1,0 +1,153 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Components;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
+using CatGames.CatGolf.Audio;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Progress;
+using CatGames.CatGolf.Sim;
+using CatGames.Core;
+using CatGames.Core.Audio;
+
+namespace CatGames.CatGolf.UI
+{
+    /// <summary>
+    /// 오늘의 홀 창 (허브 §9.2): 날짜, 어느 방, 오늘의 기록, 최근 28일의 발자국. 빠진 날은 옅은 점이고 아무 말도 하지 않는다. 이어서 한 날수도 세지 않는다.
+    /// 막 넣고 돌아왔으면 시작한 날의 자리에 발자국이 찍힌다.
+    /// </summary>
+    public sealed class DailyPanel : MonoBehaviour
+    {
+        private const float StampDelay = 0.4f;
+        private const float StampTime = 0.18f;
+        private const float StampFrom = 2.4f;
+        private const int NoStamp = -1;
+
+        [SerializeField] private WindowMotion _window;
+        [SerializeField] private Button _close;
+        [SerializeField] private Button _play;
+        [SerializeField] private SoundSetAsset _sounds;
+        [SerializeField] private DailySetAsset _set;
+
+        [Header("Today")]
+        [SerializeField] private LocalizeStringEvent _date;
+        [SerializeField] private LocalizeStringEvent _room;
+        [SerializeField] private LocalizeStringEvent _record;
+        [SerializeField] private Image _map;
+        [Tooltip("The small map of every hole, from the first.")]
+        [SerializeField] private Sprite[] _maps = Array.Empty<Sprite>();
+
+        [Header("The last 28 days, today last")]
+        [SerializeField] private Image[] _days = Array.Empty<Image>();
+        [SerializeField] private Sprite _paw;
+        [SerializeField] private Sprite _none;
+
+        private int _today;
+        private int _stamped = NoStamp;
+        private float _stampTime;
+
+        /// <summary>하러 가기를 눌렀다.</summary>
+        public event Action PlayPressed;
+        public event Action Closed;
+
+        public WindowMotion Window => _window;
+
+        private void OnEnable()
+        {
+            _play.onClick.AddListener(OnPlayClicked);
+            _close.onClick.AddListener(OnCloseClicked);
+            LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+        }
+
+        private void Update()
+        {
+            if (_stamped == NoStamp) return;
+            _stampTime += Time.unscaledDeltaTime;
+            float part = Mathf.Clamp01((_stampTime - StampDelay) / StampTime);
+            float size = Mathf.Lerp(StampFrom, 1f, part * part);
+            _days[_stamped].enabled = _stampTime >= StampDelay;
+            _days[_stamped].transform.localScale = new Vector3(size, size, 1f);
+            if (part < 1f) return;
+            _stamped = NoStamp;
+            Services.Get<SoundPlayer>().Play(_sounds.Get(GolfSoundId.StampBest));
+        }
+
+        private void OnDisable()
+        {
+            _play.onClick.RemoveListener(OnPlayClicked);
+            _close.onClick.RemoveListener(OnCloseClicked);
+            LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
+        }
+
+        /// <summary>창을 연다. 날짜는 여는 순간의 것이다.</summary>
+        /// <param name="arrival">막 넣고 돌아온 길이면 그날의 자리에 발자국이 찍힌다.</param>
+        public void Open(TitleArrival arrival)
+        {
+            _today = Services.Get<DayClock>().Today;
+            var diary = Services.Get<DailyDiary>();
+            HoleVariant variant = _set.VariantOf(_today);
+            ShowDate(LocalizationSettings.SelectedLocale);
+            LabelText.Show(_room, GameText.HoleName(variant.Number));
+            _map.sprite = _maps[variant.Number - HoleNumbers.First];
+            _map.transform.localScale = new Vector3(variant.IsFlipped ? -1f : 1f, 1f, 1f);
+            ShowRecord(diary);
+            ShowDays(diary);
+            _stamped = arrival.IsFromDaily ? IndexOf(arrival.Day) : NoStamp;
+            _stampTime = 0f;
+            if (_stamped != NoStamp) _days[_stamped].enabled = false;
+            _window.Open();
+        }
+
+        private int IndexOf(int day)
+        {
+            int index = _days.Length - 1 - (_today - day);
+            return index >= 0 && index < _days.Length ? index : NoStamp;
+        }
+
+        // 달의 이름은 언어의 것이고, 적는 차례는 표의 글이 정한다 ("M월 d일", "MMMM d")
+        private void ShowDate(Locale locale)
+        {
+            CultureInfo culture = locale.Identifier.CultureInfo;
+            string pattern = LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, GameText.DateForm, locale);
+            string date = DailyCalendar.DateOf(_today).ToString(pattern, culture);
+            LabelText.Show(_date, GameText.DateLine, date);
+        }
+
+        private void ShowRecord(DailyDiary diary)
+        {
+            diary.TryGet(_today, out DailyMark mark);
+            if (mark.IsHoled) LabelText.Show(_record, GameText.DailyDone, mark.BestStrokes, mark.Tries);
+            else if (mark.Tries > 0) LabelText.Show(_record, GameText.DailyTried, mark.Tries);
+            else LabelText.Show(_record, GameText.DailyFresh);
+        }
+
+        private void ShowDays(DailyDiary diary)
+        {
+            for (int i = 0; i < _days.Length; i++)
+            {
+                bool isDone = diary.TryGet(_today - (_days.Length - 1 - i), out DailyMark mark) && mark.IsHoled;
+                _days[i].sprite = isDone ? _paw : _none;
+                _days[i].enabled = true;
+                _days[i].transform.localScale = Vector3.one;
+            }
+        }
+
+        private void OnLocaleChanged(Locale locale)
+        {
+            ShowDate(locale);
+        }
+
+        private void OnPlayClicked()
+        {
+            PlayPressed?.Invoke();
+        }
+
+        private void OnCloseClicked()
+        {
+            Closed?.Invoke();
+        }
+    }
+}

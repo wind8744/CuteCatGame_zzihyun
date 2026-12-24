@@ -111,4 +111,5 @@ def halo(a, m, px):
 
 def draw(name):
     s = SPRITES[name]
-    return s["fn"]().render(scale=s["ppu"] // 100)
+    art = s["fn"]()
+    return art if isinstance(art, Image.Image) else art.render(scale=s["ppu"] // 100)

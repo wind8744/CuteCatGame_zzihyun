@@ -21,6 +21,8 @@ namespace CatGames.CatGolf.Data
         [SerializeField] private float _holdScale = 0.4f;
         [Tooltip("Time scale once the held finger has pulled. It stays until the finger lifts.")]
         [SerializeField] private float _pullScale = 0.2f;
+        [Tooltip("The same, when the player turned on the slower setting.")]
+        [SerializeField] private float _slowerPullScale = 0.1f;
         [Tooltip("Time scale when the ball first comes in reach and nobody is pressing.")]
         [SerializeField] private float _autoScale = 0.35f;
         [SerializeField] private float _autoTime = 0.8f;
@@ -37,6 +39,7 @@ namespace CatGames.CatGolf.Data
         public float SlipDistance => _slipDistance;
         public float HoldScale => _holdScale;
         public float PullScale => _pullScale;
+        public float SlowerPullScale => _slowerPullScale;
         public float AutoScale => _autoScale;
         public float AutoTime => _autoTime;
         public float AutoLeastRange => _autoLeastRange;

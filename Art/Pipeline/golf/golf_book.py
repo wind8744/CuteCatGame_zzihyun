@@ -3,14 +3,16 @@
 3 px = 1 pt (golf_hud.py 와 같다). 그림 안에 글자를 넣지 않는다. 도장은 분홍과 주황을 쓰지 않는다 (덮치기와 고양이의 길의 색이다).
 """
 import math
+import os
 
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 import hole_text
 from courses import COURSES
 from golf_hud import ACCENT, ACCENT_D, CREAM, CREAM_D, button
-from golf_kit import INK, PAD, SS, Art, curve, ell, fish_body, mix, paw, rect, sprite, strokes
+from golf_kit import CATS, FURS, INK, PAD, SS, Art, curve, ell, fish_body, mix, paw, rect, sprite, strokes
 
 COVER, COVER_D, COVER_L = "#4f9a84", "#3a7a68", "#79b9a4"
 GOLD, GOLD_D = "#ffd23f", "#e9a21c"
@@ -105,6 +107,37 @@ def tab(name):
             a.lines([(24, 90), (120, 90)], 7)
         return a
     return make
+
+
+def tab_of(face, dark, icon):
+    """코스가 아닌 장의 갈피: 조문 모음, 공 모음, 크레딧."""
+    def make():
+        a = Art(144, 132, seed=752, wob=0.4)
+        m = a.put(a.shape(rect(8, 8, 136, 160, (30, 30, 0, 0))), face, 5)
+        a.flat(a.shape(rect(0, 116, 144, 140)), dark, clip=a.grow(m, -2.5))
+        icon(a, 72, 64)
+        return a
+    return make
+
+
+def tab_rules(a, x, y):
+    a.put(a.shape(rect(x - 30, y - 36, x + 30, y + 36, 7)), PAPER, 4.6)
+    for k, w in enumerate((40, 40, 26)):
+        a.lines([(x - 20, y - 18 + k * 17), (x - 20 + w, y - 18 + k * 17)], 6)
+
+
+def tab_balls(a, x, y):
+    a.put(a.shape(ell(x + 18, y - 14, 20)), "#6fb1de", 4.6)
+    a.lines(curve([(x + 3, y - 20), (x + 18, y - 10), (x + 34, y - 16)]), 3.4)
+    bell(a, x - 11, y + 10, 26, 4.6)
+
+
+def tab_credits(a, x, y):
+    paw(a, x, y + 8, 34, PAPER)
+
+
+for _name, _face, _dark, _icon in (("Rules", COVER_L, COVER, tab_rules), ("Balls", "#ffe9a0", GOLD_D, tab_balls), ("Credits", "#9b8a78", "#76675a", tab_credits)):
+    sprite(f"SPR_Book_Tab_{_name}", "UI", note="조문, 공, 크레딧의 갈피. 쓰는 법은 코스의 갈피와 같다")(tab_of(_face, _dark, _icon))
 
 
 for _name in COURSE:
@@ -416,3 +449,24 @@ def day(done):
 
 sprite("SPR_Daily_Paw", "UI", note="최근 28일: 한 날")(day(True))
 sprite("SPR_Daily_None", "UI", note="최근 28일: 안 한 날 (탓하지 않는 작은 점)")(day(False))
+
+
+# ---------- 타이틀과 새 표시 ----------
+
+@sprite("SPR_New_Mark", "UI", note="아직 안 본 것이 있다는 작은 표시. 분홍은 덮치기의 색이라 쓰지 않는다")
+def new_mark():
+    a = Art(60, 60, wob=0)
+    a.put(a.shape(ell(30, 30, 22)), GOLD, 5)
+    a.flat(a.shape(ell(23, 22, 5, 4)), "#fff6c8")
+    return a
+
+
+def fur_icon(fur):
+    """털 고르기의 그림: 앉은 자세를 그대로 오린다. 털마다의 아틀라스를 읽지 않고도 셋을 나란히 보인다."""
+    def make():
+        return Image.open(os.path.join(CATS, "Hero", f"SPR_CatHero_{fur}_Stand.png")).convert("RGBA").crop((58, 82, 202, 256))
+    return make
+
+
+for _fur in FURS:
+    sprite(f"SPR_FurIcon_{_fur}", "UI", note="털 고르기의 그림. 주인공의 앉은 자세에서 오렸다")(fur_icon(_fur))

@@ -32,7 +32,7 @@ namespace CatGames.CatGolf.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(CourseProgress, Rulebook, BallChoice, GhostBook, DailyDiary), DayClock, GameFlow, HoleShelf, ISystemLanguageSource, DeviceSettings, GolfSettings, IHaptics.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem 과 섹션의 주인들(CourseProgress, Rulebook, BallChoice, GhostBook, DailyDiary), DayClock, GameFlow, HoleShelf, HeroWardrobe, ISystemLanguageSource, DeviceSettings, GolfSettings, IHaptics.
         /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 두 설정 모두 파일이 없다.
         /// </summary>
         /// <param name="utcNow">저장과 오늘의 홀이 함께 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
@@ -58,6 +58,7 @@ namespace CatGames.CatGolf.Core
             if (!Services.IsRegistered<DayClock>()) Services.Register(new DayClock(utcNow, zone));
             if (!Services.IsRegistered<GameFlow>()) Services.Register(CreateFlow(saves));
             if (!Services.IsRegistered<HoleShelf>()) Services.Register(new HoleShelf());
+            if (!Services.IsRegistered<HeroWardrobe>()) Services.Register(new HeroWardrobe());
             if (!Services.IsRegistered<ISystemLanguageSource>()) Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());
 
             // 기기 설정의 파일 하나를 두 주인이 나눠 쓴다. SaveSystem 을 둘 만들면 나중에 쓴 쪽이 앞의 것을 지운다.

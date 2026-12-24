@@ -11,7 +11,7 @@ using TMPro;
 namespace CatGames.CatGolf.UI
 {
     /// <summary>
-    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 다시 하기. 왼손 배치면 다시 하기가 왼쪽이다.
+    /// 홀 화면의 띠 (허브 §11): 위에는 홀 번호와 이름, 타수, 파, 일시정지. 아래에는 다시 하기, 오래 막히면 반대쪽에 "이 홀은 나중에". 왼손 배치면 둘이 자리를 바꾼다.
     /// 덮칠 수 있는지는 여기서 말하지 않는다: 공을 두른 고리가 말한다.
     /// </summary>
     public sealed class HoleHud : MonoBehaviour
@@ -23,6 +23,8 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private LocalizeStringEvent _name;
         [SerializeField] private Button _pause;
         [SerializeField] private Button _restart;
+        [Tooltip("Leave this hole for later. Comes after many strokes.")]
+        [SerializeField] private Button _later;
         [SerializeField] private GameObject _suspended;
 
         private DeviceSettings _settings;
@@ -33,11 +35,13 @@ namespace CatGames.CatGolf.UI
 
         public event Action RestartPressed;
         public event Action PausePressed;
+        public event Action LaterPressed;
 
         private void OnEnable()
         {
             _restart.onClick.AddListener(OnRestartClicked);
             _pause.onClick.AddListener(OnPauseClicked);
+            _later.onClick.AddListener(OnLaterClicked);
         }
 
         private void Start()
@@ -51,12 +55,14 @@ namespace CatGames.CatGolf.UI
             if (_settings.IsLeftHanded == _isMirrored) return;
             _isMirrored = _settings.IsLeftHanded;
             Mirror((RectTransform)_restart.transform);
+            Mirror((RectTransform)_later.transform);
         }
 
         private void OnDisable()
         {
             _restart.onClick.RemoveListener(OnRestartClicked);
             _pause.onClick.RemoveListener(OnPauseClicked);
+            _later.onClick.RemoveListener(OnLaterClicked);
         }
 
         /// <summary>열린 홀의 번호와 이름. 이름은 표가 지금 언어로 채운다.</summary>
@@ -86,6 +92,12 @@ namespace CatGames.CatGolf.UI
             if (_suspended.activeSelf != play.IsSuspended) _suspended.SetActive(play.IsSuspended);
         }
 
+        /// <summary>"이 홀은 나중에" 를 보인다.</summary>
+        public void ShowLater(bool isShown)
+        {
+            if (_later.gameObject.activeSelf != isShown) _later.gameObject.SetActive(isShown);
+        }
+
         /// <summary>결과 띠가 올라오면 아래의 것을 치운다: 띠의 빈 곳을 눌러 다시 하기가 되면 안 된다.</summary>
         public void ShowBottom(bool isShown)
         {
@@ -113,6 +125,11 @@ namespace CatGames.CatGolf.UI
         private void OnPauseClicked()
         {
             PausePressed?.Invoke();
+        }
+
+        private void OnLaterClicked()
+        {
+            LaterPressed?.Invoke();
         }
     }
 }

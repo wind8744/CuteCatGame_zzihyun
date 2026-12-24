@@ -18,6 +18,7 @@ namespace CatGames.CatGolf.Play
         [SerializeField] private AimPad _pad;
 
         private bool _isAutoSlowOn = true;
+        private bool _isSlowerOn;
         private bool _isPullForward;
         private MomentWatch _watch;
 
@@ -38,6 +39,17 @@ namespace CatGames.CatGolf.Play
             {
                 _isAutoSlowOn = value;
                 if (Play != null) Play.IsAutoSlowOn = value;
+            }
+        }
+
+        /// <summary>더 느리게 (설정). 다음 홀에도 이어진다.</summary>
+        public bool IsSlowerOn
+        {
+            get => _isSlowerOn;
+            set
+            {
+                _isSlowerOn = value;
+                if (Play != null) Play.IsSlowerOn = value;
             }
         }
 
@@ -104,7 +116,7 @@ namespace CatGames.CatGolf.Play
         public void Open(HoleData hole, bool showsWholePath)
         {
             _pad.Forget();
-            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsPullForward = _isPullForward };
+            Play = new HolePlay(hole, _tuning.ToTuning(), _feel, showsWholePath) { IsAutoSlowOn = _isAutoSlowOn, IsSlowerOn = _isSlowerOn, IsPullForward = _isPullForward };
             Ghost = null;
             _watch = new MomentWatch(Play);
             _watch.Happened += OnHappened;

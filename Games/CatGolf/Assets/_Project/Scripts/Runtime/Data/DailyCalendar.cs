@@ -22,6 +22,12 @@ namespace CatGames.CatGolf.Data
             return (localDate.Date - new DateTime(FirstYear, 1, 1)).Days;
         }
 
+        /// <summary>그 번호의 날짜. DayOf 의 거꾸로다.</summary>
+        public static DateTime DateOf(int day)
+        {
+            return new DateTime(FirstYear, 1, 1).AddDays(day);
+        }
+
         /// <summary>그날의 홀이 목록의 몇 번째인가 (0 부터). 시계가 2000년 앞을 가리켜도 된다.</summary>
         public static int IndexOf(int day, int count)
         {

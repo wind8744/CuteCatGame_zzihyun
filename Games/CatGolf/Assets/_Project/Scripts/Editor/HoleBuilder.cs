@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
-using UnityEditor.AddressableAssets;
-using UnityEditor.AddressableAssets.Settings;
-using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEngine;
 using CatGames.CatGolf.Bots;
 using CatGames.CatGolf.Data;
@@ -40,7 +38,7 @@ namespace CatGames.CatGolf.Editor
             foreach (HoleSource hole in holes) Write(hole, HoleStamp.Of(hole.Text, tuning));
             DailySource.Build(holes, tuning);
             AssetDatabase.SaveAssets();
-            Register(holes);
+            AddressGroup.Fill(GroupName, holes.Select(hole => (hole.AssetPath, HoleShelf.AddressOf(hole.Number))));
         }
 
         // 글이 없어지거나 이름이 바뀐 홀의 에셋을 지운다. 이 폴더에는 빌더가 만든 것만 있다.
@@ -62,35 +60,6 @@ namespace CatGames.CatGolf.Editor
             SceneFields.Find(serialized, "_text").stringValue = hole.Text;
             SceneFields.Find(serialized, "_picture").objectReferenceValue = GolfArtBuilder.Load<Sprite>(GolfPaths.HolePicture(hole.Number));
             serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void Register(List<HoleSource> holes)
-        {
-            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
-            AddressableAssetGroup group = settings.FindGroup(GroupName);
-            if (group == null)
-            {
-                group = settings.CreateGroup(GroupName, false, false, false, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
-            }
-
-            // 홀마다 묶음이 하나라야 그 홀만 읽는다
-            var schema = group.GetSchema<BundledAssetGroupSchema>();
-            if (schema.BundleMode != BundledAssetGroupSchema.BundlePackingMode.PackSeparately)
-            {
-                schema.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;
-                EditorUtility.SetDirty(schema);
-            }
-
-            foreach (HoleSource hole in holes)
-            {
-                string guid = AssetDatabase.AssetPathToGUID(hole.AssetPath);
-                string address = HoleShelf.AddressOf(hole.Number);
-                AddressableAssetEntry entry = settings.FindAssetEntry(guid);
-                if (entry != null && entry.parentGroup == group && entry.address == address) continue;
-                settings.CreateOrMoveEntry(guid, group).address = address;
-            }
-
-            AssetDatabase.SaveAssets();
         }
     }
 }

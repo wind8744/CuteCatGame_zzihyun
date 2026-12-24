@@ -350,6 +350,343 @@ MonoBehaviour:
     m_Localized: Put it in, and they roll it back to you. That is why.
     m_Metadata:
       m_Items: []
+  - m_Id: 145657175203840
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563968
+    m_Localized: Rulebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563969
+    m_Localized: Today's Hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563970
+    m_Localized: Later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563971
+    m_Localized: Which cat?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563972
+    m_Localized: 'New best: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563973
+    m_Localized: 'New ball: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563974
+    m_Localized: New addendum in the rulebook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563975
+    m_Localized: Today's Hole is open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563976
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563977
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563978
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563979
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563980
+    m_Localized: Less motion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563981
+    m_Localized: Left-handed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563982
+    m_Localized: Ball goes where I pull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563983
+    m_Localized: Slow down by itself
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563984
+    m_Localized: Even slower while pulling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563985
+    m_Localized: Ghost of my best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563986
+    m_Localized: MMMM d
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563987
+    m_Localized: '{0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563988
+    m_Localized: 'In on try {1}.
+
+      Best: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563989
+    m_Localized: 'Tries today: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563990
+    m_Localized: Not played yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563991
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563992
+    m_Localized: Stamps {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563993
+    m_Localized: Rules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563994
+    m_Localized: Addenda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563995
+    m_Localized: Balls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563996
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563997
+    m_Localized: Not written yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563998
+    m_Localized: Art. {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204563999
+    m_Localized: Add. {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564000
+    m_Localized: Tap a ball to play with it. They all roll the same.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564001
+    m_Localized: Collect {0} more stamps, or finish a course.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564002
+    m_Localized: Collect {0} more stamps.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564003
+    m_Localized: Finish a course.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564004
+    m_Localized: It comes after the balls before it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564005
+    m_Localized: The human gives it to you after the last hole.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564006
+    m_Localized: Collect the paw stamp on every hole ({0}/{1}).
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564007
+    m_Localized: Bell Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564008
+    m_Localized: Yarn Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564009
+    m_Localized: Ping-Pong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564010
+    m_Localized: Walnut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564011
+    m_Localized: Cherry Tomato
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564012
+    m_Localized: Foil Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564013
+    m_Localized: Toy Mouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564014
+    m_Localized: Bottle Cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564015
+    m_Localized: Acorn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564016
+    m_Localized: Snowball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564017
+    m_Localized: Golf Ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564018
+    m_Localized: The Moon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564019
+    m_Localized: The Living Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564020
+    m_Localized: The Backyard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564021
+    m_Localized: The Alley
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564022
+    m_Localized: The Great Lawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564023
+    m_Localized: Again tomorrow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564024
+    m_Localized: The ball got wet. The cat has never been wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564025
+    m_Localized: Counting is a human habit.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564026
+    m_Localized: A cat who has kept every rule may sit on the rulebook.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564027
+    m_Localized: Saturday. The long bag has left the house again. Nobody knows where it goes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564028
+    m_Localized: The ball has left. There is no choice but to follow.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564029
+    m_Localized: The ball did not stop. Therefore, neither did the cat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564030
+    m_Localized: At the end of the road was a great lawn, with a feather in every hole. Clearly, it was built for cats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564031
+    m_Localized: Article 36. Put it in, and they roll it back to you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564032
+    m_Localized: That is why.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564033
+    m_Localized: See the last scene again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564034
+    m_Localized: The Rules of Cat Golf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564035
+    m_Localized: 'Made by
+
+      Cat Games'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564036
+    m_Localized: Pictures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564037
+    m_Localized: 'The cats'' poses were drawn with these models, then touched up.
+
+
+      Animagine XL 4.0
+
+      CreativeML Open RAIL++-M
+
+
+      ControlNet, IP-Adapter
+
+      Apache License 2.0
+
+
+      Holes, balls, books and buttons were drawn by code.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564038
+    m_Localized: Sounds and Fonts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564039
+    m_Localized: 'The sounds, the cat''s voice and the music were made by code.
+
+
+      Jua
+
+      Copyright 2018 The Jua Project Authors
+
+
+      Fredoka One
+
+      Copyright 2010 The Fredoka Project Authors
+
+
+      Liberation Sans
+
+      Copyright 2010 Google, 2012 Red Hat
+
+
+      SIL Open Font License 1.1'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564040
+    m_Localized: The End
+    m_Metadata:
+      m_Items: []
+  - m_Id: 145657204564041
+    m_Localized: 'Thank you for walking along.
+
+      The ball is still here.'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

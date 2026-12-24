@@ -18,6 +18,7 @@ MonoBehaviour:
   _slipDistance: 0.62
   _holdScale: 0.4
   _pullScale: 0.2
+  _slowerPullScale: 0.1
   _autoScale: 0.35
   _autoTime: 0.8
   _autoLeastRange: 3

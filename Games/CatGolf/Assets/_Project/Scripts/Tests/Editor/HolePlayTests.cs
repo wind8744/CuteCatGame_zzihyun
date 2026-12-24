@@ -112,6 +112,16 @@ namespace CatGames.CatGolf.Tests.Editor
             Assert.AreEqual(0f, SlowSeconds(off, LongPull));
         }
 
+        // 더 느리게는 화면의 시간만 늘린다. 같은 입력이면 켜든 끄든 같은 판이다.
+        [Test]
+        public void Slower_WithTheSameInput_IsLongerButTheSameRound()
+        {
+            float plain = PulledSeconds(false, out ulong plainHash);
+            float slower = PulledSeconds(true, out ulong slowerHash);
+            Assert.AreEqual(plainHash, slowerHash);
+            Assert.Greater(slower, plain * 1.5f);
+        }
+
         [Test]
         public void AutoSlow_ForAWeakTapOrABallGoingIn_DoesNotHappen()
         {
@@ -246,6 +256,32 @@ namespace CatGames.CatGolf.Tests.Editor
         private static void Finish(HolePlay play)
         {
             while (play.Session.IsRolling) play.Advance(Frame);
+        }
+
+        // 닿는 동안 당기고 있다가 정해진 틱에 놓는다
+        private float PulledSeconds(bool isSlower, out ulong hash)
+        {
+            const int HeldTicks = 30;
+            HolePlay play = Open(2);
+            play.IsSlowerOn = isSlower;
+            Tap(play, LongPull);
+            play.Press(Vector2.zero, _time);
+            play.Move(new Vector2(0f, -12f), _time);
+            float seconds = 0f;
+            while (!play.Session.Stroke.IsAimingPounce) play.Advance(Frame);
+            int until = play.Session.Stroke.CurrentTick + HeldTicks;
+            Assert.AreEqual(isSlower ? _feel.SlowerPullScale : _feel.PullScale, play.TimeScale);
+            while (play.Session.Stroke.CurrentTick < until)
+            {
+                play.Advance(Frame * 0.1f);
+                seconds += Frame * 0.1f;
+            }
+
+            play.Release(new Vector2(0f, -12f), _time);
+            Assert.IsTrue(play.Session.Stroke.HasPounced);
+            Finish(play);
+            hash = play.Session.Hash;
+            return seconds;
         }
 
         private float SlowSeconds(HolePlay play, Vector2 pull)

@@ -1,0 +1,242 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Localization.Components;
+using UnityEngine.UI;
+using CatGames.CatGolf.Audio;
+using CatGames.CatGolf.Core;
+using CatGames.CatGolf.UI;
+using CatGames.UI.SceneBuilding;
+using TMPro;
+
+namespace CatGames.CatGolf.Editor
+{
+    /// <summary>화면의 빌더들이 함께 쓰는 자리, 색, 단추, 글자. 크기와 자리는 390 폭의 화면의 pt 다.</summary>
+    internal static class GolfUiKit
+    {
+        public const float ReferenceWidth = 390f;
+        public const float ReferenceHeight = 844f;
+
+        // 그림은 3 px 이 1 pt 다
+        public const float ArtScale = 3f;
+        public const float ButtonWidth = 150f / ArtScale;
+        public const float ButtonHeight = 158f / ArtScale;
+        public const float LeastTextSize = 11f;
+
+        private const float LeastTouch = 60f;
+        private const float WideTextSize = 21f;
+        private const float LeastWideTextSize = 13f;
+
+        // 넓은 단추의 그림은 아래에 두께가 있다. 글자는 윗면의 가운데에 온다.
+        private const float WideFaceLift = 2f;
+
+        public static Vector2 Middle => new Vector2(0.5f, 0.5f);
+        public static Vector2 Top => new Vector2(0.5f, 1f);
+        public static Vector2 Bottom => new Vector2(0.5f, 0f);
+        public static Vector2 Left => new Vector2(0f, 0.5f);
+        public static Vector2 Right => new Vector2(1f, 0.5f);
+        public static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
+        public static Color Dim => new Color32(0x26, 0x20, 0x24, 0x8C);
+        public static Color Paper => new Color32(0xFF, 0xF8, 0xE6, 0xFF);
+        public static LabelKit Labels => new LabelKit(GameText.TableName, GameText.AssetTableName, GameText.FontKey);
+
+        public static RectTransform CreateCanvas(string name, int order)
+        {
+            return UiSceneKit.CreateCanvas(name, order, new Vector2(ReferenceWidth, ReferenceHeight));
+        }
+
+        /// <summary>창 하나: 화면을 덮는 바탕, 안전 영역 안의 자리(area), 여닫을 때 움직이는 몸(body). 꺼진 채로 둔다: 다 채운 뒤 Hide 를 부른다.</summary>
+        public static WindowMotion AddWindow(RectTransform canvas, string name, Color back, out RectTransform area, out RectTransform body)
+        {
+            RectTransform root = UiSceneKit.CreateFill(canvas, name);
+            root.gameObject.AddComponent<Image>().color = back;
+            var window = root.gameObject.AddComponent<WindowMotion>();
+            area = UiSceneKit.CreateFill(root, "Area");
+            body = UiSceneKit.CreateFill(area, "Body");
+            SceneFields.Fill(window, ("_body", body));
+            return window;
+        }
+
+        /// <summary>표의 글. 여러 줄로 접히고, 자리에 안 들어가면 줄어든다.</summary>
+        public static TMP_Text AddText(RectTransform rect, string key, string preview, float size, TextAlignmentOptions alignment, float leastSize = LeastTextSize)
+        {
+            TMP_Text text = Labels.AddLabel(rect, key, preview, size, leastSize, Ink);
+            text.textWrappingMode = TextWrappingModes.Normal;
+            text.alignment = alignment;
+            return text;
+        }
+
+        /// <summary>표의 한 줄짜리 글.</summary>
+        public static TMP_Text AddLine(RectTransform rect, string key, string preview, float size, float leastSize = LeastTextSize)
+        {
+            return Labels.AddLabel(rect, key, preview, size, leastSize, Ink);
+        }
+
+        public static LocalizeStringEvent EventOf(TMP_Text label)
+        {
+            return label.GetComponent<LocalizeStringEvent>();
+        }
+
+        public static RectTransform AddPlate(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, string art = "SPR_Hud_Plate")
+        {
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, position, size);
+            Slice(rect, art);
+            return rect;
+        }
+
+        /// <summary>늘이는 그림을 깐다.</summary>
+        public static Image Slice(RectTransform rect, string art, float grow = 1f)
+        {
+            Image plate = AddPicture(rect, GolfArtBuilder.Ui(art));
+            plate.type = Image.Type.Sliced;
+            plate.pixelsPerUnitMultiplier = ArtScale / grow;
+            return plate;
+        }
+
+        /// <summary>글자가 든 넓은 단추.</summary>
+        public static Button AddWideButton(
+            Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, bool isAccent, string key, string preview, GolfSoundId sound, float fontSize = WideTextSize)
+        {
+            string art = isAccent ? "SPR_WideButton_Accent" : "SPR_WideButton_Plain";
+            RectTransform rect = AddPlate(parent, name, anchor, position, size, art + "_Normal");
+            Button button = UiSceneKit.AddButton(rect.GetComponent<Image>());
+            SwapWhenPressed(button, art);
+            RectTransform label = UiSceneKit.CreateFill(rect, name + "Text");
+            label.offsetMin = new Vector2(14f, 6f + WideFaceLift);
+            label.offsetMax = new Vector2(-14f, -6f + WideFaceLift);
+            AddLine(label, key, preview, fontSize, LeastWideTextSize);
+            SceneFields.Fill(rect.gameObject.AddComponent<PressSink>(), ("_content", label));
+            AddSound(button, sound);
+            return button;
+        }
+
+        /// <summary>그림 단추. 누르는 자리는 그림보다 조금 넓다.</summary>
+        public static Button AddArtButton(Transform parent, string name, Vector2 anchor, Vector2 position, string art, GolfSoundId sound, float grow = 1f)
+        {
+            Button button = AddArtButton(parent, name, anchor, position, art, grow);
+            AddSound(button, sound);
+            return button;
+        }
+
+        /// <summary>소리 없는 그림 단추 (소리를 누르는 쪽이 낸다).</summary>
+        public static Button AddArtButton(Transform parent, string name, Vector2 anchor, Vector2 position, string art, float grow = 1f)
+        {
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, position, new Vector2(ButtonWidth, ButtonHeight) * grow);
+            Image image = AddPicture(rect, GolfArtBuilder.Ui(art + "_Normal"));
+            image.raycastPadding = Vector4.one * Mathf.Min(0f, (ButtonWidth * grow - LeastTouch) * 0.5f);
+            Button button = UiSceneKit.AddButton(image);
+            SwapWhenPressed(button, art);
+            return button;
+        }
+
+        public static void AddSound(Button button, GolfSoundId sound)
+        {
+            var player = button.gameObject.AddComponent<ButtonSound>();
+            SceneFields.Fill(player, ("_set", Sounds()));
+            var serialized = new SerializedObject(player);
+            SceneFields.Find(serialized, "_sound").intValue = (int)sound;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static RectTransform AddPicture(Transform parent, string name, string art, Vector2 anchor, Vector2 position, float grow = 1f)
+        {
+            Sprite sprite = GolfArtBuilder.Ui(art);
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, position, sprite.rect.size * grow / ArtScale);
+            AddPicture(rect, sprite);
+            return rect;
+        }
+
+        public static Image AddPicture(RectTransform rect, Sprite sprite)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>아틀라스에 없는 큰 그림의 자리. 그림은 화면이 열릴 때 읽는다 (PictureShelf).</summary>
+        public static Image AddEmptyPicture(RectTransform rect)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>도장 하나의 자리: 빈 테두리와 찍힌 도장.</summary>
+        public static StampSlot AddStamp(Transform parent, string name, Vector2 position, float size, string art)
+        {
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, Middle, position, Vector2.one * size);
+            Image empty = AddPicture(UiSceneKit.CreateFill(rect, "Empty"), GolfArtBuilder.Ui(art + "_Empty"));
+            Image full = AddPicture(UiSceneKit.CreateFill(rect, "Full"), GolfArtBuilder.Ui(art));
+            full.enabled = false;
+            var stamp = rect.gameObject.AddComponent<StampSlot>();
+            SceneFields.Fill(stamp, ("_empty", empty), ("_full", full));
+            return stamp;
+        }
+
+        /// <summary>여럿 가운데 하나를 고르는 단추. rect 의 그림이 바탕이다.</summary>
+        public static ChoiceButton AddChoice(RectTransform rect, string plain, string chosen, float lift)
+        {
+            Image plate = rect.GetComponent<Image>();
+            AddSound(UiSceneKit.AddButton(plate), GolfSoundId.UiTap);
+            var choice = rect.gameObject.AddComponent<ChoiceButton>();
+            SceneFields.Fill(choice, ("_plate", plate), ("_plain", GolfArtBuilder.Ui(plain)), ("_chosen", GolfArtBuilder.Ui(chosen)));
+            SetNumber(choice, "_lift", lift);
+            return choice;
+        }
+
+        /// <summary>새로 얻은 것을 말하는 딱지.</summary>
+        public static NewsTag AddNews(Transform parent, Vector2 anchor, Vector2 position)
+        {
+            RectTransform plate = AddPlate(parent, "NewsTag", anchor, position, new Vector2(306f, 44f));
+            Image icon = AddPicture(UiSceneKit.CreateRect(plate, "NewsIcon", Left, new Vector2(28f, 0f), Vector2.one * 34f), GolfArtBuilder.Ui("SPR_Stamp_Flag"));
+            icon.preserveAspect = true;
+            TMP_Text line = AddLine(UiSceneKit.CreateRect(plate, "NewsLine", Middle, new Vector2(18f, 0f), new Vector2(246f, 32f)), GameText.NewsRule, "규칙서에 부칙이 늘었다", 18f);
+            var tag = plate.gameObject.AddComponent<NewsTag>();
+            var group = plate.GetComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            SceneFields.Fill(
+                tag,
+                ("_icon", icon),
+                ("_line", EventOf(line)),
+                ("_best", GolfArtBuilder.Ui("SPR_Stamp_Flag")),
+                ("_rule", GolfArtBuilder.Ui("SPR_BookButton_Normal")),
+                ("_daily", GolfArtBuilder.Ui("SPR_DailyButton_Normal")));
+            SceneFields.FillArray(tag, "_balls", BallIcons());
+            return tag;
+        }
+
+        /// <summary>공마다의 그림. BallKind 의 차례다.</summary>
+        public static Object[] BallIcons()
+        {
+            return System.Array.ConvertAll(System.Enum.GetNames(typeof(Data.BallKind)), ball => (Object)GolfArtBuilder.Ui("SPR_BallIcon_" + ball));
+        }
+
+        /// <summary>홀마다의 작은 배치 그림. 첫 홀부터다.</summary>
+        public static Object[] Maps()
+        {
+            var maps = new Object[Data.HoleNumbers.Last];
+            for (int i = 0; i < maps.Length; i++) maps[i] = GolfArtBuilder.Ui("SPR_Mini_" + (i + 1).ToString("00"));
+            return maps;
+        }
+
+        public static void SetNumber(Object target, string field, float value)
+        {
+            var serialized = new SerializedObject(target);
+            SceneFields.Find(serialized, field).floatValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public static SoundSetAsset Sounds()
+        {
+            return GolfArtBuilder.Load<SoundSetAsset>(GolfPaths.SoundSet);
+        }
+
+        private static void SwapWhenPressed(Button button, string art)
+        {
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState { pressedSprite = GolfArtBuilder.Ui(art + "_Pressed") };
+        }
+    }
+}

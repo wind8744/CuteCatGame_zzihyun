@@ -29,8 +29,7 @@ namespace CatGames.CatGolf.View
         [SerializeField] private FeelSettingsAsset _feel;
         [SerializeField] private PlayArtAsset _art;
         [SerializeField] private GimmickArtAsset _gimmickArt;
-        [SerializeField] private HeroLookAsset _look;
-        [Tooltip("The player's cat. It stays when the hole changes.")]
+        [Tooltip("The player's cat. It stays when the hole changes. Off in the scene: it wakes up in the chosen fur.")]
         [SerializeField] private CatAnimator _hero;
         [Tooltip("Copied for each sleeping cat of the hole. Off in the scene.")]
         [SerializeField] private CatAnimator _mochi;
@@ -64,6 +63,7 @@ namespace CatGames.CatGolf.View
         private float _aceLeft;
         private Vector2 _focus;
         private BallKind _ballKind;
+        private HeroLookAsset _look;
 
         /// <summary>그릴 공. 홀을 열 때 고른 공(BallChoice)이 되고, 구르는 중에도 바꿀 수 있다.</summary>
         public BallKind BallKind
@@ -150,7 +150,11 @@ namespace CatGames.CatGolf.View
             if (_root != null) Destroy(_root.gameObject);
             _settings = Services.Get<DeviceSettings>();
             _golf = Services.Get<GolfSettings>();
-            _ballKind = Services.Get<BallChoice>().Ball;
+            var choice = Services.Get<BallChoice>();
+            _ballKind = choice.Ball;
+            _look = Services.Get<HeroWardrobe>().Take(choice.Fur);
+            _hero.SetPoses(_look.Poses);
+            _hero.gameObject.SetActive(true);
             _play = _runner.Play;
             _root = new GameObject("Hole").transform;
             _root.SetParent(transform, false);

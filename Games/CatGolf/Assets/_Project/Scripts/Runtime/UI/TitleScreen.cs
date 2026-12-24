@@ -1,23 +1,67 @@
 using System;
 using UnityEngine;
+using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using CatGames.CatGolf.Audio;
 using CatGames.CatGolf.Core;
 using CatGames.CatGolf.Data;
+using CatGames.CatGolf.Progress;
 using CatGames.Core;
+using CatGames.Core.Audio;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
+using TMPro;
 
 namespace CatGames.CatGolf.UI
 {
-    /// <summary>Title 씬의 진입점: 로고와 시작 단추. 누르면 저장된 자리에서 잇는다. 코스 고르기와 설정은 S5b 에서 붙는다.</summary>
+    /// <summary>
+    /// Title 씬의 진입점 (허브 §11): 공을 톡 치면 시작하거나 마지막 홀에서 잇는다. 고양이는 털 고르기, 아래에는 설정과 규칙서와 오늘의 홀이다.
+    /// 오늘의 홀을 넣고 왔으면 달력을 펴서 발자국을 찍고, 엔딩에서 왔으면 공이 굴러 들어온다.
+    /// </summary>
     public sealed class TitleScreen : MonoBehaviour
     {
-        [SerializeField] private Button _start;
+        // 굴러 들어온 공이 선 뒤에 소식을 말한다
+        private const float NewsDelay = 1.5f;
+        private const float FadeTime = 0.15f;
+
+        [SerializeField] private TitleRoom _room;
+        [SerializeField] private BallTouch _start;
+        [SerializeField] private Button _cat;
         [SerializeField] private SoundSetAsset _sounds;
+
+        [Header("Under the ball")]
+        [SerializeField] private LocalizeStringEvent _label;
+        [Tooltip("The number of the hole to go on with. Hidden on the first run.")]
+        [SerializeField] private GameObject _badge;
+        [SerializeField] private TMP_Text _number;
+
+        [Header("Bottom row")]
+        [SerializeField] private Button _settings;
+        [SerializeField] private Button _book;
+        [SerializeField] private GameObject _bookMark;
+        [SerializeField] private Button _daily;
+        [SerializeField] private NewsTag _news;
+
+        [Header("Windows")]
+        [SerializeField] private SettingsPanel _settingsPanel;
+        [SerializeField] private RulebookPanel _bookPanel;
+        [SerializeField] private DailyPanel _dailyPanel;
+        [SerializeField] private FurPanel _furPanel;
+        [Tooltip("Faded out while a window is open.")]
+        [SerializeField] private CanvasGroup[] _underWindows = Array.Empty<CanvasGroup>();
 
         private ISceneFlow _sceneFlow;
         private GameFlow _flow;
+        private Rulebook _rules;
+        private SoundPlayer _player;
+        private float _leaveLeft;
+        private bool _isLeaving;
+
+        /// <summary>창이 하나라도 떠 있다.</summary>
+        public bool IsWindowOpen => _settingsPanel.Window.IsOpen || _bookPanel.Window.IsOpen || _dailyPanel.Window.IsOpen || _furPanel.Window.IsOpen;
+
+        // 창이 떠 있거나 이미 떠나는 중이면 밑의 것은 듣지 않는다
+        private bool IsListening => !_isLeaving && !IsWindowOpen && !_sceneFlow.IsLoading;
 
         private void Awake()
         {
@@ -25,17 +69,68 @@ namespace CatGames.CatGolf.UI
             GameServices.EnsureLanguage();
             _sceneFlow = Services.Get<ISceneFlow>();
             _flow = Services.Get<GameFlow>();
-            HoleAudio.PlayMusic(GameAudio.EnsureStarted(), _sounds);
+            _rules = Services.Get<Rulebook>();
+            _player = GameAudio.EnsureStarted();
+            HoleAudio.PlayMusic(_player, _sounds);
         }
 
         private void OnEnable()
         {
-            _start.onClick.AddListener(OnStartClicked);
+            _start.Held += OnBallHeld;
+            _start.Released += OnBallReleased;
+            _cat.onClick.AddListener(OnCatClicked);
+            _settings.onClick.AddListener(OnSettingsClicked);
+            _book.onClick.AddListener(OnBookClicked);
+            _daily.onClick.AddListener(OnDailyClicked);
+            _settingsPanel.Closed += _settingsPanel.Window.Close;
+            _bookPanel.Closed += _bookPanel.Window.Close;
+            _bookPanel.HolePicked += OnHolePicked;
+            _bookPanel.EndingPicked += OnEndingPicked;
+            _bookPanel.BallChosen += _room.ShowBall;
+            _dailyPanel.Closed += _dailyPanel.Window.Close;
+            _dailyPanel.PlayPressed += OnDailyPlayPressed;
+            _furPanel.Closed += _furPanel.Window.Close;
+            _furPanel.Chosen += OnFurChosen;
+        }
+
+        private void Start()
+        {
+            _room.Dress();
+            _room.ShowBall();
+            bool isFirst = Services.Get<CourseProgress>().LastHole == CourseProgress.NoHole;
+            _badge.SetActive(!isFirst);
+            _number.text = _flow.ResumeHole.ToString();
+            LabelText.Show(_label, isFirst ? GameText.TitleStart : GameText.HoleName(_flow.ResumeHole));
+            _daily.gameObject.SetActive(_flow.IsDailyOpen);
+            ShowArrival(_flow.TakeArrival());
+        }
+
+        private void Update()
+        {
+            if (_bookMark.activeSelf != _rules.HasNew) _bookMark.SetActive(_rules.HasNew);
+            FadeUnderWindows();
+            if (!_isLeaving || _leaveLeft <= 0f) return;
+            _leaveLeft -= Time.deltaTime;
+            if (_leaveLeft <= 0f) LoadGame();
         }
 
         private void OnDisable()
         {
-            _start.onClick.RemoveListener(OnStartClicked);
+            _start.Held -= OnBallHeld;
+            _start.Released -= OnBallReleased;
+            _cat.onClick.RemoveListener(OnCatClicked);
+            _settings.onClick.RemoveListener(OnSettingsClicked);
+            _book.onClick.RemoveListener(OnBookClicked);
+            _daily.onClick.RemoveListener(OnDailyClicked);
+            _settingsPanel.Closed -= _settingsPanel.Window.Close;
+            _bookPanel.Closed -= _bookPanel.Window.Close;
+            _bookPanel.HolePicked -= OnHolePicked;
+            _bookPanel.EndingPicked -= OnEndingPicked;
+            _bookPanel.BallChosen -= _room.ShowBall;
+            _dailyPanel.Closed -= _dailyPanel.Window.Close;
+            _dailyPanel.PlayPressed -= OnDailyPlayPressed;
+            _furPanel.Closed -= _furPanel.Window.Close;
+            _furPanel.Chosen -= OnFurChosen;
         }
 
         private void OnApplicationPause(bool isPaused)
@@ -43,13 +138,89 @@ namespace CatGames.CatGolf.UI
             if (isPaused) Services.Get<SaveSystem>().Save();
         }
 
-        private async void OnStartClicked()
+        // 창에 반쯤 가린 이름표와 닫기 단추 밑의 단추들은 창이 떠 있는 동안 물러난다
+        private void FadeUnderWindows()
         {
-            // 두 번 두드려도 씬은 한 번만 부른다
-            if (_sceneFlow.IsLoading) return;
+            float target = IsWindowOpen ? 0f : 1f;
+            foreach (CanvasGroup group in _underWindows)
+            {
+                if (group.alpha != target) group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime / FadeTime);
+            }
+        }
+
+        private void ShowArrival(TitleArrival arrival)
+        {
+            if (arrival.IsFromDaily) _dailyPanel.Open(arrival);
+            if (arrival.EndingNews == null) return;
+            _room.RollIn();
+            _news.Show(arrival.EndingNews, 0, NewsDelay);
+        }
+
+        private void OnBallHeld()
+        {
+            if (IsListening) _room.Hold(true);
+        }
+
+        // 공이 굴러 나간 뒤에 씬을 부른다. 두 손가락으로 두드려도 한 번이다.
+        private void OnBallReleased()
+        {
+            _room.Hold(false);
+            if (!IsListening) return;
+            _isLeaving = true;
+            _leaveLeft = TitleRoom.LeaveTime;
+            _player.Play(_sounds.Get(GolfSoundId.TapMid));
+            _room.RollOut();
+            _flow.Continue();
+        }
+
+        private void OnCatClicked()
+        {
+            if (!IsListening) return;
+            _room.Cheer();
+            _furPanel.Window.Open();
+        }
+
+        private void OnFurChosen()
+        {
+            _room.Dress();
+            _room.Cheer();
+        }
+
+        private void OnSettingsClicked()
+        {
+            if (IsListening) _settingsPanel.Window.Open();
+        }
+
+        private void OnBookClicked()
+        {
+            if (IsListening) _bookPanel.Open(_flow.ResumeHole);
+        }
+
+        private void OnDailyClicked()
+        {
+            if (IsListening) _dailyPanel.Open(default);
+        }
+
+        private void OnHolePicked(int number)
+        {
+            if (!_isLeaving && _flow.TryPick(number)) LoadGame();
+        }
+
+        private void OnEndingPicked()
+        {
+            if (!_isLeaving && _flow.TryReplayEnding()) LoadGame();
+        }
+
+        private void OnDailyPlayPressed()
+        {
+            if (!_isLeaving && _flow.TryStartDaily()) LoadGame();
+        }
+
+        private async void LoadGame()
+        {
+            _isLeaving = true;
             try
             {
-                _flow.Continue();
                 await _sceneFlow.LoadAsync(SceneNames.Game);
             }
             catch (Exception exception)

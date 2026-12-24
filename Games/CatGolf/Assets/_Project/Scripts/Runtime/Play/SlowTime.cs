@@ -23,6 +23,9 @@ namespace CatGames.CatGolf.Play
         /// <summary>저절로 느려지기를 켰는가 (설정).</summary>
         public bool IsAutoOn { get; set; } = true;
 
+        /// <summary>더 느리게 (설정): 당기는 동안만 더 느리다. 듣는 것은 화면의 시간뿐이라 결과는 같다.</summary>
+        public bool IsSlowerOn { get; set; }
+
         /// <summary>톡을 쳤다.</summary>
         public void Begin(double range)
         {
@@ -65,7 +68,8 @@ namespace CatGames.CatGolf.Play
 
             left = float.MaxValue;
             if (!stroke.IsAimingPounce) return 1f;
-            return _hasPulled ? _feel.PullScale : _feel.HoldScale;
+            if (!_hasPulled) return _feel.HoldScale;
+            return IsSlowerOn ? _feel.SlowerPullScale : _feel.PullScale;
         }
 
         /// <summary>실제 시간이 흘렀다.</summary>
