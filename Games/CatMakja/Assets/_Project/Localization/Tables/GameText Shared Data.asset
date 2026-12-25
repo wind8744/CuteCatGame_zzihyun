@@ -2375,6 +2375,26 @@ MonoBehaviour:
     m_Key: talk.excited.HostGone.3
     m_Metadata:
       m_Items: []
+  - m_Id: 3543179180630016
+    m_Key: online.pick.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018624
+    m_Key: online.pick.mine.choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018625
+    m_Key: online.pick.mine.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018626
+    m_Key: online.pick.rival.choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018627
+    m_Key: online.pick.rival.locked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -46,6 +46,8 @@ MonoBehaviour:
   _swapSeconds: 2.5
   _lineupSeconds: 3
   _itemLineupSeconds: 12
+  _pickGraceSeconds: 0.4
+  _pickRevealSeconds: 1
   _sweepSeconds: 1.5
   _matchEndSeconds: 1.8
   _endLineSeconds: 0.5

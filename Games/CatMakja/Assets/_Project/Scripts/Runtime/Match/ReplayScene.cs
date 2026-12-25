@@ -16,11 +16,9 @@ namespace CatGames.CatMakja.Match
         private const int MaxStepsPerFrame = 4;
 
         private readonly IMatchScene _live;
-        private readonly World _world;
-        private readonly TurnTape _tape;
+        private readonly ITurnReel _reel;
         private readonly FeelSettingsAsset _feel;
         private readonly DrawTrail _trail;
-        private readonly SimInput[] _inputs = new SimInput[World.MaxCats];
         private int _tick;
         private int _endTick;
         private int _momentTick;
@@ -28,18 +26,23 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>live 는 이 장면이 다시 보이는 경기다: 턴의 배역과 기록은 거기서 읽는다.</summary>
         internal ReplayScene(IMatchScene live, World world, TurnTape tape, FeelSettingsAsset feel)
+            : this(live, new TapeReel(world, tape), feel)
+        {
+        }
+
+        /// <summary>reel 이 그 턴을 되살린다. 세계는 턴마다 다른 것일 수 있다 (온라인): Arm 할 때의 것을 그린다.</summary>
+        internal ReplayScene(IMatchScene live, ITurnReel reel, FeelSettingsAsset feel)
         {
             _live = live;
-            _world = world;
-            _tape = tape;
+            _reel = reel;
             _feel = feel;
-            _trail = new DrawTrail(world);
+            _trail = new DrawTrail(reel.World);
         }
 
         /// <summary>다시 보는 장면의 사건. 그림만 듣는다.</summary>
         public event Action<SimEvent> EventRaised;
 
-        public World World => _world;
+        public World World => _reel.World;
         public int Half => _live.Half;
         public bool PlayerRuns => _live.PlayerRuns;
         public int PlayerCat => _live.PlayerCat;
@@ -54,7 +57,7 @@ namespace CatGames.CatMakja.Match
         public bool PlayerWon => _live.PlayerWon;
 
         /// <summary>다시 보는 세계가 그 턴의 끝까지 갔는가. 이미 확정된 턴이다.</summary>
-        public bool IsTurnOver => _world.Phase == TurnPhase.Done;
+        public bool IsTurnOver => _reel.World.Phase == TurnPhase.Done;
         public float StageTime => _live.StageTime;
         public float TimeScale => _feel.ReplaySpeed;
         public bool HitStopActive => false;
@@ -76,7 +79,7 @@ namespace CatGames.CatMakja.Match
         internal int EndTick => _endTick;
 
         /// <summary>적어 둔 턴의 길이 (테스트가 본다).</summary>
-        internal int TapeTicks => _tape.Count;
+        internal int TapeTicks => _reel.Count;
 
         private float Blend => Math.Min(1f, _accumulator / SimTuning.Dt);
 
@@ -92,12 +95,12 @@ namespace CatGames.CatMakja.Match
 
         public bool IsDozing(int cat)
         {
-            return _tape.IsDozing(_tick - 1, cat);
+            return _reel.IsDozing(_tick - 1, cat);
         }
 
         public bool IsGazing(int cat)
         {
-            return _tape.IsGazing(_tick - 1, cat);
+            return _reel.IsGazing(_tick - 1, cat);
         }
 
         public bool IsStarting(int cat)
@@ -111,14 +114,15 @@ namespace CatGames.CatMakja.Match
             int length = SimTuning.Ticks(_feel.ReplaySeconds * _feel.ReplaySpeed);
             int tail = (int)(length * TailShare);
             int start = Math.Max(highlight.FirstTick - SimTuning.Ticks(_feel.ReplayLeadSeconds), highlight.LastTick - (length - tail));
-            start = Math.Max(prepTicks, Math.Min(start, _tape.Count - length));
+            start = Math.Max(prepTicks, Math.Min(start, _reel.Count - length));
             StartTick = start;
-            _endTick = Math.Min(start + length, _tape.Count);
+            _endTick = Math.Min(start + length, _reel.Count);
             _momentTick = highlight.LastTick;
             Star = highlight.Star;
             _tick = 0;
             _accumulator = 0f;
             IsReady = false;
+            _trail.Bind(_reel.World);
             _trail.Keep();
         }
 
@@ -143,16 +147,15 @@ namespace CatGames.CatMakja.Match
             {
                 _accumulator -= SimTuning.Dt;
                 Step();
-                SimEventBuffer events = _world.Events;
+                SimEventBuffer events = _reel.World.Events;
                 for (int i = 0; i < events.Count; i++) EventRaised?.Invoke(events[i]);
             }
         }
 
         private void Step()
         {
-            _tape.Read(_tick, _inputs);
             _trail.Keep();
-            _world.Step(_inputs);
+            _reel.Step(_tick);
             _trail.SkipJumps();
             _tick++;
         }

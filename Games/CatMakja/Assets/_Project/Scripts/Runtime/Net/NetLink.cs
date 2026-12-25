@@ -61,6 +61,7 @@ namespace CatGames.CatMakja.Net
             _unreliable = new byte[MaxUnreliable];
             Stats = new LinkStats();
             Emotes = new EmoteLine(this, _tuning);
+            Picks = new PickLine(this, _tuning);
             _outbox = new ReliableOutbox(MaxReliable, _tuning.OutboxCapacity, Stats);
             _heldBytes = new byte[_tuning.HoldCapacity][];
             _heldLength = new int[_tuning.HoldCapacity];
@@ -95,6 +96,9 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>이모트의 줄. 링크가 사는 동안 (방, 턴, 턴 사이, 경기가 끝난 뒤) 오간다.</summary>
         public EmoteLine Emotes { get; }
+
+        /// <summary>소품 고르기의 줄. 대진 카드 동안 (턴이 열리기 전) 사람마다의 상태가 오간다.</summary>
+        public PickLine Picks { get; }
 
         /// <summary>방의 것을 듣는 쪽 (S6 의 방). 없으면 방의 메시지는 세고 버린다.</summary>
         public IRoomListener Room { get; set; }
@@ -316,8 +320,9 @@ namespace CatGames.CatMakja.Net
             switch (head >> Wire.LayerShift)
             {
                 case Wire.LinkLayer:
-                    // 이모트는 시각 머리를 실은 비신뢰 묶음으로만 온다: 신뢰 길로 온 것은 규약에 없는 모양이다
+                    // 이모트와 소품 고르기는 시각 머리를 실은 비신뢰 묶음으로만 온다: 신뢰 길로 온 것은 규약에 없는 모양이다
                     if (kind == Wire.LinkEmote && delivery == NetDelivery.Unreliable) Emotes.OnMessage(from, ref r);
+                    else if (kind == Wire.LinkPick && delivery == NetDelivery.Unreliable) Picks.OnMessage(from, ref r);
                     else if (kind != Wire.LinkProbe) Stats.Broken++;
                     break;
                 case Wire.MatchLayer:

@@ -23,5 +23,8 @@ namespace CatGames.CatMakja.Net
         /// 보내는 간격보다 조금 짧다: 길이 흔들려 두 개가 붙어 와도 지킨 쪽의 것은 버리지 않는다.
         /// </summary>
         public double EmoteAcceptSeconds { get; set; } = 0.75;
+
+        /// <summary>소품 고르기의 상태를 이만큼 (초) 마다 다시 보낸다. 바뀐 순간에는 기다리지 않고 바로 보낸다.</summary>
+        public double PickRepeatSeconds { get; set; } = 0.2;
     }
 }

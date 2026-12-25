@@ -294,7 +294,10 @@ namespace CatGames.CatMakja.Match
             if (_state.World.GetCat(_state.PlayerCat).ItemUses <= 0) RaiseItemRefused();
         }
 
-        /// <summary>가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem). 온라인에서는 방이 정한 것이라 듣지 않는다.</summary>
+        /// <summary>
+        /// 가져갈 소품을 고른다. 대진 카드와, 끝난 뒤의 결과 카드에서만 듣는다 (MatchDirector.CanChooseItem).
+        /// 온라인에서는 듣지 않는다: 그 경기의 고르기는 감독이 따로 받고 (OnlineDirector.PickItem) 저장에 닿지 않는다.
+        /// </summary>
         public void ChooseItem(ItemKind kind)
         {
             if (IsFrozen || _director == null || !_director.CanChooseItem || kind == ItemKind.None || IsLocked(kind)) return;
@@ -511,6 +514,7 @@ namespace CatGames.CatMakja.Match
             _online.MatchEnded += OnMatchEnded;
             _online.Folded += OnOnlineFolded;
             _online.Noticed += OnOnlineNoticed;
+            _online.Replay.EventRaised += OnReplayEventRaised;
             _view.Build(_online, _onlineCast);
             _camera.Init(_feel, _online.World.Course.Length);
             return true;
@@ -541,6 +545,7 @@ namespace CatGames.CatMakja.Match
             online.MatchEnded -= OnMatchEnded;
             online.Folded -= OnOnlineFolded;
             online.Noticed -= OnOnlineNoticed;
+            online.Replay.EventRaised -= OnReplayEventRaised;
             online.Release();
         }
 

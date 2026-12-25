@@ -264,6 +264,13 @@ namespace CatGames.CatMakja.Editor
         public const string FoldPrefix = "online.fold.";
         public const string ResultNotePrefix = "online.result.";
 
+        // 온라인 경기의 대진 카드에서 소품 고르기 (M2 S4d): 다 골랐다는 단추, 나와 상대가 골랐는지
+        public const string PickReady = "online.pick.ready";
+        public const string PickMineChoosing = "online.pick.mine.choosing";
+        public const string PickMineLocked = "online.pick.mine.locked";
+        public const string PickRivalChoosing = "online.pick.rival.choosing";
+        public const string PickRivalLocked = "online.pick.rival.locked";
+
         /// <summary>접힌 까닭의 글 (FoldCause 의 차례).</summary>
         public static string[] FoldKeys()
         {
@@ -569,6 +576,11 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(FoldPrefix + FoldCause.Mismatch, "두 기기의 게임 버전이 달라요", "The two devices run different versions"),
                 new MakjaLine(ResultNotePrefix + ResultNote.FinishedAlone, "방장과 끊겨 각자 끝냈어요", "Host lost: each side finished alone"),
                 new MakjaLine(ResultNotePrefix + ResultNote.RivalGone, "상대가 나가 AI가 이어 뛰었어요", "Rival left: an AI finished the run"),
+                new MakjaLine(PickReady, "골랐어요!", "Ready!"),
+                new MakjaLine(PickMineChoosing, "나: 고르는 중", "You: choosing"),
+                new MakjaLine(PickMineLocked, "나: 다 골랐어요!", "You: ready!"),
+                new MakjaLine(PickRivalChoosing, "상대: 고르는 중", "Rival: choosing"),
+                new MakjaLine(PickRivalLocked, "상대: 다 골랐어요!", "Rival: ready!"),
 
                 // 사람이 모는 고양이를 부르는 이름 (M2 T1). 시안 A: 고른 털, 같은 털이 둘이면 번호. 대진 카드의 이름 칸에 들어가는 길이여야 한다.
                 new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby", "치즈 태비", "Cheese"),

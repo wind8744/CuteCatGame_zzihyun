@@ -246,6 +246,7 @@ namespace CatGames.CatMakja.Match
             _run?.Describe(ref lineup);
             if (IsOnline) _match.DescribeHumans(ref lineup);
             _bus.Publish(lineup);
+            _people?.ShowPicks();
             _bus.Publish(new MatchBegan());
         }
 

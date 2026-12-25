@@ -59,6 +59,10 @@ namespace CatGames.CatMakja.Data
 
         // 소품을 고르는 대진 카드는 다섯을 읽을 만큼 기다린다. 고를 때마다 다시 잰다.
         [SerializeField] private float _itemLineupSeconds = 12f;
+
+        // 온라인의 소품 고르기: 시간이 다 된 뒤 방장이 손님의 마지막 말을 기다리는 틈, 모두 고른 뒤 서로의 소품을 보는 박자
+        [SerializeField] private float _pickGraceSeconds = 0.4f;
+        [SerializeField] private float _pickRevealSeconds = 1f;
         [SerializeField] private float _sweepSeconds = 1.5f;
         [SerializeField] private float _matchEndSeconds = 1.8f;
 
@@ -149,6 +153,12 @@ namespace CatGames.CatMakja.Data
 
         /// <summary>소품을 고르는 대진 카드의 길이.</summary>
         public float ItemLineupSeconds => _itemLineupSeconds;
+
+        /// <summary>온라인: 고르는 시간이 다 된 뒤 방장이 손님의 마지막 말을 기다리는 틈.</summary>
+        public float PickGraceSeconds => _pickGraceSeconds;
+
+        /// <summary>온라인: 모두 고른 뒤 턴을 열기까지, 서로의 소품을 보는 박자.</summary>
+        public float PickRevealSeconds => _pickRevealSeconds;
         public float SweepSeconds => _sweepSeconds;
         public float MatchEndSeconds => _matchEndSeconds;
         public float EndLineSeconds => _endLineSeconds;

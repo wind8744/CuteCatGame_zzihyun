@@ -2426,6 +2426,26 @@ MonoBehaviour:
     m_Localized: The host's signal is gone! The match keeps going here!
     m_Metadata:
       m_Items: []
+  - m_Id: 3543179180630016
+    m_Localized: Ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018624
+    m_Localized: 'You: choosing'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018625
+    m_Localized: 'You: ready!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018626
+    m_Localized: 'Rival: choosing'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3543179189018627
+    m_Localized: 'Rival: ready!'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

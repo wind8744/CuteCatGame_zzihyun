@@ -47,6 +47,7 @@ namespace CatGames.CatMakja.Editor
         internal const string Primary = "SPR_WideButton_Primary";
         internal const string Secondary = "SPR_WideButton_Secondary";
         private const float MinFont = 40f;
+        private const string TrayName = "ItemTray";
 
         /// <summary>누르는 것의 가장 작은 변: 가장 좁은 기기(640×1136, 캔버스 1 단위 = 0.296 pt)에서 44 pt 다.</summary>
         internal const float MinTouch = 150f;
@@ -476,6 +477,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(lineup, "_runFirst", runFirst.gameObject);
             SceneKit.SetObject(lineup, "_blockFirst", blockFirst.gameObject);
             lineup.ApplyModifiedPropertiesWithoutUndo();
+            BuildPickBar(canvas, root, them);
             round.gameObject.SetActive(false);
             gentle.gameObject.SetActive(false);
             plate.gameObject.SetActive(false);
@@ -521,7 +523,7 @@ namespace CatGames.CatMakja.Editor
             var size = new Vector2(160f, 168f);
 
             // 단추 사이를 잘못 눌러 카드가 넘어가지 않게 줄 전체가 손가락을 받는다
-            Image tray = SceneKit.CreateImage(card, "ItemTray", InnerPanel, Middle, new Vector2(0f, RowY), new Vector2(Gap * 5f + 24f, 196f));
+            Image tray = SceneKit.CreateImage(card, TrayName, InnerPanel, Middle, new Vector2(0f, RowY), new Vector2(Gap * 5f + 24f, 196f));
             tray.raycastTarget = true;
             tray.color = UiPalette.Tray;
             Object[] icons = HudBuilder.ItemIcons();
@@ -588,6 +590,73 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(picker, "_pickedColor").colorValue = UiPalette.Gold;
             picker.ApplyModifiedPropertiesWithoutUndo();
             return component;
+        }
+
+        // 온라인 경기의 소품 고르기 (PickBar). 카드의 맨 아래 (혼자 하는 경기의 시작 안내 자리) 에 나와 상대가 골랐는지의 표시와 남은 시간,
+        // 카드 바로 밑에 "골랐어요!" 단추, 상대의 발치에 드러나는 소품. 씬에서는 모두 꺼져 있다: 혼자 하는 경기에서는 깨지 않는다.
+        private static void BuildPickBar(RectTransform canvas, Transform card, Image rivalItem)
+        {
+            const float ChipX = 229f;
+            const float ChipY = -485f;
+            const float TrackY = -524f;
+            const float RevealFrom = 1.8f;
+
+            // 단추는 카드의 아래 가장자리 (−565) 밑이다: 엄지가 닿는 자리이고, 이모트 줄과 기다림의 표시 (화면 아래에서 372 까지) 보다 위다
+            var readyAt = new Vector2(0f, -663f);
+            var readySize = new Vector2(560f, 156f);
+
+            RectTransform root = SceneKit.CreateRect(card, "OnlinePick", Middle, Vector2.zero, Vector2.zero);
+            Image mineLamp = PickChip(root, "Mine", -ChipX, ChipY, UiPalette.AllyFill, MakjaStrings.PickMineChoosing, MakjaStrings.PickMineLocked, out GameObject mineChoosing, out GameObject mineLocked);
+            Image rivalLamp = PickChip(root, "Rival", ChipX, ChipY, UiPalette.EnemyFill, MakjaStrings.PickRivalChoosing, MakjaStrings.PickRivalLocked, out GameObject rivalChoosing, out GameObject rivalLocked);
+            Image track = SceneKit.CreateImage(root, "TimerTrack", "SPR_Caption_Strip", Middle, new Vector2(0f, TrackY), new Vector2(420f, 18f));
+            Image timer = SceneKit.CreateImage(track.transform, "Timer", "SPR_ProgressBar_Fill", Middle, Vector2.zero, new Vector2(408f, 12f));
+            timer.type = Image.Type.Filled;
+            timer.fillMethod = Image.FillMethod.Horizontal;
+            Button ready = SceneKit.CreateButton(root, "ReadyButton", MakjaStrings.PickReady, Primary, SoundId.UiStart, Middle, readyAt, readySize, ButtonFont, UiPalette.Ink);
+
+            // 상대가 고른 것은 그 고양이의 발치 (혼자 하는 경기에서 상대의 소품이 놓이는 자리) 에 튀어나온다
+            RectTransform reveal = SceneKit.CreateRect(rivalItem.transform.parent, "PickedItem", Middle, rivalItem.rectTransform.anchoredPosition, Vector2.zero);
+            Image icon = SceneKit.CreateImage(reveal, "Icon", HudBuilder.ItemIconName(ItemKind.Yarn), Middle, Vector2.zero, rivalItem.rectTransform.sizeDelta);
+            AddPop(reveal, 0f, RevealFrom);
+
+            CanvasGroup tray = card.Find(TrayName).gameObject.AddComponent<CanvasGroup>();
+            var bar = new SerializedObject(canvas.gameObject.AddComponent<PickBar>());
+            SceneKit.SetObject(bar, "_root", root.gameObject);
+            SceneKit.SetObject(bar, "_ready", ready);
+            SceneKit.SetObject(bar, "_mineChoosing", mineChoosing);
+            SceneKit.SetObject(bar, "_mineLocked", mineLocked);
+            SceneKit.SetObject(bar, "_rivalChoosing", rivalChoosing);
+            SceneKit.SetObject(bar, "_rivalLocked", rivalLocked);
+            SceneKit.SetObject(bar, "_mineLamp", mineLamp);
+            SceneKit.SetObject(bar, "_rivalLamp", rivalLamp);
+            SceneKit.SetObject(bar, "_lampOff", MakjaViewBuilder.LoadSprite("UI", "SPR_UseDot_Off"));
+            SceneKit.SetObject(bar, "_lampOn", MakjaViewBuilder.LoadSprite("UI", "SPR_UseDot_On"));
+            SceneKit.SetObject(bar, "_timerTrack", track.gameObject);
+            SceneKit.SetObject(bar, "_timer", timer);
+            SceneKit.SetObject(bar, "_rivalItem", reveal.gameObject);
+            SceneKit.SetObject(bar, "_rivalIcon", icon);
+            SceneKit.SetObjects(bar, "_icons", HudBuilder.ItemIcons());
+            SceneKit.SetObject(bar, "_tray", tray);
+            SceneKit.Find(bar, "_timerColor").colorValue = Color.white;
+            SceneKit.Find(bar, "_rushColor").colorValue = UiPalette.Rush;
+            bar.ApplyModifiedPropertiesWithoutUndo();
+            reveal.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
+        }
+
+        // 한 사람의 표시: 불 하나와, 겹쳐 두고 하나만 켜는 두 글 (고르는 중, 다 골랐다). 돌려주는 것은 불이다.
+        private static Image PickChip(Transform parent, string name, float x, float y, Color fill, string choosingKey, string lockedKey, out GameObject choosing, out GameObject locked)
+        {
+            var size = new Vector2(432f, 46f);
+            var textAt = new Vector2(20f, 0f);
+            var textSize = new Vector2(344f, 46f);
+            Image plate = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(x, y), size);
+            plate.color = fill;
+            Image lamp = SceneKit.CreateImage(plate.transform, "Lamp", "SPR_UseDot_Off", Middle, new Vector2(-184f, 0f), new Vector2(36f, 36f));
+            choosing = Label(plate.transform, "Choosing", choosingKey, textAt, textSize, SmallFont * 0.86f, UiPalette.SoftInk).gameObject;
+            locked = Label(plate.transform, "Locked", lockedKey, textAt, textSize, SmallFont * 0.86f, UiPalette.Ink).gameObject;
+            locked.SetActive(false);
+            return lamp;
         }
 
         // 돌려주는 것은 첫 고양이가 가져온 소품의 그림이다

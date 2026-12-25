@@ -37,5 +37,14 @@ namespace CatGames.CatMakja.Net
         public int EmotesHeard { get; internal set; }
         public int EmotesRelayed { get; internal set; }
         public int EmotesDropped { get; internal set; }
+
+        /// <summary>
+        /// 소품 고르기: 보낸 묶음 (되풀이까지), 표를 바꾼 것, 버린 것 (모르는 값, 있을 수 없는 보낸 이, 잠근 뒤의 번복),
+        /// 닫힌 뒤나 다른 경기의 것 (되풀이하던 상대가 아직 모르고 보낸 것이라 흔하다).
+        /// </summary>
+        public int PicksSent { get; internal set; }
+        public int PicksHeard { get; internal set; }
+        public int PicksDropped { get; internal set; }
+        public int PicksLate { get; internal set; }
     }
 }

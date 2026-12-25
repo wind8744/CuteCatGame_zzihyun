@@ -16,6 +16,8 @@ namespace CatGames.CatMakja.Match
     /// 매 프레임 Tick 을 부른다. 링크의 Pump 와 Flush 도 그 안에서 한다 (경기 동안에는 방이 따로 돌리지 않는다). 달리는 동안의 Tick 은 할당하지 않는다.
     /// 방장이면 카드의 시간이 다 됐을 때 턴을 열고, 손님이면 방장이 연 턴이 시작하는 순간 그 턴으로 넘어간다.
     /// 방장과 끊기면 하던 턴은 세션이 혼자 끝내고 (FinishedAlone), 남은 턴은 여기서 두뇌들과 혼자 돈다: 경기가 결과 카드까지 간다.
+    /// 대진 카드에서는 두 사람이 가져갈 소품을 고른다 (PickLine). 방장이 그 표를 보고 차림을 정해 턴을 열고, 그 차림만이 판의 진실이다.
+    /// 턴이 끝나면 확정된 입력 (NetTape) 으로 가장 큰 장면을 함께 다시 본다: 고르는 눈이 모든 기기에서 같아 (내 고양이를 더 쳐주지 않는다) 같은 장면이다.
     /// </summary>
     public sealed class OnlineDirector : IMatchState, ISessionSink
     {
@@ -36,6 +38,12 @@ namespace CatGames.CatMakja.Match
         // 혼자 도는 턴이 한 갱신에 따라잡는 프레임
         private const int MaxAloneSteps = 8;
 
+        // 다시 볼 장면의 앞까지는 끝난 순간을 보는 시간의 이만큼 안에 돌려 둔다 (혼자 하는 경기와 같다)
+        private const float PrepareShare = 0.8f;
+
+        // 함께 보는 장면은 모든 기기에서 같아야 한다: 내 고양이가 낀 사건을 더 쳐주지 않는다
+        private const float SharedScale = 1f;
+
         private readonly OnlinePlan _plan;
         private readonly NetLink _link;
         private readonly RollbackTuning _tuning;
@@ -45,10 +53,20 @@ namespace CatGames.CatMakja.Match
         private readonly int _myTeam;
         private readonly int _rival;
         private readonly TurnSetup _setup = new TurnSetup();
+
+        // 지금 턴의 차림. 다시 보기가 같은 차림으로 세계를 새로 차린다 (_setup 은 다음 턴을 열 때 다시 쓴다).
+        private readonly TurnSetup _turnSetup = new TurnSetup();
         private readonly int[] _guests = new int[1];
         private readonly RunTrack[] _tracks = new RunTrack[OnlinePlan.TeamCount];
         private readonly uint[] _endHash = new uint[OnlinePlan.TeamCount];
         private readonly HighlightWatch _highlights;
+        private readonly Highlight[] _moments = new Highlight[OnlinePlan.TeamCount];
+        private readonly uint[] _replayHash = new uint[OnlinePlan.TeamCount];
+        private readonly NetTape _tape;
+        private readonly NetReel _reel;
+        private readonly ReplayScene _replay;
+        private readonly int _prepTicks;
+        private readonly bool _hasPicks;
         private readonly SimEvent[] _held = new SimEvent[MaxHeld];
         private readonly PackedInput[] _hands = new PackedInput[World.MaxCats];
 
@@ -96,6 +114,15 @@ namespace CatGames.CatMakja.Match
         private int _startingUntil;
         private SlowLatch _slow;
         private EdgeLatch _ready;
+        private bool _hasReplay;
+
+        // 소품 고르기 (대진 카드): 열려 있는가, 내가 잠갔는가, 상대가 잠갔다고 들었는가, 닫힌 때 (구간의 시간), 화면에 보일 상대의 소품
+        private bool _isPickOpen;
+        private bool _isPickMine;
+        private bool _isMyPickLocked;
+        private bool _isRivalPickLocked;
+        private float _pickClosedAt;
+        private ItemKind _rivalItem;
 
         public OnlineDirector(OnlineTicket ticket, SimConfig config, FeelSettingsAsset feel)
         {
@@ -110,8 +137,15 @@ namespace CatGames.CatMakja.Match
             _rival = _plan.Owner(1 - _myTeam);
             feel.CopyTo(_feelTuning);
             _factory = new NetStepFactory(config, _feelTuning);
-            _highlights = new HighlightWatch(feel.ReplayPlayerScale);
+            _highlights = new HighlightWatch(SharedScale);
+            _prepTicks = SimTuning.Ticks(config.Tuning.PrepSeconds);
+            _tape = new NetTape(_tuning.LogFrames);
+
+            // 소품이 없는 경기 (방이 그렇게 정했다) 에는 고를 것이 없다
+            _hasPicks = _plan.Item(0) != ItemKind.None && _plan.Item(1) != ItemKind.None;
             Arrange();
+            _reel = new NetReel(_tape, _shown);
+            _replay = new ReplayScene(this, _reel, feel);
             for (int i = 0; i < _tracks.Length; i++) _tracks[i] = new RunTrack(_shown.World.LimitTicks);
             _link.Emotes.Heard += OnEmoteHeard;
             _isListening = true;
@@ -144,6 +178,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>상대가 이모트를 보냈다. 보낼 수 없는 구간 (달리는 동안) 에 온 것은 알리지 않는다.</summary>
         public event Action<EmoteKind> EmoteHeard;
 
+        /// <summary>소품 고르기의 모습이 바뀌었다: 내가 고른 것, 나와 상대의 잠금, 닫힘과 드러난 상대의 소품.</summary>
+        public event Action PicksChanged;
+
         public World World => _shown.World;
         public World Confirmed => _confirmed.World;
         public MatchStage Stage => _stage;
@@ -151,14 +188,17 @@ namespace CatGames.CatMakja.Match
         /// <summary>온라인에는 넘기기가 없다: 카드와 훑기의 길이는 모든 기기가 같아야 한다.</summary>
         public bool CanSkip => false;
 
-        /// <summary>이모트는 손이 쉬는 구간의 것이다: 대진 카드, 전반의 끝과 교대 카드, 경기의 끝과 결과 (M2 §3.7). 훑기와 준비와 달리는 동안에는 없다.</summary>
-        public bool CanEmote => !IsFolded && _stage != MatchStage.Sweep && !IsWalking;
+        /// <summary>
+        /// 이모트는 손이 쉬는 구간의 것이다: 대진 카드, 전반의 끝과 다시 보기와 교대 카드, 경기의 끝과 결과 (M2 §3.7). 훑기와 준비와 달리는 동안에는 없다.
+        /// 받을 사람이 없으면 없다: 상대가 자리를 비웠거나 끊겼거나, 방장을 잃어 혼자 끝내는 경기다.
+        /// </summary>
+        public bool CanEmote => !IsFolded && _stage != MatchStage.Sweep && !IsWalking && HasRival;
 
         /// <summary>
         /// 남을 기다리느라 서 있는가: 달리는 중에 남의 입력이 오지 않거나 (IsStalled), 카드의 시간이 다 됐는데 턴이 아직 열리지 않았다.
         /// 짧은 것까지 그대로 참이다: 얼마나 이어져야 화면에 알릴지는 듣는 쪽이 정한다.
         /// </summary>
-        public bool IsWaiting => !IsFolded && (IsStalled || (IsCard && _alone == null && _stageTime > StageSeconds()));
+        public bool IsWaiting => !IsFolded && (IsStalled || (IsCard && _alone == null && !_isPickOpen && _stageTime > OpenAt()));
 
         /// <summary>참이면 내 손을 빈 입력으로 본다 (나가기 창이 떠 있는 동안). 경기는 멈추지 않는다.</summary>
         public bool IsHandsOff { get; set; }
@@ -176,7 +216,8 @@ namespace CatGames.CatMakja.Match
         public float PartnerPostX => _shown.Runner.BrainOf(OnlinePlan.MateSeat) is BlockerBrain brain ? brain.PostX : 0f;
         public float PartnerPostY => _shown.Runner.BrainOf(OnlinePlan.MateSeat) is BlockerBrain brain ? brain.PostY : 0f;
         public float StageTime => _stageTime;
-        public float CardLeft => _stage == MatchStage.Lineup || _stage == MatchStage.Swap ? Math.Max(0f, 1f - _stageTime / StageSeconds()) : 0f;
+        /// <summary>카드가 저절로 넘어가기까지 남은 몫. 대진 카드에서는 고르는 시간이고, 모두 골라 닫히면 0 이다.</summary>
+        public float CardLeft => IsCard && (_stage == MatchStage.Swap || _isPickOpen || !_hasPicks) ? Math.Max(0f, 1f - _stageTime / StageSeconds()) : 0f;
         public bool HitStopActive => IsWalking && _shown.IsStopped;
 
         /// <summary>화면이 느끼는 슬로모션. 예측이 걸었다 물려도 켜짐과 꺼짐이 한 번씩이다 (SlowLatch).</summary>
@@ -189,8 +230,8 @@ namespace CatGames.CatMakja.Match
 
         public Highlight BestMoment => _highlights.Best;
 
-        /// <summary>온라인의 다시 보기는 아직 없다.</summary>
-        public ReplayScene Replay => null;
+        /// <summary>함께 보는 다시 보기. 볼 만한 장면이 있던 턴의 끝에만 Replay 구간이 온다.</summary>
+        public ReplayScene Replay => _replay;
 
         public bool IsTurnOver => _isTurnOver;
         public bool HasFirstRecord => _hasFirst;
@@ -223,6 +264,20 @@ namespace CatGames.CatMakja.Match
         /// <summary>남의 입력을 기다리느라 판이 서 있는가.</summary>
         public bool IsStalled => _session != null && _session.Phase == SessionPhase.Running && _session.IsStalled;
 
+        /// <summary>대진 카드에서 소품을 고르는 중인가. 모두 골랐거나 시간이 다 되면 닫힌다.</summary>
+        public bool IsPicking => _isPickOpen && !IsFolded;
+
+        /// <summary>내가 다 골랐다고 잠갔는가, 상대가 잠갔다고 들었는가 (자리를 비운 상대는 잠근 것으로 친다).</summary>
+        public bool IsPickLocked => _isMyPickLocked;
+        public bool IsRivalPickLocked => _isRivalPickLocked;
+
+        /// <summary>
+        /// 상대가 가져갈 소품. 고르는 동안에는 None 이다 (가려 둔다): 먼저 보이면 늦게 고르는 쪽이 받아칠 수 있다. 닫히면 드러난다.
+        /// </summary>
+        public ItemKind RivalItem => _rivalItem;
+
+        private bool HasRival => !_isAlone && !_isRivalGone && !_isRivalNoticed && _link.IsConnected(_rival);
+
         private bool IsHost => _link.IsHost;
         private bool IsWalking => _stage == MatchStage.Prep || _stage == MatchStage.Run;
         private bool IsCard => _stage == MatchStage.Lineup || _stage == MatchStage.Swap;
@@ -236,6 +291,38 @@ namespace CatGames.CatMakja.Match
         public uint EndHash(int half)
         {
             return _endHash[half];
+        }
+
+        /// <summary>그 반의 끝에 함께 본 장면. 볼 만한 것이 없어 지나갔으면 점수가 0 이다.</summary>
+        public Highlight Moment(int half)
+        {
+            return _moments[half];
+        }
+
+        /// <summary>그 반의 다시 보기가 끝난 순간, 되살린 세계의 해시 (다 보지 못했으면 0). 두 기기가 같은 장면을 봤는지 견준다.</summary>
+        public uint ReplayHash(int half)
+        {
+            return _replayHash[half];
+        }
+
+        /// <summary>
+        /// 시험이 본다: 적어 둔 입력을 끝까지 돌린 세계의 해시. 그 반의 EndHash 와 같아야 테이프가 확정 세계를 그대로 되살린 것이다.
+        /// 다시 보기를 본 턴이면 그 다시 보기가 멈춘 자리에서 이어 돌린다 (본 장면이 확정 세계의 길 위에 있었다는 것까지 본다).
+        /// 보지 않은 턴이면 같은 차림의 새 세계에서 처음부터 돌린다. 테이프가 온전하지 않으면 0 이다.
+        /// 턴이 끝난 뒤 (다시 보기가 있으면 그것도 끝난 뒤), 다음 턴이 시작하기 전에만 부른다.
+        /// </summary>
+        internal uint ReelEndHash()
+        {
+            if (!_tape.IsWhole) return 0u;
+            if (_moments[_half].Score <= 0f)
+            {
+                var step = (NetStep)_factory.Create(_turnSetup);
+                if (step == null) return 0u;
+                _reel.Load(step);
+            }
+
+            _reel.Finish();
+            return _reel.Hash();
         }
 
         public float DrawX(int cat)
@@ -290,9 +377,12 @@ namespace CatGames.CatMakja.Match
             {
                 _tracks[i].Clear();
                 _endHash[i] = 0u;
+                _replayHash[i] = 0u;
+                _moments[i] = default;
             }
 
             Arrange();
+            BeginPicks();
             if (!IsHost) Open(0);
             TurnStarted?.Invoke();
             Enter(MatchStage.Lineup);
@@ -316,9 +406,30 @@ namespace CatGames.CatMakja.Match
             return CanEmote && _link.Emotes.Send((int)emote);
         }
 
+        /// <summary>대진 카드에서 가져갈 소품을 고른다. 잠그기 전에는 바꿀 수 있다. 고르는 중이 아니거나 잠근 뒤면 거짓이다.</summary>
+        public bool PickItem(ItemKind kind)
+        {
+            if (!IsPicking || !_link.Picks.Choose(kind)) return false;
+            if (_plan.Item(_myTeam) == kind) return true;
+            _plan.SetItem(_myTeam, kind);
+            PicksChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>다 골랐다고 잠근다. 되돌릴 수 없다. 모두 잠그면 시간을 기다리지 않고 넘어간다.</summary>
+        public bool LockPick()
+        {
+            if (!IsPicking || !_link.Picks.Lock()) return false;
+            _isMyPickLocked = true;
+            PicksChanged?.Invoke();
+            return true;
+        }
+
         /// <summary>경기에서 나간다. 남은 기기에 알린다 (링크는 닫지 않는다: 방의 것이다).</summary>
         public void Leave()
         {
+            // 턴이 열리기 전에는 알릴 세션이 없다: 고르기의 줄로 알린다
+            if (_isPickMine && _session == null) _link.Picks.Leave();
             _session?.Leave();
             _next?.Leave();
             _next = null;
@@ -331,6 +442,7 @@ namespace CatGames.CatMakja.Match
         {
             if (_isListening) _link.Emotes.Heard -= OnEmoteHeard;
             _isListening = false;
+            EndPicks();
         }
 
         /// <summary>한 프레임. deltaTime 은 화면의 시간, now 는 이 기기의 단조 시계 (초), player 는 지금 손의 입력이다.</summary>
@@ -344,7 +456,7 @@ namespace CatGames.CatMakja.Match
             {
                 if (IsHandsOff) player = default;
                 Drive(player);
-                if (!IsFolded) Advance();
+                if (!IsFolded) Advance(deltaTime);
             }
 
             _link.Flush();
@@ -353,6 +465,8 @@ namespace CatGames.CatMakja.Match
 
         void ISessionSink.OnConfirmedFrame(int frame)
         {
+            // 다시 보기의 테이프는 확정된 프레임에서만 적는다 (예측 세계의 입력은 틀렸을 수 있다)
+            if (_session != null) _tape.Add(_session.Log, frame, _confirmed.Walked);
             Note(_confirmed);
         }
 
@@ -442,16 +556,19 @@ namespace CatGames.CatMakja.Match
         }
 
         // 구간을 넘긴다
-        private void Advance()
+        private void Advance(float deltaTime)
         {
             switch (_stage)
             {
                 case MatchStage.Lineup:
+                    if (_isPickMine) WatchPicks();
+                    if (IsFolded || _isPickOpen || _next != null || _stageTime < OpenAt()) break;
+                    if (IsHost) Open(0);
+                    break;
                 case MatchStage.Swap:
-                    if (_stageTime < StageSeconds() || _next != null) break;
-                    int half = _stage == MatchStage.Lineup ? 0 : 1;
-                    if (_isAlone) OpenAlone(half);
-                    else if (IsHost) Open(half);
+                    if (_stageTime < OpenAt() || _next != null) break;
+                    if (_isAlone) OpenAlone(1);
+                    else if (IsHost) Open(1);
                     break;
                 case MatchStage.Sweep:
                     // 프레임 0 의 순간까지 훑는다: 방장이 시작을 그만큼 뒤로 잡는다 (RollbackTuning.StartLeadSeconds)
@@ -464,30 +581,154 @@ namespace CatGames.CatMakja.Match
                     if (_shown.World.Phase != TurnPhase.Prep) Enter(MatchStage.Run);
                     break;
                 case MatchStage.HalfEnd:
-                    if (_stageTime >= StageSeconds()) Enter(MatchStage.Swap);
-                    break;
                 case MatchStage.MatchEnd:
+                    // 끝난 순간을 보는 동안 다시 볼 장면의 앞까지 조금씩 돌려 둔다
+                    if (_hasReplay && !_replay.IsReady) _replay.Prepare(_stageTime / (StageSeconds() * PrepareShare));
                     if (_stageTime < StageSeconds()) break;
-                    Enter(MatchStage.Result);
-                    MatchEnded?.Invoke();
+                    if (!_hasReplay)
+                    {
+                        LeaveEnd();
+                        break;
+                    }
+
+                    _hasReplay = false;
+                    _replay.Prepare(1f);
+                    Enter(MatchStage.Replay);
+                    break;
+                case MatchStage.Replay:
+                    // 넘기기가 없다: 모든 기기가 같은 길이를 본다
+                    _replay.Advance(deltaTime);
+                    if (!_replay.IsDone) break;
+                    _replayHash[_half] = _reel.Hash();
+                    LeaveEnd();
                     break;
             }
         }
 
-        // 시뮬레이션이 서 있는 구간의 길이. 다시 보기가 없어 끝난 순간에는 중계 한 줄을 읽을 만큼 더 머문다 (혼자 하는 경기와 같다).
+        // 끝난 순간 (과 다시 보기) 을 다 봤다: 전반이면 교대 카드, 후반이면 결과다
+        private void LeaveEnd()
+        {
+            if (_half == 0)
+            {
+                Enter(MatchStage.Swap);
+                return;
+            }
+
+            Enter(MatchStage.Result);
+            MatchEnded?.Invoke();
+        }
+
+        // 시뮬레이션이 서 있는 구간의 길이. 다시 보기가 없으면 끝난 순간에 중계 한 줄을 읽을 만큼 더 머문다 (혼자 하는 경기와 같다).
         private float StageSeconds()
         {
             switch (_stage)
             {
                 case MatchStage.Lineup:
-                    return _feel.LineupSeconds;
+                    return _hasPicks ? _feel.ItemLineupSeconds : _feel.LineupSeconds;
                 case MatchStage.Swap:
                     return _feel.SwapSeconds;
                 case MatchStage.HalfEnd:
-                    return _feel.HalfEndSeconds + _feel.EndLineSeconds;
+                    return _feel.HalfEndSeconds + (_hasReplay ? 0f : _feel.EndLineSeconds);
                 default:
-                    return _feel.MatchEndSeconds + _feel.EndLineSeconds;
+                    return _feel.MatchEndSeconds + (_hasReplay ? 0f : _feel.EndLineSeconds);
             }
+        }
+
+        // 카드에서 턴을 여는 때 (구간의 시간). 고르는 대진 카드는 닫힌 뒤 서로의 소품을 보는 박자를 두고 연다.
+        private float OpenAt()
+        {
+            return _stage == MatchStage.Lineup && _hasPicks ? _pickClosedAt + _feel.PickRevealSeconds : StageSeconds();
+        }
+
+        // 고르기를 연다: 내 처음 것은 방이 정해 준 소품이다
+        private void BeginPicks()
+        {
+            _isPickOpen = _hasPicks;
+            _isMyPickLocked = false;
+            _isRivalPickLocked = false;
+            _pickClosedAt = 0f;
+            _rivalItem = ItemKind.None;
+            if (!_hasPicks) return;
+            _isPickMine = true;
+            _link.Picks.Begin(_plan.TurnOf(0), _plan.Item(_myTeam));
+        }
+
+        // 링크의 줄을 닫는다. 링크는 이 경기보다 오래 산다: 내가 연 것만 닫는다.
+        private void EndPicks()
+        {
+            if (_isPickMine) _link.Picks.End();
+            _isPickMine = false;
+            _isPickOpen = false;
+        }
+
+        // 대진 카드 동안 프레임마다 (턴이 시작할 때까지): 줄의 되풀이, 나간 사람, 내 기한, 상대의 상태, 닫을 때
+        private void WatchPicks()
+        {
+            PickLine picks = _link.Picks;
+            picks.Update();
+            if (!IsHost && picks.State(_link.HostId) == PickState.Gone)
+            {
+                // 방장이 턴을 열기 전에 나갔다: 열어 줄 사람이 없다
+                Fold(SessionOutcome.HostLost);
+                return;
+            }
+
+            // 상대가 턴을 열기 전에 나갔다: 그 자리는 처음부터 두뇌가 맡는다 (Open)
+            PickState rival = picks.State(_rival);
+            if (IsHost && rival == PickState.Gone) _isRivalGone = true;
+            if (!_isPickOpen) return;
+
+            // 시간이 다 되면 지금 골라 둔 것으로 간다. 기기마다 제 시계로 잠근다.
+            if (!_isMyPickLocked && _stageTime >= _feel.ItemLineupSeconds) LockPick();
+
+            // 나갔거나 끊긴 상대는 기다리지 않는다
+            bool isRivalLocked = rival >= PickState.Locked || !_link.IsConnected(_rival);
+            if (isRivalLocked != _isRivalPickLocked)
+            {
+                _isRivalPickLocked = isRivalLocked;
+                PicksChanged?.Invoke();
+            }
+
+            // 방장은 손님의 마지막 말이 닿을 틈을 두고 닫는다. 손님은 방장이 턴을 열었으면 (차림이 왔다) 더 기다리지 않는다.
+            bool isLate = _stageTime >= _feel.ItemLineupSeconds + _feel.PickGraceSeconds;
+            bool isOpened = !IsHost && _next != null && _next.Setup != null;
+            if ((_isMyPickLocked && isRivalLocked) || isLate || isOpened) ClosePicks();
+        }
+
+        // 고르기가 닫혔다. 방장은 여기서 차림을 정한다: 그 뒤에 온 말은 읽지 않는다.
+        private void ClosePicks()
+        {
+            _isPickOpen = false;
+            _pickClosedAt = _stageTime;
+            PickLine picks = _link.Picks;
+            if (IsHost)
+            {
+                // 상대의 것은 마지막으로 들은 것이다. 한 번도 못 들었으면 방이 정해 준 그대로다.
+                if (picks.State(_rival) != PickState.None) _plan.SetItem(1 - _myTeam, picks.Pick(_rival));
+                _rivalItem = _plan.Item(1 - _myTeam);
+            }
+            else if (picks.State(_rival) == PickState.Locked)
+            {
+                // 손님이 보는 것은 방장이 잠근 것이다 (바뀌지 않는다). 못 들었으면 가린 채 두고 차림이 오면 안다.
+                _rivalItem = picks.Pick(_rival);
+            }
+
+            PicksChanged?.Invoke();
+        }
+
+        // 방장이 보낸 전반의 차림에서 두 사람의 소품을 받아 적는다: 그것이 판의 진실이다 (내 말이 늦게 닿았으면 내가 고른 것과 다를 수 있다)
+        private void Adopt(TurnSetup setup)
+        {
+            if (!_hasPicks) return;
+            if (_isPickOpen) ClosePicks();
+            int runs = _plan.RunningTeam(0);
+            ItemKind mine = _plan.Item(_myTeam);
+            _plan.SetItem(runs, setup.Item(OnlinePlan.RunnerSeat));
+            _plan.SetItem(1 - runs, setup.Item(OnlinePlan.BlockerSeat));
+            bool isSame = mine == _plan.Item(_myTeam) && _rivalItem == _plan.Item(1 - _myTeam);
+            _rivalItem = _plan.Item(1 - _myTeam);
+            EndPicks();
+            if (!isSame) PicksChanged?.Invoke();
         }
 
         // 그 반의 턴을 연다: 방장은 차림을 보내고, 손님은 방장이 열기를 기다린다
@@ -516,6 +757,7 @@ namespace CatGames.CatMakja.Match
             _aloneEpoch = _now + _feel.SweepSeconds;
             _session = null;
             _half = half;
+            _turnSetup.CopyFrom(_setup);
             BeginTurn(_alone, _alone);
         }
 
@@ -526,6 +768,8 @@ namespace CatGames.CatMakja.Match
             _next = null;
             bool isNew = _nextHalf != _half;
             _half = _nextHalf;
+            _turnSetup.CopyFrom(_session.Setup);
+            if (_half == 0) Adopt(_turnSetup);
             if (isNew)
             {
                 BeginTurn((NetStep)_session.Predicted, (NetStep)_session.Confirmed);
@@ -562,6 +806,8 @@ namespace CatGames.CatMakja.Match
             _heldCount = 0;
             _pressQueued = false;
             _itemQueued = false;
+            _hasReplay = false;
+            _tape.Clear();
             _highlights.BeginTurn(PlayerCat);
             Rest();
         }
@@ -604,6 +850,7 @@ namespace CatGames.CatMakja.Match
                 // 누름은 이 갱신이 만든 첫 프레임에만 든다 (세션과 같다)
                 _hands[me] = i == 0 ? input : input.Predicted;
                 _alone.Advance(_hands, 1 << me, 0);
+                _tape.Add(_hands, 1 << me, 0, _alone.Walked);
                 int count = _alone.EventCount;
                 for (int k = 0; k < count; k++)
                 {
@@ -688,6 +935,7 @@ namespace CatGames.CatMakja.Match
             }
 
             ReleaseVerdict();
+            ArmReplay();
             if (_half == 0)
             {
                 Enter(MatchStage.HalfEnd);
@@ -697,6 +945,21 @@ namespace CatGames.CatMakja.Match
             }
 
             Enter(MatchStage.MatchEnd);
+        }
+
+        // 볼 만한 장면이 있었으면 같은 차림의 새 세계에 다시 보기를 건다. 없으면 지금처럼 지나간다.
+        private void ArmReplay()
+        {
+            Highlight best = _highlights.Best;
+            _moments[_half] = default;
+            _hasReplay = false;
+            if (!_tape.IsWhole || best.Score < _feel.ReplayMinScore) return;
+            var step = (NetStep)_factory.Create(_turnSetup);
+            if (step == null) return;
+            _reel.Load(step);
+            _replay.Arm(best, _prepTicks);
+            _moments[_half] = best;
+            _hasReplay = true;
         }
 
         // 쥐고 있던 판정을 낸다: 느낌이 먼저, 기록이 다음 (혼자 하는 경기와 같은 차례)
@@ -719,6 +982,7 @@ namespace CatGames.CatMakja.Match
             _session?.Leave();
             _next?.Leave();
             _next = null;
+            EndPicks();
             Folded?.Invoke();
         }
 

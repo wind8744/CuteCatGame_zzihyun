@@ -10,11 +10,17 @@ namespace CatGames.CatMakja.Match
         // 한 틱에 이보다 멀리 간 것은 걸은 것이 아니라 옮겨진 것이다 (집사의 손). 사이를 잇지 않고 바로 그 자리에 그린다.
         private const float JumpDistance = 1f;
 
-        private readonly World _world;
+        private World _world;
         private readonly float[] _fromX = new float[World.MaxCats];
         private readonly float[] _fromY = new float[World.MaxCats];
 
         public DrawTrail(World world)
+        {
+            _world = world;
+        }
+
+        /// <summary>따라갈 세계를 바꾼다 (온라인의 다시 보기는 턴마다 새 세계다). 자리는 Keep 으로 다시 잡는다.</summary>
+        public void Bind(World world)
         {
             _world = world;
         }

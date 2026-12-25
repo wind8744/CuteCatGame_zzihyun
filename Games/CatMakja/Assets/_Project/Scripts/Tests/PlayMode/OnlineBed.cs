@@ -79,6 +79,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _frames++;
             Net.AdvanceTo(Now);
             StepRemote();
+            Pick(match.Online, Options.MyPick, Options.LockAt);
             match.Advance(Frame, mine);
         }
 
@@ -107,6 +108,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private void StepRemote()
         {
             if (IsRemoteDead || Remote == null) return;
+            Pick(Remote, Options.RemotePick, Options.RemoteLockAt);
             SimInput input;
             if (RemoteHand != null)
             {
@@ -119,6 +121,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             Remote.Tick(Frame, RemoteNow, input);
+        }
+
+        // 대진 카드의 사람: 소품을 고르고 (정해 둔 것이 있으면) 때가 되면 "다 골랐다" 를 누른다
+        private static void Pick(OnlineDirector device, ItemKind pick, float lockAt)
+        {
+            if (device == null || !device.IsPicking || device.IsPickLocked) return;
+            if (pick != ItemKind.None && device.PlayerItem != pick) device.PickItem(pick);
+            if (lockAt >= 0f && device.StageTime >= lockAt) device.LockPick();
         }
 
         // 두 기기가 같은 값을 따로 쥔다 (방이 나눠 준 것처럼)

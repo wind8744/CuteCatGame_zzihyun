@@ -81,6 +81,12 @@ namespace CatGames.CatMakja.Match
             return _item[team];
         }
 
+        /// <summary>그 팀의 사람이 가져갈 소품을 바꾼다 (대진 카드의 고르기). 차림에는 방장이 턴을 열 때의 값이 실린다.</summary>
+        public void SetItem(int team, ItemKind item)
+        {
+            _item[team] = item;
+        }
+
         /// <summary>그 기기의 사람이 든 팀. 없으면 −1 이다.</summary>
         public int TeamOf(int peer)
         {
