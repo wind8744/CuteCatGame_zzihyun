@@ -81,6 +81,31 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void RestingHost_RunsTheTurnItDoesNotPlay_AndEveryoneSeesTheSameWorld([Values(false, true)] bool isLossy)
+        {
+            // 2:2 에서 방장의 짝이 달리는 턴 (M2 S7a): 방장은 판에 없고 손님 셋이 세 자리에 앉는다. 방장은 진실을 쥔 채 구경한다.
+            BedOptions o = Beds.Toy(43, 4);
+            o.SeatCount = 3;
+            o.Owners[0] = 2;
+            o.Owners[1] = 1;
+            o.Owners[2] = 3;
+            o.Owners[3] = -1;
+            if (isLossy) o.WithLinks(FakeLinkProfile.Lossy(0.06, 0.02, 0.05));
+
+            NetBed bed = Beds.Play(o);
+
+            Assert.AreEqual(-1, bed.Host.Session.MySeat, "방장은 앉지 않았다");
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.AreEqual(SessionOutcome.Finished, Beds.Outcome(bed, i), "기기 " + i + "\n" + bed.Dump());
+                Assert.AreEqual(bed.Host.Sink.Hashes.Count, bed.Devices[i].Sink.Hashes.Count, "기기 " + i);
+            }
+
+            Assert.AreEqual(0, bed.Devices[2].Session.MySeat);
+            Assert.AreEqual(2, bed.Devices[3].Session.MySeat);
+        }
+
+        [Test]
         public void HostAlone_WithAiSeats_RunsTheTurn()
         {
             BedOptions o = Beds.Toy(51, 1);

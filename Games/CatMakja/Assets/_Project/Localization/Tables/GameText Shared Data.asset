@@ -2739,6 +2739,30 @@ MonoBehaviour:
     m_Key: room.share.text
     m_Metadata:
       m_Items: []
+  - m_Id: 3766664846893056
+    m_Key: name.fur.CheeseTabby.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281664
+    m_Key: name.fur.CheeseTabby.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281665
+    m_Key: name.fur.Tuxedo.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281666
+    m_Key: name.fur.Tuxedo.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281667
+    m_Key: name.fur.GreyTabby.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281668
+    m_Key: name.fur.GreyTabby.4
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

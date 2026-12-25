@@ -6,6 +6,7 @@ namespace CatGames.CatMakja.AutoDuel
     /// <summary>
     /// 자동 대전의 실행 인자 (M2 S5a). 모양은 `-makjaDuel host port=47001 matches=20 seed=7 delay=40 jitter=10 loss=2 out=/폴더 tag=h1` 이다:
     /// 깃발 다음이 역할 (host, guest, probe) 이고, 그 뒤로 이름=값 이 이어진다 (다른 깃발이 나오면 끝).
+    /// 사람이 셋·넷인 방은 모든 기기에 `people=4` 를 주고 (방장이 그 수가 찰 때까지 기다린다), 자리를 고르려면 `seat=1` 을 준다 (협동: 손님이 방장의 팀으로 간다).
     /// iOS 시뮬레이터처럼 인자를 주기 어려운 곳에서는 같은 글을 환경 변수 MAKJA_DUEL 에 넣는다 (`SIMCTL_CHILD_MAKJA_DUEL`).
     /// </summary>
     public sealed class DuelArgs
@@ -18,6 +19,8 @@ namespace CatGames.CatMakja.AutoDuel
 
         private const int MaxPort = 65535;
         private const int MaxPercent = 100;
+        private const int MinPeople = 2;
+        private const int MaxPeople = 4;
         private const double BaseSeconds = 120.0;
         private const double SecondsPerMatch = 180.0;
 
@@ -26,8 +29,16 @@ namespace CatGames.CatMakja.AutoDuel
         /// <summary>방 코드가 되는 포트. 방장은 이 포트에 묶고 (0 이면 운영체제가 고른다) 손님은 이 포트로 들어간다.</summary>
         public int Port { get; set; }
 
-        /// <summary>할 판 수. 방장의 값이 쓰이고, 손님은 제 값만큼 하면 나간다 (둘이 같게 준다).</summary>
+        /// <summary>
+        /// 할 경기 수. 한 팀에 사람이 둘인 방에서는 시리즈 (3판 2선승) 하나가 한 경기다. 방장의 값이 쓰이고, 손님은 제 값만큼 하면 나간다 (모두 같게 준다).
+        /// </summary>
         public int Matches { get; private set; } = 1;
+
+        /// <summary>방의 사람 수 (2–4, 방장 포함). 방장은 이만큼 모여야 시작하고, 그보다 줄면 잃은 것으로 본다. 모든 기기에 같게 준다.</summary>
+        public int People { get; set; } = MinPeople;
+
+        /// <summary>앉을 방의 자리 (0–3: 0·1 이 팀 0, 2·3 이 팀 1). −1 이면 방장이 앉혀 준 자리에 그대로 있는다 (팀을 번갈아 채운다).</summary>
+        public int Seat { get; set; } = -1;
 
         /// <summary>방의 씨앗 (방장). 0 이면 러너가 시계에서 하나 고른다.</summary>
         public uint Seed { get; private set; }
@@ -112,6 +123,12 @@ namespace CatGames.CatMakja.AutoDuel
                     break;
                 case "matches":
                     Matches = Whole(name, value, 1, int.MaxValue);
+                    break;
+                case "people":
+                    People = Whole(name, value, MinPeople, MaxPeople);
+                    break;
+                case "seat":
+                    Seat = Whole(name, value, 0, MaxPeople - 1);
                     break;
                 case "seed":
                     if (!uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out uint seed)) throw new ArgumentException("seed 가 수가 아니다: " + value);

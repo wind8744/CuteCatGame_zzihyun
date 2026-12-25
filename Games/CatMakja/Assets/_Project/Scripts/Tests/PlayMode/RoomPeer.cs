@@ -52,17 +52,20 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>경기 씬을 여는 데 걸리는 시간 (초). 무한이면 영영 열지 못한다.</summary>
         public double LoadSeconds { get; set; }
 
+        /// <summary>방 서비스에 청하는 사람 수 (방장 포함). 셋·넷의 방을 보는 시험이 올린다.</summary>
+        public int People { get; set; } = RoomRules.OpenPeople;
+
         public bool IsJoined => Room != null && Room.Status == RoomStatus.Joined;
         public bool IsPlaying => Match != null && _hasBegun;
 
         public void Create(IRoomService service)
         {
-            Entry = service.Create(new RoomRequest(RoomRules.OpenPeople, Room.RequestProtocol));
+            Entry = service.Create(new RoomRequest(People, Room.RequestProtocol));
         }
 
         public void Join(IRoomService service, string code)
         {
-            Entry = service.Join(code, new RoomRequest(RoomRules.OpenPeople, Room.RequestProtocol));
+            Entry = service.Join(code, new RoomRequest(People, Room.RequestProtocol));
         }
 
         /// <summary>이 기기의 한 프레임. 경기가 도는 동안은 감독이 링크를 돌린다.</summary>
@@ -81,7 +84,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (isPlaying)
             {
                 Choose();
-                SimInput input = ScriptedPlayer.Think(Match, out bool isPressing);
+
+                // 쉬는 턴 (판에 내 고양이가 없다) 에는 손을 뗀다
+                bool isPressing = false;
+                SimInput input = Match.PlayerCat == MatchSeat.Absent ? default : ScriptedPlayer.Think(Match, out isPressing);
                 if (isPressing) Match.QueuePress();
                 Match.Tick(deltaTime, now, input);
             }
@@ -93,7 +99,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Room.Tick(now);
             if (Room == null) return;
             Open(now);
-            if (IsPlaying && Room.IsHost && Room.State.Phase == RoomPhase.Match && (Match.Stage == MatchStage.Result || Match.IsFolded)) Room.EndMatch();
+            if (IsPlaying && Room.IsHost && Room.State.Phase == RoomPhase.Match && (Match.Stage == MatchStage.Result || Match.IsFolded)) Room.EndMatch(Match.IsFolded ? RoomMatch.Voided : Match.WinnerTeam);
             if (Room.State.Phase == RoomPhase.Lobby) DropMatch();
             if (!isPlaying) Link.Flush();
             Entry.Update(now);

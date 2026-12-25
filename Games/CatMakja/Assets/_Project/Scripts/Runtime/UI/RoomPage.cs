@@ -228,17 +228,20 @@ namespace CatGames.CatMakja.UI
             return isReady ? _waitHostKey : _pressReadyKey;
         }
 
-        // 같은 털을 고른 사람이 또 있으면 편의 번호를 붙인다 (경기의 중계가 부르는 이름과 같다: OnlineCast)
+        // 같은 털을 고른 사람이 또 있으면 자리 차례로 번호를 붙인다 (경기의 중계가 부르는 이름과 같다: OnlineCast.NumberOf)
         private static string FurNameKey(RoomState state, int seat, string fur)
         {
             string key = CastNames.FurKeyPrefix + fur;
+            int before = 0;
+            int others = 0;
             for (int other = 0; other < Places; other++)
             {
                 if (other == seat || !state.IsHuman(other) || state.Fur(other) != state.Fur(seat)) continue;
-                return key + "." + NumberText.Whole(RoomState.TeamOf(seat) + 1);
+                others++;
+                if (other < seat) before++;
             }
 
-            return key;
+            return others > 0 ? key + "." + NumberText.Whole(before + 1) : key;
         }
 
         private static int HostOf(Room room)

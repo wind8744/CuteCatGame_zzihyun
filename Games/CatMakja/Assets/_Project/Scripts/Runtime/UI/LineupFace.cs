@@ -38,10 +38,9 @@ namespace CatGames.CatMakja.UI
             }
 
             PersonaAsset persona = PersonaOf(lineup);
-            bool isHuman = _role == LineupRole.EnemyRunner && lineup.EnemyLook != null;
-            Draw(isHuman ? lineup.EnemyLook : persona.Look);
-            string humanName = _role == LineupRole.EnemyRunner ? lineup.EnemyNameKey : null;
-            if (_name != null) _name.SetEntry(humanName ?? _namePrefix + persona.PersonaName);
+            CatLookAsset humanLook = HumanLookOf(lineup);
+            Draw(humanLook != null ? humanLook : persona.Look);
+            if (_name != null) _name.SetEntry(HumanNameOf(lineup) ?? _namePrefix + persona.PersonaName);
             if (_item == null) return;
             ItemKind kind = persona.Item;
             bool hasItem = kind != ItemKind.None && (lineup.EnemiesHaveItems || _role == LineupRole.Partner);
@@ -53,6 +52,33 @@ namespace CatGames.CatMakja.UI
         {
             _image.sprite = look.GetPicture(_pose);
             if (_isFacingSet) _image.transform.localScale = new Vector3(look.GetPictureFacing(_pose) == _facing ? 1f : -1f, 1f, 1f);
+        }
+
+        // 그 자리를 사람이 몰면 그 사람이 고른 털의 그림, 아니면 null
+        private CatLookAsset HumanLookOf(in LineupReady lineup)
+        {
+            switch (_role)
+            {
+                case LineupRole.Partner:
+                    return lineup.PartnerLook;
+                case LineupRole.EnemyRunner:
+                    return lineup.EnemyLook;
+                default:
+                    return lineup.EnemyMateLook;
+            }
+        }
+
+        private string HumanNameOf(in LineupReady lineup)
+        {
+            switch (_role)
+            {
+                case LineupRole.Partner:
+                    return lineup.PartnerNameKey;
+                case LineupRole.EnemyRunner:
+                    return lineup.EnemyNameKey;
+                default:
+                    return lineup.EnemyMateNameKey;
+            }
         }
 
         private PersonaAsset PersonaOf(in LineupReady lineup)

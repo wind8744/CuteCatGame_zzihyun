@@ -261,7 +261,7 @@ namespace CatGames.CatMakja.Match
             ApplySettings();
             if (IsOnline && _people == null)
             {
-                _people = new OnlinePeople(_match.Online, _bus, _match.PlayerLook, _match.RivalLook);
+                _people = new OnlinePeople(_match.Online, _bus, _match.OnlineCast);
                 _people.Listen();
             }
 
@@ -310,7 +310,7 @@ namespace CatGames.CatMakja.Match
         {
             // 방장의 경기가 결과에 닿았다: 방이 결과 단계로 간다 (손님이 부르면 아무 일도 없다)
             _isResultShown = true;
-            _desk?.EndMatch();
+            if (IsOnline) _desk?.EndMatch(_match.Online.WinnerTeam);
             var ready = new ResultReady { Mode = Mode, Next = IsOnline ? RoomNext() : ResultNext.Again, News = _news };
             if (IsOnline) ready.Note = RoomNote(ready.Next);
             _run?.Describe(ref ready);
@@ -503,7 +503,7 @@ namespace CatGames.CatMakja.Match
         // 방장의 접힌 경기는 방에서도 끝난 경기다.
         private void OnOnlineFolded()
         {
-            _desk?.EndMatch();
+            _desk?.EndMatch(RoomMatch.Voided);
             if (_people == null)
             {
                 LeaveOnline();

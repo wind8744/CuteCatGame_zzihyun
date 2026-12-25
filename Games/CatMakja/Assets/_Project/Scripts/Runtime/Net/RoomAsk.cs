@@ -29,7 +29,7 @@ namespace CatGames.CatMakja.Net
         /// <summary>경기를 시작한다. 방장만.</summary>
         Start = 7,
 
-        /// <summary>경기가 끝났다고 알린다 (결과로 넘어간다). 방장만.</summary>
+        /// <summary>경기가 끝났다고 알린다 (a = 이긴 팀 0·1, 이긴 팀 없이 끝났으면 RoomMatch.Voided). 결과로 넘어간다. 방장만.</summary>
         EndMatch = 8,
 
         /// <summary>

@@ -2790,6 +2790,30 @@ MonoBehaviour:
     m_Localized: 'Play None Shall Paws with me! Room code: {0}'
     m_Metadata:
       m_Items: []
+  - m_Id: 3766664846893056
+    m_Localized: Cheese 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281664
+    m_Localized: Cheese 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281665
+    m_Localized: Tuxedo 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281666
+    m_Localized: Tuxedo 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281667
+    m_Localized: Grey 3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3766664855281668
+    m_Localized: Grey 4
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

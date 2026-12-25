@@ -254,7 +254,7 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.AreEqual(RoomAnswer.NotHost, guest.SetCourse(2));
             Assert.AreEqual(RoomAnswer.NotHost, guest.Can(RoomAsk.Start));
             Assert.AreEqual(RoomStartBlock.NotHost, guest.Start());
-            Assert.AreEqual(RoomAnswer.NotHost, guest.EndMatch());
+            Assert.AreEqual(RoomAnswer.NotHost, guest.EndMatch(0));
 
             // 방의 검사를 거치지 않고 보낸 청도 방장이 받지 않는다 (준비한 손님이 스스로 시작하려 한다)
             RoomBed forged = RawPair(out int raw);

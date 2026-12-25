@@ -5,36 +5,35 @@ namespace CatGames.CatMakja.Net
     /// 방장은 모든 청 (제 것도) 을 Judge 로 검사한 뒤 Apply 한다. 손님은 제 상태의 사본에 같은 Judge 를 물어 단추를 켜고 끈다.
     /// 상태를 쥐지 않는다.
     /// <para>
-    /// 지금 열린 모양은 1:1 하나다 (팀마다 사람 하나와 AI 짝꿍. 감독 OnlineDirector 가 아는 것). 2:2 와 협동은 여기 한 곳에서 막는다:
-    /// 여는 단계 (S7) 가 ShapeBlock 과 MaxPeople, 그리고 게임 쪽 RoomPlans 를 함께 고친다.
+    /// 모양은 사람 2–4명의 아무 조합이다 (M2 D4): 1:1, 2:2, 둘 대 하나와 AI, 협동 (둘 대 AI 팀). 빈자리는 AI 가 앉는다.
+    /// 어디까지 여는가는 방을 만드는 쪽이 MaxPeople 과 MaxPerTeam 으로 정한다 (기본은 1:1 이다).
     /// </para>
     /// </summary>
     public sealed class RoomRules
     {
-        /// <summary>지금 열린 방의 사람 수.</summary>
+        /// <summary>경기를 열 수 있는 가장 적은 사람 수.</summary>
         public const int OpenPeople = 2;
 
         /// <summary>
         /// 방에 들어올 수 있는 사람 수 (방장 포함, 자리 수 이하). 방 서비스에 청하는 기기 수도 이것이다. 넘는 손님은 방장이 받지 않는다 (RoomEnd.RoomFull).
-        /// 시험은 셋·넷으로 늘려 규약을 본다 (그 방은 모양이 열릴 때까지 시작하지 못한다).
         /// </summary>
         public int MaxPeople { get; set; } = OpenPeople;
 
         /// <summary>
-        /// 한 팀에 사람이 이만큼까지 앉은 모양으로 시작할 수 있다. 지금 열린 것은 1 이다 (1:1). 게임은 바꾸지 못한다 (internal): 감독이 아는 모양이 1:1 뿐이다.
-        /// 시험이 늘려 사람 셋·넷이 여는 경기의 규약을 본다 (여는 기한처럼 사람 수에 기대는 길). 모양을 여는 단계 (S7) 가 이 자리를 정한다.
+        /// 한 팀에 사람이 이만큼까지 앉은 모양으로 시작할 수 있다 (1 이나 2). 1 이면 1:1 만 열린다. 2 면 모든 조합이 열린다:
+        /// 한 팀에 사람이 둘인 경기는 3판 2선승의 시리즈가 되고 (RoomMatch), 사람이 없는 팀은 AI 둘이 한다 (협동).
         /// </summary>
-        internal int MaxPerTeam { get; set; } = 1;
+        public int MaxPerTeam { get; set; } = 1;
 
         /// <summary>
-        /// 지금의 자리 모양으로 경기를 열 수 있는가: 팀마다 사람이 하나씩이어야 한다. 사람이 모자라면 NeedPeople, 그 밖의 모양 (2:2, 한 팀에 둘) 은 ModeClosed.
+        /// 지금의 자리 모양으로 경기를 열 수 있는가. 사람이 모자라면 NeedPeople, 한 팀에 사람이 MaxPerTeam 보다 많으면 ModeClosed.
         /// </summary>
         public RoomStartBlock ShapeBlock(RoomState state)
         {
             int a = state.PeopleOn(0);
             int b = state.PeopleOn(1);
             if (a + b < OpenPeople) return RoomStartBlock.NeedPeople;
-            return a >= 1 && b >= 1 && a <= MaxPerTeam && b <= MaxPerTeam ? RoomStartBlock.None : RoomStartBlock.ModeClosed;
+            return a <= MaxPerTeam && b <= MaxPerTeam ? RoomStartBlock.None : RoomStartBlock.ModeClosed;
         }
 
         /// <summary>
@@ -84,7 +83,8 @@ namespace CatGames.CatMakja.Net
                     return state.Phase == RoomPhase.Lobby ? RoomAnswer.Ok : RoomAnswer.WrongPhase;
                 case RoomAsk.EndMatch:
                     if (!isHost) return RoomAnswer.NotHost;
-                    return state.Phase == RoomPhase.Match ? RoomAnswer.Ok : RoomAnswer.WrongPhase;
+                    if (state.Phase != RoomPhase.Match) return RoomAnswer.WrongPhase;
+                    return a >= 0 && a <= RoomMatch.Voided ? RoomAnswer.Ok : RoomAnswer.Invalid;
                 case RoomAsk.Loaded:
                     if (state.Phase != RoomPhase.Match) return RoomAnswer.WrongPhase;
 

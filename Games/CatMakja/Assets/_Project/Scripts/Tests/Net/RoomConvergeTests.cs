@@ -109,7 +109,7 @@ namespace CatGames.CatMakja.Tests.Net
                         else room.AskLoaded();
                         break;
                     case 4:
-                        room.EndMatch();
+                        room.EndMatch(0);
                         break;
                     case 5:
                         room.AskVote(random.Chance(0.75) ? RoomVote.Again : RoomVote.Lobby);

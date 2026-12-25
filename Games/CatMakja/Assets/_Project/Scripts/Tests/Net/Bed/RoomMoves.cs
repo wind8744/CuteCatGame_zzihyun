@@ -53,7 +53,7 @@ namespace CatGames.CatMakja.Tests.Net
         /// <summary>방장이 경기를 끝내고 모두가 한 판 더를 고른다.</summary>
         public static void Again(RoomBed bed)
         {
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(), bed.Describe());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0), bed.Describe());
             bed.Sync();
             for (int i = 1; i < bed.Rooms.Count; i++)
             {

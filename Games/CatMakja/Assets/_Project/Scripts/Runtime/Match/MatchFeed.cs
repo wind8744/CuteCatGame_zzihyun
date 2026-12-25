@@ -38,8 +38,13 @@ namespace CatGames.CatMakja.Match
         /// <summary>달리는 중에 소품 단추를 눌렀는데 쓸 것이 없다.</summary>
         public event Action ItemRefused;
 
-        /// <summary>온라인 경기에서 사람에게 일이 생겼다 (상대가 자리를 비웠다, 방장을 잃었다).</summary>
+        /// <summary>온라인 경기에서 사람에게 일이 생겼다 (누가 자리를 비웠다, 방장을 잃었다).</summary>
         public event Action<MatchNotice> Noticed;
+
+        /// <summary>
+        /// 온라인 경기에서 마지막으로 자리를 비운 사람이 이번 턴에 섰을 판 위의 자리 (AI 가 이어받았다). 없거나 이번 턴의 판에 없는 자리면 −1 이다.
+        /// </summary>
+        public virtual int GoneCat => -1;
 
         /// <summary>지금 도는 경기. 판을 차리기 전에는 null 이다.</summary>
         public abstract IMatchState State { get; }

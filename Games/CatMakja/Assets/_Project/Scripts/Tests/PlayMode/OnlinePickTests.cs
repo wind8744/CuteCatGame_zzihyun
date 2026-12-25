@@ -487,8 +487,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(myItem, theirs.RivalItem, "상대 기기가 아는 내 소품");
             for (int team = 0; team < OnlinePlan.TeamCount; team++)
             {
-                Assert.AreEqual(mine.Plan.Item(team), theirs.Plan.Item(team), "팀 " + team + " 의 소품이 두 기기에서 다르다");
-                Assert.AreEqual(team == myTeam ? myItem : theirItem, mine.Plan.Item(team), "팀 " + team + " 의 소품");
+                // 1:1 에서 팀의 달리는 자리가 그 팀의 사람이다
+                int place = mine.Plan.Runner(team);
+                Assert.AreEqual(mine.Plan.Item(place), theirs.Plan.Item(place), "팀 " + team + " 의 소품이 두 기기에서 다르다");
+                Assert.AreEqual(team == myTeam ? myItem : theirItem, mine.Plan.Item(place), "팀 " + team + " 의 소품");
             }
 
             TurnSetup a = mine.Session.Setup;

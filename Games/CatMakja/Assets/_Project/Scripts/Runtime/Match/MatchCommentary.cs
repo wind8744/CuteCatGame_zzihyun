@@ -201,7 +201,7 @@ namespace CatGames.CatMakja.Match
             _commentator.OnSimEvent(e);
         }
 
-        // 사람에게 생긴 일은 무엇보다 먼저 알린다. 상대가 비운 자리는 그 고양이의 이름으로 부른다 (이번 턴에 상대 사람이 선 자리).
+        // 사람에게 생긴 일은 무엇보다 먼저 알린다. 비운 자리는 그 고양이의 이름으로 부른다 (이번 턴에 그 사람이 섰을 자리).
         private void OnNoticed(MatchNotice notice)
         {
             if (_match.IsPractice) return;
@@ -221,9 +221,15 @@ namespace CatGames.CatMakja.Match
         private void Tell(MatchNotice notice)
         {
             _hasHeldNotice = false;
-            int rival = _watched.PlayerRuns ? World.RunnerIndex + 1 : World.RunnerIndex;
-            if (notice == MatchNotice.RivalGone) _desk.Offer(CommentaryKind.RivalGone, rival);
-            else _desk.Offer(CommentaryKind.HostGone, World.RunnerIndex);
+            if (notice == MatchNotice.HostGone)
+            {
+                _desk.Offer(CommentaryKind.HostGone, World.RunnerIndex);
+                return;
+            }
+
+            // 비운 자리가 이번 턴의 판에 없으면 (달리는 편의 쉬는 자리) 부를 고양이가 없다: 판에서 바뀐 것도 없다
+            int gone = _match.GoneCat;
+            if (gone >= 0) _desk.Offer(CommentaryKind.RivalGone, gone);
         }
 
         private void OnAdvanced()

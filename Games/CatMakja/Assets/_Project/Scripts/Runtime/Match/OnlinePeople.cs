@@ -15,22 +15,21 @@ namespace CatGames.CatMakja.Match
     {
         private readonly OnlineDirector _match;
         private readonly EventBus _bus;
-        private readonly CatLookAsset _myLook;
-        private readonly CatLookAsset _rivalLook;
+        private readonly OnlineCast _cast;
         private bool _isListening;
 
-        public OnlinePeople(OnlineDirector match, EventBus bus, CatLookAsset myLook, CatLookAsset rivalLook)
+        /// <summary>cast 는 이 경기의 배역이다: 이모트를 보낸 사람의 얼굴을 거기서 찾는다.</summary>
+        public OnlinePeople(OnlineDirector match, EventBus bus, OnlineCast cast)
         {
             _match = match ?? throw new ArgumentNullException(nameof(match));
             _bus = bus ?? throw new ArgumentNullException(nameof(bus));
-            _myLook = myLook;
-            _rivalLook = rivalLook;
+            _cast = cast ?? throw new ArgumentNullException(nameof(cast));
         }
 
         /// <summary>나가기 창이 떠 있는가.</summary>
         public bool IsMenuOpen { get; private set; }
 
-        /// <summary>상대의 이모트를 꺼 두었는가.</summary>
+        /// <summary>남의 이모트를 꺼 두었는가.</summary>
         public bool IsMuted { get; private set; }
 
         /// <summary>이 경기의 결과에 붙는 한마디. 혼자 끝낸 것이 먼저다: 그 결과는 상대의 것과 다를 수 있다.</summary>
@@ -125,12 +124,12 @@ namespace CatGames.CatMakja.Match
         private void OnEmoteRequested(EmoteRequested request)
         {
             if (IsMenuOpen || !_match.SendEmote(request.Emote)) return;
-            _bus.Publish(new EmoteShown(true, request.Emote, _myLook));
+            _bus.Publish(new EmoteShown(true, request.Emote, _cast.LookOfPlace(_match.MyPlace)));
         }
 
-        private void OnEmoteHeard(EmoteKind emote)
+        private void OnEmoteHeard(int place, EmoteKind emote)
         {
-            if (!IsMuted) _bus.Publish(new EmoteShown(false, emote, _rivalLook));
+            if (!IsMuted) _bus.Publish(new EmoteShown(false, emote, _cast.LookOfPlace(place)));
         }
 
         private void OnEmoteMuteRequested(EmoteMuteRequested request)

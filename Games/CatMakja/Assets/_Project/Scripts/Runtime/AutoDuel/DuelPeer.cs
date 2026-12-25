@@ -11,7 +11,8 @@ namespace CatGames.CatMakja.AutoDuel
 {
     /// <summary>
     /// 자동 대전의 한 기기 (M2 S5a). 방 화면이 할 일을 사람 없이 한다: 방을 만들거나 코드로 들어가고, 준비하고, 방장이 시작하면 차림으로 경기를 열고,
-    /// 손 (DuelHand) 이 끝까지 하고, 결과에서 한 판 더를 골라 정한 판 수만큼 되풀이한다. 본 것은 결과 글 (DuelReport) 에 판마다 적는다.
+    /// 손 (DuelHand) 이 끝까지 하고, 결과에서 한 판 더를 골라 정한 경기 수만큼 되풀이한다. 본 것은 결과 글 (DuelReport) 에 판마다 적는다.
+    /// 사람은 2–4명이다 (M2 S7a): 방장은 정한 수가 모일 때까지 기다리고, 한 팀에 사람이 둘이면 시리즈 (3판 2선승) 하나를 한 경기로 센다.
     /// 어느 단계든 기한이 있다: 상대가 오지 않거나, 죽거나, 말이 없어도 적고 끝난다.
     /// 차례는 방 화면 (S6b) 이 따를 것과 같다: 입장을 돌리고 → 링크와 방 → 프레임마다 Pump·Tick·Flush (경기 중에는 감독이 링크를 돌린다) → 시작 알림에서 차림.
     /// </summary>
@@ -30,8 +31,6 @@ namespace CatGames.CatMakja.AutoDuel
         private const int ItemKinds = 5;
         private const int GuestItemShift = 2;
         private const int EmoteKinds = 4;
-        private const int HostFur = 0;
-        private const int GuestFur = 1;
 
         // 한 프레임의 비용을 0.05 ms 칸으로 센다 (25 ms 넘는 것은 마지막 칸)
         private const double CostBucketMs = 0.05;
@@ -67,7 +66,12 @@ namespace CatGames.CatMakja.AutoDuel
         private bool _hasToldLoaded;
         private bool _hasVoted;
         private bool _hasEmoted;
+
+        // 방금 끝난 판을 방의 결과 (시리즈의 승수) 로 셌는가
+        private bool _isCounted = true;
         private int _matches;
+        private int _games;
+        private int _runs;
         private int _steps;
         private double _costSum;
         private double _costMax;
@@ -89,7 +93,8 @@ namespace CatGames.CatMakja.AutoDuel
             _clock = () => _now;
             _report.Begin("args").Add("role", IsHost ? "host" : "guest").Add("tag", args.Tag).Add("port", args.Port).Add("matches", args.Matches)
                 .Add("seed", args.Seed).Add("delay", args.DelayMs).Add("jitter", args.JitterMs).Add("loss", args.LossPercent)
-                .Add("deadline", args.DeadlineSeconds).Add("meet", args.MeetSeconds).Add("hashEvery", args.HashEvery).End();
+                .Add("deadline", args.DeadlineSeconds).Add("meet", args.MeetSeconds).Add("hashEvery", args.HashEvery)
+                .Add("people", args.People).Add("seat", args.Seat).End();
         }
 
         public DuelPhase Phase { get; private set; }
@@ -100,8 +105,15 @@ namespace CatGames.CatMakja.AutoDuel
         /// <summary>방 코드. 방이 열리기 전에는 null 이다.</summary>
         public string Code => _entry?.Code;
 
-        /// <summary>결과까지 간 판의 수.</summary>
+        /// <summary>끝까지 간 경기의 수 (시리즈면 시리즈의 수).</summary>
         public int MatchesDone => _matches;
+
+        /// <summary>결과까지 간 판의 수, 그 가운데 이 기기의 사람이 달린 판의 수.</summary>
+        public int GamesDone => _games;
+        public int RunsDone => _runs;
+
+        /// <summary>이 기기의 방 (시험이 본다). 들어가기 전에는 null 이다.</summary>
+        public Room Room => _room;
 
         private bool IsHost => _args.Role == DuelRole.Host;
         private double Elapsed => _now - _startedAt;
@@ -182,7 +194,7 @@ namespace CatGames.CatMakja.AutoDuel
         // 방을 만들거나 그 코드를 두드린다
         private void Knock()
         {
-            var request = new RoomRequest(RoomRules.OpenPeople, Room.RequestProtocol);
+            var request = new RoomRequest(_args.People, Room.RequestProtocol);
             _entry = IsHost ? _service.Create(request) : _service.Join(LoopbackRoomService.CodeOf(_args.Port), request);
         }
 
@@ -216,7 +228,15 @@ namespace CatGames.CatMakja.AutoDuel
             _transport = _entry.Channel as TransportChannel;
             _link = new NetLink(_entry.Channel);
             uint seed = _args.Seed != 0u ? _args.Seed : (uint)Stopwatch.GetTimestamp() | 1u;
-            var setup = new RoomSetup(_board.Limits, _board.Identity) { Seed = seed, Fur = IsHost ? HostFur : GuestFur, Rollback = _tuning };
+
+            // 털은 기기 번호로 돌려 쓴다: 사람이 털의 가짓수보다 많으면 같은 털이 둘 나온다 (중계가 번호로 가른다)
+            var setup = new RoomSetup(_board.Limits, _board.Identity)
+            {
+                Seed = seed,
+                Fur = _link.LocalId % _board.Limits.FurCount,
+                Rollback = _tuning,
+                Rules = new RoomRules { MaxPeople = _args.People, MaxPerTeam = RoomState.SeatsPerTeam },
+            };
             _room = new Room(_link, setup);
             _room.MatchStarted += OnMatchStarted;
             _room.Closed += OnClosed;
@@ -243,9 +263,18 @@ namespace CatGames.CatMakja.AutoDuel
             }
 
             if (_room.State.Phase != RoomPhase.Lobby) return;
+            if (_args.Seat >= 0 && _room.MySeat != _args.Seat)
+            {
+                // 정해 준 자리로 옮긴다 (준비하기 전에). 남이 앉아 있으면 그 자리가 빌 때까지 다시 청한다.
+                if (!_room.IsPending) _room.AskSeat(_args.Seat);
+                return;
+            }
+
             if (IsHost)
             {
-                if (!_hasAskedStart && _room.StartBlock == RoomStartBlock.None) _hasAskedStart = _room.Start() == RoomStartBlock.None;
+                // 정한 수가 모여야 시작한다: 둘만 와도 열 수 있는 모양이라 먼저 시작해 버린다
+                bool isFull = _room.State.PeopleCount >= _args.People;
+                if (!_hasAskedStart && isFull && _room.StartBlock == RoomStartBlock.None) _hasAskedStart = _room.Start() == RoomStartBlock.None;
             }
             else if (!_room.State.IsReady(_room.MySeat) && !_room.IsPending)
             {
@@ -301,16 +330,19 @@ namespace CatGames.CatMakja.AutoDuel
             if (match.Stage == MatchStage.Result)
             {
                 Record(match);
-                _matches++;
-                // 상대 없이 끝낸 판이다: 방장과 끊겨 혼자 끝냈거나, 손님이 자리를 비워 AI 가 이어받았다
-                if (match.IsAlone || match.IsRivalGone) _isLost = true;
-                if (IsHost && _room.State.Phase == RoomPhase.Match) _room.EndMatch();
+                _games++;
+                if (_plan.Runner(match.MyTeam) == match.MyPlace) _runs++;
+
+                // 남 없이 끝낸 판이다: 방장과 끊겨 혼자 끝냈거나, 누가 자리를 비워 AI 가 이어받았다
+                if (match.IsAlone || match.IsAnyoneGone) _isLost = true;
+                if (IsHost && _room.State.Phase == RoomPhase.Match) _room.EndMatch(match.WinnerTeam);
                 _hasVoted = false;
+                _isCounted = false;
                 Go(DuelPhase.Result);
                 return;
             }
 
-            if (InPhase > MatchSeconds) Finish(DuelVerdict.Timeout, "match " + _matches + " did not end, stage " + match.Stage);
+            if (InPhase > MatchSeconds) Finish(DuelVerdict.Timeout, "match " + _games + " did not end, stage " + match.Stage);
         }
 
         private void Result(float deltaTime)
@@ -324,15 +356,28 @@ namespace CatGames.CatMakja.AutoDuel
                 return;
             }
 
+            if (!_isCounted)
+            {
+                // 방이 결과 단계로 넘어와야 그 판이 시리즈의 어디였는지 안다 (방장이 끝을 알린다. 승수는 방의 것이다)
+                if (_closed == RoomEnd.None && _room.State.Phase != RoomPhase.Result)
+                {
+                    if (InPhase > ResultSeconds) Finish(DuelVerdict.Timeout, "no room result, room " + _room.State.Phase);
+                    return;
+                }
+
+                _isCounted = true;
+                if (_closed == RoomEnd.None) Count(_room.State.Match);
+            }
+
             if (_matches >= _args.Matches)
             {
-                // 마지막 판: 손님은 방장이 끝을 알린 것을 보고 나가고, 방장은 손님이 나간 것을 보고 닫는다
-                bool isSeen = IsHost ? _room.State.PeopleCount < RoomRules.OpenPeople : _room.State.Phase == RoomPhase.Result || _closed != RoomEnd.None;
+                // 마지막 경기: 손님은 방장이 끝을 알린 것을 보고 나가고, 방장은 손님들이 나간 것을 보고 닫는다
+                bool isSeen = !IsHost || _room.State.PeopleCount < RoomRules.OpenPeople;
                 if (isSeen || InPhase > (IsHost ? HostLingerSeconds : GuestLingerSeconds)) Finish(DuelVerdict.Pass, "done");
                 return;
             }
 
-            if (_closed != RoomEnd.None || (IsHost && _room.State.PeopleCount < RoomRules.OpenPeople))
+            if (_closed != RoomEnd.None || (IsHost && _room.State.PeopleCount < _args.People))
             {
                 Finish(DuelVerdict.PeerLost, IsHost ? "guest gone" : "room " + _closed);
                 return;
@@ -368,7 +413,7 @@ namespace CatGames.CatMakja.AutoDuel
             _room.Tick(_now);
             _link.Flush();
             _entry.Update(_now);
-            if (_room.State.PeopleCount >= RoomRules.OpenPeople) _isMet = true;
+            if (_room.State.PeopleCount >= _args.People) _isMet = true;
         }
 
         // 경기 중의 방: 링크는 경기가 돌렸다. 방은 알림을 내고, 입장은 방이 살아 있는지 본다.
@@ -378,7 +423,7 @@ namespace CatGames.CatMakja.AutoDuel
             _entry.Update(_now);
             // 마지막 판의 결과까지 간 뒤에 상대가 나가는 것은 끝난 것이지 잃은 것이 아니다
             if (_matches >= _args.Matches) return;
-            if (_closed != RoomEnd.None || (IsHost && _isMet && _room.State.PeopleCount < RoomRules.OpenPeople)) _isLost = true;
+            if (_closed != RoomEnd.None || (IsHost && _isMet && _room.State.PeopleCount < _args.People)) _isLost = true;
         }
 
         private bool StopIfTurnedAwayOrLost()
@@ -396,7 +441,7 @@ namespace CatGames.CatMakja.AutoDuel
                 return true;
             }
 
-            if (IsHost && _isMet && _room.State.PeopleCount < RoomRules.OpenPeople)
+            if (IsHost && _isMet && _room.State.PeopleCount < _args.People)
             {
                 Finish(DuelVerdict.PeerLost, "guest gone");
                 return true;
@@ -409,7 +454,7 @@ namespace CatGames.CatMakja.AutoDuel
         {
             _plan = _pending;
             _pending = null;
-            _report.Begin("match").Add("number", _matches).Add("seed", _plan.Seed).Add("course", _plan.Course).Add("level", _plan.Level)
+            _report.Begin("match").Add("number", _games).Add("seed", _plan.Seed).Add("course", _plan.Course).Add("level", _plan.Level)
                 .Add("first", _plan.FirstTeam).Add("delay", _plan.Delay).Add("turn", _plan.FirstTurn).Add("seconds", Elapsed).End();
             _board.Open(_plan, _link, _tuning, _clock);
             _hasToldLoaded = false;
@@ -448,7 +493,8 @@ namespace CatGames.CatMakja.AutoDuel
         private void Pick(OnlineDirector match)
         {
             if (!match.IsPicking || match.IsPickLocked) return;
-            var pick = (ItemKind)(1 + (((_plan.FirstTurn / OnlinePlan.TeamCount) + (IsHost ? 0 : GuestItemShift)) % ItemKinds));
+            int shift = IsHost ? 0 : GuestItemShift + _link.LocalId - 1;
+            var pick = (ItemKind)(1 + (((_plan.FirstTurn / OnlinePlan.TeamCount) + shift) % ItemKinds));
             if (match.PlayerItem != pick) match.PickItem(pick);
             if (match.StageTime >= (IsHost ? HostLockAt : GuestLockAt)) match.LockPick();
         }
@@ -460,7 +506,7 @@ namespace CatGames.CatMakja.AutoDuel
                 SessionStats stats = _halves[half];
                 if (stats == null) continue;
                 _badWords += stats.Broken;
-                _report.Begin("half").Add("match", _matches).Add("half", half).AddHex("end", match.EndHash(half))
+                _report.Begin("half").Add("match", _games).Add("half", half).AddHex("end", match.EndHash(half))
                     .Add("frames", stats.Frames).Add("updates", stats.Updates)
                     .Add("rollbacks", stats.Rollbacks).Add("resim", stats.ResimulatedFrames).Add("deepest", stats.DeepestRollback)
                     .Add("stalls", stats.Stalls).Add("stalledUpdates", stats.StalledUpdates).Add("stalledSec", stats.StalledSeconds).Add("longestStall", stats.LongestStall)
@@ -470,13 +516,24 @@ namespace CatGames.CatMakja.AutoDuel
                     .Add("broken", stats.Broken).Add("deferred", stats.InputsDeferred).Add("packets", stats.PacketsSent).Add("bytes", stats.BytesSent).End();
             }
 
-            _report.Begin("result").Add("match", _matches).Add("seed", _plan.Seed).Add("course", _plan.Course).Add("delay", _plan.Delay)
+            _report.Begin("result").Add("match", _games).Add("seed", _plan.Seed).Add("course", _plan.Course).Add("delay", _plan.Delay)
                 .AddHex("hash0", match.EndHash(0)).AddHex("hash1", match.EndHash(1)).Add("won", match.PlayerWon)
-                .Add("alone", match.IsAlone).Add("gone", match.IsRivalGone).Add("folded", match.IsFolded ? match.FoldReason.ToString() : "-")
+                .Add("alone", match.IsAlone).Add("gone", match.IsAnyoneGone).Add("folded", match.IsFolded ? match.FoldReason.ToString() : "-")
                 .Add("item", match.PlayerItem.ToString()).Add("rival", match.RivalItem.ToString())
+                .Add("place", match.MyPlace).Add("ran", _plan.Runner(match.MyTeam) == match.MyPlace).Add("winner", match.IsFolded ? -1 : match.WinnerTeam)
                 .Add("steps", _steps).Add("matchSec", _now - _matchAt)
                 .Add("stepMsAvg", _steps > 0 ? _costSum / _steps : 0.0).Add("stepMsP95", CostAt(Percentile)).Add("stepMsMax", _costMax).Add("frameMsMax", _frameMax)
                 .Add("seconds", Elapsed).End();
+        }
+
+        // 방이 알린 그 판의 자리: 시리즈의 몇째 판이었고 승수가 어떻게 됐는가. 시리즈가 끝났으면 한 경기를 마친 것이다.
+        private void Count(RoomMatch match)
+        {
+            _report.Begin("series").Add("match", _games - 1).Add("number", match.Number).Add("games", match.Games).Add("game", match.Game)
+                .Add("winner", match.Winner).Add("wins0", match.Wins(0)).Add("wins1", match.Wins(1))
+                .Add("runner0", match.Runner(0)).Add("runner1", match.Runner(1)).Add("over", match.IsSeriesOver)
+                .Add("runs", _runs).Add("seconds", Elapsed).End();
+            if (match.IsSeriesOver) _matches++;
         }
 
         private double CostAt(double share)

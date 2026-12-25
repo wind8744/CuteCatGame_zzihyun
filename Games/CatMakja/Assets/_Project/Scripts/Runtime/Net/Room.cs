@@ -4,7 +4,7 @@ using CatGames.Net;
 namespace CatGames.CatMakja.Net
 {
     /// <summary>
-    /// 방 하나 (M2 §3.7): 링크의 방 층 위에서 자리, 털, AI 짝꿍, 코스, 준비, 시작, 결과 뒤의 한 판 더를 맞춘다. 화면이 없다: 방 화면 (S6b) 이 이 창을 읽는다.
+    /// 방 하나 (M2 §3.7): 링크의 방 층 위에서 자리, 털, AI 짝꿍, 코스, 준비, 시작, 시리즈의 판과 승수, 결과 뒤의 한 판 더를 맞춘다. 화면이 없다: 방 화면 (S6b) 이 이 창을 읽는다.
     /// <para>
     /// 방장이 진실을 쥔다. 손님은 청하고 (Ask), 방장이 규칙 (RoomRules) 으로 검사해 넣은 뒤 상태를 통째로 돌린다. 방장의 제 일도 같은 검사를 지난다.
     /// 상대가 보낸 값은 믿지 않는다: 모자란 메시지, 모르는 종류, 범위 밖의 값은 세고 (Stats) 버린다. 던지지 않는다.
@@ -206,10 +206,13 @@ namespace CatGames.CatMakja.Net
             return Act(RoomAsk.Loaded, State.Match.Number & byte.MaxValue, 0);
         }
 
-        /// <summary>경기가 끝났다 (방장만. 방장의 경기가 결과에 닿았거나 접혔을 때 부른다). 방이 결과 단계로 간다.</summary>
-        public RoomAnswer EndMatch()
+        /// <summary>
+        /// 경기가 끝났다 (방장만. 방장의 경기가 결과에 닿았거나 접혔을 때 부른다). winner 는 이긴 팀 (0·1) 이고, 이긴 팀 없이 끝났으면 (접혔다)
+        /// RoomMatch.Voided 다. 방이 결과 단계로 가고, 시리즈의 승수가 모든 기기에서 같이 오른다 (State.Match).
+        /// </summary>
+        public RoomAnswer EndMatch(int winner)
         {
-            return Act(RoomAsk.EndMatch, 0, 0);
+            return Act(RoomAsk.EndMatch, winner, 0);
         }
 
         /// <summary>그 자리의 사람에게서 아무것도 못 들은 시간 (초). 방장은 손님들의 것을, 손님은 방장의 것만 안다 (모르면 0).</summary>

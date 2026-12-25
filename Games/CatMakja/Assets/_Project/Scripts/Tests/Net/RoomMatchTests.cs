@@ -180,7 +180,7 @@ namespace CatGames.CatMakja.Tests.Net
         {
             RoomBed bed = RoomBed.Pair();
             RoomMoves.Begin(bed);
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             bed.Sync();
             Assert.AreEqual(RoomPhase.Result, bed.Rooms[1].State.Phase);
 
@@ -198,7 +198,7 @@ namespace CatGames.CatMakja.Tests.Net
         {
             RoomBed bed = RoomBed.Pair();
             RoomMoves.Begin(bed);
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             bed.Sync();
 
             if (isHostWhoLeaves)

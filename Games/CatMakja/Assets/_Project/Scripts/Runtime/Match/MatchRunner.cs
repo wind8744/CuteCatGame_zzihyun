@@ -146,8 +146,13 @@ namespace CatGames.CatMakja.Match
         /// <summary>내 고양이의 그림. 정하지 않으면 주인공의 기본 털이다. 판을 차리기 전에 정한다.</summary>
         public CatLookAsset PlayerLook { get; set; }
 
-        /// <summary>온라인 경기에서 상대 사람이 고른 털의 그림. 혼자 하는 경기에는 null 이다.</summary>
+        /// <summary>온라인 경기에서 상대 편의 첫째의 그림 (사람이면 고른 털). 혼자 하는 경기에는 null 이다.</summary>
         public CatLookAsset RivalLook => _onlineCast?.RivalLook;
+
+        /// <summary>온라인 경기의 배역. 혼자 하는 경기에는 null 이다.</summary>
+        public OnlineCast OnlineCast => _onlineCast;
+
+        public override int GoneCat => _online != null ? _online.GoneCat : -1;
 
         /// <summary>아직 못 얻은 소품들 (ItemKind 의 번호가 비트의 자리). 골라도 듣지 않는다.</summary>
         public int LockedItems { get; set; }
@@ -313,7 +318,9 @@ namespace CatGames.CatMakja.Match
 
             if (_online != null) _online.QueueItem();
             else _director.QueueItem();
-            if (_state.World.GetCat(_state.PlayerCat).ItemUses <= 0) RaiseItemRefused();
+
+            // 내가 판에 없는 턴 (온라인에서 같은 편의 사람이 달린다) 에는 쓸 손이 없다
+            if (_state.PlayerCat >= 0 && _state.World.GetCat(_state.PlayerCat).ItemUses <= 0) RaiseItemRefused();
         }
 
         /// <summary>
@@ -380,13 +387,22 @@ namespace CatGames.CatMakja.Match
             _isPractice = false;
         }
 
-        /// <summary>온라인 경기의 대진 카드에 사람이 모는 두 고양이의 그림과 이름을 적는다 (중계가 부르는 이름과 같다).</summary>
+        /// <summary>온라인 경기의 대진 카드에 사람이 모는 고양이들의 그림과 이름을 적는다 (중계가 부르는 이름과 같다).</summary>
         public void DescribeHumans(ref LineupReady lineup)
         {
             if (_onlineCast == null) return;
-            lineup.EnemyLook = _onlineCast.RivalLook;
             lineup.HeroNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.MyIndex), CastNames.Scheme);
+            lineup.PartnerLook = HumanLook(OnlineCast.AllyIndex);
+            lineup.PartnerNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.AllyIndex), CastNames.Scheme);
+            lineup.EnemyLook = HumanLook(OnlineCast.RivalIndex);
             lineup.EnemyNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.RivalIndex), CastNames.Scheme);
+            lineup.EnemyMateLook = HumanLook(OnlineCast.RivalMateIndex);
+            lineup.EnemyMateNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.RivalMateIndex), CastNames.Scheme);
+        }
+
+        private CatLookAsset HumanLook(int index)
+        {
+            return _onlineCast.IsHumanAt(index) ? _onlineCast.LookAt(index) : null;
         }
 
         /// <summary>온라인 경기에서 나간다: 남은 기기에 알린다. 혼자 하는 경기면 아무 일도 없다.</summary>
@@ -505,14 +521,16 @@ namespace CatGames.CatMakja.Match
         {
             OnlinePlan plan = _ticket.Plan;
             if (!plan.IsValid(_menu.CourseCount, _menu.CatCount, _menu.LevelCount, _furs.Count)) throw new InvalidOperationException("온라인 경기의 조건이 이 빌드의 목록을 벗어났다");
-            int team = plan.TeamOf(_ticket.Link.LocalId);
+            int place = plan.PlaceOf(_ticket.Link.LocalId);
+            if (place == OnlinePlan.NoPlace) throw new InvalidOperationException("이 기기의 사람이 온라인 경기에 없다");
+            _onlineCast = new OnlineCast(plan, place, _player, _menu, _furs);
             _playedCourse = _menu.GetCourse(plan.Course);
-            _partner = _menu.GetCat(plan.Mate(team));
-            _enemyRunner = _player;
-            _enemyMate = _menu.GetCat(plan.Mate(1 - team));
-            _playerRunsFirst = plan.FirstTeam == team;
-            PlayerLook = _furs.GetLook(_furs.GetId(plan.Fur(team)));
-            Item = plan.Item(team);
+            _partner = _onlineCast.Get(OnlineCast.AllyIndex);
+            _enemyRunner = _onlineCast.Get(OnlineCast.RivalIndex);
+            _enemyMate = _onlineCast.Get(OnlineCast.RivalMateIndex);
+            _playerRunsFirst = plan.FirstTeam == OnlinePlan.TeamOfPlace(place);
+            PlayerLook = _onlineCast.LookAt(OnlineCast.MyIndex);
+            Item = plan.Item(place);
             if (!_view.Prepare(Course.Map))
             {
                 _built = false;
@@ -525,9 +543,6 @@ namespace CatGames.CatMakja.Match
             if (_online != null) Unsubscribe(_online);
             _online = new OnlineDirector(_ticket, _config, _feel);
             _state = _online;
-            string myFur = _furs.GetId(plan.Fur(team));
-            string rivalFur = _furs.GetId(plan.Fur(1 - team));
-            _onlineCast = new OnlineCast(_player, PlayerLook, myFur, team, _partner, _furs.GetLook(rivalFur), rivalFur, _enemyMate);
             _onlineCast.Watch(_online);
             _online.FeelRaised += OnOnlineFelt;
             _online.RecordRaised += OnOnlineRecorded;
@@ -691,7 +706,9 @@ namespace CatGames.CatMakja.Match
             }
 
             _camera.Approach(_state.IsSlow ? _feel.SlowZoom : 1f, deltaTime);
-            float ownerY = _state.DrawY(_state.PlayerCat);
+
+            // 내가 판에 없는 턴에는 화면이 따라가는 고양이 (우리 편의 달리는 고양이) 가 내 자리다
+            float ownerY = _state.DrawY(_state.FocusCat);
             float runnerY = _state.DrawY(World.RunnerIndex);
             bool isSweeping = _state.Stage == MatchStage.Lineup || _state.Stage == MatchStage.Sweep;
             LookAhead(isSweeping || _state.Stage == MatchStage.Prep);
@@ -724,7 +741,7 @@ namespace CatGames.CatMakja.Match
             if (isBeforeRun && _state.PlayerRuns)
             {
                 World world = _state.World;
-                float ownerY = _state.DrawY(_state.PlayerCat);
+                float ownerY = _state.DrawY(_state.FocusCat);
                 for (int i = 0; i < world.CatCount; i++)
                 {
                     float y = _state.DrawY(i);
@@ -763,7 +780,7 @@ namespace CatGames.CatMakja.Match
             if (!_built) return;
             World world = _state.World;
             LookAhead(_state.Stage != MatchStage.Run);
-            _camera.Snap(world.GetCat(_state.PlayerCat).Y, world.Runner.Y, _state.PlayerRuns);
+            _camera.Snap(world.GetCat(_state.FocusCat).Y, world.Runner.Y, _state.PlayerRuns);
             _view.BeginTurn(_state);
         }
 
@@ -789,7 +806,7 @@ namespace CatGames.CatMakja.Match
             _view.SwitchScene(_state);
             float runnerY = _state.DrawY(World.RunnerIndex);
             bool isDecided = _state.Half == 1;
-            _camera.Snap(isDecided ? runnerY : _state.DrawY(_state.PlayerCat), runnerY, isDecided || _state.PlayerRuns);
+            _camera.Snap(isDecided ? runnerY : _state.DrawY(_state.FocusCat), runnerY, isDecided || _state.PlayerRuns);
         }
 
         // 다시 보는 장면의 사건은 그림에만 간다: 소리와 진동과 중계는 한 번만 울린다

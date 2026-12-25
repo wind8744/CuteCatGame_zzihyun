@@ -66,7 +66,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return OpenOnline(new OnlineBedOptions { RoundTripMs = 60, IsHost = isHost });
             List<EmoteShown> shown = Collect<EmoteShown>();
             var heardThere = new List<EmoteKind>();
-            Bed.Remote.EmoteHeard += heardThere.Add;
+            Bed.Remote.EmoteHeard += (place, emote) => heardThere.Add(emote);
             StepOnline(default);
             Assert.AreEqual(MatchStage.Lineup, Online.Stage);
             Assert.IsTrue(Online.CanEmote, "라인업 카드에서는 이모트를 보낸다");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -31,11 +32,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int MaxSteps = 60 * 900;
         private const double ShortMeetSeconds = 6.0;
         private const double RealMeetSeconds = 2.0;
+        private const double SeriesDeadlineSeconds = 840.0;
+        private const double CrowdClockStride = 211.75;
+        private const int ReadyFrames = 3000;
 
         private SceneBoard _scene;
         private BareBoard _bare;
         private DuelPeer _host;
         private DuelPeer _guest;
+
+        // 셋째·넷째 기기 (화면 없음) 와 화면 없는 판들 (M2 S7a)
+        private readonly List<DuelPeer> _more = new List<DuelPeer>();
+        private readonly List<BareBoard> _bares = new List<BareBoard>();
         private long _steps;
 
         private double Now => _steps * StepSeconds;
@@ -45,6 +53,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
         {
             _host?.Stop(DuelVerdict.Error, "teardown");
             _guest?.Stop(DuelVerdict.Error, "teardown");
+            foreach (DuelPeer peer in _more) peer.Stop(DuelVerdict.Error, "teardown");
+            foreach (BareBoard bare in _bares) bare.Release();
+            _more.Clear();
+            _bares.Clear();
             _bare?.Release();
             _host = null;
             _guest = null;
@@ -166,7 +178,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(DuelVerdict.PeerLost, left.Verdict, Tail(left));
 
             // 남은 기기는 그 판을 끝까지 했다: 방장을 잃은 손님은 혼자, 손님을 잃은 방장은 AI 를 상대로. 다음 판은 열지 않는다.
-            Assert.AreEqual(1, left.MatchesDone, Tail(left));
+            Assert.AreEqual(1, left.GamesDone, Tail(left));
             string result = left.Report.LinesOf("result")[0];
             Assert.AreEqual(hostVanishes ? "1" : "0", DuelReport.ValueOf(result, "alone"), result);
             Assert.AreEqual(hostVanishes ? "0" : "1", DuelReport.ValueOf(result, "gone"), result);
@@ -187,7 +199,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(DuelVerdict.Desync, _host.Verdict, Tail(_host));
             Assert.AreEqual(DuelVerdict.Desync, _guest.Verdict, Tail(_guest));
             Assert.AreEqual(SessionOutcome.Desync.ToString(), DuelReport.ValueOf(_host.Report.LinesOf("result")[0], "folded"));
-            Assert.AreEqual(0, _host.MatchesDone + _guest.MatchesDone, "어긋난 판을 끝난 판으로 셌다");
+            Assert.AreEqual(0, _host.MatchesDone + _guest.MatchesDone + _host.GamesDone + _guest.GamesDone, "어긋난 판을 끝난 판으로 셌다");
             Assert.AreNotEqual(0, (int)DuelVerdict.Desync);
         }
 
@@ -203,6 +215,60 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(1, _host.Report.LinesOf("turnedAway").Count, Tail(_host));
             StringAssert.Contains(RoomEnd.DeviceClass.ToString(), _host.Report.LinesOf("turnedAway")[0]);
             Assert.AreEqual(0, _host.MatchesDone + _guest.MatchesDone);
+        }
+
+        // 사람 넷의 2:2 (M2 S7a): 진짜 씬 위의 기기 하나와 화면 없는 기기 셋이 시리즈 (3판 2선승) 하나를 끝까지 한다.
+        // 씬의 기기는 달리고, 막고, 쉬는 턴을 모두 지난다 (같은 편의 사람이 달리는 턴에는 판에 제 고양이가 없다): 그림·HUD·중계가 예외 없이 돈다.
+        [UnityTest]
+        public IEnumerator FourPeers_TwoOnTwo_PlayASeriesToTheEnd_AndEveryoneRuns([Values] bool sceneHosts)
+        {
+            yield return MeetCrowd(4, false, sceneHosts);
+            yield return RunUntil(EveryoneIsDone, "넷의 끝");
+
+            AssertSeries(2);
+            TestContext.WriteLine("[auto-duel] 2:2 (씬이 " + (sceneHosts ? "방장" : "손님") + ") 걸음 " + _steps + "\n" + string.Join("\n", _host.Report.LinesOf("series")));
+        }
+
+        // 협동 (둘 대 AI 둘): 손님이 방장의 팀으로 옮겨 앉는다. 사람이 둘인 팀이라 시리즈고, 판마다 번갈아 달린다.
+        [UnityTest]
+        public IEnumerator TwoPeers_Coop_PlayASeriesAgainstAi_AndBothRun([Values] bool sceneHosts)
+        {
+            yield return MeetCrowd(2, true, sceneHosts);
+            yield return RunUntil(EveryoneIsDone, "둘의 끝");
+
+            AssertSeries(1);
+            foreach (DuelPeer peer in Everyone())
+            {
+                foreach (string result in peer.Report.LinesOf("result"))
+                {
+                    Assert.Less(int.Parse(DuelReport.ValueOf(result, "place")), OnlinePlan.PlacesPerTeam, "둘 다 팀 0 이다: " + result);
+                }
+            }
+
+            TestContext.WriteLine("[auto-duel] 협동 (씬이 " + (sceneHosts ? "방장" : "손님") + ") 걸음 " + _steps + "\n" + string.Join("\n", _host.Report.LinesOf("series")));
+        }
+
+        // 2:2 에서 방장이 사라진다: 씬의 손님은 그 판을 혼자 끝까지 한다 (다른 셋의 자리를 AI 가 잇는다). 예외 없이 결과까지 간다.
+        [UnityTest]
+        public IEnumerator Host_WhoVanishesInTwoOnTwo_LeavesTheSceneGuestToFinishAlone()
+        {
+            yield return MeetCrowd(4, false, false);
+            yield return RunUntil(() => _scene.Match != null && _scene.Match.Stage == MatchStage.Run && _scene.Match.StageTime > 2f, "달리는 중");
+
+            DuelPeer gone = _host;
+            _host = null;
+            yield return RunUntil(() => _guest.IsDone && _more.TrueForAll(p => p.IsDone), "남은 셋의 끝");
+
+            Assert.IsFalse(gone.IsDone);
+            _host = gone;
+            foreach (DuelPeer left in new[] { _guest, _more[0], _more[1] })
+            {
+                Assert.AreEqual(DuelVerdict.PeerLost, left.Verdict, Tail(left));
+                Assert.AreEqual(1, left.GamesDone, Tail(left));
+                string result = left.Report.LinesOf("result")[0];
+                Assert.AreEqual("1", DuelReport.ValueOf(result, "alone"), result);
+                Assert.AreEqual("-", DuelReport.ValueOf(result, "folded"), result);
+            }
         }
 
         private static HeroFursAsset Furs => Resources.FindObjectsOfTypeAll<HeroFursAsset>()[0];
@@ -231,6 +297,117 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _guest = new DuelPeer(args, _bare, new LoopbackRoomService(), new DuelReport());
         }
 
+        // 사람 people 명의 방: 씬의 기기 하나 (방장이거나 첫 손님) 와 화면 없는 기기들. 협동이면 손님이 방장의 팀으로 옮겨 앉는다.
+        // 화면 없는 기기의 데이터는 온라인 묶음 에셋에서 온다 (씬의 경기가 쓰는 것과 같은 에셋이다. 다르면 해시가 어긋나 시험이 떨어진다).
+        private IEnumerator MeetCrowd(int people, bool isCoop, bool sceneHosts)
+        {
+            yield return BootToTitle();
+            _steps = 0;
+            _scene = new SceneBoard(1);
+            for (int i = 0; i < ReadyFrames && !_scene.IsReady; i++)
+            {
+                _scene.Poll();
+                yield return null;
+            }
+
+            Assert.IsTrue(_scene.IsReady, "씬의 판이 준비되지 않았다");
+            DuelArgs hostArgs = DuelArgs.For(DuelRole.Host, 1, RoomSeed + (uint)people, SeriesDeadlineSeconds);
+            hostArgs.People = people;
+            _host = new DuelPeer(hostArgs, sceneHosts ? (IDuelBoard)_scene : Bare(), new LoopbackRoomService(), new DuelReport());
+            yield return RunUntil(() => _host.Code != null, "방장의 방");
+            for (int i = 1; i < people; i++)
+            {
+                DuelArgs args = DuelArgs.For(DuelRole.Guest, 1, 0u, SeriesDeadlineSeconds);
+                args.Port = int.Parse(_host.Code);
+                args.People = people;
+                if (isCoop) args.Seat = 1;
+                var peer = new DuelPeer(args, i == 1 && !sceneHosts ? (IDuelBoard)_scene : Bare(), new LoopbackRoomService(), new DuelReport());
+                if (i == 1) _guest = peer;
+                else _more.Add(peer);
+            }
+        }
+
+        private BareBoard Bare()
+        {
+            OnlineKitAsset kit = RoomRig.Kit;
+            var bare = new BareBoard(_scene.Limits, _scene.Identity, kit.BuildConfig, kit.Feel);
+            _bares.Add(bare);
+            return bare;
+        }
+
+        private IEnumerable<DuelPeer> Everyone()
+        {
+            yield return _host;
+            yield return _guest;
+            foreach (DuelPeer peer in _more) yield return peer;
+        }
+
+        private bool EveryoneIsDone()
+        {
+            foreach (DuelPeer peer in Everyone())
+            {
+                if (!peer.IsDone) return false;
+            }
+
+            return true;
+        }
+
+        // 모든 기기가 시리즈 하나를 끝까지 했다: 판마다 같은 해시와 같은 시리즈의 자리, 판마다 팀에서 한 사람이 달리고, 시리즈가 끝나기 전에 모두가 달렸다.
+        private void AssertSeries(int runnersPerGame)
+        {
+            var all = new List<DuelPeer>(Everyone());
+            foreach (DuelPeer peer in all) Assert.AreEqual(DuelVerdict.Pass, peer.Verdict, Tail(peer));
+            var hostResults = _host.Report.LinesOf("result");
+            var hostSeries = _host.Report.LinesOf("series");
+            Assert.GreaterOrEqual(hostResults.Count, 2, "시리즈는 두 판은 간다");
+            Assert.LessOrEqual(hostResults.Count, RoomMatch.SeriesGames);
+            Assert.AreEqual(hostResults.Count, hostSeries.Count);
+            for (int game = 0; game < hostResults.Count; game++)
+            {
+                int ran = 0;
+                int won = 0;
+                foreach (DuelPeer peer in all)
+                {
+                    var results = peer.Report.LinesOf("result");
+                    var series = peer.Report.LinesOf("series");
+                    Assert.AreEqual(hostResults.Count, results.Count, Tail(peer));
+                    Assert.AreEqual(hostSeries.Count, series.Count, Tail(peer));
+                    foreach (string name in new[] { "match", "seed", "course", "delay", "hash0", "hash1", "winner" })
+                    {
+                        Assert.AreEqual(DuelReport.ValueOf(hostResults[game], name), DuelReport.ValueOf(results[game], name), "판 " + game + " 의 " + name);
+                    }
+
+                    foreach (string name in new[] { "number", "games", "game", "winner", "wins0", "wins1", "runner0", "runner1", "over" })
+                    {
+                        Assert.AreEqual(DuelReport.ValueOf(hostSeries[game], name), DuelReport.ValueOf(series[game], name), "판 " + game + " 의 시리즈 " + name);
+                    }
+
+                    Assert.AreEqual("0", DuelReport.ValueOf(results[game], "alone"), results[game]);
+                    Assert.AreEqual("0", DuelReport.ValueOf(results[game], "gone"), results[game]);
+                    Assert.AreEqual("-", DuelReport.ValueOf(results[game], "folded"), results[game]);
+                    if (DuelReport.ValueOf(results[game], "ran") == "1") ran++;
+                    if (DuelReport.ValueOf(results[game], "won") == "1") won++;
+                }
+
+                Assert.AreNotEqual("00000000", DuelReport.ValueOf(hostResults[game], "hash0"), "확정 해시가 없다");
+                Assert.AreNotEqual(DuelReport.ValueOf(hostResults[game], "hash0"), DuelReport.ValueOf(hostResults[game], "hash1"), "두 반이 같은 해시다");
+                Assert.AreEqual(runnersPerGame, ran, "판 " + game + " 에서 달린 사람의 수");
+                Assert.AreEqual(RoomMatch.SeriesGames.ToString(), DuelReport.ValueOf(hostSeries[game], "games"));
+                Assert.AreEqual(game.ToString(), DuelReport.ValueOf(hostSeries[game], "game"));
+                Assert.AreEqual(game == hostResults.Count - 1 ? "1" : "0", DuelReport.ValueOf(hostSeries[game], "over"), hostSeries[game]);
+                Assert.AreEqual(DuelReport.ValueOf(hostResults[game], "winner"), DuelReport.ValueOf(hostSeries[game], "winner"), "방이 아는 이긴 팀");
+                if (runnersPerGame == 2) Assert.AreEqual(2, won, "판 " + game + ": 이긴 팀의 두 사람");
+            }
+
+            foreach (DuelPeer peer in all)
+            {
+                Assert.AreEqual(1, peer.MatchesDone, Tail(peer));
+                Assert.AreEqual(hostResults.Count, peer.GamesDone);
+                Assert.GreaterOrEqual(peer.RunsDone, 1, "한 번도 달리지 못한 사람이 있다\n" + Tail(peer));
+                Assert.AreEqual("0", DuelReport.ValueOf(peer.Report.LinesOf("errors")[0], "badWords"));
+            }
+        }
+
         // 두 기기를 가상의 시계로 걷게 한다. 씬이 열리기를 기다리는 동안은 프레임마다 쉬고, 둘 다 경기 중이면 몰아서 걷는다.
         private IEnumerator RunUntil(Func<bool> isDone, string what)
         {
@@ -241,8 +418,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 _steps++;
                 StopSounds();
                 _guest?.Update(Now + GuestClockOffset, Tick);
+                for (int n = 0; n < _more.Count; n++) _more[n].Update(Now + GuestClockOffset + ((n + 1) * CrowdClockStride), Tick);
                 _host?.Update(Now, Tick);
                 bool isBusy = (_host == null || _host.Phase == DuelPhase.Playing || _host.IsDone) && (_guest == null || _guest.Phase == DuelPhase.Playing || _guest.IsDone);
+                for (int n = 0; n < _more.Count; n++) isBusy &= _more[n].Phase == DuelPhase.Playing || _more[n].IsDone;
                 if (isBusy && ++sinceYield < StepsPerYield) continue;
                 sinceYield = 0;
                 yield return null;

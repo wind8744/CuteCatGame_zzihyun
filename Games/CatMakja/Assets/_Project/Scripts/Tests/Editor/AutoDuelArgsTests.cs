@@ -37,6 +37,23 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Parse_ReadsThePeopleAndTheSeat_AndDefaultsToTwoWhereTheHostSeatsThem()
+        {
+            DuelArgs plain = DuelArgs.Parse(new[] { "app", DuelArgs.Flag, "host" }, null);
+            Assert.AreEqual(2, plain.People);
+            Assert.AreEqual(-1, plain.Seat, "자리를 주지 않으면 방장이 앉혀 준 대로다");
+
+            DuelArgs coop = DuelArgs.Parse(new[] { "app", DuelArgs.Flag, "guest", "port=47001", "people=2", "seat=1" }, null);
+            Assert.AreEqual(2, coop.People);
+            Assert.AreEqual(1, coop.Seat);
+            Assert.AreEqual(4, DuelArgs.Parse(null, "host people=4").People);
+            foreach (string bad in new[] { "host people=1", "host people=5", "guest port=1 seat=4", "guest port=1 seat=-1" })
+            {
+                Assert.Throws<System.ArgumentException>(() => DuelArgs.Parse(null, bad), bad);
+            }
+        }
+
+        [Test]
         public void Parse_FromTheEnvironment_WhenNoFlagIsGiven()
         {
             DuelArgs args = DuelArgs.Parse(new[] { "Makja" }, "guest port=47002  matches=3");

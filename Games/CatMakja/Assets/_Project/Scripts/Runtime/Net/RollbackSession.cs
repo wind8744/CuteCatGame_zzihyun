@@ -146,6 +146,12 @@ namespace CatGames.CatMakja.Net
         /// <summary>방장과 끊겨 혼자 끝내는 중인가.</summary>
         public bool IsSolo => _isSolo;
 
+        /// <summary>그 손님이 아직 이 턴에 있는가 (방장이 묻는다): 턴을 열 때 불렀고, 나가거나 끊겨 빠지지 않았다. 쉬는 손님에게도 답한다.</summary>
+        public bool Has(int peer)
+        {
+            return peer >= 0 && peer < MaxPeers && IsLive(peer);
+        }
+
         /// <summary>프레임 0 의 순간 (이 기기의 시계, 초). 프레임이 흐르기 시작한 뒤에 뜻이 있다.</summary>
         public double Epoch => _epoch;
 

@@ -103,8 +103,8 @@ namespace CatGames.CatMakja.Tests.Editor
                 Assert.AreEqual(hostPlans[n].Seed, plan.Seed);
                 Assert.AreEqual(hostPlans[n].Course, plan.Course);
                 Assert.AreEqual(1, _menu.NumberInMap(_menu.GetCourse(plan.Course)), "아무거나는 A 코스에서 나온다");
-                Assert.AreEqual(_furs.Count - 1, plan.Fur(plan.TeamOf(guestLink.LocalId)));
-                Assert.AreEqual(freeMate, plan.Mate(plan.TeamOf(hostLink.LocalId)));
+                Assert.AreEqual(_furs.Count - 1, plan.Fur(plan.PlaceOf(guestLink.LocalId)));
+                Assert.AreEqual(freeMate, plan.Mate(plan.PlaceOf(hostLink.LocalId) ^ 1), "방장의 짝꿍 (같은 팀의 다른 자리)");
                 Assert.AreEqual(ItemKind.Yarn, plan.Item(0));
                 Assert.IsFalse(lastTurns.Contains(plan.TurnOf(0)) || lastTurns.Contains(plan.TurnOf(1)), "경기 " + n + " 의 턴 번호가 앞 판과 겹친다");
                 lastTurns.Clear();
@@ -112,7 +112,7 @@ namespace CatGames.CatMakja.Tests.Editor
                 lastTurns.Add(plan.TurnOf(1));
                 courses.Add(plan.Course);
 
-                Assert.AreEqual(RoomAnswer.Ok, host.EndMatch());
+                Assert.AreEqual(RoomAnswer.Ok, host.EndMatch(0));
                 Assert.AreEqual(RoomAnswer.Ok, host.AskVote(RoomVote.Again));
                 Run(() => guest.State.Phase == RoomPhase.Result, "결과");
                 Assert.AreEqual(RoomAnswer.Sent, guest.AskVote(RoomVote.Again));
@@ -123,30 +123,49 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
-        public void PlanOf_RefusesShapesTheDirectorCannotSet()
+        public void PlanOf_SetsEveryShapeWithAPerson_SeatForSeat()
         {
-            // 2:2 와 협동은 방의 규칙이 시작을 막는다. 그 문을 지나쳐 온 조건이 있어도 차림은 만들지 않는다 (S7 이 둘을 함께 넓힌다).
+            // S7a 가 모양을 열었다 (M2 D4): 방의 자리 넷이 차림의 자리 넷으로 그대로 간다. 앞 단계에서는 팀마다 사람 하나인 조건만 차렸다.
             var state = new RoomState();
             state.Match.SetSeat(0, 0, 0, RoomState.NoMate, ItemKind.Yarn);
-            state.Match.SetSeat(1, 1, 0, RoomState.NoMate, ItemKind.Yarn);
+            state.Match.SetSeat(1, 1, 1, RoomState.NoMate, ItemKind.Box);
             state.Match.SetSeat(2, RoomState.NoPeer, 0, 0, ItemKind.None);
             state.Match.SetSeat(3, RoomState.NoPeer, 0, 1, ItemKind.None);
-            Assert.IsFalse(RoomPlans.CanPlan(state.Match), "한 팀에 사람 둘 (협동)");
-            Assert.Throws<InvalidOperationException>(() => RoomPlans.PlanOf(state.Match));
+            state.Match.SetRunner(0, 1);
+            state.Match.SetRunner(1, 3);
+            Assert.IsTrue(RoomPlans.CanPlan(state.Match), "한 팀에 사람 둘 (협동)");
+            OnlinePlan coop = RoomPlans.PlanOf(state.Match);
+            Assert.IsTrue(coop.IsValid(_menu.CourseCount, _menu.CatCount, _menu.LevelCount, _furs.Count));
+            Assert.AreEqual(2, coop.PeopleOn(0));
+            Assert.AreEqual(0, coop.PeopleOn(1));
+            Assert.AreEqual(1, coop.Runner(0), "달리는 자리는 방이 정한 그대로다");
+            Assert.AreEqual(3, coop.Runner(1));
+            Assert.AreEqual(1, coop.Fur(1));
+            Assert.AreEqual(ItemKind.Box, coop.Item(1));
+            Assert.AreEqual(1, coop.Mate(3));
 
             state.Match.SetSeat(2, 2, 0, RoomState.NoMate, ItemKind.Yarn);
             state.Match.SetSeat(3, 3, 0, RoomState.NoMate, ItemKind.Yarn);
-            Assert.IsFalse(RoomPlans.CanPlan(state.Match), "2:2");
+            Assert.IsTrue(RoomPlans.CanPlan(state.Match), "2:2");
+            Assert.IsTrue(RoomPlans.PlanOf(state.Match).IsValid(_menu.CourseCount, _menu.CatCount, _menu.LevelCount, _furs.Count));
             Assert.IsFalse(RoomPlans.CanPlan(null));
 
             state.Match.SetSeat(1, RoomState.NoPeer, 0, 1, ItemKind.None);
             state.Match.SetSeat(3, RoomState.NoPeer, 0, 2, ItemKind.None);
+            state.Match.SetRunner(0, 0);
+            state.Match.SetRunner(1, 2);
             Assert.IsTrue(RoomPlans.CanPlan(state.Match), "1:1");
             OnlinePlan plan = RoomPlans.PlanOf(state.Match);
             Assert.AreEqual(0, plan.Owner(0));
-            Assert.AreEqual(2, plan.Owner(1));
-            Assert.AreEqual(1, plan.Mate(0));
-            Assert.AreEqual(2, plan.Mate(1));
+            Assert.AreEqual(2, plan.Owner(2));
+            Assert.AreEqual(1, plan.Mate(1));
+            Assert.AreEqual(2, plan.Mate(3));
+
+            // 사람이 없는 조건은 차리지 않는다
+            state.Match.SetSeat(0, RoomState.NoPeer, 0, 0, ItemKind.None);
+            state.Match.SetSeat(2, RoomState.NoPeer, 0, 3, ItemKind.None);
+            Assert.IsFalse(RoomPlans.CanPlan(state.Match));
+            Assert.Throws<InvalidOperationException>(() => RoomPlans.PlanOf(state.Match));
         }
 
         private RoomSetup Setup()

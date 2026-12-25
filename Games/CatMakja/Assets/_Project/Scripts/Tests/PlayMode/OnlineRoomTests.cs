@@ -102,8 +102,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             SayLoaded();
             var heardHere = new List<EmoteKind>();
             var heardThere = new List<EmoteKind>();
-            Online.EmoteHeard += heardHere.Add;
-            _remote.EmoteHeard += heardThere.Add;
+            Online.EmoteHeard += (place, emote) => heardHere.Add(emote);
+            _remote.EmoteHeard += (place, emote) => heardThere.Add(emote);
             StepMatch(default);
             Assert.AreEqual(MatchStage.Lineup, Online.Stage);
             Assert.IsTrue(Online.IsPicking && _remote.IsPicking, "대진 카드에서 고르기가 열리지 않았다");
@@ -123,7 +123,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             // 결과 뒤: 방장이 끝을 알리고, 둘 다 한 판 더
             Assert.AreEqual(RoomPhase.Match, host.State.Phase);
             Assert.IsTrue(host.State.IsLive && guest.State.IsLive, "판을 차렸다는 말이 방에 닿지 않았다");
-            Assert.AreEqual(RoomAnswer.Ok, host.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, host.EndMatch(0));
             yield return PlayUntil(() => guest.State.Phase == RoomPhase.Result, "결과 단계");
             Assert.AreEqual(isHost ? RoomAnswer.Ok : RoomAnswer.Sent, _myRoom.AskVote(RoomVote.Again));
             Assert.AreEqual(isHost ? RoomAnswer.Sent : RoomAnswer.Ok, _theirRoom.AskVote(RoomVote.Again));
@@ -132,7 +132,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreNotEqual(_myPlans[0].Seed, _myPlans[1].Seed, "씨앗이 새로 나오지 않았다");
             Assert.AreEqual(1 - _myPlans[0].FirstTeam, _myPlans[1].FirstTeam, "달리는 차례가 바뀌지 않았다");
             Assert.AreEqual(2, _myPlans[1].FirstTurn, "턴 번호가 앞 판과 겹친다");
-            Assert.AreEqual(_myPlans[0].Fur(1), _myPlans[1].Fur(1), "털은 방에서 고른 그대로다");
+            Assert.AreEqual(_myPlans[0].Fur(_myPlans[0].Runner(1)), _myPlans[1].Fur(_myPlans[1].Runner(1)), "털은 방에서 고른 그대로다");
 
             // 둘째 경기: 같은 링크, 새 표. 고르기의 줄도 새 판의 것이다 (앞 판에서 고른 것이 남지 않는다).
             _myPick = ItemKind.Spring;
@@ -371,16 +371,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(a.FirstTeam, b.FirstTeam, what + " 먼저 달리는 팀");
             Assert.AreEqual(a.Delay, b.Delay, what + " 입력 지연");
             Assert.AreEqual(a.FirstTurn, b.FirstTurn, what + " 턴 번호");
-            for (int team = 0; team < OnlinePlan.TeamCount; team++)
+            for (int place = 0; place < OnlinePlan.PlaceCount; place++)
             {
-                Assert.AreEqual(a.Owner(team), b.Owner(team), what + " 팀 " + team + " 의 사람");
-                Assert.AreEqual(a.Fur(team), b.Fur(team), what + " 팀 " + team + " 의 털");
-                Assert.AreEqual(a.Mate(team), b.Mate(team), what + " 팀 " + team + " 의 짝꿍");
-                Assert.AreEqual(a.Item(team), b.Item(team), what + " 팀 " + team + " 의 소품");
+                Assert.AreEqual(a.Owner(place), b.Owner(place), what + " 자리 " + place + " 의 사람");
+                Assert.AreEqual(a.Fur(place), b.Fur(place), what + " 자리 " + place + " 의 털");
+                Assert.AreEqual(a.Mate(place), b.Mate(place), what + " 자리 " + place + " 의 짝꿍");
+                Assert.AreEqual(a.Item(place), b.Item(place), what + " 자리 " + place + " 의 소품");
             }
 
-            Assert.AreNotEqual(a.Owner(0), a.Owner(1), what + ": 두 팀의 사람이 같다");
-            Assert.AreNotEqual(a.Mate(0), a.Mate(1), what + ": 두 팀의 짝꿍이 같다");
+            for (int team = 0; team < OnlinePlan.TeamCount; team++) Assert.AreEqual(a.Runner(team), b.Runner(team), what + " 팀 " + team + " 의 달리는 자리");
+            Assert.AreNotEqual(a.Owner(a.Runner(0)), a.Owner(a.Runner(1)), what + ": 두 팀의 사람이 같다");
+            Assert.AreNotEqual(a.Mate(a.Runner(0) ^ 1), a.Mate(a.Runner(1) ^ 1), what + ": 두 팀의 짝꿍이 같다");
         }
 
         // 대진 카드의 사람: 소품을 고르고 때가 되면 "다 골랐다" 를 누른다

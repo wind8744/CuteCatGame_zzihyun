@@ -43,6 +43,7 @@ namespace CatGames.CatMakja.Tests.Net
                 FirstTeam = m.FirstTeam;
                 FirstTurn = m.FirstTurn;
                 Delay = m.Delay;
+                Series = m.Game + "/" + m.Games + " " + m.Wins(0) + ":" + m.Wins(1) + " 달림 " + m.Runner(0) + "," + m.Runner(1);
                 Seats = string.Empty;
                 for (int seat = 0; seat < RoomState.SeatCount; seat++)
                 {
@@ -59,9 +60,12 @@ namespace CatGames.CatMakja.Tests.Net
             public int Delay { get; }
             public string Seats { get; }
 
+            /// <summary>시리즈의 자리 (M2 S7a): 몇째 판 / 길이, 승수, 팀마다 달리는 자리.</summary>
+            public string Series { get; }
+
             public override string ToString()
             {
-                return "#" + Number + " 씨앗 " + Seed + " 코스 " + Course + " 수준 " + Level + " 먼저 " + FirstTeam + " 턴 " + FirstTurn + " D " + Delay + " 자리 " + Seats;
+                return "#" + Number + " 씨앗 " + Seed + " 코스 " + Course + " 수준 " + Level + " 먼저 " + FirstTeam + " 턴 " + FirstTurn + " D " + Delay + " 자리 " + Seats + "판 " + Series;
             }
         }
     }

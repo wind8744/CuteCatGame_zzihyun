@@ -213,7 +213,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return ShowsTrouble(RoomTrouble.MatchRunning, TroubleNext.Retry);
 
             // 경기가 끝나고 방장이 방으로 돌아오면 다시 해 보기로 들어간다
-            Assert.AreEqual(RoomAnswer.Ok, host.Room.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, host.Room.EndMatch(0));
             host.Room.AskVote(RoomVote.Lobby);
             yield return Lobby(() => host.Room.State.Phase == RoomPhase.Lobby, "방장이 방으로");
             yield return Tap(TroubleNextButton);

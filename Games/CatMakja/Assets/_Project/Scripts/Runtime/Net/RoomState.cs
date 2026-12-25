@@ -166,7 +166,7 @@ namespace CatGames.CatMakja.Net
             RoomMatch a = Match;
             RoomMatch b = other.Match;
             if (a.Number != b.Number || a.Seed != b.Seed || a.Course != b.Course || a.Level != b.Level) return false;
-            if (a.FirstTeam != b.FirstTeam || a.FirstTurn != b.FirstTurn || a.Delay != b.Delay) return false;
+            if (a.FirstTeam != b.FirstTeam || a.FirstTurn != b.FirstTurn || a.Delay != b.Delay || !a.SameSeries(b)) return false;
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 if (a.Peer(seat) != b.Peer(seat) || a.Fur(seat) != b.Fur(seat) || a.Mate(seat) != b.Mate(seat) || a.Item(seat) != b.Item(seat)) return false;
@@ -284,6 +284,13 @@ namespace CatGames.CatMakja.Net
             w.Byte(m.FirstTeam);
             w.Byte(m.FirstTurn);
             w.Byte(m.Delay);
+            w.Byte(m.Games);
+            w.Byte(m.Game);
+            w.Byte(m.Wins(0));
+            w.Byte(m.Wins(1));
+            w.Byte(m.Winner == RoomMatch.Undecided ? RoomWire.Nobody : m.Winner);
+            w.Byte(m.Runner(0));
+            w.Byte(m.Runner(1));
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 w.Byte(m.Peer(seat) == NoPeer ? RoomWire.Nobody : m.Peer(seat));
@@ -336,6 +343,14 @@ namespace CatGames.CatMakja.Net
             m.FirstTeam = r.Byte();
             m.FirstTurn = r.Byte();
             m.Delay = r.Byte();
+            int games = r.Byte();
+            int game = r.Byte();
+            int winsA = r.Byte();
+            int winsB = r.Byte();
+            int winner = r.Byte();
+            m.SetSeries(games, game, winsA, winsB, winner == RoomWire.Nobody ? RoomMatch.Undecided : winner);
+            m.SetRunner(0, r.Byte());
+            m.SetRunner(1, r.Byte());
             if (r.IsBroken || m.Number < 0 || !limits.HasCourse(m.Course) || m.Level >= limits.LevelCount) return false;
             if (m.FirstTeam >= TeamCount || m.Delay > RoomMatch.MaxDelay) return false;
             for (int seat = 0; seat < SeatCount; seat++)
@@ -357,7 +372,7 @@ namespace CatGames.CatMakja.Net
                 }
             }
 
-            return true;
+            return m.IsSound(Phase == RoomPhase.Result);
         }
 
         // 선 위의 자리 하나: 사람이면 기기 번호와 털이 범위 안이고 고양이가 없다, AI 면 고양이가 범위 안이고 털이 0 이다

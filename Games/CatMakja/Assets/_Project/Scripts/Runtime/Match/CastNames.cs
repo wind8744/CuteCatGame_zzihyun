@@ -16,7 +16,7 @@ namespace CatGames.CatMakja.Match
         public const HumanNaming Scheme = HumanNaming.Fur;
 
         /// <summary>
-        /// 털로 부르는 이름의 키 앞부분. 뒤에 HeroFursAsset 의 이름이 붙고, 같은 털이 둘이면 그 뒤에 점과 번호가 붙는다 ("name.fur.Tuxedo.2").
+        /// 털로 부르는 이름의 키 앞부분. 뒤에 HeroFursAsset 의 이름이 붙고, 같은 털이 둘 이상이면 그 뒤에 점과 번호가 붙는다 ("name.fur.Tuxedo.2").
         /// 털 고르기 화면의 이름 (fur.*) 과 따로 둔다: 대진 카드의 이름 칸에 들어가는 짧은 글이어야 한다.
         /// </summary>
         public const string FurKeyPrefix = "name.fur.";
@@ -26,7 +26,7 @@ namespace CatGames.CatMakja.Match
         public const string AllyKey = "name.Ally";
 
         /// <summary>같은 털에 붙는 번호의 끝 (1 .. MaxNumber). 온라인의 사람 수다.</summary>
-        public const int MaxNumber = OnlinePlan.TeamCount;
+        public const int MaxNumber = OnlinePlan.PlaceCount;
 
         private const string NumberDot = ".";
 

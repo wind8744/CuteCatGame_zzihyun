@@ -9,6 +9,7 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Net;
+using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 
 namespace CatGames.CatMakja.Tests.Editor
@@ -20,6 +21,8 @@ namespace CatGames.CatMakja.Tests.Editor
     public sealed class CastNamesTests
     {
         private const string CatPrefix = "cat.";
+        private const int Me = 0;
+        private const int Other = 1;
 
         [Test]
         public void FurNames_WhenTheTwoFursDiffer_AreTheFurs_AndTheAiKeepsItsOwnName()
@@ -51,6 +54,64 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.AreEqual(CastNames.FurKeyPrefix + "Tuxedo.2", teamOne);
             Assert.AreEqual(teamZero, Key(second, OnlineCast.RivalIndex, HumanNaming.Fur), "두 기기가 같은 고양이를 다른 번호로 부른다");
             Assert.AreEqual(teamOne, Key(second, OnlineCast.MyIndex, HumanNaming.Fur), "두 기기가 같은 고양이를 다른 번호로 부른다");
+        }
+
+        [Test]
+        public void FurNames_WhenTeammatesPickTheSameFur_AreStillToldApart_TheSameOnEveryDevice()
+        {
+            // 2:2 에서 넷이 모두 같은 털이다 (M2 S7a): 같은 편의 두 사람도 다른 번호로 불린다. 번호는 방의 자리 차례라 어느 기기에서나 같다.
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            int tuxedo = furs.IndexOf("Tuxedo");
+            var plan = new OnlinePlan();
+            for (int place = 0; place < OnlinePlan.PlaceCount; place++) plan.SetHuman(place, place, tuxedo, ItemKind.Yarn);
+
+            var seen = new Dictionary<int, string>();
+            for (int peer = 0; peer < OnlinePlan.PlaceCount; peer++)
+            {
+                OnlineCast cast = CastOf(plan, peer);
+                var mine = new HashSet<string>();
+                for (int i = 0; i < cast.Count; i++)
+                {
+                    string key = Key(cast, i, HumanNaming.Fur);
+                    Assert.IsTrue(mine.Add(key), "기기 " + peer + " 에서 두 사람이 같은 이름이다: " + key);
+                }
+
+                Assert.AreEqual(CastNames.FurKeyPrefix + "Tuxedo." + (peer + 1), Key(cast, OnlineCast.MyIndex, HumanNaming.Fur), "번호는 방의 자리 차례다");
+                Assert.AreEqual(CastSide.Ally, cast.NameOf(OnlineCast.AllyIndex).Side);
+                Assert.AreEqual(CastNames.FurKeyPrefix + "Tuxedo." + ((peer ^ 1) + 1), Key(cast, OnlineCast.AllyIndex, HumanNaming.Fur), "같은 편의 사람");
+                seen[peer] = Key(cast, OnlineCast.MyIndex, HumanNaming.Fur);
+            }
+
+            Assert.AreEqual(OnlinePlan.PlaceCount, new HashSet<string>(seen.Values).Count);
+            Assert.AreEqual(OnlinePlan.PlaceCount, CastNames.MaxNumber, "번호의 글이 사람 수만큼 있다");
+        }
+
+        [Test]
+        public void FurNames_NumberOnlyTheFursThatCollide_AndCoopHasNoRival()
+        {
+            // 협동: 팀 0 에 사람 둘 (같은 털), 팀 1 은 AI 둘. 겹친 털만 번호가 붙고, 상대 편의 둘은 제 이름이다.
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            var plan = new OnlinePlan();
+            plan.SetHuman(0, Me, furs.IndexOf("CheeseTabby"), ItemKind.Yarn);
+            plan.SetHuman(1, Other, furs.IndexOf("CheeseTabby"), ItemKind.Yarn);
+            plan.SetAi(2, 0, ItemKind.None);
+            plan.SetAi(3, 1, ItemKind.None);
+            plan.SetRunner(0, 1);
+
+            OnlineCast cast = CastOf(plan, Other);
+
+            Assert.AreEqual(CastNames.FurKeyPrefix + "CheeseTabby.2", Key(cast, OnlineCast.MyIndex, HumanNaming.Fur));
+            Assert.AreEqual(CastNames.FurKeyPrefix + "CheeseTabby.1", Key(cast, OnlineCast.AllyIndex, HumanNaming.Fur));
+            Assert.AreEqual(CastNames.AllyKey, Key(cast, OnlineCast.AllyIndex, HumanNaming.Seat));
+            Assert.AreEqual(CastSide.Ai, cast.NameOf(OnlineCast.RivalIndex).Side);
+            Assert.AreEqual(CastSide.Ai, cast.NameOf(OnlineCast.RivalMateIndex).Side);
+            Assert.IsFalse(cast.IsHumanAt(OnlineCast.RivalIndex));
+            Assert.AreNotSame(cast.Get(OnlineCast.RivalIndex), cast.Get(OnlineCast.RivalMateIndex));
+
+            plan.SetHuman(1, Other, furs.IndexOf("Tuxedo"), ItemKind.Yarn);
+            cast = CastOf(plan, Other);
+            Assert.AreEqual(CastNames.FurKeyPrefix + "Tuxedo", Key(cast, OnlineCast.MyIndex, HumanNaming.Fur), "혼자 고른 털에는 번호가 없다");
+            Assert.AreEqual(CastNames.FurKeyPrefix + "CheeseTabby", Key(cast, OnlineCast.AllyIndex, HumanNaming.Fur));
         }
 
         [Test]
@@ -175,10 +236,21 @@ namespace CatGames.CatMakja.Tests.Editor
             return CastNames.KeyOf(cast.NameOf(index), cast.Get(index), CatPrefix, scheme);
         }
 
+        // 1:1 의 배역: 나는 myTeam 의 사람이고 상대는 다른 팀의 사람이다 (팀마다 AI 짝꿍 하나)
         private static OnlineCast Cast(string myFur, int myTeam, string rivalFur)
         {
-            PersonaAsset hero = Load(BalanceReport.Hero);
-            return new OnlineCast(hero, null, myFur, myTeam, Load(BalanceReport.Kkami), null, rivalFur, Load(BalanceReport.Mochi));
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            var plan = new OnlinePlan();
+            plan.SetTeam(myTeam, Me, furs.IndexOf(myFur), 0, ItemKind.Yarn, ItemKind.None);
+            plan.SetTeam(1 - myTeam, Other, furs.IndexOf(rivalFur), 1, ItemKind.Yarn, ItemKind.None);
+            return CastOf(plan, Me);
+        }
+
+        private static OnlineCast CastOf(OnlinePlan plan, int peer)
+        {
+            var furs = MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs);
+            var menu = MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu);
+            return new OnlineCast(plan, plan.PlaceOf(peer), Load(BalanceReport.Hero), menu, furs);
         }
 
         private static PersonaAsset Load(string name)

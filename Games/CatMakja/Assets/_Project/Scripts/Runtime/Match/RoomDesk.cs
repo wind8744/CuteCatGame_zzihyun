@@ -193,9 +193,9 @@ namespace CatGames.CatMakja.Match
         }
 
         /// <summary>방장의 경기가 결과에 닿았거나 접혔다: 방을 결과 단계로 넘긴다. 손님이 부르면 아무 일도 없다.</summary>
-        public void EndMatch()
+        public void EndMatch(int winner)
         {
-            if (Stage == DeskStage.Joined && IsHost && Room.State.Phase == RoomPhase.Match) Room.EndMatch();
+            if (Stage == DeskStage.Joined && IsHost && Room.State.Phase == RoomPhase.Match) Room.EndMatch(winner);
         }
 
         /// <summary>

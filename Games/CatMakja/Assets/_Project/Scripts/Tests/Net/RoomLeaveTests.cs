@@ -78,7 +78,7 @@ namespace CatGames.CatMakja.Tests.Net
             RoomBed.AssertSound(s, "사라진 뒤");
 
             // 혼자 남은 방장: 한 판 더를 골라도 열 수 없으니 방으로 간다
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Again));
             Assert.AreEqual(RoomPhase.Lobby, s.Phase);
             Assert.AreEqual(RoomStartBlock.NeedPeople, bed.HostRoom.StartBlock);
@@ -89,7 +89,7 @@ namespace CatGames.CatMakja.Tests.Net
         {
             RoomBed bed = RoomBed.Pair();
             RoomMoves.Begin(bed);
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Again));
             bed.Sync();
             Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase);
@@ -232,7 +232,7 @@ namespace CatGames.CatMakja.Tests.Net
             if (phase != RoomPhase.Lobby) RoomMoves.Begin(bed);
             if (phase == RoomPhase.Result)
             {
-                bed.HostRoom.EndMatch();
+                bed.HostRoom.EndMatch(0);
                 bed.Sync();
             }
 

@@ -762,12 +762,18 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby", "치즈 태비", "Cheese"),
                 new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.1", "치즈 1번", "Cheese 1"),
                 new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.2", "치즈 2번", "Cheese 2"),
+                new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.3", "치즈 3번", "Cheese 3"),
+                new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.4", "치즈 4번", "Cheese 4"),
                 new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo", "턱시도", "Tuxedo"),
                 new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.1", "턱시도 1번", "Tuxedo 1"),
                 new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.2", "턱시도 2번", "Tuxedo 2"),
+                new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.3", "턱시도 3번", "Tuxedo 3"),
+                new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.4", "턱시도 4번", "Tuxedo 4"),
                 new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby", "회색 태비", "Grey"),
                 new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.1", "회색 1번", "Grey 1"),
                 new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.2", "회색 2번", "Grey 2"),
+                new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.3", "회색 3번", "Grey 3"),
+                new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.4", "회색 4번", "Grey 4"),
 
                 // 시안 B: 보는 쪽에서의 자리. 나는 주인공 (cat.Hero) 그대로다.
                 new MakjaLine(CastNames.RivalKey, "도전자", "Rival"),

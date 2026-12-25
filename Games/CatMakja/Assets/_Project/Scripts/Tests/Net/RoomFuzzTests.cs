@@ -244,7 +244,8 @@ namespace CatGames.CatMakja.Tests.Net
             Bad("방장이 없는 방", Body + 7, 5);
             Bad("없는 답", 2, 10);
 
-            // 경기가 실린 상태: 방의 자리 뒤로 번호 4, 씨앗 4, 코스, 수준, 먼저 달리는 팀, 첫 턴, 지연, 자리 넷 × (사람, 털, 고양이, 소품)
+            // 경기가 실린 상태: 방의 자리 뒤로 번호 4, 씨앗 4, 코스, 수준, 먼저 달리는 팀, 첫 턴, 지연,
+            // 시리즈 일곱 (길이, 몇째 판, 승수 둘, 이긴 팀, 달리는 자리 둘. 규약 3), 자리 넷 × (사람, 털, 고양이, 소품)
             var playing = new RoomState { Phase = RoomPhase.Match };
             playing.SetHuman(0, host, 0);
             playing.SetAi(1, 0);
@@ -263,7 +264,8 @@ namespace CatGames.CatMakja.Tests.Net
             playing.Match.SetSeat(3, RoomState.NoPeer, 0, 2, ItemKind.None);
             source = playing;
             const int MatchBody = Body + 7 + 16;
-            const int MatchSeats = MatchBody + 13;
+            const int Series = MatchBody + 13;
+            const int MatchSeats = Series + 7;
             Bad("경기가 실린 없는 단계", Body + 4, 3);
             Bad("경기 번호가 음수", MatchBody + 3, 0x80);
             Bad("경기의 코스가 목록 밖", MatchBody + 8, 1);
@@ -275,6 +277,18 @@ namespace CatGames.CatMakja.Tests.Net
             Bad("경기의 없는 소품", MatchSeats + 3, 6);
             Bad("경기의 같은 고양이가 두 자리", MatchSeats + 4 + 2, 2);
             Bad("경기의 한 사람이 두 자리", MatchSeats + 8, host);
+            Bad("없는 시리즈 길이 (0)", Series, 0);
+            Bad("없는 시리즈 길이 (2)", Series, 2);
+            Bad("치른 판보다 앞선 판 번호", Series + 1, 1);
+            Bad("판 번호보다 많은 승수", Series + 2, 1);
+            Bad("한 판짜리에서 이미 이긴 팀", Series + 3, 1);
+            Bad("흐르는 경기의 이긴 팀", Series + 4, 0);
+            Bad("흐르는 경기가 접혔다", Series + 4, RoomMatch.Voided);
+            Bad("사람이 있는 팀에서 AI 가 달린다", Series + 5, 1);
+            Bad("남의 팀 자리가 달린다", Series + 5, 2);
+            Bad("없는 자리가 달린다", Series + 5, 4);
+            Bad("없는 자리가 달린다 (255)", Series + 6, 255);
+            Bad("남의 팀 자리가 달린다 (팀 1)", Series + 6, 0);
 
             Assert.AreEqual(1u, room.State.Revision, "하나도 받지 않았다");
             Assert.AreEqual(RoomStatus.Joined, room.Status);

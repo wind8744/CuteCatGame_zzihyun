@@ -145,7 +145,7 @@ namespace CatGames.CatMakja.Tests.Net
             RoomMoves.Begin(bed);
             if (isResult)
             {
-                Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+                Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
                 bed.Sync();
             }
 

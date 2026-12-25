@@ -245,7 +245,7 @@ namespace CatGames.CatMakja.Tests.Net
         {
             RoomBed bed = RoomBed.Pair();
             RoomMoves.Begin(bed);
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             bed.Sync();
             Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[Guest].AskVote(RoomVote.Again));
             bed.Sync();
@@ -278,7 +278,7 @@ namespace CatGames.CatMakja.Tests.Net
                 "앞 경기에서 늦게 온 말이 새 경기를 열지 못한다");
 
             RoomMoves.Load(bed);
-            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch());
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
             bed.Sync();
             Assert.AreEqual(RoomAnswer.WrongPhase, bed.Rooms[Guest].AskLoaded(), "결과 단계");
         }

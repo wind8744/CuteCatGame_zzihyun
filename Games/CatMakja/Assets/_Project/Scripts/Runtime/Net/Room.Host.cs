@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.Net
         private const int TurnsPerMatch = 2;
         private const int TurnNumbers = TurnSetup.MaxTurn + 1;
         private const uint CourseStream = 0xC0u;
+        private const uint OrderStream = 0x5Eu;
 
         private readonly bool[] _member = new bool[MaxPeers];
         private readonly RoomEnd[] _refusal = new RoomEnd[MaxPeers];
@@ -23,6 +24,10 @@ namespace CatGames.CatMakja.Net
         private readonly bool[] _late = new bool[MaxPeers];
         private int _matches;
         private int _lastFirstTeam;
+
+        // 이어 가는 시리즈 (M2 D5): 결과에서 모두가 한 판 더를 고르면 다음 판이고, 방으로 돌아가면 버린다. 달리는 차례의 첫 사람은 시리즈의 씨앗이 정한다.
+        private bool _hasSeries;
+        private uint _seriesSeed;
 
         // 시작한 경기를 모두가 열기를 기다린 시간 (이 기기가 깨어 있던 시간으로 잰다)
         private double _opening;
@@ -178,6 +183,8 @@ namespace CatGames.CatMakja.Net
         {
             if (ask == RoomAsk.EndMatch)
             {
+                RoomMatch m = State.Match;
+                m.SetSeries(m.Games, m.Game, m.Wins(0) + (a == 0 ? 1 : 0), m.Wins(1) + (a == 1 ? 1 : 0), a);
                 State.Phase = RoomPhase.Result;
                 State.ClearVotes();
                 Commit();
@@ -190,7 +197,8 @@ namespace CatGames.CatMakja.Net
             return true;
         }
 
-        // 결과 뒤의 뜻을 모은다: 하나라도 방으로면 모두 방으로, 모두 한 판 더면 새 경기 (그 모양으로 열 수 없으면 방으로)
+        // 결과 뒤의 뜻을 모은다: 하나라도 방으로면 모두 방으로, 모두 한 판 더면 새 경기 (그 모양으로 열 수 없으면 방으로).
+        // 시리즈가 끝나지 않았으면 한 판 더가 그 시리즈의 다음 판이다.
         private void Settle()
         {
             if (State.Phase != RoomPhase.Result) return;
@@ -214,6 +222,7 @@ namespace CatGames.CatMakja.Net
 
         private void BackToLobby()
         {
+            _hasSeries = false;
             State.Phase = RoomPhase.Lobby;
             State.ClearVotes();
             State.ResetLoaded(false);
@@ -251,6 +260,7 @@ namespace CatGames.CatMakja.Net
                 m.SetSeat(seat, State.Peer(seat), State.Fur(seat), State.Mate(seat), isHuman ? _limits.StartItem : _limits.MateItem);
             }
 
+            BeginGame(m, seed);
             _lastFirstTeam = m.FirstTeam;
             State.Phase = RoomPhase.Match;
             State.ClearVotes();
@@ -258,6 +268,45 @@ namespace CatGames.CatMakja.Net
             _opening = 0.0;
             _started = true;
             Commit();
+        }
+
+        // 시리즈의 칸을 채운다. 끝나지 않은 시리즈가 있으면 그 다음 판이고 (접힌 판은 같은 번호로 다시 한다), 없으면 새 시리즈다:
+        // 지금 어느 팀이든 사람이 둘이면 3판 2선승, 아니면 한 판. 길이는 여기서 굳는다 (도중에 누가 나가도 그대로다).
+        private void BeginGame(RoomMatch m, uint seed)
+        {
+            if (_hasSeries && !m.IsSeriesOver)
+            {
+                m.SetSeries(m.Games, m.Wins(0) + m.Wins(1), m.Wins(0), m.Wins(1), RoomMatch.Undecided);
+            }
+            else
+            {
+                bool isSeries = State.PeopleOn(0) > 1 || State.PeopleOn(1) > 1;
+                m.SetSeries(isSeries ? RoomMatch.SeriesGames : RoomMatch.SingleGame, 0, 0, 0, RoomMatch.Undecided);
+                _seriesSeed = SimRandom.Mix(seed, OrderStream);
+                _hasSeries = true;
+            }
+
+            for (int team = 0; team < RoomState.TeamCount; team++)
+            {
+                m.SetRunner(team, RunnerOf(team, m.Game + (int)((_seriesSeed >> team) & 1u)));
+            }
+        }
+
+        // 그 팀에서 turn 째로 달릴 자리: 팀의 사람들이 자리 차례로 번갈아 달린다. 사람이 없는 팀은 AI 둘이 번갈아 달린다.
+        // 지금 방에 있는 사람으로 센다: 도중에 한 사람이 나갔으면 남은 사람이 매 판 달린다.
+        private int RunnerOf(int team, int turn)
+        {
+            int first = team * RoomState.SeatsPerTeam;
+            int people = State.PeopleOn(team);
+            int pick = turn % (people > 0 ? people : RoomState.SeatsPerTeam);
+            for (int seat = first; seat < first + RoomState.SeatsPerTeam; seat++)
+            {
+                if (people > 0 && !State.IsHuman(seat)) continue;
+                if (pick == 0) return seat;
+                pick--;
+            }
+
+            return first;
         }
 
         // 가장 먼 쌍의 한쪽 지연 (초): 방장과 손님은 왕복의 반, 손님끼리는 방장을 두 번 건넌다
