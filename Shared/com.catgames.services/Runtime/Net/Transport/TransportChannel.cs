@@ -127,6 +127,9 @@ namespace CatGames.Net.Transport
             }
         }
 
+        // 직접 UDP 의 입구 둘은 에디터와 Development 빌드에만 있다: 배포 빌드에는 이 채널을 만드는 길이 없다 (릴레이의 입구는 S8 이 따로 더한다).
+        // 이 둘을 부르는 줄도 같은 조건 안에만 둔다 (LoopbackRoomServiceTests 가 본다).
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>
         /// 이 컴퓨터 안에서만 듣는 방을 연다 (127.0.0.1, 직접 UDP). 개발용이다: 밖에서는 닿지 않는다.
         /// 묶지 못하면 닫힌 채널이 나온다 (OpenFailure 가 LocalError).
@@ -141,6 +144,7 @@ namespace CatGames.Net.Transport
         {
             return new TransportChannel(settings, false);
         }
+#endif
 
         public int MaxPayload(NetDelivery delivery)
         {

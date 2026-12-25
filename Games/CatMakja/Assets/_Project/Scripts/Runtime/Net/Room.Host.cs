@@ -1,0 +1,362 @@
+using CatGames.CatMakja.Sim;
+using CatGames.Net;
+
+namespace CatGames.CatMakja.Net
+{
+    // 방장의 방: 인사를 가려 받고, 청을 검사해 넣고, 상태를 돌리고, 경기를 연다
+    public sealed partial class Room
+    {
+        private const int TurnsPerMatch = 2;
+        private const int TurnNumbers = TurnSetup.MaxTurn + 1;
+        private const uint CourseStream = 0xC0u;
+
+        private readonly bool[] _member = new bool[MaxPeers];
+        private readonly RoomEnd[] _refusal = new RoomEnd[MaxPeers];
+        private readonly bool[] _owesState = new bool[MaxPeers];
+        private readonly bool[] _owesRefusal = new bool[MaxPeers];
+        private readonly int[] _seq = new int[MaxPeers];
+        private readonly RoomAnswer[] _reply = new RoomAnswer[MaxPeers];
+        private readonly double[] _heard = new double[MaxPeers];
+        private readonly double[] _quiet = new double[MaxPeers];
+        private int _matches;
+        private int _lastFirstTeam;
+
+        private void OpenAsHost()
+        {
+            State.SetHuman(0, LocalId, _setup.Fur);
+            for (int seat = 1; seat < RoomState.SeatCount; seat++)
+            {
+                State.SetAi(seat, seat - 1);
+            }
+
+            State.Revision = 1u;
+            Status = RoomStatus.Joined;
+            _changed = true;
+        }
+
+        private void HostHears(int from, int kind, ref NetReader r)
+        {
+            if (from < 0 || from >= MaxPeers || from == LocalId)
+            {
+                Stats.Unwelcome++;
+                return;
+            }
+
+            switch (kind)
+            {
+                case RoomWire.Hello:
+                    HearHello(from, ref r);
+                    break;
+                case RoomWire.Ask:
+                    HearAsk(from, ref r);
+                    break;
+                default:
+                    Stats.Unknown++;
+                    break;
+            }
+        }
+
+        private void HearHello(int from, ref NetReader r)
+        {
+            // 규약 번호와 빌드 번호는 어느 버전에서나 맨 앞이다: 번호가 다르면 뒤는 읽지 않는다
+            int version = r.Byte();
+            int build = r.Int();
+            if (r.IsBroken)
+            {
+                Stats.Broken++;
+                return;
+            }
+
+            if (_member[from] || _refusal[from] != RoomEnd.None)
+            {
+                Stats.Unwelcome++;
+                return;
+            }
+
+            if (version != RoomWire.Version)
+            {
+                TurnAway(from, RoomEnd.Version, build);
+                return;
+            }
+
+            uint sim = r.UInt();
+            uint lists = r.UInt();
+            uint floats = r.UInt();
+            int fur = r.Byte();
+            if (r.IsBroken || r.Left != 0)
+            {
+                Stats.Broken++;
+                return;
+            }
+
+            RoomIdentity me = _setup.Identity;
+            int seat = _rules.FreeSeat(State);
+            if (sim != me.SimPrint || lists != _limits.Print()) TurnAway(from, RoomEnd.Version, build);
+            else if (floats != me.FloatClass) TurnAway(from, RoomEnd.DeviceClass, build);
+            else if (State.Phase != RoomPhase.Lobby) TurnAway(from, RoomEnd.MatchRunning, build);
+            else if (State.PeopleCount >= _rules.MaxPeople || seat == RoomState.NoSeat) TurnAway(from, RoomEnd.RoomFull, build);
+            else Admit(from, seat, fur < _limits.FurCount ? fur : 0);
+        }
+
+        private void Admit(int peer, int seat, int fur)
+        {
+            _member[peer] = true;
+            _seq[peer] = 0;
+            _reply[peer] = RoomAnswer.Ok;
+            _heard[peer] = _link.LastHeard(peer);
+            _quiet[peer] = 0.0;
+            State.SetHuman(seat, peer, fur);
+
+            // 사람이 늘었다: 먼저 준비한 사람은 새 모양을 보고 다시 준비한다
+            State.Restamp();
+            Commit();
+        }
+
+        private void TurnAway(int peer, RoomEnd reason, int build)
+        {
+            _refusal[peer] = reason;
+            Stats.TurnedAway++;
+            _turnedAway = true;
+            _awayReason = reason;
+            _awayBuild = build;
+            SendRefusal(peer);
+        }
+
+        private void HearAsk(int from, ref NetReader r)
+        {
+            int seq = r.Byte();
+            int ask = r.Byte();
+            int a = r.Byte();
+            int b = r.Byte();
+            if (r.IsBroken || r.Left != 0)
+            {
+                Stats.Broken++;
+                return;
+            }
+
+            if (!_member[from])
+            {
+                Stats.Unwelcome++;
+                return;
+            }
+
+            if (ask == (int)RoomAsk.None || ask > (int)RoomAsk.EndMatch)
+            {
+                Stats.Unknown++;
+                return;
+            }
+
+            if (seq == _seq[from])
+            {
+                // 같은 청이 두 번 왔다 (신뢰 길에서는 없는 일이다)
+                Stats.Stale++;
+                return;
+            }
+
+            RoomAnswer verdict = _rules.Judge(State, _limits, from, LocalId, (RoomAsk)ask, a, b);
+            _seq[from] = seq;
+            _reply[from] = verdict;
+            if (verdict != RoomAnswer.Ok)
+            {
+                Stats.Rejected++;
+                SendState(from);
+                return;
+            }
+
+            // 바뀐 것이 없으면 (같은 값을 다시 골랐다) 청한 손님에게만 답한다
+            if (!Take(from, (RoomAsk)ask, a, b)) SendState(from);
+        }
+
+        // 검사를 지난 일을 넣는다 (방장의 제 일도 여기로 온다). 상태가 바뀌었으면 모두에게 돌리고 참이다.
+        private bool Take(int peer, RoomAsk ask, int a, int b)
+        {
+            if (ask == RoomAsk.EndMatch)
+            {
+                State.Phase = RoomPhase.Result;
+                State.ClearVotes();
+                Commit();
+                return true;
+            }
+
+            if (!_rules.Apply(State, peer, ask, a, b)) return false;
+            Commit();
+            if (ask == RoomAsk.Vote) Settle();
+            return true;
+        }
+
+        // 결과 뒤의 뜻을 모은다: 하나라도 방으로면 모두 방으로, 모두 한 판 더면 새 경기 (그 모양으로 열 수 없으면 방으로)
+        private void Settle()
+        {
+            if (State.Phase != RoomPhase.Result) return;
+            bool isEveryoneIn = true;
+            for (int seat = 0; seat < RoomState.SeatCount; seat++)
+            {
+                if (!State.IsHuman(seat)) continue;
+                if (State.Vote(seat) == RoomVote.Lobby)
+                {
+                    BackToLobby();
+                    return;
+                }
+
+                if (State.Vote(seat) != RoomVote.Again) isEveryoneIn = false;
+            }
+
+            if (!isEveryoneIn) return;
+            if (_rules.ShapeBlock(State) == RoomStartBlock.None && IsMeasured()) Begin();
+            else BackToLobby();
+        }
+
+        private void BackToLobby()
+        {
+            State.Phase = RoomPhase.Lobby;
+            State.ClearVotes();
+            State.Restamp();
+            Commit();
+        }
+
+        // 경기를 연다: 지금의 방을 굳혀 조건을 만든다. 씨앗은 경기마다 새로 나오고, 달리는 차례는 판마다 바뀌고, 턴 번호는 둘씩 오른다.
+        private void Begin()
+        {
+            RoomMatch m = State.Match;
+            int number = _matches++;
+            uint seed = SimRandom.Mix(_setup.Seed, (uint)number + 1u);
+            if (seed == 0u) seed = 1u;
+            m.Number = number;
+            m.Seed = seed;
+            m.Course = State.Course == RoomState.AnyCourse
+                ? _limits.CourseAt((int)(SimRandom.Mix(seed, CourseStream) % (uint)_limits.CourseCount))
+                : State.Course;
+            m.Level = _limits.Level;
+            m.FirstTeam = number == 0 ? (int)(seed & 1u) : 1 - _lastFirstTeam;
+            m.FirstTurn = (number * TurnsPerMatch) % TurnNumbers;
+            m.Delay = _setup.Rollback.DelayFor(FarthestOneWay());
+            if (m.Delay > RoomMatch.MaxDelay) m.Delay = RoomMatch.MaxDelay;
+            for (int seat = 0; seat < RoomState.SeatCount; seat++)
+            {
+                bool isHuman = State.IsHuman(seat);
+                m.SetSeat(seat, State.Peer(seat), State.Fur(seat), State.Mate(seat), isHuman ? _limits.StartItem : _limits.MateItem);
+            }
+
+            _lastFirstTeam = m.FirstTeam;
+            State.Phase = RoomPhase.Match;
+            State.ClearVotes();
+            _started = true;
+            Commit();
+        }
+
+        // 가장 먼 쌍의 한쪽 지연 (초): 방장과 손님은 왕복의 반, 손님끼리는 방장을 두 번 건넌다
+        private double FarthestOneWay()
+        {
+            double first = 0.0;
+            double second = 0.0;
+            for (int seat = 0; seat < RoomState.SeatCount; seat++)
+            {
+                int peer = State.Peer(seat);
+                if (peer == RoomState.NoPeer || peer == LocalId) continue;
+                double oneWay = _link.Clock(peer).Rtt * 0.5;
+                if (oneWay > first)
+                {
+                    second = first;
+                    first = oneWay;
+                }
+                else if (oneWay > second)
+                {
+                    second = oneWay;
+                }
+            }
+
+            return first + second;
+        }
+
+        // 손님마다 지연을 한 번은 쟀는가
+        private bool IsMeasured()
+        {
+            for (int seat = 0; seat < RoomState.SeatCount; seat++)
+            {
+                int peer = State.Peer(seat);
+                if (peer != RoomState.NoPeer && peer != LocalId && _link.Clock(peer).Samples == 0) return false;
+            }
+
+            return true;
+        }
+
+        // 손님이 방을 떠났다 (나감, 끊김, 침묵): 그 자리를 AI 로 돌린다. 경기 중이면 경기의 조건은 그대로고 감독이 그 자리를 대신한다.
+        private void Remove(int peer)
+        {
+            _member[peer] = false;
+            _owesState[peer] = false;
+            int seat = State.SeatOf(peer);
+            if (seat == RoomState.NoSeat) return;
+            int mate = _rules.FreeMate(State, _limits);
+            State.SetAi(seat, mate);
+            if (State.Phase == RoomPhase.Lobby) State.Restamp();
+            Commit();
+            Settle();
+        }
+
+        private void Forget(int peer)
+        {
+            _member[peer] = false;
+            _refusal[peer] = RoomEnd.None;
+            _owesState[peer] = false;
+            _owesRefusal[peer] = false;
+            _seq[peer] = 0;
+            _reply[peer] = RoomAnswer.Ok;
+            _quiet[peer] = 0.0;
+        }
+
+        private void Commit()
+        {
+            State.Revision++;
+            _changed = true;
+            for (int peer = 0; peer < MaxPeers; peer++)
+            {
+                if (_member[peer]) SendState(peer);
+            }
+        }
+
+        private void SendState(int peer)
+        {
+            NetWriter w = _link.BeginRoom(RoomWire.State);
+            w.Byte(_seq[peer]);
+            w.Byte((int)_reply[peer]);
+            State.Write(ref w);
+            _owesState[peer] = !_link.SendRoom(peer, w);
+            if (!_owesState[peer]) Stats.StatesSent++;
+        }
+
+        private void SendRefusal(int peer)
+        {
+            NetWriter w = _link.BeginRoom(RoomWire.Refuse);
+            w.Byte((int)_refusal[peer]);
+            w.Int(_setup.Identity.Build);
+            _owesRefusal[peer] = !_link.SendRoom(peer, w);
+        }
+
+        private void TickHost(double step)
+        {
+            for (int peer = 0; peer < MaxPeers; peer++)
+            {
+                if (_owesRefusal[peer]) SendRefusal(peer);
+                if (!_member[peer]) continue;
+                if (_owesState[peer]) SendState(peer);
+                double heard = _link.LastHeard(peer);
+                if (heard != _heard[peer])
+                {
+                    _heard[peer] = heard;
+                    _quiet[peer] = 0.0;
+                    continue;
+                }
+
+                _quiet[peer] += step;
+                if (_quiet[peer] < _setup.SilenceSeconds) continue;
+
+                // 오래 말이 없다: 자리를 비우고, 돌아오면 알 수 있게 까닭을 남긴다 (이 연결로는 다시 받지 않는다)
+                Stats.Dropped++;
+                Remove(peer);
+                _refusal[peer] = RoomEnd.Dropped;
+                SendRefusal(peer);
+            }
+        }
+    }
+}

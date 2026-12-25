@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.0] - 2026-12-25
+- 방 서비스의 계약 `IRoomService`·`IRoomEntry` (`CatGames.Net`, 엔진 참조 없음): 코드로 방을 만들고 코드로 들어가 `INetChannel` 을 얻는다. 곧바로 돌려주고 답은 뒤에 온다 (주인이 프레임마다 `Update(now)` 를 부른다. 스레드도 비동기 작업 객체도 내놓지 않는다), 기한은 청한 쪽의 시계로 재고, 들어가는 중에 `Close` 하면 취소다. 닫힌 까닭 `RoomFailure` (코드 틀림, 방이 참, 연결 없음, 시간 넘음, 서비스의 거절, 취소, 규약이 다름, 열린 뒤에 잃음), 상태 `RoomEntryState`, 조건 `RoomRequest`, 코드의 모양 `RoomCodeShape`. 계약과 UGS 세션·릴레이에 대 본 것: `Documentation~/room-service.md`
+- 가짜 방 서비스 `FakeRoomService` (`CatGames.Net.TestSupport`): 느린 응답, 답 없는 서비스, 끊긴 기기, 거절, 틀린 코드, 찬 방, 규약이 다른 방, 취소, 방장이 닫은 방, 자리를 비운 사이 죽은 방 (`KillRoom`)
+- 개발용 루프백 방 `LoopbackRoomService` (`CatGames.Net.Transport`): 코드 = 포트, 127.0.0.1 만. **배포 빌드에는 없다**: `IsAvailable` 이 거짓이고, `TransportChannel.HostLoopback`·`JoinLoopback` 의 정의와 부르는 곳이 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 안에만 있다 (**깨지는 변경**: 그 밖의 빌드에서 두 입구가 컴파일되지 않는다. `LoopbackRoomServiceTests` 가 소스에서 지킨다)
+- 시험: `Tests/Editor/FakeRoomServiceTests` (21), `Tests/Transport/LoopbackRoomServiceTests` (17, 전송 패키지가 있는 프로젝트에서만)
+
 ## [0.7.0] - 2026-12-25
 - `INetChannel` 의 Unity Transport 구현 `TransportChannel` (어셈블리 `CatGames.Net.Transport`, `Runtime/Net/Transport`): 직접 UDP, 지금은 개발용이라 127.0.0.1 에만 묶고 맺는다 (입구 `HostLoopback`·`JoinLoopback`). 번호는 채널 안의 첫 인사로 주고 (규약이 다르거나 방이 차면 까닭을 답하고 끊는다), `Pump` 가 드라이버의 사건을 채널의 줄로 옮기고, 최대 크기는 두 길 모두 1100 바이트로 정해 두었다. 차림 `TransportSettings`, 흉내 지연·손실 `TransportLinkSim` (전송의 시뮬레이터 단계), 세는 것 `TransportStats`. 살아 있는 채널은 플레이 모드를 드나들 때와 스크립트를 다시 읽기 직전에 닫힌다. 꾸준한 상태의 할당 0
 - 그 어셈블리는 `com.unity.transport` (6.6.0 이상) 를 매니페스트에 넣은 프로젝트에서만 컴파일된다 (versionDefines `CATGAMES_HAS_TRANSPORT`, `autoReferenced` 꺼짐). 패키지의 의존에는 넣지 않았다: 온라인을 쓰지 않는 게임에 전송이 딸려 가지 않는다 (`TransportOptInTests` 가 본다)
