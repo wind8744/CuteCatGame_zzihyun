@@ -48,6 +48,41 @@ namespace CatGames.Net.Transport.Tests
         }
 
         [Test]
+        public void Create_WithAHostPort_ListensThere_AndTheCodeSaysSo()
+        {
+            // 따로 뜬 프로세스가 미리 정한 코드로 만난다: 방금 비운 포트를 정해 준다
+            IRoomEntry probe = _service.Create(new RoomRequest(2, Protocol));
+            int port = _service.PortOf(probe.Code);
+            probe.Close();
+
+            _service.HostPort = port;
+            IRoomEntry host = _service.Create(new RoomRequest(2, Protocol));
+
+            Assert.AreEqual(RoomEntryState.Open, host.State, "까닭 " + host.Failure);
+            Assert.AreEqual(LoopbackRoomService.CodeOf(port), host.Code);
+            Assert.AreEqual(port, ((TransportChannel)host.Channel).Port);
+            IRoomEntry guest = _service.Join(host.Code, new RoomRequest(2, Protocol));
+            Run(host, guest, () => guest.State != RoomEntryState.Entering, "정한 포트로 들어간다");
+            Assert.AreEqual(RoomEntryState.Open, guest.State, "까닭 " + guest.Failure);
+        }
+
+        [Test]
+        public void Create_OnAPortSomeoneHolds_FailsWithNoConnection()
+        {
+            IRoomEntry first = _service.Create(new RoomRequest(2, Protocol));
+            _service.HostPort = _service.PortOf(first.Code);
+
+            // 전송이 스스로 오류를 적는다 (주소가 쓰이는 중). 우리가 보는 것은 그것이 까닭이 되어 돌아오는가다
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, new Regex("Failed to bind UDP socket"));
+            IRoomEntry second = _service.Create(new RoomRequest(2, Protocol));
+
+            Assert.AreEqual(RoomEntryState.Closed, second.State);
+            Assert.AreEqual(RoomFailure.NoConnection, second.Failure);
+            Assert.IsNull(second.Channel);
+            Assert.AreEqual(RoomEntryState.Open, first.State, "먼저 연 방은 그대로다");
+        }
+
+        [Test]
         public void Join_WithTheCode_OpensAChannelThatCarriesData()
         {
             IRoomEntry host = _service.Create(new RoomRequest(2, Protocol));

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.14.0] - 2026-12-25
+- `IosPlayerBuild.Build` 에 `buildOptions` (선택): 그 빌드에만 `BuildOptions` 를 건다 (CatMakja 의 자동 대전 빌드가 `Development` 로 뽑는다). 기본은 전과 같이 없음이다
+
 ## [0.13.0] - 2026-12-24
 - `IosPlayerBuild.Build` 에 `extraDefines` (선택): 그 빌드에만 스크립트 정의를 더한다. 프로젝트 설정에 흔적이 남지 않는다 (CatMakja 골든 트레이스 빌드)
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.9.0] - 2026-12-25
+- `LoopbackRoomService.HostPort`: 방장이 묶을 포트 (곧 코드) 를 정한다. 0 이면 전처럼 운영체제가 고른다. 따로 뜬 프로세스 둘이 미리 정한 코드로 만나는 데 쓴다 (CatMakja 의 자동 대전). 그 포트를 누가 쓰고 있으면 `NoConnection` 으로 닫힌 입장이 나온다. 시험 둘 (`LoopbackRoomServiceTests`)
+
 ## [0.8.0] - 2026-12-25
 - 방 서비스의 계약 `IRoomService`·`IRoomEntry` (`CatGames.Net`, 엔진 참조 없음): 코드로 방을 만들고 코드로 들어가 `INetChannel` 을 얻는다. 곧바로 돌려주고 답은 뒤에 온다 (주인이 프레임마다 `Update(now)` 를 부른다. 스레드도 비동기 작업 객체도 내놓지 않는다), 기한은 청한 쪽의 시계로 재고, 들어가는 중에 `Close` 하면 취소다. 닫힌 까닭 `RoomFailure` (코드 틀림, 방이 참, 연결 없음, 시간 넘음, 서비스의 거절, 취소, 규약이 다름, 열린 뒤에 잃음), 상태 `RoomEntryState`, 조건 `RoomRequest`, 코드의 모양 `RoomCodeShape`. 계약과 UGS 세션·릴레이에 대 본 것: `Documentation~/room-service.md`
 - 가짜 방 서비스 `FakeRoomService` (`CatGames.Net.TestSupport`): 느린 응답, 답 없는 서비스, 끊긴 기기, 거절, 틀린 코드, 찬 방, 규약이 다른 방, 취소, 방장이 닫은 방, 자리를 비운 사이 죽은 방 (`KillRoom`)

@@ -32,6 +32,22 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Trace_OfDataWithoutTheHumanStandIn_StillRuns_WithTheFirstPersonaInTheHumanSeat()
+        {
+            // 온라인 경기의 데이터가 그렇다 (MatchRunner.BuildOnlineConfig): 주인공과 짝들뿐이고 변형 규칙이 없다. 방은 그 데이터로 기기의 부류를 잰다.
+            SimConfig config = MakjaDataBuilder.LoadFromAssets();
+            config.Personas = System.Array.FindAll(config.Personas, p => !p.IsHuman);
+            config.Mutators = new MutatorData[0];
+
+            string trace = GoldenTrace.Run(config);
+
+            Assert.AreEqual(trace, GoldenTrace.Run(config), "같은 데이터의 판이 두 번 다르다");
+            Assert.AreNotEqual(EditorTotal, GoldenTrace.TotalOf(trace));
+            StringAssert.Contains(" human 0 ", trace);
+            StringAssert.Contains(" human 1 ", trace);
+        }
+
+        [Test]
         public void Trace_CoversEveryCourseBothRolesAndEveryMutator()
         {
             SimConfig config = MakjaDataBuilder.LoadFromAssets();

@@ -34,6 +34,12 @@ namespace CatGames.Net.Transport
         /// <summary>전송이 침묵을 끊김으로 보는 시간 (밀리초). 쓰는 쪽의 침묵 한도보다 길게 둔다.</summary>
         public int DisconnectTimeoutMs { get; set; } = 30000;
 
+        /// <summary>
+        /// 방장이 묶을 포트 (곧 방 코드). 0 이면 빈 포트를 운영체제가 고른다 (기본). 따로 뜬 프로세스가 미리 정한 코드로 만날 때 준다:
+        /// 그 포트를 다른 것이 쓰고 있으면 방이 열리지 않는다 (NoConnection).
+        /// </summary>
+        public int HostPort { get; set; }
+
         /// <summary>흉내 지연·손실. 이 서비스로 연 채널이 보내는 묶음에 건다.</summary>
         public TransportLinkSim Sim { get; set; }
 
@@ -41,7 +47,7 @@ namespace CatGames.Net.Transport
         {
             Check(request);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            return new LoopbackRoomEntry(Settings(request, 0), true, request.TimeoutSeconds);
+            return new LoopbackRoomEntry(Settings(request, HostPort), true, request.TimeoutSeconds);
 #else
             return new ClosedRoomEntry(RoomFailure.Refused, true);
 #endif

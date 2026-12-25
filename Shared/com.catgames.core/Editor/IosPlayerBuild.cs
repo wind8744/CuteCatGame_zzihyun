@@ -21,9 +21,10 @@ namespace CatGames.Core.Editor
         /// <summary>
         /// scenes 를 그 순서로 담아 sdk 의 Xcode 프로젝트를 output 에 뽑는다. 실패하면 InvalidOperationException.
         /// extraDefines 는 이 빌드에만 더하는 스크립트 정의다 (프로젝트 설정에 남지 않는다. 시험용 빌드에 쓴다).
+        /// buildOptions 는 이 빌드에만 거는 선택이다 (개발용 빌드의 BuildOptions.Development. 기본은 없음: 배포와 같은 빌드).
         /// scenes 가 비었거나 output 이 비면 아무것도 바꾸지 않고 ArgumentException.
         /// </summary>
-        public static void Build(iOSSdkVersion sdk, string output, string[] scenes, string[] extraDefines = null)
+        public static void Build(iOSSdkVersion sdk, string output, string[] scenes, string[] extraDefines = null, BuildOptions buildOptions = BuildOptions.None)
         {
             Validate(output, scenes);
 
@@ -47,7 +48,7 @@ namespace CatGames.Core.Editor
                     locationPathName = output,
                     target = BuildTarget.iOS,
                     targetGroup = BuildTargetGroup.iOS,
-                    options = BuildOptions.None,
+                    options = buildOptions,
                     extraScriptingDefines = extraDefines,
                 };
                 BuildReport report = BuildPipeline.BuildPlayer(options);

@@ -116,7 +116,7 @@ namespace CatGames.CatMakja.Sim.Headless
             bool humanRuns = turn % TurnsPerCourse == 0;
             CourseData course = config.Courses[ci];
             MutatorData mutator = ci % 2 == 1 && config.Mutators.Length > 0 ? config.Mutators[ci / 2 % config.Mutators.Length] : null;
-            AiPersona human = config.Persona(HumanPersona);
+            AiPersona human = HumanOf(config);
             AiPersona[] ai = Array.FindAll(config.Personas, p => !p.IsHuman);
 
             var runner = new TurnRunner(config.With(course.Name, mutator?.Name));
@@ -136,6 +136,19 @@ namespace CatGames.CatMakja.Sim.Headless
             seed = SeedBase + (uint)turn * SeedStep;
             label = course.Name + " " + (mutator?.Name ?? "-");
             return runner;
+        }
+
+        // 온라인 경기의 데이터에는 사람 흉내 두뇌가 없다 (사람 자리에는 진짜 사람이 앉는다). 방이 기기의 부류를 그 데이터로 재므로 (RoomIdentity.Measure)
+        // 그때는 첫 성격이 사람 자리에 앉는다. 사람 자리의 입력은 어느 쪽이든 대본이고, 사람 흉내가 있는 데이터의 판은 그대로다.
+        private static AiPersona HumanOf(SimConfig config)
+        {
+            foreach (AiPersona persona in config.Personas)
+            {
+                if (persona.Name == HumanPersona) return persona;
+            }
+
+            if (config.Personas.Length == 0) throw new ArgumentException("성격이 하나도 없다", nameof(config));
+            return config.Personas[0];
         }
 
         private static ItemKind KindAt(int index)

@@ -1,0 +1,23 @@
+{
+  "name": "CatGames.CatMakja.AutoDuel",
+  "rootNamespace": "CatGames.CatMakja.AutoDuel",
+  "references": [
+    "CatGames.CatMakja",
+    "CatGames.CatMakja.Sim",
+    "CatGames.CatMakja.Net",
+    "CatGames.Net",
+    "CatGames.Net.Transport",
+    "CatGames.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_EDITOR || MAKJA_AUTODUEL"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

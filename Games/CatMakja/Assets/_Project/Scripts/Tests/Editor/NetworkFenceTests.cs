@@ -33,8 +33,14 @@ namespace CatGames.CatMakja.Tests.Editor
             "../../Shared/com.catgames.services/Runtime",
         };
 
-        // 전송을 참조해도 되는 런타임 어셈블리. 방 서비스 (S5·S6) 가 생기면 여기에 더한다: 경기, 화면, 저장의 어셈블리는 들어오지 않는다.
-        private static readonly string[] MayReferenceTheTransport = { TransportAssembly };
+        // 개발용 자동 대전 (M2 S5a): 따로 뜬 앱 둘이 개발용 루프백 방으로 만나 스스로 대전한다. 방 서비스를 여는 조립이라 전송을 쓴다.
+        // 에디터와 그 빌드 (MAKJA_AUTODUEL 을 넣어 뽑은 Development 빌드) 에서만 컴파일된다: 아래 시험이 그 조건과, 아무도 이것을 참조하지 않음을 지킨다.
+        private const string AutoDuelFolder = MakjaPaths.ProjectRoot + "/Scripts/Runtime/AutoDuel";
+        private const string AutoDuelAssembly = "CatGames.CatMakja.AutoDuel";
+        private const string AutoDuelDefine = "MAKJA_AUTODUEL";
+
+        // 전송을 참조해도 되는 런타임 어셈블리. 방 서비스 (S6b) 가 생기면 여기에 더한다: 경기, 화면, 저장의 어셈블리는 들어오지 않는다.
+        private static readonly string[] MayReferenceTheTransport = { TransportAssembly, AutoDuelAssembly };
 
         // 전송 패키지가 끌고 오는 것 (모두 에디터에 든 패키지다)
         private static readonly string[] TransportDependencies = { "com.unity.collections", "com.unity.burst", "com.unity.mathematics" };
@@ -83,12 +89,14 @@ namespace CatGames.CatMakja.Tests.Editor
             var offenders = new List<string>();
             int inside = 0;
             string allowed = Path.GetFullPath(TransportFolder) + Path.DirectorySeparatorChar;
+            string devOnly = Path.GetFullPath(AutoDuelFolder) + Path.DirectorySeparatorChar;
             foreach (string file in RuntimeCode())
             {
                 System.Text.RegularExpressions.Match match = TransportCode.Match(File.ReadAllText(file));
                 if (!match.Success) continue;
-                if (Path.GetFullPath(file).StartsWith(allowed, System.StringComparison.Ordinal)) inside++;
-                else offenders.Add(Path.GetFileName(file) + ": " + match.Value);
+                string full = Path.GetFullPath(file);
+                if (full.StartsWith(allowed, System.StringComparison.Ordinal)) inside++;
+                else if (!full.StartsWith(devOnly, System.StringComparison.Ordinal)) offenders.Add(Path.GetFileName(file) + ": " + match.Value);
             }
 
             Assert.Greater(inside, 0, "허락된 폴더에서 전송을 찾지 못했다: 검사가 엉뚱한 곳을 본다");
@@ -123,6 +131,63 @@ namespace CatGames.CatMakja.Tests.Editor
 
             Assert.Greater(seen, 5, "어셈블리 정의를 찾지 못했다");
             CollectionAssert.IsEmpty(offenders, "오프라인 길의 어셈블리가 전송을 참조한다");
+        }
+
+        [Test]
+        public void AutoDuel_IsCompiledOnlyInTheEditorAndItsOwnBuild_AndNothingReferencesIt()
+        {
+            // 울타리를 이 어셈블리에만 열었다 (전송, 표 만들기, 경기의 타입). 그 값은 배포 빌드에 이것이 없다는 데서 온다.
+            string asmdef = File.ReadAllText(AutoDuelFolder + "/" + AutoDuelAssembly + ".asmdef");
+            StringAssert.IsMatch("\"defineConstraints\"\\s*:\\s*\\[\\s*\"UNITY_EDITOR \\|\\| " + AutoDuelDefine + "\"\\s*\\]", asmdef, "조건이 하나뿐이어야 한다");
+            StringAssert.IsMatch("\"autoReferenced\"\\s*:\\s*false", asmdef);
+
+            // 그 정의는 빌드 스크립트가 그 빌드에만 준다: 프로젝트 설정에도, 다른 소스의 조건에도 없다
+            StringAssert.DoesNotContain(AutoDuelDefine, File.ReadAllText("ProjectSettings/ProjectSettings.asset"));
+            var users = new List<string>();
+            int seen = 0;
+            foreach (string folder in RuntimeFolders)
+            {
+                foreach (string file in Directory.GetFiles(folder, "*.asmdef", SearchOption.AllDirectories))
+                {
+                    seen++;
+                    string name = Path.GetFileNameWithoutExtension(file);
+                    if (name != AutoDuelAssembly && File.ReadAllText(file).Contains("\"" + AutoDuelAssembly + "\"")) users.Add(name);
+                }
+            }
+
+            Assert.Greater(seen, 5, "어셈블리 정의를 찾지 못했다");
+            CollectionAssert.IsEmpty(users, "런타임 어셈블리가 개발용 자동 대전을 참조한다");
+        }
+
+        [Test]
+        public void AutoDuel_WithoutItsArguments_DoesNothing()
+        {
+            // 그 빌드를 인자 없이 켜면 평소의 앱이다: 입구가 첫 줄에서 돌아간다
+            string entry = File.ReadAllText(AutoDuelFolder + "/DuelEntry.cs");
+            int parsed = entry.IndexOf("DuelArgs.Parse(", System.StringComparison.Ordinal);
+            int back = entry.IndexOf("if (args == null) return;", System.StringComparison.Ordinal);
+            int start = entry.IndexOf("Start(args);", System.StringComparison.Ordinal);
+            Assert.Greater(parsed, 0, "인자를 읽는 줄이 없다");
+            Assert.Greater(back, parsed, "인자가 없을 때 돌아가는 줄이 없다");
+            Assert.Greater(start, back, "인자를 보기 전에 시작한다");
+        }
+
+        [Test]
+        public void AutoDuel_TurnsTheSaveAway_BeforeAnythingElseStarts()
+        {
+            // 격리가 먼저다: 저장을 결과 폴더로 돌리는 줄이 러너를 만드는 줄보다 앞이고, 입구는 기기의 저장 폴더를 읽지 않는다
+            string entry = File.ReadAllText(AutoDuelFolder + "/DuelEntry.cs");
+            int redirect = entry.IndexOf("GameServices.EnsureRegistered(Path.Combine(dir,", System.StringComparison.Ordinal);
+            int runner = entry.IndexOf("AddComponent<DuelRunner>()", System.StringComparison.Ordinal);
+            Assert.Greater(redirect, 0, "저장을 결과 폴더로 돌리는 줄이 없다");
+            Assert.Greater(runner, redirect, "저장을 돌리기 전에 러너를 만든다");
+            foreach (string file in Directory.GetFiles(AutoDuelFolder, "*.cs"))
+            {
+                string code = File.ReadAllText(file);
+                StringAssert.DoesNotContain("persistentDataPath", code, Path.GetFileName(file));
+                StringAssert.DoesNotContain("PlayerPrefs", code, Path.GetFileName(file));
+                StringAssert.DoesNotContain("EnsureRegistered()", code, Path.GetFileName(file) + ": 실제 저장 폴더로 올리는 길이다");
+            }
         }
 
         [Test]

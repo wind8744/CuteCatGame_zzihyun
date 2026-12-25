@@ -20,6 +20,10 @@ namespace CatGames.CatMakja.Tests.Editor
         private const string SimFolder = RuntimeFolder + "/Sim";
         private const string HeadlessFolder = SimFolder + "/Headless";
 
+        // 개발용 자동 대전 (M2 S5a). 배포 빌드에 컴파일되지 않는다 (NetworkFenceTests.AutoDuel_… 이 지킨다): 사람 대신 방과 경기를 여는 러너라
+        // 표를 만들고 경기의 컴포넌트를 직접 걷게 한다. 아래 두 규칙은 이 폴더만 빼고 본다.
+        private const string AutoDuelFolder = RuntimeFolder + "/AutoDuel";
+
         [Test]
         public void Runtime_DoesNotUsePlayerPrefsOrSystemLanguage()
         {
@@ -105,7 +109,7 @@ namespace CatGames.CatMakja.Tests.Editor
         {
             // 듣는 쪽 (소리, 진동, 중계, HUD, 그림, 하이라이트) 은 경기를 읽는 창 (MatchFeed, IMatchState, IMatchScene, IMatchCast) 만 안다.
             // 온라인 경기가 같은 창을 채우면 그대로 돈다 (M2 S4a). 혼자 하는 경기의 타입을 부르는 것은 그 경기를 돌리는 넷뿐이다.
-            string[] files = CodeLinesWith(RuntimeFolder, @"\b(MatchDirector|MatchRunner|GameSession)\b", null)
+            string[] files = CodeLinesWith(RuntimeFolder, @"\b(MatchDirector|MatchRunner|GameSession)\b", AutoDuelFolder)
                 .Select(line => line.Substring(0, line.IndexOf(':')))
                 .Distinct()
                 .OrderBy(name => name, StringComparer.Ordinal)
@@ -118,7 +122,8 @@ namespace CatGames.CatMakja.Tests.Editor
         {
             // 방 화면 (S6) 이 생길 때까지 온라인 경기는 개발과 시험만 들어간다 (M2 S4b): 표를 만들거나 올리는 Runtime 코드가 없고,
             // 표를 읽는 한 줄은 빌드의 스위치 뒤에 있다
-            CollectionAssert.IsEmpty(CodeLinesWith(RuntimeFolder, @"new OnlineTicket\b|Register(<OnlineTicket>)?\([^)]*[Tt]icket", null));
+            CollectionAssert.IsEmpty(CodeLinesWith(RuntimeFolder, @"new OnlineTicket\b|Register(<OnlineTicket>)?\([^)]*[Tt]icket", AutoDuelFolder));
+            CollectionAssert.IsNotEmpty(CodeLinesWith(AutoDuelFolder, @"new OnlineTicket\b", null), "뺀 폴더가 엉뚱하다: 자동 대전이 표를 만드는 줄이 거기에 없다");
             string[] readers = CodeLinesWith(RuntimeFolder, @"(TryGet|Get|IsRegistered)\b.*\bOnlineTicket\b", null).ToArray();
             CollectionAssert.AreEqual(
                 new[] { "GameSession.cs: if (BuildFeatures.HasOnlineMatch && Services.TryGet(out OnlineTicket ticket))" },

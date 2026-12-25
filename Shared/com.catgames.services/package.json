@@ -1,6 +1,6 @@
 {
   "name": "com.catgames.services",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "displayName": "Cat Games Services",
   "description": "광고 / IAP / 분석 / 알림 SDK 래퍼, 진동, 다른 앱의 소리, 네트워크 채널의 인터페이스와 Unity Transport 위의 구현, 코드로 만나는 방 서비스의 계약",
   "unity": "6000.0",
