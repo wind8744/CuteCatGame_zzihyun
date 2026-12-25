@@ -199,6 +199,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private protected Dictionary<string, string> Snapshot()
         {
             var files = new Dictionary<string, string>();
+
+            // 아직 아무것도 저장하지 않은 새 설치에는 폴더가 없다: 파일이 없는 것이다
+            if (!Directory.Exists(DataRoot)) return files;
             foreach (string path in Directory.GetFiles(DataRoot, "*", SearchOption.AllDirectories))
             {
                 files[path.Substring(DataRoot.Length)] = Convert.ToBase64String(File.ReadAllBytes(path));

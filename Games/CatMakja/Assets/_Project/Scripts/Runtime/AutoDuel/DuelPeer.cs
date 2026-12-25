@@ -64,6 +64,7 @@ namespace CatGames.CatMakja.AutoDuel
         private bool _isMet;
         private bool _isLost;
         private bool _hasAskedStart;
+        private bool _hasToldLoaded;
         private bool _hasVoted;
         private bool _hasEmoted;
         private int _matches;
@@ -259,8 +260,14 @@ namespace CatGames.CatMakja.AutoDuel
             TurnRoom();
             if (_board.IsOpen)
             {
-                BeginMatch();
-                return;
+                // 판을 차렸다고 방에 알리고, 모두가 차리면 함께 시작한다 (M2 S6b): 한쪽의 씬이 늦게 열려도 먼저 연 쪽이 혼자 턴을 열고 접지 않는다
+                if (!_hasToldLoaded) _hasToldLoaded = _room.AskLoaded() != RoomAnswer.Busy;
+                if (_room.State.IsLive)
+                {
+                    _board.Begin();
+                    BeginMatch();
+                    return;
+                }
             }
 
             if (StopIfTurnedAwayOrLost()) return;
@@ -405,6 +412,7 @@ namespace CatGames.CatMakja.AutoDuel
             _report.Begin("match").Add("number", _matches).Add("seed", _plan.Seed).Add("course", _plan.Course).Add("level", _plan.Level)
                 .Add("first", _plan.FirstTeam).Add("delay", _plan.Delay).Add("turn", _plan.FirstTurn).Add("seconds", Elapsed).End();
             _board.Open(_plan, _link, _tuning, _clock);
+            _hasToldLoaded = false;
             Go(DuelPhase.Opening);
         }
 

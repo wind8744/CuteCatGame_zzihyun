@@ -39,8 +39,14 @@ namespace CatGames.CatMakja.Tests.Editor
         private const string AutoDuelAssembly = "CatGames.CatMakja.AutoDuel";
         private const string AutoDuelDefine = "MAKJA_AUTODUEL";
 
-        // 전송을 참조해도 되는 런타임 어셈블리. 방 서비스 (S6b) 가 생기면 여기에 더한다: 경기, 화면, 저장의 어셈블리는 들어오지 않는다.
-        private static readonly string[] MayReferenceTheTransport = { TransportAssembly, AutoDuelAssembly };
+        // 개발용 방을 올리는 조립 (M2 S6b): 첫 씬 전에 개발용 루프백 방 서비스를 IRoomService 로 올리는 입구 하나다. 그 서비스가 전송의 어셈블리에
+        // 있어 전송을 참조한다. 에디터와 Development 빌드에서만 컴파일된다: 배포 빌드에는 방 서비스가 없고, 그래서 타이틀에 온라인 문도 없다.
+        // 울타리를 이만큼만 옮긴다: 경기, 화면, 저장의 어셈블리는 여전히 전송을 모르고 IRoomService (엔진 참조 없는 CatGames.Net) 만 안다.
+        private const string DevRoomFolder = MakjaPaths.ProjectRoot + "/Scripts/Runtime/DevRoom";
+        private const string DevRoomAssembly = "CatGames.CatMakja.DevRoom";
+
+        // 전송을 참조해도 되는 런타임 어셈블리. 진짜 방 서비스 (S8) 의 조립이 생기면 여기에 더한다: 경기, 화면, 저장의 어셈블리는 들어오지 않는다.
+        private static readonly string[] MayReferenceTheTransport = { TransportAssembly, AutoDuelAssembly, DevRoomAssembly };
 
         // 전송 패키지가 끌고 오는 것 (모두 에디터에 든 패키지다)
         private static readonly string[] TransportDependencies = { "com.unity.collections", "com.unity.burst", "com.unity.mathematics" };
@@ -90,13 +96,17 @@ namespace CatGames.CatMakja.Tests.Editor
             int inside = 0;
             string allowed = Path.GetFullPath(TransportFolder) + Path.DirectorySeparatorChar;
             string devOnly = Path.GetFullPath(AutoDuelFolder) + Path.DirectorySeparatorChar;
+            string devRoom = Path.GetFullPath(DevRoomFolder) + Path.DirectorySeparatorChar;
             foreach (string file in RuntimeCode())
             {
                 System.Text.RegularExpressions.Match match = TransportCode.Match(File.ReadAllText(file));
                 if (!match.Success) continue;
                 string full = Path.GetFullPath(file);
                 if (full.StartsWith(allowed, System.StringComparison.Ordinal)) inside++;
-                else if (!full.StartsWith(devOnly, System.StringComparison.Ordinal)) offenders.Add(Path.GetFileName(file) + ": " + match.Value);
+                else if (!full.StartsWith(devOnly, System.StringComparison.Ordinal) && !full.StartsWith(devRoom, System.StringComparison.Ordinal))
+                {
+                    offenders.Add(Path.GetFileName(file) + ": " + match.Value);
+                }
             }
 
             Assert.Greater(inside, 0, "허락된 폴더에서 전송을 찾지 못했다: 검사가 엉뚱한 곳을 본다");
@@ -157,6 +167,38 @@ namespace CatGames.CatMakja.Tests.Editor
 
             Assert.Greater(seen, 5, "어셈블리 정의를 찾지 못했다");
             CollectionAssert.IsEmpty(users, "런타임 어셈블리가 개발용 자동 대전을 참조한다");
+        }
+
+        [Test]
+        public void DevRoom_IsCompiledOnlyInTheEditorAndDevelopmentBuilds_AndIsOneSmallEntry()
+        {
+            // 배포 빌드에 방 서비스가 없다는 것이 이 조건에서 온다. 조건이 풀리면 개발용 방 (같은 기기의 포트) 이 출시 빌드의 타이틀에 문을 연다.
+            string asmdef = File.ReadAllText(DevRoomFolder + "/" + DevRoomAssembly + ".asmdef");
+            StringAssert.IsMatch("\"defineConstraints\"\\s*:\\s*\\[\\s*\"UNITY_EDITOR \\|\\| DEVELOPMENT_BUILD\"\\s*\\]", asmdef, "조건이 하나뿐이어야 한다");
+            StringAssert.IsMatch("\"autoReferenced\"\\s*:\\s*false", asmdef);
+
+            // 게임의 어셈블리를 참조하지 않는다 (경기도 화면도 저장도 모른다): 서비스 하나를 올릴 뿐이다
+            StringAssert.DoesNotContain("\"CatGames.CatMakja\"", asmdef);
+            StringAssert.DoesNotContain("\"CatGames.CatMakja.Net\"", asmdef);
+            string[] sources = Directory.GetFiles(DevRoomFolder, "*.cs");
+            Assert.AreEqual(1, sources.Length, "입구 하나뿐이어야 한다");
+            string entry = File.ReadAllText(sources[0]);
+            StringAssert.Contains("if (service.IsAvailable) Services.Register<IRoomService>(service);", entry, "서비스가 쓸 수 없다고 하면 올리지 않는다");
+            StringAssert.Contains("if (Services.IsRegistered<IRoomService>()) return;", entry, "이미 올라온 서비스를 덮지 않는다");
+            StringAssert.DoesNotContain("persistentDataPath", entry);
+            StringAssert.DoesNotContain("PlayerPrefs", entry);
+
+            var users = new List<string>();
+            foreach (string folder in RuntimeFolders)
+            {
+                foreach (string file in Directory.GetFiles(folder, "*.asmdef", SearchOption.AllDirectories))
+                {
+                    string name = Path.GetFileNameWithoutExtension(file);
+                    if (name != DevRoomAssembly && File.ReadAllText(file).Contains("\"" + DevRoomAssembly + "\"")) users.Add(name);
+                }
+            }
+
+            CollectionAssert.IsEmpty(users, "런타임 어셈블리가 개발용 방의 조립을 참조한다");
         }
 
         [Test]

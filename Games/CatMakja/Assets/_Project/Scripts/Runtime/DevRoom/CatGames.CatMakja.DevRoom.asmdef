@@ -1,0 +1,20 @@
+{
+  "name": "CatGames.CatMakja.DevRoom",
+  "rootNamespace": "CatGames.CatMakja.DevRoom",
+  "references": [
+    "CatGames.Net",
+    "CatGames.Net.Transport",
+    "CatGames.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_EDITOR || DEVELOPMENT_BUILD"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

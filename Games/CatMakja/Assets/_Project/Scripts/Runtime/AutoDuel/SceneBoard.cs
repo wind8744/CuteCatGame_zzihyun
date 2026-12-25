@@ -33,6 +33,9 @@ namespace CatGames.CatMakja.AutoDuel
         private MatchRunner _old;
         private OnlineTicket _ticket;
 
+        // 씬에 건넨 표. 방의 모두가 판을 차리면 붙듦을 푼다.
+        private OnlineTicket _held;
+
         /// <summary>build 는 인사에 싣는 이 빌드의 번호다 (판에는 닿지 않는다).</summary>
         public SceneBoard(int build)
         {
@@ -91,7 +94,7 @@ namespace CatGames.CatMakja.AutoDuel
                     _stage = Stage.WaitGame;
                     break;
                 case Stage.WaitGame:
-                    // 경기가 차려진 (Start 가 돈) 뒤에 끈다. 그 사이 한두 프레임은 경기가 스스로 걷는다 (빈 입력).
+                    // 경기가 차려진 (Start 가 돈) 뒤에 끈다. 붙들린 경기라 그 사이에는 차려 둔 판만 그린다.
                     if (!FindNewMatch() || _match.Online == null) return;
                     _match.enabled = false;
                     _stage = Stage.Open;
@@ -102,9 +105,16 @@ namespace CatGames.CatMakja.AutoDuel
         public void Open(OnlinePlan plan, NetLink link, RollbackTuning tuning, Func<double> clock)
         {
             if (!IsReady) throw new InvalidOperationException("판이 준비되지 않았다");
-            _ticket = new OnlineTicket(plan, link, tuning, clock);
+            // 붙들어 둔 채로 올린다: 판이 차려져도 방의 모두가 차릴 때까지 시작하지 않는다 (Begin 이 푼다)
+            _ticket = new OnlineTicket(plan, link, tuning, clock) { IsHeld = true };
+            _held = _ticket;
             _maps.Request(_menu.GetCourse(plan.Course).Map);
             _stage = Stage.WaitMap;
+        }
+
+        public void Begin()
+        {
+            if (_held != null) _held.IsHeld = false;
         }
 
         /// <summary>온라인 경기가 쓸 데이터 한 벌을 새로 만든다 (재기가 쓴다). 준비된 뒤에만 부른다.</summary>

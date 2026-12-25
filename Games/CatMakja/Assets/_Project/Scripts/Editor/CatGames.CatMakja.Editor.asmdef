@@ -4,6 +4,7 @@
   "references": [
     "CatGames.CatMakja",
     "CatGames.CatMakja.Sim",
+    "CatGames.CatMakja.Net",
     "CatGames.Core",
     "CatGames.Cats",
     "CatGames.Cats.Editor",

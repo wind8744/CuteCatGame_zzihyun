@@ -45,6 +45,7 @@ namespace CatGames.CatMakja.Net
         private bool _started;
         private bool _answered;
         private RoomAnswer _answer;
+        private bool _canceled;
         private bool _turnedAway;
         private RoomEnd _awayReason;
         private int _awayBuild;
@@ -75,6 +76,9 @@ namespace CatGames.CatMakja.Net
         public bool IsHost { get; }
         public int LocalId { get; }
         public RoomLimits Limits => _limits;
+
+        /// <summary>방장의 기기 번호.</summary>
+        public int HostId => _link.HostId;
         public RoomStats Stats { get; } = new RoomStats();
 
         /// <summary>이 기기와 방의 사이. Joined 일 때만 State 에 뜻이 있다.</summary>
@@ -125,6 +129,11 @@ namespace CatGames.CatMakja.Net
         /// 방장이 경기를 시작했다 (첫 경기든 한 판 더든). 받은 조건으로 온라인 경기를 차린다 (게임 쪽 RoomPlans). 모든 기기가 같은 조건을 받는다.
         /// </summary>
         public event Action<RoomMatch> MatchStarted;
+
+        /// <summary>
+        /// 시작한 경기가 흐르기 전에 거둬졌다 (모든 기기에서 난다): 누군가 기한 안에 열지 못했거나 여는 동안 방을 떠났다. 방은 다시 고르는 단계 (Lobby) 다.
+        /// </summary>
+        public event Action MatchCanceled;
 
         /// <summary>방장이 들어오려는 기기를 받지 않았다 (방장에게만 난다): 까닭과 그 기기의 빌드 번호 (모르면 0).</summary>
         public event Action<RoomEnd, int> TurnedAway;
@@ -186,6 +195,15 @@ namespace CatGames.CatMakja.Net
             if (block != RoomStartBlock.None) return block;
             Begin();
             return RoomStartBlock.None;
+        }
+
+        /// <summary>
+        /// 시작한 경기를 이 기기가 다 열었다고 알린다 (씬을 읽고 경기를 차린 뒤에 한 번). 방의 사람이 모두 알리면 경기가 흐른다 (State.IsLive):
+        /// 그때 각자 경기를 시작한다. 기한 (RoomSetup.LoadSeconds) 안에 알리지 못한 손님은 방장이 자리를 비우고 경기를 거둔다.
+        /// </summary>
+        public RoomAnswer AskLoaded()
+        {
+            return Act(RoomAsk.Loaded, State.Match.Number & byte.MaxValue, 0);
         }
 
         /// <summary>경기가 끝났다 (방장만. 방장의 경기가 결과에 닿았거나 접혔을 때 부른다). 방이 결과 단계로 간다.</summary>
@@ -304,6 +322,12 @@ namespace CatGames.CatMakja.Net
                 {
                     _started = false;
                     MatchStarted?.Invoke(State.Match);
+                }
+
+                if (_canceled && Status != RoomStatus.Closed)
+                {
+                    _canceled = false;
+                    MatchCanceled?.Invoke();
                 }
 
                 if (_turnedAway && Status != RoomStatus.Closed)

@@ -258,9 +258,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return SkipTo(MatchStage.Run);
         }
 
+        // 온라인의 화면 둘 (문, 방) 은 뺀다: 방 서비스가 있어야 열리고, 거기서는 떠날 때 저장하지 않는 것이 규칙이다 (M2 검토 8.5).
+        // 그 둘의 떠났다 돌아오기는 RoomFlowTests.EnteringAndLeavingTheRoom_ChangesNoSaveFile_EvenWhenTheAppGoesAway 가 본다.
         private static TitlePage[] Pages()
         {
-            return (TitlePage[])Enum.GetValues(typeof(TitlePage));
+            return Array.FindAll((TitlePage[])Enum.GetValues(typeof(TitlePage)), page => page != TitlePage.Online && page != TitlePage.Room);
         }
 
         private static IEnumerator OpenPage(TitlePage page)

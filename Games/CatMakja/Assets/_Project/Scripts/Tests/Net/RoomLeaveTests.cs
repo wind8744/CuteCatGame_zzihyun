@@ -56,14 +56,13 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
-        public void Guest_VanishingAtTheMomentOfStart_KeepsItsPlaceInTheMatch_AndLosesItsSeatInTheRoom()
+        public void Guest_VanishingInTheMatch_KeepsItsPlaceInTheMatch_AndLosesItsSeatInTheRoom()
         {
             RoomBed bed = RoomBed.Pair();
-            RoomMoves.Ready(bed);
+            RoomMoves.Begin(bed);
 
-            // 방장이 누른 그때 손님이 말없이 사라졌다: 방장은 아직 모른다
+            // 경기가 흐르는 가운데 손님이 말없이 사라졌다: 방장은 아직 모른다
             bed.Kill(1, false);
-            Assert.AreEqual(RoomStartBlock.None, bed.HostRoom.Start());
             bed.Run(9.0);
             Assert.AreEqual(1, bed.HostRoom.State.Peer(GuestSeat), "아직 기다린다");
             Assert.Greater(bed.HostRoom.QuietSeconds(GuestSeat), 8.0);
@@ -73,7 +72,9 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.AreEqual(1, bed.HostRoom.Stats.Dropped);
             Assert.IsFalse(s.IsHuman(GuestSeat), "방의 자리는 AI 로 돌아간다");
             Assert.AreEqual(RoomPhase.Match, s.Phase, "경기는 그대로 간다");
+            Assert.IsTrue(s.IsLive, "흐르던 경기는 사람이 빠져도 흐른다");
             Assert.AreEqual(1, s.Match.Peer(GuestSeat), "경기의 조건은 시작할 때 그대로다: 감독이 그 자리를 대신한다");
+            Assert.AreEqual(0, bed.Logs[0].Cancels);
             RoomBed.AssertSound(s, "사라진 뒤");
 
             // 혼자 남은 방장: 한 판 더를 골라도 열 수 없으니 방으로 간다

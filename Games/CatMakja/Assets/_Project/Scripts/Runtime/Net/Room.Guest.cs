@@ -86,6 +86,8 @@ namespace CatGames.CatMakja.Net
 
             if (age > 0)
             {
+                // 흐르기 전의 경기가 고르는 단계로 돌아갔다: 방장이 거뒀다
+                if (State.Phase == RoomPhase.Match && !State.IsLive && _incoming.Phase == RoomPhase.Lobby && Status == RoomStatus.Joined) _canceled = true;
                 State.CopyFrom(_incoming);
                 Status = RoomStatus.Joined;
                 Stats.StatesApplied++;
@@ -108,7 +110,7 @@ namespace CatGames.CatMakja.Net
         {
             int reason = r.Byte();
             int build = r.Int();
-            if (r.IsBroken || r.Left != 0 || reason < (int)RoomEnd.Version || reason > (int)RoomEnd.Dropped)
+            if (r.IsBroken || r.Left != 0 || reason < (int)RoomEnd.Version || reason > (int)RoomEnd.SlowLoad)
             {
                 Stats.Broken++;
                 return;
@@ -146,8 +148,11 @@ namespace CatGames.CatMakja.Net
                 return;
             }
 
+            // 경기를 여는 동안은 방장도 씬을 읽느라 말이 없을 수 있다: 방장이 스스로 정하는 기한 (LoadSeconds) 까지는 더 기다린다
+            bool isOpening = State.Phase == RoomPhase.Match && !State.IsLive && Status == RoomStatus.Joined;
+            double limit = isOpening && _setup.LoadSeconds > 0.0 ? _setup.LoadSeconds + _setup.SilenceSeconds : _setup.SilenceSeconds;
             _hostQuiet += step;
-            if (_hostQuiet >= _setup.SilenceSeconds) Close(RoomEnd.HostSilent);
+            if (_hostQuiet >= limit) Close(RoomEnd.HostSilent);
         }
     }
 }

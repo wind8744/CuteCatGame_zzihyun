@@ -15,7 +15,13 @@ namespace CatGames.CatMakja.Core
         /// <summary>결승을 처음 이겼다: 시상식으로.</summary>
         Ending,
 
-        /// <summary>온라인 경기: 나간다 (한 판 더는 방의 일이다).</summary>
+        /// <summary>온라인 경기: 나간다 (방이 없거나 닫혔다).</summary>
         Leave,
+
+        /// <summary>방에서 한 경기인데 상대가 없다: 방으로 돌아간다.</summary>
+        Room,
+
+        /// <summary>방에서 한 경기: 한 판 더 (모두가 누르면 새 경기가 열린다). 작은 단추 둘이 방으로와 나가기다.</summary>
+        OnlineAgain,
     }
 }

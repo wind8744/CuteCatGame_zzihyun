@@ -30,6 +30,9 @@ namespace CatGames.CatMakja.Editor
         public const string FeelSettings = DataFolder + "/SO_FeelSettings_Main.asset";
         public const string Cup = DataFolder + "/SO_Cup_Main.asset";
         public const string HeroFurs = DataFolder + "/SO_HeroFurs_Main.asset";
+
+        // 온라인 경기의 데이터 한 벌 (씬 밖에서 지문을 잰다). 경기 씬의 MatchRunner 와 같은 에셋을 가리킨다.
+        public const string OnlineKit = DataFolder + "/SO_OnlineKit_Main.asset";
         public const string Practice = DataFolder + "/SO_Practice_Main.asset";
         public const string HazardTuning = DataFolder + "/SO_HazardTuning_Main.asset";
 

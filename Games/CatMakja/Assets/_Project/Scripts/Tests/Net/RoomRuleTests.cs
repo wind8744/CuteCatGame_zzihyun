@@ -449,7 +449,7 @@ namespace CatGames.CatMakja.Tests.Net
 
             // 없는 일 (0 과 목록 뒤): 판정까지 가지 않고 번호도 쓰지 않는다
             bed.SendRaw(raw, RoomBed.Host, RoomWire.Ask, 6, 0, 2, 0);
-            bed.SendRaw(raw, RoomBed.Host, RoomWire.Ask, 6, (byte)((int)RoomAsk.EndMatch + 1), 2, 0);
+            bed.SendRaw(raw, RoomBed.Host, RoomWire.Ask, 6, (byte)((int)RoomAsk.Loaded + 1), 2, 0);
             bed.Run(0.2);
             Assert.AreEqual(unknown + 2, stats.Unknown);
 

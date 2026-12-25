@@ -2446,6 +2446,342 @@ MonoBehaviour:
     m_Localized: 'Rival: ready!'
     m_Metadata:
       m_Items: []
+  - m_Id: 3662972470681600
+    m_Localized: Your friend left the room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070208
+    m_Localized: The room has closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070209
+    m_Localized: Play Online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070210
+    m_Localized: Play Online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070211
+    m_Localized: Play 1-on-1 with a friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070212
+    m_Localized: One of you creates a room, the other joins with its code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070213
+    m_Localized: Online matches never change your records or progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070214
+    m_Localized: Got It
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070215
+    m_Localized: Create a room to get a code for your friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070216
+    m_Localized: Create Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070217
+    m_Localized: Join with Code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070218
+    m_Localized: Enter the room code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070219
+    m_Localized: It's {0} digits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070220
+    m_Localized: It's {0} letters and digits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070221
+    m_Localized: Codes have {0} characters. Check it again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070222
+    m_Localized: There's no code on the clipboard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070223
+    m_Localized: Paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070224
+    m_Localized: Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070225
+    m_Localized: Getting ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070226
+    m_Localized: Creating the room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070227
+    m_Localized: Looking for the room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070228
+    m_Localized: Saying hello to the host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070229
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070230
+    m_Localized: No room has that code. Check it again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070231
+    m_Localized: That room is full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070232
+    m_Localized: You're not connected to the internet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070233
+    m_Localized: No answer. Try again in a moment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070234
+    m_Localized: Online play isn't available right now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070235
+    m_Localized: Your game is out of date. Update it to play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070236
+    m_Localized: The host's game is out of date. They need to update
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070237
+    m_Localized: Your versions differ. Both of you update to the latest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070238
+    m_Localized: This device can't play with the host's device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070239
+    m_Localized: A match is running. Join when it ends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070240
+    m_Localized: The host left, so the room closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070241
+    m_Localized: The host went quiet, so the room closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070242
+    m_Localized: You lost the connection to the room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070243
+    m_Localized: The match took too long to open, so you left the room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070244
+    m_Localized: The room closed while you were away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070245
+    m_Localized: The connection was lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070246
+    m_Localized: Couldn't get online play ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070247
+    m_Localized: Try Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070248
+    m_Localized: Edit Code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070249
+    m_Localized: New Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070250
+    m_Localized: Our Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070251
+    m_Localized: Room Code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070252
+    m_Localized: Copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070253
+    m_Localized: You're the host. If you leave, the room closes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070254
+    m_Localized: If the host leaves, the room closes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070255
+    m_Localized: Host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070256
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070257
+    m_Localized: Choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070258
+    m_Localized: AI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070259
+    m_Localized: You
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070260
+    m_Localized: Any Course
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070261
+    m_Localized: Switch Seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070262
+    m_Localized: Start Match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070263
+    m_Localized: I'm Ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070264
+    m_Localized: Not Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070265
+    m_Localized: Tap ready when you're set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070266
+    m_Localized: Waiting for the host to start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070267
+    m_Localized: Opening the match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070268
+    m_Localized: Waiting for the last match to wrap up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070269
+    m_Localized: Undo ready to change this
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070270
+    m_Localized: Everyone's ready. Start when you like
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070271
+    m_Localized: Only the host can start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070272
+    m_Localized: Can't start right now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070273
+    m_Localized: Share the room code with your friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070274
+    m_Localized: Same-team play isn't open yet. One of you switch seats
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070275
+    m_Localized: Waiting for your friend to get ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070276
+    m_Localized: One moment, getting ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070277
+    m_Localized: Your friend is here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070278
+    m_Localized: Your friend left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070279
+    m_Localized: The match couldn't open, so you're back here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070280
+    m_Localized: That choice didn't go through
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070281
+    m_Localized: A friend tried to join with an old version
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070282
+    m_Localized: A friend has a newer version. Update your game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070283
+    m_Localized: A friend's device can't play with this one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070284
+    m_Localized: Code copied. Send it to your friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070285
+    m_Localized: Rematch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070286
+    m_Localized: Waiting for Friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070287
+    m_Localized: Rematch! Friend's Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070288
+    m_Localized: To Room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070289
+    m_Localized: Waiting for your friend's device
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070290
+    m_Localized: The match is taking a moment to open
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -6,6 +6,7 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
+using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.Core;
@@ -270,6 +271,83 @@ namespace CatGames.CatMakja.Editor
         public const string PickMineLocked = "online.pick.mine.locked";
         public const string PickRivalChoosing = "online.pick.rival.choosing";
         public const string PickRivalLocked = "online.pick.rival.locked";
+
+        // 친구와 온라인 (M2 S6b): 타이틀의 문, 들머리 (처음 안내, 만들기와 들어가기, 코드 적기, 기다림, 탈), 방 화면, 방에서 한 경기의 결과와 기다림
+        public const string TitleOnline = "title.online";
+        public const string OnlineIntroTitle = "online.intro.title";
+        public const string OnlineIntroMeet = "online.intro.meet";
+        public const string OnlineIntroCode = "online.intro.code";
+        public const string OnlineIntroSave = "online.intro.save";
+        public const string OnlineIntroOk = "online.intro.ok";
+        public const string OnlineDoorNote = "online.door.note";
+        public const string OnlineCreate = "online.door.create";
+        public const string OnlineJoin = "online.door.join";
+        public const string OnlineCodeTitle = "online.code.title";
+        public const string OnlineCodeDigits = "online.code.digits";
+        public const string OnlineCodeLetters = "online.code.letters";
+        public const string OnlineCodeBad = "online.code.bad";
+        public const string OnlineCodeNoPaste = "online.code.noPaste";
+        public const string OnlinePaste = "online.code.paste";
+        public const string OnlineEnter = "online.code.enter";
+        public const string OnlinePreparing = "online.wait.preparing";
+        public const string OnlineCreating = "online.wait.creating";
+        public const string OnlineJoining = "online.wait.joining";
+        public const string OnlineGreeting = "online.wait.greeting";
+        public const string OnlineCancel = "online.wait.cancel";
+        public const string TroublePrefix = "online.trouble.";
+        public const string TroubleNextPrefix = "online.next.";
+        public const string RoomTitle = "room.title";
+        public const string RoomCodeCaption = "room.code";
+        public const string RoomCopy = "room.copy";
+        public const string RoomHostNote = "room.note.host";
+        public const string RoomGuestNote = "room.note.guest";
+        public const string RoomTagHost = "room.tag.host";
+        public const string RoomTagReady = "room.tag.ready";
+        public const string RoomTagPicking = "room.tag.picking";
+        public const string RoomTagAi = "room.tag.ai";
+        public const string RoomMine = "room.mine";
+        public const string RoomAnyCourse = "room.course.any";
+        public const string RoomMove = "room.move";
+        public const string RoomStart = "room.start";
+        public const string RoomReady = "room.ready";
+        public const string RoomUnready = "room.unready";
+        public const string RoomPressReady = "room.status.pressReady";
+        public const string RoomWaitHost = "room.status.waitHost";
+        public const string RoomOpening = "room.status.opening";
+        public const string RoomBusy = "room.status.busy";
+        public const string RoomLocked = "room.status.locked";
+        public const string RoomBlockPrefix = "room.block.";
+        public const string RoomNoticePrefix = "room.notice.";
+        public const string ResultAgainOnline = "online.result.again";
+        public const string ResultAgainWaiting = "online.result.again.waiting";
+        public const string ResultAgainFriend = "online.result.again.friend";
+        public const string ResultToRoom = "online.result.toRoom";
+        public const string HoldTitle = "online.hold.title";
+        public const string HoldNote = "online.hold.note";
+
+        /// <summary>방에 들어가지 못했거나 방이 닫힌 까닭의 글 (RoomTrouble 의 차례). None 의 자리는 빈 글이다.</summary>
+        public static string[] TroubleKeys()
+        {
+            return Array.ConvertAll((RoomTrouble[])Enum.GetValues(typeof(RoomTrouble)), trouble => trouble == RoomTrouble.None ? string.Empty : TroublePrefix + trouble);
+        }
+
+        /// <summary>까닭 뒤에 권하는 행동의 단추 글 (TroubleNext 의 차례). None 의 자리는 빈 글이다.</summary>
+        public static string[] TroubleNextKeys()
+        {
+            return Array.ConvertAll((TroubleNext[])Enum.GetValues(typeof(TroubleNext)), next => next == TroubleNext.None ? string.Empty : TroubleNextPrefix + next);
+        }
+
+        /// <summary>방장이 시작하지 못하는 까닭의 글 (RoomStartBlock 의 차례). None 은 시작할 수 있다는 한 줄이다.</summary>
+        public static string[] RoomBlockKeys()
+        {
+            return Array.ConvertAll((RoomStartBlock[])Enum.GetValues(typeof(RoomStartBlock)), block => RoomBlockPrefix + block);
+        }
+
+        /// <summary>방 안에서 잠깐 알리는 글 (RoomNotice 의 차례). None 의 자리는 빈 글이다.</summary>
+        public static string[] RoomNoticeKeys()
+        {
+            return Array.ConvertAll((RoomNotice[])Enum.GetValues(typeof(RoomNotice)), notice => notice == RoomNotice.None ? string.Empty : RoomNoticePrefix + notice);
+        }
 
         /// <summary>접힌 까닭의 글 (FoldCause 의 차례).</summary>
         public static string[] FoldKeys()
@@ -576,6 +654,98 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(FoldPrefix + FoldCause.Mismatch, "두 기기의 게임 버전이 달라요", "The two devices run different versions"),
                 new MakjaLine(ResultNotePrefix + ResultNote.FinishedAlone, "방장과 끊겨 각자 끝냈어요", "Host lost: each side finished alone"),
                 new MakjaLine(ResultNotePrefix + ResultNote.RivalGone, "상대가 나가 AI가 이어 뛰었어요", "Rival left: an AI finished the run"),
+                new MakjaLine(ResultNotePrefix + ResultNote.FriendLeft, "친구가 방을 나갔어요", "Your friend left the room"),
+                new MakjaLine(ResultNotePrefix + ResultNote.RoomClosed, "방이 닫혔어요", "The room has closed"),
+
+                // 친구와 온라인 (M2 S6b). 처음 온 사람이 설명 없이 1분 안에 시작하게: 무엇을 하는지 한 번, 그 뒤로는 단추의 글이 길을 말한다.
+                new MakjaLine(TitleOnline, "친구와 온라인", "Play Online"),
+                new MakjaLine(OnlineIntroTitle, "친구와 온라인", "Play Online"),
+                new MakjaLine(OnlineIntroMeet, "친구와 1:1로 겨뤄요", "Play 1-on-1 with a friend"),
+                new MakjaLine(OnlineIntroCode, "한 명이 방을 만들고, 다른 한 명이 방 코드를 넣으면 만나요", "One of you creates a room, the other joins with its code"),
+                new MakjaLine(OnlineIntroSave, "온라인 경기는 내 기록과 진행을 바꾸지 않아요", "Online matches never change your records or progress"),
+                new MakjaLine(OnlineIntroOk, "알겠어요", "Got It"),
+                new MakjaLine(OnlineDoorNote, "방을 만들면 친구에게 알려 줄 코드가 나와요", "Create a room to get a code for your friend"),
+                new MakjaLine(OnlineCreate, "방 만들기", "Create Room"),
+                new MakjaLine(OnlineJoin, "코드로 들어가기", "Join with Code"),
+                new MakjaLine(OnlineCodeTitle, "방 코드를 넣어 주세요", "Enter the room code"),
+                new MakjaLine(OnlineCodeDigits, "숫자 {0}자리예요", "It's {0} digits"),
+                new MakjaLine(OnlineCodeLetters, "글자와 숫자 {0}자리예요", "It's {0} letters and digits"),
+                new MakjaLine(OnlineCodeBad, "코드는 {0}자리예요. 다시 확인해 주세요", "Codes have {0} characters. Check it again"),
+                new MakjaLine(OnlineCodeNoPaste, "복사해 둔 코드가 없어요", "There's no code on the clipboard"),
+                new MakjaLine(OnlinePaste, "붙여 넣기", "Paste"),
+                new MakjaLine(OnlineEnter, "들어가기", "Join"),
+                new MakjaLine(OnlinePreparing, "온라인을 준비하는 중", "Getting ready"),
+                new MakjaLine(OnlineCreating, "방을 만드는 중", "Creating the room"),
+                new MakjaLine(OnlineJoining, "방을 찾는 중", "Looking for the room"),
+                new MakjaLine(OnlineGreeting, "방장과 인사하는 중", "Saying hello to the host"),
+                new MakjaLine(OnlineCancel, "취소", "Cancel"),
+
+                // 들어가지 못했거나 방이 닫힌 까닭: 한 줄, 그리고 다음 행동 (TroubleNext). 버전이 다르면 누가 업데이트할지 말한다.
+                new MakjaLine(TroublePrefix + RoomTrouble.BadCode, "그런 방이 없어요. 코드를 다시 확인해 주세요", "No room has that code. Check it again"),
+                new MakjaLine(TroublePrefix + RoomTrouble.RoomFull, "방이 가득 찼어요", "That room is full"),
+                new MakjaLine(TroublePrefix + RoomTrouble.NoConnection, "인터넷에 연결되어 있지 않아요", "You're not connected to the internet"),
+                new MakjaLine(TroublePrefix + RoomTrouble.TimedOut, "응답이 없어요. 잠시 뒤에 다시 해 주세요", "No answer. Try again in a moment"),
+                new MakjaLine(TroublePrefix + RoomTrouble.Refused, "지금은 온라인을 쓸 수 없어요", "Online play isn't available right now"),
+                new MakjaLine(TroublePrefix + RoomTrouble.UpdateMine, "내 게임이 옛 버전이에요. 업데이트한 뒤에 만나요", "Your game is out of date. Update it to play"),
+                new MakjaLine(TroublePrefix + RoomTrouble.UpdateHost, "방장의 게임이 옛 버전이에요. 방장이 업데이트해야 해요", "The host's game is out of date. They need to update"),
+                new MakjaLine(TroublePrefix + RoomTrouble.UpdateBoth, "두 기기의 게임 버전이 달라요. 둘 다 최신으로 맞춰 주세요", "Your versions differ. Both of you update to the latest"),
+                new MakjaLine(TroublePrefix + RoomTrouble.DeviceClass, "이 기기와 방장의 기기는 함께 할 수 없는 조합이에요", "This device can't play with the host's device"),
+                new MakjaLine(TroublePrefix + RoomTrouble.MatchRunning, "경기가 한창이에요. 끝난 뒤에 들어가 주세요", "A match is running. Join when it ends"),
+                new MakjaLine(TroublePrefix + RoomTrouble.HostLeft, "방장이 나가서 방이 닫혔어요", "The host left, so the room closed"),
+                new MakjaLine(TroublePrefix + RoomTrouble.HostSilent, "방장과 연결이 끊겨 방이 닫혔어요", "The host went quiet, so the room closed"),
+                new MakjaLine(TroublePrefix + RoomTrouble.Dropped, "방과 연결이 끊겼어요", "You lost the connection to the room"),
+                new MakjaLine(TroublePrefix + RoomTrouble.SlowLoad, "경기를 여는 데 너무 오래 걸려 방에서 나왔어요", "The match took too long to open, so you left the room"),
+                new MakjaLine(TroublePrefix + RoomTrouble.RoomDied, "자리를 비운 사이 방이 닫혔어요", "The room closed while you were away"),
+                new MakjaLine(TroublePrefix + RoomTrouble.Lost, "연결이 끊겼어요", "The connection was lost"),
+                new MakjaLine(TroublePrefix + RoomTrouble.Broken, "온라인을 준비하지 못했어요", "Couldn't get online play ready"),
+                new MakjaLine(TroubleNextPrefix + TroubleNext.Retry, "다시 해 보기", "Try Again"),
+                new MakjaLine(TroubleNextPrefix + TroubleNext.EditCode, "코드 다시 넣기", "Edit Code"),
+                new MakjaLine(TroubleNextPrefix + TroubleNext.Create, "새 방 만들기", "New Room"),
+
+                // 방 화면
+                new MakjaLine(RoomTitle, "우리 방", "Our Room"),
+                new MakjaLine(RoomCodeCaption, "방 코드", "Room Code"),
+                new MakjaLine(RoomCopy, "복사", "Copy"),
+                new MakjaLine(RoomHostNote, "내가 방장이에요. 내가 나가면 방이 닫혀요", "You're the host. If you leave, the room closes"),
+                new MakjaLine(RoomGuestNote, "방장이 나가면 방이 닫혀요", "If the host leaves, the room closes"),
+                new MakjaLine(RoomTagHost, "방장", "Host"),
+                new MakjaLine(RoomTagReady, "준비 완료", "Ready"),
+                new MakjaLine(RoomTagPicking, "고르는 중", "Choosing"),
+                new MakjaLine(RoomTagAi, "AI", "AI"),
+                new MakjaLine(RoomMine, "나", "You"),
+                new MakjaLine(RoomAnyCourse, "아무 코스나", "Any Course"),
+                new MakjaLine(RoomMove, "자리 옮기기", "Switch Seat"),
+                new MakjaLine(RoomStart, "경기 시작", "Start Match"),
+                new MakjaLine(RoomReady, "준비 완료!", "I'm Ready!"),
+                new MakjaLine(RoomUnready, "준비 풀기", "Not Ready"),
+                new MakjaLine(RoomPressReady, "다 골랐으면 준비를 눌러 주세요", "Tap ready when you're set"),
+                new MakjaLine(RoomWaitHost, "방장이 시작하기를 기다려요", "Waiting for the host to start"),
+                new MakjaLine(RoomOpening, "경기를 여는 중", "Opening the match"),
+                new MakjaLine(RoomBusy, "앞 경기가 끝나기를 기다려요", "Waiting for the last match to wrap up"),
+                new MakjaLine(RoomLocked, "준비를 풀어야 바꿀 수 있어요", "Undo ready to change this"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.None, "모두 준비됐어요. 시작해 볼까요?", "Everyone's ready. Start when you like"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.NotHost, "방장만 시작할 수 있어요", "Only the host can start"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.WrongPhase, "지금은 시작할 수 없어요", "Can't start right now"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.NeedPeople, "친구에게 방 코드를 알려 주세요", "Share the room code with your friend"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.ModeClosed, "같은 편으로는 아직 할 수 없어요. 한 명이 자리를 옮겨 주세요", "Same-team play isn't open yet. One of you switch seats"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.NotReady, "친구가 준비하기를 기다려요", "Waiting for your friend to get ready"),
+                new MakjaLine(RoomBlockPrefix + RoomStartBlock.Measuring, "잠깐만요, 준비하는 중이에요", "One moment, getting ready"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.FriendJoined, "친구가 들어왔어요!", "Your friend is here!"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.FriendLeft, "친구가 나갔어요", "Your friend left"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.MatchCanceled, "경기를 열지 못해 방으로 돌아왔어요", "The match couldn't open, so you're back here"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.AskRejected, "방금 고른 것은 바꾸지 못했어요", "That choice didn't go through"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.GuestOutdated, "들어오려던 친구의 게임이 옛 버전이에요", "A friend tried to join with an old version"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.HostOutdated, "들어오려던 친구의 게임이 더 새 버전이에요. 내 게임을 업데이트해 주세요", "A friend has a newer version. Update your game"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.GuestOtherClass, "들어오려던 친구의 기기와는 함께 할 수 없어요", "A friend's device can't play with this one"),
+                new MakjaLine(RoomNoticePrefix + RoomNotice.CodeCopied, "코드를 복사했어요. 친구에게 보내 주세요", "Code copied. Send it to your friend"),
+
+                // 방에서 한 경기의 결과와 기다림
+                new MakjaLine(ResultAgainOnline, "한 판 더", "Rematch"),
+                new MakjaLine(ResultAgainWaiting, "친구를 기다리는 중", "Waiting for Friend"),
+                new MakjaLine(ResultAgainFriend, "한 판 더! 친구가 기다려요", "Rematch! Friend's Ready"),
+                new MakjaLine(ResultToRoom, "방으로", "To Room"),
+                new MakjaLine(HoldTitle, "친구의 기기를 기다리는 중", "Waiting for your friend's device"),
+                new MakjaLine(HoldNote, "경기를 여는 데 조금 걸리고 있어요", "The match is taking a moment to open"),
                 new MakjaLine(PickReady, "골랐어요!", "Ready!"),
                 new MakjaLine(PickMineChoosing, "나: 고르는 중", "You: choosing"),
                 new MakjaLine(PickMineLocked, "나: 다 골랐어요!", "You: ready!"),

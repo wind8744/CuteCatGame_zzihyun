@@ -2395,6 +2395,342 @@ MonoBehaviour:
     m_Key: online.pick.rival.locked
     m_Metadata:
       m_Items: []
+  - m_Id: 3662972470681600
+    m_Key: online.result.FriendLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070208
+    m_Key: online.result.RoomClosed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070209
+    m_Key: title.online
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070210
+    m_Key: online.intro.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070211
+    m_Key: online.intro.meet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070212
+    m_Key: online.intro.code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070213
+    m_Key: online.intro.save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070214
+    m_Key: online.intro.ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070215
+    m_Key: online.door.note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070216
+    m_Key: online.door.create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070217
+    m_Key: online.door.join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070218
+    m_Key: online.code.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070219
+    m_Key: online.code.digits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070220
+    m_Key: online.code.letters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070221
+    m_Key: online.code.bad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070222
+    m_Key: online.code.noPaste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070223
+    m_Key: online.code.paste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070224
+    m_Key: online.code.enter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070225
+    m_Key: online.wait.preparing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070226
+    m_Key: online.wait.creating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070227
+    m_Key: online.wait.joining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070228
+    m_Key: online.wait.greeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070229
+    m_Key: online.wait.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070230
+    m_Key: online.trouble.BadCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070231
+    m_Key: online.trouble.RoomFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070232
+    m_Key: online.trouble.NoConnection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070233
+    m_Key: online.trouble.TimedOut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070234
+    m_Key: online.trouble.Refused
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070235
+    m_Key: online.trouble.UpdateMine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070236
+    m_Key: online.trouble.UpdateHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070237
+    m_Key: online.trouble.UpdateBoth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070238
+    m_Key: online.trouble.DeviceClass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070239
+    m_Key: online.trouble.MatchRunning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070240
+    m_Key: online.trouble.HostLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070241
+    m_Key: online.trouble.HostSilent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070242
+    m_Key: online.trouble.Dropped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070243
+    m_Key: online.trouble.SlowLoad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070244
+    m_Key: online.trouble.RoomDied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070245
+    m_Key: online.trouble.Lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070246
+    m_Key: online.trouble.Broken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070247
+    m_Key: online.next.Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070248
+    m_Key: online.next.EditCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070249
+    m_Key: online.next.Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070250
+    m_Key: room.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070251
+    m_Key: room.code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070252
+    m_Key: room.copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070253
+    m_Key: room.note.host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070254
+    m_Key: room.note.guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070255
+    m_Key: room.tag.host
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070256
+    m_Key: room.tag.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070257
+    m_Key: room.tag.picking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070258
+    m_Key: room.tag.ai
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070259
+    m_Key: room.mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070260
+    m_Key: room.course.any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070261
+    m_Key: room.move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070262
+    m_Key: room.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070263
+    m_Key: room.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070264
+    m_Key: room.unready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070265
+    m_Key: room.status.pressReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070266
+    m_Key: room.status.waitHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070267
+    m_Key: room.status.opening
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070268
+    m_Key: room.status.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070269
+    m_Key: room.status.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070270
+    m_Key: room.block.None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070271
+    m_Key: room.block.NotHost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070272
+    m_Key: room.block.WrongPhase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070273
+    m_Key: room.block.NeedPeople
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070274
+    m_Key: room.block.ModeClosed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070275
+    m_Key: room.block.NotReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070276
+    m_Key: room.block.Measuring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070277
+    m_Key: room.notice.FriendJoined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070278
+    m_Key: room.notice.FriendLeft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070279
+    m_Key: room.notice.MatchCanceled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070280
+    m_Key: room.notice.AskRejected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070281
+    m_Key: room.notice.GuestOutdated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070282
+    m_Key: room.notice.HostOutdated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070283
+    m_Key: room.notice.GuestOtherClass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070284
+    m_Key: room.notice.CodeCopied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070285
+    m_Key: online.result.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070286
+    m_Key: online.result.again.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070287
+    m_Key: online.result.again.friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070288
+    m_Key: online.result.toRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070289
+    m_Key: online.hold.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3662972479070290
+    m_Key: online.hold.note
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

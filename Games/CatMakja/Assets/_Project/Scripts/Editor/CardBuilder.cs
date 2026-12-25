@@ -171,11 +171,20 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
 
-            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로 "나가기" 다.
+            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로다: 나가기, 방으로, 한 판 더.
             SceneKit.SetStrings(panel, "_nextKeys", new[]
             {
                 MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding, MakjaStrings.PauseLeave,
+                MakjaStrings.ResultToRoom, MakjaStrings.ResultAgainOnline,
             });
+
+            // 방에서 한 경기 (M2 S6b): 작은 단추 둘이 방으로 (나가기 단추가 글을 바꾼다) 와 나가기다. 순한 맛의 자리에 선다 (둘이 함께 뜨지 않는다).
+            Button quit = SceneKit.CreateButton(
+                buttons, "QuitButton", MakjaStrings.PauseLeave, Secondary, SoundId.UiBack, Middle, new Vector2(-AsideX, ResultSmallY), small, BodyFont, UiPalette.Ink);
+            quit.gameObject.SetActive(false);
+            SceneKit.SetObject(panel, "_quitButton", quit);
+            SceneKit.SetKeys(
+                panel, ("_toRoomKey", MakjaStrings.ResultToRoom), ("_waitingKey", MakjaStrings.ResultAgainWaiting), ("_friendWaitingKey", MakjaStrings.ResultAgainFriend));
 
             // 온라인 경기의 결과에 붙는 한마디. 그때는 작은 단추가 없어 그 자리에 선다.
             string[] noteKeys = MakjaStrings.ResultNoteKeys();
@@ -196,7 +205,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_newsPlace", place);
             SceneKit.SetObject(panel, "_news", BuildNews(place));
             SceneKit.Find(panel, "_asideX").floatValue = AsideX;
-            SceneKit.AddKeyMenu(content, rematch, title, rematch, swap, gentle, title);
+            SceneKit.AddKeyMenu(content, rematch, title, rematch, swap, gentle, quit, title);
             SceneKit.Find(panel, "_secondsKey").stringValue = MakjaStrings.ResultSeconds;
             SceneKit.Find(panel, "_percentKey").stringValue = MakjaStrings.ResultPercent;
             SceneKit.Find(panel, "_closeKey").stringValue = MakjaStrings.ResultClose;
@@ -339,7 +348,8 @@ namespace CatGames.CatMakja.Editor
             Image online = BuildOnlineMenu(canvas, panel);
             panel.ApplyModifiedPropertiesWithoutUndo();
             Image fold = BuildFold(canvas);
-            SceneKit.Fit(canvas, card, confirm, online, fold);
+            Image hold = BuildHold(canvas);
+            SceneKit.Fit(canvas, card, confirm, online, fold, hold);
             content.gameObject.SetActive(false);
         }
 
@@ -385,6 +395,26 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(notice, "_leaveButton", leave);
             notice.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.AddKeyMenu(screen, leave, null, leave);
+            screen.gameObject.SetActive(false);
+            return card;
+        }
+
+        // 방에서 온 경기가 다른 기기를 기다릴 때의 창 (M2 S6b): 무엇을 기다리는지와 나가기. 기다림이 길어질 때만 뜬다 (HoldNotice).
+        private static Image BuildHold(RectTransform canvas)
+        {
+            RectTransform screen = Screen(canvas, "Hold");
+            screen.GetComponentInChildren<Image>().raycastTarget = true;
+            Image card = Card(screen, Vector2.zero, new Vector2(880f, 700f));
+            TextMeshProUGUI title = Label(card.transform, "Title", MakjaStrings.HoldTitle, new Vector2(0f, 190f), new Vector2(780f, 160f), 70f, UiPalette.Ink);
+            title.textWrappingMode = TextWrappingModes.Normal;
+            title.alignment = TextAlignmentOptions.Midline;
+            Label(card.transform, "Note", MakjaStrings.HoldNote, new Vector2(0f, 40f), new Vector2(780f, 68f), SmallFont, UiPalette.SoftInk);
+            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Secondary, SoundId.UiBack, -196f);
+            var notice = new SerializedObject(canvas.gameObject.AddComponent<HoldNotice>());
+            SceneKit.SetObject(notice, "_content", screen.gameObject);
+            SceneKit.SetObject(notice, "_leaveButton", leave);
+            notice.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.AddKeyMenu(screen, null, leave, leave);
             screen.gameObject.SetActive(false);
             return card;
         }

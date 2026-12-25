@@ -11,6 +11,7 @@ namespace CatGames.CatMakja.Tests.Net
             room.Changed += () => Changes++;
             room.Answered += Answers.Add;
             room.MatchStarted += m => Starts.Add(new Start(m));
+            room.MatchCanceled += () => Cancels++;
             room.TurnedAway += (reason, build) =>
             {
                 Aways.Add(reason);
@@ -22,6 +23,10 @@ namespace CatGames.CatMakja.Tests.Net
         public int Changes { get; set; }
         public List<RoomAnswer> Answers { get; } = new List<RoomAnswer>();
         public List<Start> Starts { get; } = new List<Start>();
+
+        /// <summary>열지 못해 거둔 경기의 수.</summary>
+        public int Cancels { get; set; }
+
         public List<RoomEnd> Aways { get; } = new List<RoomEnd>();
         public List<int> AwayBuilds { get; } = new List<int>();
         public List<RoomEnd> Ends { get; } = new List<RoomEnd>();

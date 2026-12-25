@@ -99,6 +99,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _myPick = ItemKind.Box;
             _theirPick = ItemKind.Vacuum;
             yield return OpenMatch(0);
+            SayLoaded();
             var heardHere = new List<EmoteKind>();
             var heardThere = new List<EmoteKind>();
             Online.EmoteHeard += heardHere.Add;
@@ -121,6 +122,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             // 결과 뒤: 방장이 끝을 알리고, 둘 다 한 판 더
             Assert.AreEqual(RoomPhase.Match, host.State.Phase);
+            Assert.IsTrue(host.State.IsLive && guest.State.IsLive, "판을 차렸다는 말이 방에 닿지 않았다");
             Assert.AreEqual(RoomAnswer.Ok, host.EndMatch());
             yield return PlayUntil(() => guest.State.Phase == RoomPhase.Result, "결과 단계");
             Assert.AreEqual(isHost ? RoomAnswer.Ok : RoomAnswer.Sent, _myRoom.AskVote(RoomVote.Again));
@@ -136,6 +138,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _myPick = ItemKind.Spring;
             _theirPick = ItemKind.Cucumber;
             yield return OpenMatch(1);
+            SayLoaded();
             Assert.AreEqual(ItemKind.Yarn, Online.PlayerItem, "앞 판에서 고른 소품이 남았다");
             yield return PlayUntil(() => !Online.IsPicking && !_remote.IsPicking, "둘째 경기의 소품 고르기");
             Assert.AreEqual(ItemKind.Cucumber, Online.RivalItem);
@@ -294,6 +297,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _remote = new OnlineDirector(new OnlineTicket(_theirPlans[number], _theirLink, tuning), Match.BuildOnlineConfig(Menu), Feel);
             _remote.Begin(RemoteNow);
             Listen();
+        }
+
+        // 두 기기가 판을 차렸다고 방에 알린다 (M2 S6b). 이 시험은 감독을 손으로 돌려 표의 붙듦을 쓰지 않는다 (그 길은 RoomFlowTests 가 본다):
+        // 알리지 않으면 방장이 여는 기한 뒤에 경기를 거둔다. 말은 경기가 도는 동안 링크를 건너간다.
+        private void SayLoaded()
+        {
+            Assert.AreEqual(_myRoom.IsHost ? RoomAnswer.Ok : RoomAnswer.Sent, _myRoom.AskLoaded());
+            Assert.AreEqual(_theirRoom.IsHost ? RoomAnswer.Ok : RoomAnswer.Sent, _theirRoom.AskLoaded());
         }
 
         private static FeelSettingsAsset Feel => Resources.FindObjectsOfTypeAll<FeelSettingsAsset>()[0];

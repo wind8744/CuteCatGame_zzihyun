@@ -17,6 +17,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private readonly Func<SimConfig> _config;
         private readonly FeelSettingsAsset _feel;
         private OnlineDirector _match;
+        private Func<double> _clock;
 
         public BareBoard(RoomLimits limits, RoomIdentity identity, Func<SimConfig> config, FeelSettingsAsset feel)
         {
@@ -41,7 +42,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
             _match?.Release();
             tuning.StartLeadSeconds = _feel.SweepSeconds;
             _match = new OnlineDirector(new OnlineTicket(plan, link, tuning, clock), _config(), _feel);
-            _match.Begin(clock());
+            _clock = clock;
+        }
+
+        public void Begin()
+        {
+            _match.Begin(_clock());
         }
 
         public void Step(float deltaTime, double now)

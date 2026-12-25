@@ -239,7 +239,7 @@ namespace CatGames.CatMakja.Tests.Net
             Bad("같은 고양이가 두 자리", Body + 7 + 4 + 2, 2);
             Bad("AI 의 준비", Body + 7 + 4 + 3, 1);
             Bad("없는 뜻", Body + 10, 6);
-            Bad("모르는 깃발", Body + 10, 8);
+            Bad("모르는 깃발", Body + 10, 16);
             Bad("내가 없는 방", Body + 7 + 8, 5);
             Bad("방장이 없는 방", Body + 7, 5);
             Bad("없는 답", 2, 10);

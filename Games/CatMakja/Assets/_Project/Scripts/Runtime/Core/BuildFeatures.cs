@@ -20,9 +20,15 @@ namespace CatGames.CatMakja.Core
         public const bool HasDevOptions = HasMapPicker;
 
         /// <summary>
-        /// 온라인 경기로 들어가는 길이 있는가 (M2 S4b). 방 화면 (S6) 이 생길 때까지는 개발과 시험만 들어간다: 맵 골라 보기와 같은 빌드다.
-        /// 거짓인 빌드에서는 Game 씬이 온라인 경기의 표 (OnlineTicket) 를 읽지 않는다.
+        /// 온라인 경기로 들어가는 길이 있는 빌드인가 (M2 S6b). 길은 방 하나다: 타이틀의 "친구와 온라인" → 방 → 경기. 방은 방 서비스가 있어야 열리는데
+        /// 지금 있는 것은 개발용 방 (LoopbackRoomService) 뿐이고, 그것을 올리는 어셈블리 (CatGames.CatMakja.DevRoom) 는 에디터와 Development 빌드에만 있다.
+        /// 그래서 이 스위치도 꼭 그 빌드에서만 참이다 (맵 골라 보기와 달리 MAKJA_MAP_PICKER 로는 켜지지 않는다). 진짜 서비스가 생기면 (S8) 여기를 연다.
+        /// 거짓인 빌드에서는 타이틀에 온라인 문이 없고 Game 씬이 온라인 경기의 표 (OnlineTicket) 를 읽지 않는다.
         /// </summary>
-        public const bool HasOnlineMatch = HasMapPicker;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public const bool HasOnlineMatch = true;
+#else
+        public const bool HasOnlineMatch = false;
+#endif
     }
 }

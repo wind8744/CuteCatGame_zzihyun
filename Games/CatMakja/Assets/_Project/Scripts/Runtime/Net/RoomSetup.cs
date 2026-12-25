@@ -37,5 +37,12 @@ namespace CatGames.CatMakja.Net
         /// 이 기기가 멎어 있던 시간은 세지 않는다. 링크의 살아 있음 (0.25 초마다) 보다 넉넉히 길고 전송의 끊김 기한 (30 초) 보다 짧다.
         /// </summary>
         public double SilenceSeconds { get; set; } = 10.0;
+
+        /// <summary>
+        /// 시작한 경기를 모두가 열 때까지 기다리는 시간의 상한 (초). 그동안은 아직 열지 못한 기기의 침묵을 잃은 것으로 보지 않는다 (씬을 읽는 기기는
+        /// 말이 없다). 넘으면 방장이 못 연 손님의 자리를 비우고 (RoomEnd.SlowLoad) 경기를 거둔다 (Room.MatchCanceled). 전송의 끊김 기한 (30 초) 보다 짧다.
+        /// 0 이하면 기다리지 않는다: 시작한 경기가 곧바로 흐른다 (씬이 없는 시험).
+        /// </summary>
+        public double LoadSeconds { get; set; } = 25.0;
     }
 }

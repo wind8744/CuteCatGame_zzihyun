@@ -31,5 +31,11 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>경기가 끝났다고 알린다 (결과로 넘어간다). 방장만.</summary>
         EndMatch = 8,
+
+        /// <summary>
+        /// 시작한 경기를 이 기기가 다 열었다 (a = 그 경기 번호의 아래 여덟 비트). 사람이 모두 열어야 경기가 흐른다 (RoomState.IsLive):
+        /// 로드가 느린 기기를 두고 먼저 시작하지 않는다.
+        /// </summary>
+        Loaded = 9,
     }
 }

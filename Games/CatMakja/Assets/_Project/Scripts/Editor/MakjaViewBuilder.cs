@@ -4,6 +4,7 @@ using UnityEngine;
 using CatGames.Cats;
 using CatGames.Cats.Editor;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.View;
 using TMPro;
@@ -50,6 +51,7 @@ namespace CatGames.CatMakja.Editor
             SetLook(BalanceReport.Nabi, BalanceReport.Nabi);
             SetLook(BalanceReport.Kkami, BalanceReport.Kkami);
             BuildHeroFurs();
+            BuildOnlineKit();
             StickerPageBuilder.BuildAlbum();
 
             // 수치만 있다. 사람이 고친 값을 지키고 파일의 모양만 지금의 필드에 맞춘다.
@@ -81,6 +83,22 @@ namespace CatGames.CatMakja.Editor
                 furs, "_looks",
                 Array.ConvertAll(ids, id => (Object)MakjaDataBuilder.LoadRequired<CatLookAsset>(MakjaPaths.CatLook(CatPoseSetBuilder.HeroName + id))));
             furs.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 온라인 경기의 데이터 한 벌: 경기 씬의 MatchRunner 가 받는 것 (ProtoSceneBuilder.AddMatch) 과 같은 에셋을 가리킨다.
+        // 타이틀이 이것으로 지문을 잰다. 둘이 갈라지면 방에서 잰 지문이 경기의 것이 아니게 된다 (OnlineKitTests 가 지킨다).
+        private static void BuildOnlineKit()
+        {
+            var kit = new SerializedObject(MakjaDataBuilder.LoadOrCreate<OnlineKitAsset>(MakjaPaths.OnlineKit));
+            SceneKit.SetObject(kit, "_tuning", MakjaDataBuilder.LoadRequired<SimTuningAsset>(MakjaPaths.SimTuning));
+            SceneKit.SetObject(kit, "_items", MakjaDataBuilder.LoadRequired<ItemTuningAsset>(MakjaPaths.ItemTuning));
+            SceneKit.SetObject(kit, "_hazards", MakjaDataBuilder.LoadRequired<HazardTuningAsset>(MakjaPaths.HazardTuning));
+            SceneKit.SetObject(kit, "_ai", MakjaDataBuilder.LoadRequired<AiTuningAsset>(MakjaPaths.AiTuning));
+            SceneKit.SetObject(kit, "_feel", MakjaDataBuilder.LoadRequired<FeelSettingsAsset>(MakjaPaths.FeelSettings));
+            SceneKit.SetObject(kit, "_player", MakjaDataBuilder.LoadRequired<PersonaAsset>(MakjaPaths.Persona(BalanceReport.Hero)));
+            SceneKit.SetObject(kit, "_menu", MakjaDataBuilder.LoadRequired<MatchMenuAsset>(MakjaPaths.MatchMenu));
+            SceneKit.SetObject(kit, "_furs", MakjaDataBuilder.LoadRequired<HeroFursAsset>(MakjaPaths.HeroFurs));
+            kit.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static string[] LookNames()

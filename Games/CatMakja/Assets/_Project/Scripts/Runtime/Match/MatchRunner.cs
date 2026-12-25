@@ -72,6 +72,9 @@ namespace CatGames.CatMakja.Match
         private MatchMenuAsset _menu;
         private HeroFursAsset _furs;
         private OnlineDirector _online;
+
+        // 방이 풀어 줄 때까지 시작을 미루는 중인가
+        private bool _isHeld;
         private OnlineCast _onlineCast;
         private Func<double> _clock;
         private SoloCast _cast;
@@ -179,7 +182,16 @@ namespace CatGames.CatMakja.Match
         private void Start()
         {
             // 연습은 PracticeSession 이 첫 장면을 연다
-            if (EnsureBuilt() && !_isPractice) Begin(true);
+            if (!EnsureBuilt() || _isPractice) return;
+
+            // 방에서 온 경기는 모두가 열 때까지 붙들려 있다 (OnlineTicket.IsHeld): 풀리면 Advance 가 시작한다
+            if (_ticket != null)
+            {
+                _ticket.IsBuilt = true;
+                _isHeld = _ticket.IsHeld;
+            }
+
+            if (!_isHeld) Begin(true);
         }
 
         private void OnEnable()
@@ -194,6 +206,8 @@ namespace CatGames.CatMakja.Match
 
         private void OnDestroy()
         {
+            // 이 뒤로는 감독이 링크를 돌리지 않는다: 방의 주인이 다시 돌린다
+            if (_ticket != null) _ticket.IsRunning = false;
             if (_director != null) Unsubscribe(_director);
             if (_online != null) Unsubscribe(_online);
             _controls.Dispose();
@@ -218,6 +232,14 @@ namespace CatGames.CatMakja.Match
         public void Advance(float deltaTime, SimInput input)
         {
             if (_isPaused) return;
+            if (_isHeld)
+            {
+                // 아직 시작하지 않은 경기: 감독을 돌리지 않는다 (방장이 혼자 턴을 열지 않게). 그릴 것도 아직 없다: 그림은 시작할 때 차려진다.
+                if (_ticket.IsHeld) return;
+                _isHeld = false;
+                Begin(true);
+            }
+
             if (_resumeLeft > 0f)
             {
                 _resumeLeft = Mathf.Max(0f, _resumeLeft - deltaTime);
@@ -526,14 +548,13 @@ namespace CatGames.CatMakja.Match
         /// </summary>
         internal SimConfig BuildOnlineConfig(MatchMenuAsset menu)
         {
-            var courses = new CourseAsset[menu.CourseCount];
-            for (int i = 0; i < courses.Length; i++) courses[i] = menu.GetCourse(i);
-            var personas = new PersonaAsset[OnlinePlan.FirstMatePersona + menu.CatCount];
-            personas[OnlinePlan.HeroPersona] = _player;
-            for (int i = 0; i < menu.CatCount; i++) personas[OnlinePlan.FirstMatePersona + i] = menu.GetCat(i);
-            var levels = new AiLevelAsset[menu.LevelCount];
-            for (int i = 0; i < levels.Length; i++) levels[i] = menu.GetLevel(i);
-            return SimConfigFactory.Build(_tuning, _items, _hazards, _ai, courses, Array.Empty<MutatorAsset>(), personas, levels);
+            return OnlineKitAsset.BuildConfig(_tuning, _items, _hazards, _ai, _player, menu);
+        }
+
+        /// <summary>이 씬이 쥔 데이터가 kit 의 것과 같은 에셋인가 (타이틀이 잰 지문이 이 경기의 것인가). 시험이 묻는다.</summary>
+        internal bool UsesSameDataAs(OnlineKitAsset kit)
+        {
+            return kit != null && _tuning == kit.Tuning && _items == kit.Items && _hazards == kit.Hazards && _ai == kit.Ai && _feel == kit.Feel && _player == kit.Player;
         }
 
         private void Unsubscribe(OnlineDirector online)
@@ -641,7 +662,11 @@ namespace CatGames.CatMakja.Match
             _isPaused = false;
             _resumeLeft = 0f;
             _isItemHeldOver = false;
-            if (_online != null) _online.Begin(_clock());
+            if (_online != null)
+            {
+                _ticket.IsRunning = true;
+                _online.Begin(_clock());
+            }
             else _director.Begin(NextSeed(), _playerRunsFirst, showLineup);
             RaiseMatchBegan();
         }

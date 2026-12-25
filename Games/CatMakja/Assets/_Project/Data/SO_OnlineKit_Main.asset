@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1aab5e7d4c0847a4b5d9d4e34807642, type: 3}
+  m_Name: SO_OnlineKit_Main
+  m_EditorClassIdentifier: CatGames.CatMakja::CatGames.CatMakja.Match.OnlineKitAsset
+  _tuning: {fileID: 11400000, guid: e3695845374604572b14443fa09f3198, type: 2}
+  _items: {fileID: 11400000, guid: 6c0d490eb6ace419bb26ff7aebb4ffa1, type: 2}
+  _hazards: {fileID: 11400000, guid: 4be07dd80e9ae44939efb10d6cbb3a8c, type: 2}
+  _ai: {fileID: 11400000, guid: 52951059e1dc14026865cdb8265538a7, type: 2}
+  _feel: {fileID: 11400000, guid: d5abba0d5a6264bf7a680bf912e76530, type: 2}
+  _player: {fileID: 11400000, guid: 517e849af52a54d2baa38a2865b1dfd9, type: 2}
+  _menu: {fileID: 11400000, guid: fd20c870aeace4503b88927e9a10afcd, type: 2}
+  _furs: {fileID: 11400000, guid: e7f7ae967558841078cfd9c333c35c4e, type: 2}

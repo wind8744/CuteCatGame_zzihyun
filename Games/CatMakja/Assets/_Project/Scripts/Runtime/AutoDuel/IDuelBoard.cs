@@ -19,7 +19,7 @@ namespace CatGames.CatMakja.AutoDuel
         /// <summary>이 기기가 어떤 판을 내는가 (방장이 견준다).</summary>
         RoomIdentity Identity { get; }
 
-        /// <summary>경기가 열려 걸을 수 있는가. Open 뒤에 Poll 을 프레임마다 부르면 참이 된다.</summary>
+        /// <summary>경기의 판이 차려졌는가. Open 뒤에 Poll 을 프레임마다 부르면 참이 된다. 아직 시작하지 않았다: 방의 모두가 차리면 Begin 을 부른다.</summary>
         bool IsOpen { get; }
 
         /// <summary>열린 경기. 열리기 전에는 null 이다.</summary>
@@ -30,6 +30,9 @@ namespace CatGames.CatMakja.AutoDuel
 
         /// <summary>그 차림의 경기를 열기 시작한다. 링크는 방의 것이고, clock 은 이 기기의 단조 시계다.</summary>
         void Open(OnlinePlan plan, NetLink link, RollbackTuning tuning, Func<double> clock);
+
+        /// <summary>차려 둔 경기를 시작시킨다: 방의 모두가 판을 차렸다 (RoomState.IsLive). 그 전에는 Step 을 부르지 않는다.</summary>
+        void Begin();
 
         /// <summary>열린 경기를 한 프레임 걷는다: 손이 입력을 내고 경기가 받는다. 링크는 경기가 돌린다.</summary>
         void Step(float deltaTime, double now);

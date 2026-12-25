@@ -79,13 +79,18 @@ namespace CatGames.CatMakja.Net
                 case RoomAsk.EndMatch:
                     if (!isHost) return RoomAnswer.NotHost;
                     return state.Phase == RoomPhase.Match ? RoomAnswer.Ok : RoomAnswer.WrongPhase;
+                case RoomAsk.Loaded:
+                    if (state.Phase != RoomPhase.Match) return RoomAnswer.WrongPhase;
+
+                    // 앞 경기를 열었다는 말이 새 경기가 시작된 뒤에 닿았다
+                    return a == (state.Match.Number & byte.MaxValue) ? RoomAnswer.Ok : RoomAnswer.Stale;
                 default:
                     return RoomAnswer.Invalid;
             }
         }
 
         /// <summary>
-        /// Judge 가 Ok 라고 한 일을 상태에 넣는다 (Seat, Fur, Mate, Ready, Vote, Course). 경기에 닿는 설정이 바뀌면 도장이 바뀌고 모두의 준비가 풀린다.
+        /// Judge 가 Ok 라고 한 일을 상태에 넣는다 (Seat, Fur, Mate, Ready, Vote, Course, Loaded). 경기에 닿는 설정이 바뀌면 도장이 바뀌고 모두의 준비가 풀린다.
         /// 바뀐 것이 있으면 참이다 (같은 값을 다시 고른 것은 거짓).
         /// </summary>
         public bool Apply(RoomState state, int peer, RoomAsk ask, int a, int b)
@@ -127,6 +132,10 @@ namespace CatGames.CatMakja.Net
                     if (state.Course == a) return false;
                     state.Course = a;
                     state.Restamp();
+                    return true;
+                case RoomAsk.Loaded:
+                    if (state.IsLoaded(seat)) return false;
+                    state.SetLoaded(seat, true);
                     return true;
                 default:
                     return false;

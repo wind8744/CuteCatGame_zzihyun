@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -57,6 +58,8 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private DailyPage _daily;
         [SerializeField] private FreePage _free;
         [SerializeField] private StickerPage _stickers;
+        [SerializeField] private OnlinePage _online;
+        [SerializeField] private RoomPage _room;
         [SerializeField] private OpeningCard _opening;
         [SerializeField] private SettingsPanel _settings;
         [SerializeField] private CutShow _ending;
@@ -68,6 +71,9 @@ namespace CatGames.CatMakja.UI
         private CampaignProgress _campaign;
         private CupBoard _board;
         private StickerBook _book;
+
+        // 방의 주인. 온라인으로 들어가는 문이 없는 빌드에서는 null 이다.
+        private RoomDesk _desk;
         private TitlePage _page;
         private bool _isOpened;
 
@@ -95,6 +101,7 @@ namespace CatGames.CatMakja.UI
             var ledger = new MatchLedger(
                 Services.Get<SaveSystem>(), Services.Get<CourseRecords>(), _book, Services.Get<DailyDiary>(), _board, new CupBoard(_league, _campaign), _matches);
             ledger.CatchUp();
+            if (RoomDesk.IsAvailable) _desk = RoomDeskRunner.Ensure();
         }
 
         private void OnEnable()
@@ -113,6 +120,14 @@ namespace CatGames.CatMakja.UI
             _free.StartRequested += OnFreeRequested;
             _free.Closed += ShowMenu;
             _stickers.Closed += ShowMenu;
+            _online.Closed += ShowMenu;
+            _room.Closed += OnRoomLeft;
+            if (_desk != null)
+            {
+                _desk.Changed += OnDeskChanged;
+                _desk.MatchReady += OnOnlineMatchReady;
+            }
+
             _opening.Closed += OnOpeningClosed;
             _settings.Closed += OnSettingsClosed;
             _settings.PracticeRequested += OnPracticeRequested;
@@ -128,10 +143,13 @@ namespace CatGames.CatMakja.UI
         {
             GameAudio.EnsureStarted();
             ShowNotice();
-            Show(_flow.Page);
+            Show(Landing(_flow.Page));
 
             // 한 번 쓴 화면은 남기지 않는다: 다음에 그냥 열리면 메뉴다
             _flow.Page = TitlePage.Menu;
+
+            // 이 씬이 열리는 사이 방장이 경기를 시작했으면 (알림은 듣기 전에 지나갔다) 그 경기를 연다
+            if (_desk != null && _desk.HasPendingMatch) OnOnlineMatchReady();
         }
 
         private void OnDisable()
@@ -150,6 +168,14 @@ namespace CatGames.CatMakja.UI
             _free.StartRequested -= OnFreeRequested;
             _free.Closed -= ShowMenu;
             _stickers.Closed -= ShowMenu;
+            _online.Closed -= ShowMenu;
+            _room.Closed -= OnRoomLeft;
+            if (_desk != null)
+            {
+                _desk.Changed -= OnDeskChanged;
+                _desk.MatchReady -= OnOnlineMatchReady;
+            }
+
             _opening.Closed -= OnOpeningClosed;
             _settings.Closed -= OnSettingsClosed;
             _settings.PracticeRequested -= OnPracticeRequested;
@@ -162,7 +188,26 @@ namespace CatGames.CatMakja.UI
 
         private void OnApplicationPause(bool isPaused)
         {
-            if (isPaused) Services.Get<SaveSystem>().Save();
+            if (isPaused) SaveForLeaving();
+        }
+
+        /// <summary>
+        /// 앱을 떠난다: 저장을 한 번 눌러 쓴다. 온라인의 화면에서는 쓰지 않는다 (M2 검토 8.5): 저장은 내용이 같아도 쓴 시각이 바뀌어,
+        /// 코드를 보내러 나갔다 오는 것만으로 파일이 달라진다. 온라인은 저장에 적을 것이 없다. 시험도 이것을 부른다 (배치 모드에는 콜백이 없다).
+        /// </summary>
+        public void SaveForLeaving()
+        {
+            if (_page == TitlePage.Online || _page == TitlePage.Room) return;
+            Services.Get<SaveSystem>().Save();
+        }
+
+        // 타이틀이 열릴 때의 화면. 방 화면은 방이 있어야 열린다: 방이 닫혔으면 들머리가 까닭을 보이고, 온라인이 없는 빌드면 메뉴다.
+        private TitlePage Landing(TitlePage page)
+        {
+            if (page != TitlePage.Online && page != TitlePage.Room) return page;
+            if (_desk == null) return TitlePage.Menu;
+            if (_desk.Stage == DeskStage.Joined) return TitlePage.Room;
+            return _desk.Stage == DeskStage.Idle && page == TitlePage.Room ? TitlePage.Menu : TitlePage.Online;
         }
 
         private void Show(TitlePage page)
@@ -182,6 +227,8 @@ namespace CatGames.CatMakja.UI
             _daily.gameObject.SetActive(page == TitlePage.Daily);
             _free.gameObject.SetActive(page == TitlePage.Free);
             _stickers.gameObject.SetActive(page == TitlePage.Stickers);
+            _online.gameObject.SetActive(page == TitlePage.Online);
+            _room.gameObject.SetActive(page == TitlePage.Room);
             _ending.gameObject.SetActive(page == TitlePage.Ending);
             _credits.gameObject.SetActive(page == TitlePage.Credits);
             if (page == TitlePage.Settings) _settings.Open();
@@ -388,6 +435,52 @@ namespace CatGames.CatMakja.UI
         private void ShowMenu()
         {
             Show(TitlePage.Menu);
+        }
+
+        // 방에서 나왔다: 한 걸음 뒤인 들머리로 간다 (다른 방을 만들거나 들어갈 수 있다)
+        private void OnRoomLeft()
+        {
+            Show(TitlePage.Online);
+        }
+
+        // 방에 들어섰으면 방 화면으로, 방이 닫혔으면 까닭을 보이는 들머리로
+        private void OnDeskChanged()
+        {
+            if (_page == TitlePage.Online && _desk.Stage == DeskStage.Joined) Show(TitlePage.Room);
+            else if (_page == TitlePage.Room && _desk.Stage != DeskStage.Joined) Show(_desk.Stage == DeskStage.Failed ? TitlePage.Online : TitlePage.Menu);
+        }
+
+        // 방장이 경기를 시작했다: 맵을 읽고, 방의 주인이 표를 올리게 한 뒤 경기 씬을 연다. 판이 차려지면 방이 모두를 기다렸다 함께 시작시킨다.
+        private async void OnOnlineMatchReady()
+        {
+            if (_isStarting) return;
+            _isStarting = true;
+            CancellationToken token = destroyCancellationToken;
+            try
+            {
+                var maps = Services.Get<MapShelf>();
+                maps.Request(_desk.PendingMap);
+                while (!maps.IsSettled) await Awaitable.NextFrameAsync(token);
+                if (!_desk.OpenMatch())
+                {
+                    // 그 사이 방이 닫혔거나 경기가 거둬졌다
+                    _isStarting = false;
+                    return;
+                }
+
+                _flow.Page = TitlePage.Room;
+                await _sceneFlow.LoadAsync(SceneNames.Game);
+            }
+            catch (OperationCanceledException)
+            {
+                // 그 사이 이 씬이 내려갔다
+            }
+            catch (Exception exception)
+            {
+                _isStarting = false;
+                _desk.DropMatch();
+                CatLog.Exception(exception);
+            }
         }
 
         // 설정은 다른 화면으로 넘어갈 때도 닫힌다. 그때는 이미 그 화면이다.

@@ -118,18 +118,36 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
-        public void Runtime_HasNoWayIntoTheOnlineMatch_YetExceptTheTicketSomeoneElseRegisters()
+        public void Runtime_EntersTheOnlineMatch_OnlyThroughTheRoom()
         {
-            // 방 화면 (S6) 이 생길 때까지 온라인 경기는 개발과 시험만 들어간다 (M2 S4b): 표를 만들거나 올리는 Runtime 코드가 없고,
-            // 표를 읽는 한 줄은 빌드의 스위치 뒤에 있다
-            CollectionAssert.IsEmpty(CodeLinesWith(RuntimeFolder, @"new OnlineTicket\b|Register(<OnlineTicket>)?\([^)]*[Tt]icket", AutoDuelFolder));
+            // 온라인 경기로 들어가는 길은 방 하나다 (M2 S6b): 표를 만들고 올리는 Runtime 코드는 방의 주인의 두 줄 (RoomDesk.OpenMatch) 뿐이고,
+            // 표를 읽는 한 줄은 빌드의 스위치 뒤에 있다. 개발용 자동 대전은 제 어셈블리에서 따로 만든다 (NetworkFenceTests 가 그 조건을 지킨다).
+            CollectionAssert.AreEqual(
+                new[] { "RoomDesk.cs: _ticket = new OnlineTicket(_pending, _link, _tuning, _clock) { IsHeld = true };", "RoomDesk.cs: Services.Register(_ticket);" },
+                CodeLinesWith(RuntimeFolder, @"new OnlineTicket\b|Register(<OnlineTicket>)?\([^)]*[Tt]icket", AutoDuelFolder),
+                "방의 주인 말고 표를 만들거나 올리는 곳이 생겼다");
             CollectionAssert.IsNotEmpty(CodeLinesWith(AutoDuelFolder, @"new OnlineTicket\b", null), "뺀 폴더가 엉뚱하다: 자동 대전이 표를 만드는 줄이 거기에 없다");
             string[] readers = CodeLinesWith(RuntimeFolder, @"(TryGet|Get|IsRegistered)\b.*\bOnlineTicket\b", null).ToArray();
             CollectionAssert.AreEqual(
                 new[] { "GameSession.cs: if (BuildFeatures.HasOnlineMatch && Services.TryGet(out OnlineTicket ticket))" },
                 readers,
                 "표를 부르는 줄: " + string.Join(" | ", CodeLinesWith(RuntimeFolder, "OnlineTicket", null)));
-            StringAssert.Contains("public const bool HasOnlineMatch = HasMapPicker;", File.ReadAllText(RuntimeFolder + "/Core/BuildFeatures.cs"));
+
+            // 스위치는 방 서비스가 있는 빌드와 같다: 에디터와 Development 빌드. 맵 골라 보기의 정의 (MAKJA_MAP_PICKER) 로는 켜지지 않는다.
+            StringAssert.IsMatch(
+                @"#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD\s+public const bool HasOnlineMatch = true;\s+#else\s+public const bool HasOnlineMatch = false;\s+#endif",
+                File.ReadAllText(RuntimeFolder + "/Core/BuildFeatures.cs"));
+
+            // 타이틀의 문은 그 스위치와 쓸 수 있는 방 서비스가 함께 있을 때만 열린다. 방 서비스를 올리는 Runtime 코드는 개발용 조립의 한 줄뿐이다.
+            CollectionAssert.AreEqual(
+                new[] { "RoomDesk.cs: public static bool IsAvailable => BuildFeatures.HasOnlineMatch && Services.TryGet(out IRoomService service) && service.IsAvailable;" },
+                CodeLinesWith(RuntimeFolder + "/Match", @"\bIsAvailable =>", null));
+            CollectionAssert.AreEqual(
+                new[] { "TitleMenu.cs: _onlineButton.gameObject.SetActive(RoomDesk.IsAvailable);" },
+                CodeLinesWith(RuntimeFolder, @"_onlineButton\.gameObject\.SetActive", null));
+            CollectionAssert.AreEqual(
+                new[] { "DevRoomEntry.cs: if (service.IsAvailable) Services.Register<IRoomService>(service);" },
+                CodeLinesWith(RuntimeFolder, @"Register<IRoomService>", null));
         }
 
         [Test]

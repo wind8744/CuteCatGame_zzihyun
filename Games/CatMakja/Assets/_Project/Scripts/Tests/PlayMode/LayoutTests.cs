@@ -272,7 +272,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return CaptureClock.Wait(SettleSeconds);
         }
 
-        private static IEnumerator CheckAll(string screen, params string[] canvasNames)
+        // 방 화면의 시험 (RoomScreenTestBase) 도 같은 잣대로 본다
+        internal static IEnumerator CheckAll(string screen, params string[] canvasNames)
         {
             // 튀어 오르는 도중의 크기를 재지 않는다
             foreach (PopIn pop in Find(canvasNames[0]).GetComponentsInChildren<PopIn>())
@@ -299,7 +300,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (Object.FindAnyObjectByType<MatchRunner>() != null)
             {
                 Match.Advance(Blink, default);
-                if (Director.Stage == MatchStage.Replay)
+                if (Match.Online != null)
+                {
+                    // 온라인 경기는 제 감독이 돈다. 카메라는 경기가 둔 자리 그대로 본다.
+                }
+                else if (Director.Stage == MatchStage.Replay)
                 {
                     // 다시 보기의 카메라는 제 장면을 비추고 있다
                 }

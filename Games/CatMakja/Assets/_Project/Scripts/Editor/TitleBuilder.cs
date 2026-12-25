@@ -75,6 +75,10 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 WhiffPlace = new Vector2(-330f, -200f);
         private static readonly Vector2 WhiffSize = new Vector2(380f, CardBuilder.MinTouch);
 
+        // 친구와 온라인의 문: 화면 위 오른쪽, 시험용 단추의 맞은편
+        private static readonly Vector2 OnlinePlace = new Vector2(330f, -200f);
+        private static readonly Vector2 OnlineSize = new Vector2(380f, CardBuilder.MinTouch);
+
         public static void Build()
         {
             Scene scene = SceneKit.OpenEmptied(MakjaPaths.TitleScene, UiPalette.Cream, out _);
@@ -89,6 +93,8 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(screen, "_daily", DailyPageBuilder.Build(PageOrder));
             SceneKit.SetObject(screen, "_free", FreePageBuilder.Build(PageOrder));
             SceneKit.SetObject(screen, "_stickers", StickerPageBuilder.Build(PageOrder));
+            SceneKit.SetObject(screen, "_online", OnlinePageBuilder.Build(PageOrder));
+            SceneKit.SetObject(screen, "_room", RoomPageBuilder.Build(PageOrder));
             SceneKit.SetObject(screen, "_opening", StickerPageBuilder.BuildOpening(PageOrder));
             SceneKit.SetObject(screen, "_settings", SettingsBuilder.Build(true));
             SceneKit.SetObject(screen, "_ending", CutBuilder.BuildEnding());
@@ -144,6 +150,10 @@ namespace CatGames.CatMakja.Editor
                 menu, "WhiffButton", MakjaStrings.TitleWhiffLong, CardBuilder.Secondary, SoundId.UiTap, HudBuilder.Top, WhiffPlace, WhiffSize, CardBuilder.SmallFont, UiPalette.SoftInk);
             GameObject whiffShort = SceneKit.CopyLabel(whiff, "ShortLabel", MakjaStrings.TitleWhiffShort, CardBuilder.SmallFont);
 
+            // 친구와 온라인의 문. 방 서비스가 있을 때만 보인다 (TitleMenu). 아래의 메뉴 줄을 건드리지 않게 위쪽 구석에 둔다: 시험용 단추의 맞은편이다.
+            Button online = SceneKit.CreateButton(
+                menu, "OnlineButton", MakjaStrings.TitleOnline, CardBuilder.Secondary, SoundId.UiTap, HudBuilder.Top, OnlinePlace, OnlineSize, CardBuilder.SmallFont, UiPalette.Ink);
+
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
             Image notice = HudBuilder.Strip(menu, "SaveNotice", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
             string[] keys = { MakjaStrings.SaveUsedBackup, MakjaStrings.SaveDamaged, MakjaStrings.SaveNewer };
@@ -153,8 +163,8 @@ namespace CatGames.CatMakja.Editor
             GameObject saveFailed = NoticeLine(notice, MakjaStrings.SaveFailed);
             GameObject mapMissing = NoticeLine(notice, MakjaStrings.MapMissing);
 
-            KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps);
-            SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, whiff, notice);
+            KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps, online);
+            SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, whiff, online, notice);
             var component = menu.gameObject.AddComponent<TitleMenu>();
             var buttons = new SerializedObject(component);
             SceneKit.SetObject(buttons, "_fitter", canvas.GetComponent<SafeAreaFitter>());
@@ -167,6 +177,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(buttons, "_freeButton", free);
             SceneKit.SetObject(buttons, "_mapPickerButton", maps);
             SceneKit.SetObject(buttons, "_whiffButton", whiff);
+            SceneKit.SetObject(buttons, "_onlineButton", online);
             SceneKit.SetObject(buttons, "_whiffLongLabel", whiff.transform.Find("Label").gameObject);
             SceneKit.SetObject(buttons, "_whiffShortLabel", whiffShort);
             SceneKit.SetObject(buttons, "_startLabel", start.transform.Find("Label").gameObject);

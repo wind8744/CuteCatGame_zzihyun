@@ -67,6 +67,7 @@ namespace CatGames.CatMakja.Core
             if (!Services.IsRegistered<StickerBook>()) Services.Register(new StickerBook(saves));
             if (!Services.IsRegistered<DailyDiary>()) Services.Register(new DailyDiary(saves));
             if (!Services.IsRegistered<ITodaySource>()) Services.Register<ITodaySource>(new DeviceCalendar());
+            if (!Services.IsRegistered<IClipboard>()) Services.Register<IClipboard>(new DeviceClipboard());
             if (!Services.IsRegistered<GameFlow>()) Services.Register(new GameFlow());
             if (!Services.IsRegistered<MapShelf>()) Services.Register(new MapShelf());
             if (!Services.IsRegistered<CommentaryBags>()) Services.Register(new CommentaryBags(Environment.TickCount));

@@ -10,5 +10,11 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>상대가 나가 AI 가 이어 뛰었다.</summary>
         RivalGone,
+
+        /// <summary>결과를 보는 사이 친구가 방을 나갔다.</summary>
+        FriendLeft,
+
+        /// <summary>결과를 보는 사이 방이 닫혔다 (방장이 나갔다, 연결이 끊겼다).</summary>
+        RoomClosed,
     }
 }

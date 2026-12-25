@@ -57,6 +57,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private LocalizeStringEvent _onlineNote;
         [SerializeField] private string[] _onlineNoteKeys = Array.Empty<string>();
 
+        // 방에서 한 경기의 결과 (M2 S6b): 작은 단추 둘이 방으로와 나가기다. 한 판 더는 모두가 눌러야 열려서, 누른 뒤와 친구가 먼저 누른 때의 글이 따로 있다.
+        [SerializeField] private Button _quitButton;
+        [SerializeField] private string _toRoomKey;
+        [SerializeField] private string _waitingKey;
+        [SerializeField] private string _friendWaitingKey;
+
         // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
         [SerializeField] private float _asideX = 210f;
 
@@ -118,6 +124,8 @@ namespace CatGames.CatMakja.UI
             _rematchButton.onClick.AddListener(OnRematchButtonClicked);
             _titleButton.onClick.AddListener(OnTitleButtonClicked);
             _gentleButton.onClick.AddListener(OnGentleButtonClicked);
+            _quitButton.onClick.AddListener(OnQuitButtonClicked);
+            _bus.Subscribe<RoomResultChanged>(OnRoomResultChanged);
             _bus.Subscribe<LineupReady>(OnLineupReady);
             _bus.Subscribe<ResultReady>(OnResultReady);
             _bus.Subscribe<RewardShown>(OnRewardShown);
@@ -132,6 +140,8 @@ namespace CatGames.CatMakja.UI
             _rematchButton.onClick.RemoveListener(OnRematchButtonClicked);
             _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
             _gentleButton.onClick.RemoveListener(OnGentleButtonClicked);
+            _quitButton.onClick.RemoveListener(OnQuitButtonClicked);
+            _bus.Unsubscribe<RoomResultChanged>(OnRoomResultChanged);
             _bus.Unsubscribe<LineupReady>(OnLineupReady);
             _bus.Unsubscribe<ResultReady>(OnResultReady);
             _bus.Unsubscribe<RewardShown>(OnRewardShown);
@@ -239,16 +249,18 @@ namespace CatGames.CatMakja.UI
             _rematchLabel.SetEntry(_nextKeys[(int)ready.Next]);
             _gentleButton.gameObject.SetActive(ready.OffersGentle);
 
-            // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다). 온라인 경기도 나가기 하나뿐이고, 작은 단추의 자리에는 결과의 한마디가 선다.
-            bool isOnline = ready.Next == ResultNext.Leave;
+            // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다). 방이 없는 온라인 경기도 나가기 하나뿐이고, 작은 단추의 자리에는 결과의 한마디가 선다.
+            bool isOnline = ready.Next == ResultNext.Leave || ready.Next == ResultNext.Room || ready.Next == ResultNext.OnlineAgain;
             bool hasNote = ready.Note != ResultNote.None;
-            bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending || (isOnline && !hasNote);
+            bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending || (ready.Next == ResultNext.Leave && !hasNote);
             _titleButton.gameObject.SetActive(!isWon && !isOnline);
+            _quitButton.gameObject.SetActive(false);
             _onlineNote.gameObject.SetActive(hasNote);
             if (hasNote) _onlineNote.SetEntry(_onlineNoteKeys[(int)ready.Note]);
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
+            if (ready.Next == ResultNext.OnlineAgain) ShowRoomButtons(ready.Next, ready.Note, false, false);
             _restFold = isWon ? _fold : _open;
             _newsPlace.anchoredPosition = new Vector2(0f, _restFold);
             _news.Show(ready.News);
@@ -310,6 +322,33 @@ namespace CatGames.CatMakja.UI
         private void OnTitleButtonClicked()
         {
             _bus.Publish(new LeaveMatchRequested());
+        }
+
+        private void OnQuitButtonClicked()
+        {
+            _bus.Publish(new QuitRoomRequested());
+        }
+
+        // 결과를 보는 사이 방의 사정이 바뀌었다. 카드의 접힘은 그대로다: 방에서 한 경기의 카드는 늘 두 줄이다 (작은 단추 둘이나 한마디).
+        private void OnRoomResultChanged(RoomResultChanged changed)
+        {
+            ShowRoomButtons(changed.Next, changed.Note, changed.IsWaiting, changed.IsFriendWaiting);
+        }
+
+        // 한 판 더를 할 수 있으면 큰 단추가 그것이고 작은 단추 둘이 방으로와 나가기다. 못 하면 큰 단추가 갈 곳 (방으로, 나가기) 이고 까닭의 한마디가 선다.
+        private void ShowRoomButtons(ResultNext next, ResultNote note, bool isWaiting, bool isFriendWaiting)
+        {
+            bool canAgain = next == ResultNext.OnlineAgain;
+            bool hasNote = !canAgain && note != ResultNote.None;
+            _rematchLabel.SetEntry(isWaiting && canAgain ? _waitingKey : (isFriendWaiting && canAgain ? _friendWaitingKey : _nextKeys[(int)next]));
+            _gentleButton.gameObject.SetActive(false);
+            _titleButton.gameObject.SetActive(canAgain);
+            _quitButton.gameObject.SetActive(canAgain);
+            _onlineNote.gameObject.SetActive(hasNote);
+            if (hasNote) _onlineNote.SetEntry(_onlineNoteKeys[(int)note]);
+            var leave = (RectTransform)_titleButton.transform;
+            leave.anchoredPosition = new Vector2(_asideX, leave.anchoredPosition.y);
+            _leaveLabel.SetEntry(_toRoomKey);
         }
     }
 }

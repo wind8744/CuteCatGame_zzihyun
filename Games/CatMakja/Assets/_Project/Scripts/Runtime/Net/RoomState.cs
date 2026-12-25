@@ -25,13 +25,15 @@ namespace CatGames.CatMakja.Net
         private const int ReadyBit = 1;
         private const int VoteShift = 1;
         private const int VoteMask = 3;
-        private const int FlagsMask = ReadyBit | (VoteMask << VoteShift);
+        private const int LoadedBit = 1 << 3;
+        private const int FlagsMask = ReadyBit | (VoteMask << VoteShift) | LoadedBit;
 
         private readonly int[] _peer = { NoPeer, NoPeer, NoPeer, NoPeer };
         private readonly int[] _fur = new int[SeatCount];
         private readonly int[] _mate = new int[SeatCount];
         private readonly bool[] _ready = new bool[SeatCount];
         private readonly RoomVote[] _vote = new RoomVote[SeatCount];
+        private readonly bool[] _loaded = new bool[SeatCount];
 
         /// <summary>방장이 상태를 바꿀 때마다 오른다. 손님은 더 새것만 받는다.</summary>
         public uint Revision { get; internal set; }
@@ -89,6 +91,29 @@ namespace CatGames.CatMakja.Net
             return _vote[seat];
         }
 
+        /// <summary>그 자리의 사람이 시작한 경기를 다 열었는가 (Phase 가 Match 일 때만 뜻이 있다).</summary>
+        public bool IsLoaded(int seat)
+        {
+            return _loaded[seat];
+        }
+
+        /// <summary>
+        /// 시작한 경기가 흐르는가: 방의 사람이 모두 그 경기를 열었다. 그 전에는 누구도 경기를 시작하지 않는다 (먼저 연 기기는 기다린다).
+        /// </summary>
+        public bool IsLive
+        {
+            get
+            {
+                if (Phase != RoomPhase.Match) return false;
+                for (int seat = 0; seat < SeatCount; seat++)
+                {
+                    if (_peer[seat] != NoPeer && !_loaded[seat]) return false;
+                }
+
+                return true;
+            }
+        }
+
         /// <summary>그 기기의 사람이 앉은 자리. 방에 없으면 NoSeat.</summary>
         public int SeatOf(int peer)
         {
@@ -134,7 +159,7 @@ namespace CatGames.CatMakja.Net
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 if (_peer[seat] != other._peer[seat] || _fur[seat] != other._fur[seat] || _mate[seat] != other._mate[seat]) return false;
-                if (_ready[seat] != other._ready[seat] || _vote[seat] != other._vote[seat]) return false;
+                if (_ready[seat] != other._ready[seat] || _vote[seat] != other._vote[seat] || _loaded[seat] != other._loaded[seat]) return false;
             }
 
             if (Phase == RoomPhase.Lobby) return true;
@@ -157,6 +182,7 @@ namespace CatGames.CatMakja.Net
             _mate[seat] = NoMate;
             _ready[seat] = false;
             _vote[seat] = RoomVote.None;
+            _loaded[seat] = false;
         }
 
         internal void SetAi(int seat, int mate)
@@ -166,6 +192,7 @@ namespace CatGames.CatMakja.Net
             _mate[seat] = mate;
             _ready[seat] = false;
             _vote[seat] = RoomVote.None;
+            _loaded[seat] = false;
         }
 
         internal void SetFur(int seat, int fur)
@@ -181,6 +208,20 @@ namespace CatGames.CatMakja.Net
         internal void SetVote(int seat, RoomVote vote)
         {
             _vote[seat] = vote;
+        }
+
+        internal void SetLoaded(int seat, bool loaded)
+        {
+            _loaded[seat] = loaded;
+        }
+
+        // 새 경기가 시작됐다: 아직 아무도 열지 않았다 (isOpen 이면 기다리지 않는 방이라 사람은 모두 연 것으로 친다)
+        internal void ResetLoaded(bool isOpen)
+        {
+            for (int seat = 0; seat < SeatCount; seat++)
+            {
+                _loaded[seat] = isOpen && _peer[seat] != NoPeer;
+            }
         }
 
         // 경기에 닿는 설정이 바뀌었다: 도장을 바꾸고 모두의 준비를 푼다
@@ -214,6 +255,7 @@ namespace CatGames.CatMakja.Net
                 _mate[seat] = other._mate[seat];
                 _ready[seat] = other._ready[seat];
                 _vote[seat] = other._vote[seat];
+                _loaded[seat] = other._loaded[seat];
             }
 
             Match.CopyFrom(other.Match);
@@ -230,7 +272,7 @@ namespace CatGames.CatMakja.Net
                 w.Byte(_peer[seat] == NoPeer ? RoomWire.Nobody : _peer[seat]);
                 w.Byte(_fur[seat]);
                 w.Byte(_mate[seat] == NoMate ? RoomWire.Nobody : _mate[seat]);
-                w.Byte((_ready[seat] ? ReadyBit : 0) | ((int)_vote[seat] << VoteShift));
+                w.Byte((_ready[seat] ? ReadyBit : 0) | ((int)_vote[seat] << VoteShift) | (_loaded[seat] ? LoadedBit : 0));
             }
 
             if (Phase == RoomPhase.Lobby) return;
@@ -276,6 +318,7 @@ namespace CatGames.CatMakja.Net
                 _mate[seat] = mate == RoomWire.Nobody ? NoMate : mate;
                 _ready[seat] = (flags & ReadyBit) != 0;
                 _vote[seat] = vote;
+                _loaded[seat] = (flags & LoadedBit) != 0;
             }
 
             if (!IsDistinct(_peer, _mate)) return false;

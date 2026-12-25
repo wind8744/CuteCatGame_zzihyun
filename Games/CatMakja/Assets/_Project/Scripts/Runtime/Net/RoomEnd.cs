@@ -2,7 +2,7 @@ namespace CatGames.CatMakja.Net
 {
     /// <summary>
     /// 방이 닫힌 (또는 방장이 손님을 받지 않은) 까닭. 방 화면이 까닭마다 한 줄을 보인다.
-    /// Version 부터 Dropped 까지는 방장이 손님에게 알리는 값이라 번호를 바꾸지 않는다.
+    /// Version 부터 SlowLoad 까지는 방장이 손님에게 알리는 값이라 번호를 바꾸지 않는다.
     /// </summary>
     public enum RoomEnd : byte
     {
@@ -37,5 +37,8 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>오래 말이 없어 방장이 자리를 비웠다 (앱을 떠났다 돌아왔다).</summary>
         Dropped = 9,
+
+        /// <summary>시작한 경기를 기한 (RoomSetup.LoadSeconds) 안에 열지 못해 방장이 자리를 비웠다. 그 경기는 열리지 않고 남은 사람은 방으로 돌아간다.</summary>
+        SlowLoad = 10,
     }
 }

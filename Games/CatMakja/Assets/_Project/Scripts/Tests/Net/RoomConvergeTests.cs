@@ -104,7 +104,9 @@ namespace CatGames.CatMakja.Tests.Net
                         room.AskFur(random.Below(3));
                         break;
                     case 3:
+                        // 자리를 옮기지 않는 때에는 판을 차렸다고 알린다 (경기를 여는 동안에만 받아들여진다)
                         if (random.Chance(0.3)) room.AskSeat(random.Below(RoomState.SeatCount));
+                        else room.AskLoaded();
                         break;
                     case 4:
                         room.EndMatch();
@@ -124,6 +126,7 @@ namespace CatGames.CatMakja.Tests.Net
             {
                 case 0:
                     if (random.Chance(0.3)) room.AskSeat(random.Below(RoomState.SeatCount));
+                    else room.AskLoaded();
                     break;
                 case 1:
                     room.AskFur(random.Below(3));

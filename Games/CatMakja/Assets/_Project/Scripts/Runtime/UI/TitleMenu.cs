@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
+using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Progress;
 using CatGames.Core;
 using CatGames.UI;
@@ -30,6 +31,8 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _mapPickerButton;
 
         // 헛친 뒤의 굳음을 긴 쪽과 짧은 쪽으로 바꿔 견주는 시험용 단추 (BuildFeatures.HasDevOptions). 글 둘 가운데 지금 값을 보인다.
+        // 친구와 온라인. 쓸 수 있는 방 서비스가 있을 때만 보인다 (RoomDesk.IsAvailable): 배포 빌드에는 방 서비스가 없어 문도 없다.
+        [SerializeField] private Button _onlineButton;
         [SerializeField] private Button _whiffButton;
         [SerializeField] private GameObject _whiffLongLabel;
         [SerializeField] private GameObject _whiffShortLabel;
@@ -64,6 +67,7 @@ namespace CatGames.CatMakja.UI
             _freeButton.onClick.AddListener(OnFreeButtonClicked);
             _mapPickerButton.onClick.AddListener(OnFreeButtonClicked);
             _whiffButton.onClick.AddListener(OnWhiffButtonClicked);
+            _onlineButton.onClick.AddListener(OnOnlineButtonClicked);
             Refresh();
         }
 
@@ -76,6 +80,7 @@ namespace CatGames.CatMakja.UI
             _freeButton.onClick.RemoveListener(OnFreeButtonClicked);
             _mapPickerButton.onClick.RemoveListener(OnFreeButtonClicked);
             _whiffButton.onClick.RemoveListener(OnWhiffButtonClicked);
+            _onlineButton.onClick.RemoveListener(OnOnlineButtonClicked);
         }
 
         /// <summary>키보드를 듣는가. 메뉴 위에 카드가 떠 있으면 카드가 듣는다.</summary>
@@ -98,6 +103,7 @@ namespace CatGames.CatMakja.UI
             _stickersButton.gameObject.SetActive(hasStickers);
             _mapPickerButton.gameObject.SetActive(!isOpen && BuildFeatures.HasMapPicker);
             _whiffButton.gameObject.SetActive(BuildFeatures.HasDevOptions);
+            _onlineButton.gameObject.SetActive(RoomDesk.IsAvailable);
             ShowWhiff();
             var league = new CupBoard(_league, campaign);
             _crown.SetActive(league.IsChampion);
@@ -154,6 +160,11 @@ namespace CatGames.CatMakja.UI
         private void OnFreeButtonClicked()
         {
             PageRequested?.Invoke(TitlePage.Free);
+        }
+
+        private void OnOnlineButtonClicked()
+        {
+            PageRequested?.Invoke(TitlePage.Online);
         }
     }
 }
