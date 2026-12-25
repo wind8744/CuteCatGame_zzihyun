@@ -19,6 +19,8 @@ namespace CatGames.CatMakja.Match
     /// </summary>
     public sealed class MatchCommentary : MonoBehaviour
     {
+        private const int NoOne = -1;
+
         [SerializeField] private MatchFeed _match;
         [SerializeField] private CommentarySetAsset _set;
 
@@ -46,14 +48,18 @@ namespace CatGames.CatMakja.Match
         private CommentaryLine _turnRecap;
         private float _matchRecapScore;
         private CommentaryLine _matchRecap;
-        private PersonaAsset _matchRecapWho;
+        private int _matchRecapWho = NoOne;
+
+        // 카드가 자막을 덮은 동안에 온 알림. 다음 달리기가 시작할 때 말한다.
+        private bool _hasHeldNotice;
+        private MatchNotice _heldNotice;
 
         private void Awake()
         {
             GameServices.EnsureRegistered();
             _bus = Services.Get<EventBus>();
             _settings = Services.Get<CommentarySettings>();
-            _texts = new CommentaryTexts(_set, _nameKeyPrefix);
+            _texts = new CommentaryTexts(_set, _nameKeyPrefix, CastNames.Scheme);
             _appBags = Services.Get<CommentaryBags>();
             _bags = _appBags;
             _desk = new CommentaryDesk(_set, _bags, Show);
@@ -70,6 +76,7 @@ namespace CatGames.CatMakja.Match
             _match.StageChanged += OnStageChanged;
             _match.RecordRaised += OnRecordRaised;
             _match.Advanced += OnAdvanced;
+            _match.Noticed += OnNoticed;
             _bus.Subscribe<PauseChanged>(OnPauseChanged);
         }
 
@@ -81,12 +88,13 @@ namespace CatGames.CatMakja.Match
             _match.StageChanged -= OnStageChanged;
             _match.RecordRaised -= OnRecordRaised;
             _match.Advanced -= OnAdvanced;
+            _match.Noticed -= OnNoticed;
             _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
         }
 
         private float Show(CommentaryLine line)
         {
-            string text = _texts.Get(line, _match.Cast.PersonaOf(line.Cat));
+            string text = _texts.Get(line, _match.Cast.IndexOf(line.Cat));
             _said[(int)line.Kind] = line;
             _wasSaid[(int)line.Kind] = true;
             _bus.Publish(new CommentaryShown(text));
@@ -106,7 +114,7 @@ namespace CatGames.CatMakja.Match
             if (best.Score <= _matchRecapScore) return;
             _matchRecapScore = best.Score;
             _matchRecap = _turnRecap;
-            _matchRecapWho = _match.Cast.PersonaOf(cat);
+            _matchRecapWho = _match.Cast.IndexOf(cat);
         }
 
         // 코스나 상대가 바뀌면 경기도 새것이다
@@ -123,7 +131,9 @@ namespace CatGames.CatMakja.Match
             if (seed == 0u && _bags == _appBags) return;
             _bags = seed == 0u ? _appBags : new CommentaryBags(unchecked((int)seed));
             _desk.Cleared -= OnDeskCleared;
-            _desk = new CommentaryDesk(_set, _bags, Show);
+
+            // 사람에게 생긴 일의 알림은 씨앗이 있는 경기 (사람과 하는 경기) 에만 있다
+            _desk = new CommentaryDesk(_set, _bags, Show, seed != 0u);
             _desk.Cleared += OnDeskCleared;
             _watched = null;
         }
@@ -135,13 +145,14 @@ namespace CatGames.CatMakja.Match
             _lastElapsed = _match.Elapsed;
             _hasTurnRecap = false;
             _matchRecapScore = 0f;
-            _matchRecapWho = null;
+            _matchRecapWho = NoOne;
+            _hasHeldNotice = false;
             PrepareTexts();
         }
 
         private void OnMatchEnded()
         {
-            if (_match.IsPractice || _matchRecapWho == null) return;
+            if (_match.IsPractice || _matchRecapWho == NoOne) return;
             _bus.Publish(new CommentaryRecalled(_texts.Get(_matchRecap, _matchRecapWho)));
         }
 
@@ -177,6 +188,9 @@ namespace CatGames.CatMakja.Match
                 case MatchStage.Replay:
                     if (_hasTurnRecap) _desk.Recall(_turnRecap);
                     break;
+                case MatchStage.Run:
+                    if (_hasHeldNotice) Tell(_heldNotice);
+                    break;
             }
         }
 
@@ -185,6 +199,31 @@ namespace CatGames.CatMakja.Match
             if (_match.IsPractice) return;
             EnsureCommentator();
             _commentator.OnSimEvent(e);
+        }
+
+        // 사람에게 생긴 일은 무엇보다 먼저 알린다. 상대가 비운 자리는 그 고양이의 이름으로 부른다 (이번 턴에 상대 사람이 선 자리).
+        private void OnNoticed(MatchNotice notice)
+        {
+            if (_match.IsPractice) return;
+            EnsureCommentator();
+            MatchStage stage = _watched.Stage;
+            if (stage == MatchStage.Prep || stage == MatchStage.Run || stage == MatchStage.HalfEnd || stage == MatchStage.MatchEnd)
+            {
+                Tell(notice);
+                return;
+            }
+
+            // 카드가 자막을 덮고 있다 (카드로 넘어가면 자막도 비운다). 결과 카드에서 온 것은 카드의 한마디가 대신한다.
+            _hasHeldNotice = true;
+            _heldNotice = notice;
+        }
+
+        private void Tell(MatchNotice notice)
+        {
+            _hasHeldNotice = false;
+            int rival = _watched.PlayerRuns ? World.RunnerIndex + 1 : World.RunnerIndex;
+            if (notice == MatchNotice.RivalGone) _desk.Offer(CommentaryKind.RivalGone, rival);
+            else _desk.Offer(CommentaryKind.HostGone, World.RunnerIndex);
         }
 
         private void OnAdvanced()

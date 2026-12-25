@@ -66,6 +66,8 @@ namespace CatGames.CatMakja.Match
                 HazardView = hazardView,
                 IsItemReady = isIn && state.Stage == MatchStage.Run && me.ItemReady && !me.Boxed && me.State == CatState.Free,
                 CardLeft = state.CardLeft,
+                CanEmote = state.CanEmote,
+                IsWaiting = state.IsWaiting,
                 ResumeSecondsLeft = feed.ResumeSecondsLeft,
                 ResumeSeconds = feed.Feel.ResumeSeconds,
             };

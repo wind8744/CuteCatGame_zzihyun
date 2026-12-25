@@ -25,6 +25,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public int Course { get; set; }
         public int Level { get; set; } = 1;
 
+        /// <summary>두 사람이 고른 털 (HeroFursAsset 의 차례). 같으면 중계가 번호로 가른다.</summary>
+        public int HostFur { get; set; }
+        public int GuestFur { get; set; } = 1;
+
         /// <summary>두 사람의 소품.</summary>
         public ItemKind Item { get; set; } = ItemKind.Yarn;
 

@@ -19,7 +19,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
     /// 같은 조건의 경기는 같은 판이라, 먼저 한 번 돌려 순간의 프레임을 알아낸 뒤 다시 돌리며 그 앞부터 한 프레임씩 남긴다.
     /// 환경 변수 CATMAKJA_ONLINE_CAPTURE_DIR 이 없으면 건너뛴다. 사람이 눈으로 볼 때만 쓴다.
     /// </summary>
-    public sealed class OnlineCaptureTests : OnlineTestBase
+    public sealed partial class OnlineCaptureTests : OnlineTestBase
     {
         private const string DirVariable = "CATMAKJA_ONLINE_CAPTURE_DIR";
         private const int DepthBits = 24;
@@ -69,7 +69,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             WriteStats(tag.TrimEnd('_'));
             Match.enabled = true;
             yield return WaitUntil(() => Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
-            yield return Tap(ToTitleButton);
+            yield return Tap(RematchButton);
             yield return WaitForScene(SceneNames.Title);
 
             // 다시 돌리며 남긴다

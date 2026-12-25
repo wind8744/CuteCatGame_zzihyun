@@ -14,6 +14,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>이 경기에 나오는 고양이 하나. 차례는 경기 내내 같다. 중계가 이름이 든 글을 미리 만든다.</summary>
         PersonaAsset Get(int index);
 
+        /// <summary>그 고양이 (Get 의 번호) 를 부를 거리: 사람이 모는가, 그렇다면 고른 털.</summary>
+        CastName NameOf(int index);
+
+        /// <summary>이번 턴에 세계의 그 번호를 맡은 고양이가 Get 의 몇째인가.</summary>
+        int IndexOf(int cat);
+
         /// <summary>이번 턴에 세계의 그 번호를 맡은 고양이.</summary>
         PersonaAsset PersonaOf(int cat);
 

@@ -189,6 +189,15 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Overtaken, "상대가 {1}초를 남기고 기록을 넘었습니다. 골목은 다음 도전을 받습니다.", "Our record fell with {1} seconds left. The alley is taking new challenges."),
                 (CommentaryKind.Overtaken, "{0} 선수, 우리 기록을 지났습니다. 그 앞의 골목은 아직 비어 있습니다.", "{0} has gone past our record. The rest of the alley is still open."),
                 (CommentaryKind.Overtaken, "기록이 넘어갔습니다. 다음에는 더 먼 곳에 놓겠습니다.", "The record has been passed. Next time we will leave it farther away."),
+
+                // 온라인 경기의 사람 일. 떠난 사람을 탓하지 않고 일어난 일만 알린다.
+                (CommentaryKind.RivalGone, "{0} 선수, 자리를 비웠습니다. 남은 경기는 AI 선수가 이어 뜁니다.", "{0} has left the alley. An AI cat will run the rest."),
+                (CommentaryKind.RivalGone, "{0} 선수가 경기장을 나섰습니다. 그 자리는 AI 선수가 맡습니다.", "{0} has stepped out. An AI cat takes over that spot."),
+                (CommentaryKind.RivalGone, "선수 교체입니다. {0} 선수의 자리에 AI 선수가 들어옵니다.", "A substitution. An AI cat comes in for {0}."),
+
+                (CommentaryKind.HostGone, "방장과의 연결이 끊겼습니다. 남은 경기는 이 골목에서 따로 치릅니다.", "The link to the host is down. The match finishes here, on its own."),
+                (CommentaryKind.HostGone, "연결이 끊겼습니다. 경기는 이 자리에서 끝까지 갑니다.", "The connection is lost. The match carries on here to the end."),
+                (CommentaryKind.HostGone, "방장의 신호가 끊겼습니다. 여기서는 경기를 끝까지 이어갑니다.", "The host's signal is gone. Play goes on here to the finish."),
             };
         }
     }

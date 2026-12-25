@@ -169,7 +169,20 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_quote", quote);
             SceneKit.SetObject(panel, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
-            SceneKit.SetStrings(panel, "_nextKeys", new[] { MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding });
+
+            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로 "나가기" 다.
+            SceneKit.SetStrings(panel, "_nextKeys", new[]
+            {
+                MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding, MakjaStrings.PauseLeave,
+            });
+
+            // 온라인 경기의 결과에 붙는 한마디. 그때는 작은 단추가 없어 그 자리에 선다.
+            string[] noteKeys = MakjaStrings.ResultNoteKeys();
+            TextMeshProUGUI note = Label(
+                buttons, "OnlineNote", noteKeys[noteKeys.Length - 1], new Vector2(0f, ResultSmallY), new Vector2(820f, 76f), BodyFont * 0.9f, UiPalette.SoftInk);
+            note.gameObject.SetActive(false);
+            SceneKit.SetObject(panel, "_onlineNote", note.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetStrings(panel, "_onlineNoteKeys", noteKeys);
             SceneKit.SetObject(panel, "_leaveLabel", title.GetComponentInChildren<LocalizeStringEvent>());
 
             // MatchMode 의 순서: 자유 대전, 대회, 연습(결과 카드가 없다), 리그, 오늘의 골목
@@ -322,9 +335,57 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_settings", settings);
             SceneKit.AddKeyMenu(content, resume, null, resume, restart, options, title);
             Image confirm = BuildConfirm(canvas, panel);
+            Image online = BuildOnlineMenu(canvas, panel);
             panel.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.Fit(canvas, card, confirm);
+            Image fold = BuildFold(canvas);
+            SceneKit.Fit(canvas, card, confirm, online, fold);
             content.gameObject.SetActive(false);
+        }
+
+        // 온라인 경기의 나가기 창 (M2 §3.8). 멈춤 창과 같은 바탕이지만 경기는 뒤에서 계속 돈다: 제목이 그것부터 알린다.
+        // Enter 는 계속하기다: 두드리던 키가 경기를 버리지 않게. 상대의 이모트 끄기는 나가기와 떨어뜨려 둔다.
+        private static Image BuildOnlineMenu(RectTransform canvas, SerializedObject panel)
+        {
+            RectTransform screen = Screen(canvas, "OnlineMenu");
+            screen.GetComponentInChildren<Image>().raycastTarget = true;
+            Image card = Card(screen, Vector2.zero, new Vector2(880f, 1000f));
+            Label(card.transform, "Title", MakjaStrings.OnlineMenuTitle, new Vector2(0f, 372f), new Vector2(780f, 120f), 84f, UiPalette.Ink);
+            Label(card.transform, "Note", MakjaStrings.OnlineMenuNote, new Vector2(0f, 268f), new Vector2(780f, 68f), SmallFont, UiPalette.SoftInk);
+            Button resume = PauseButton(card.transform, "ResumeButton", MakjaStrings.PauseResume, Primary, SoundId.UiTap, 112f);
+            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Secondary, SoundId.UiBack, -78f);
+            Button mute = PauseButton(card.transform, "MuteButton", MakjaStrings.OnlineMute, Secondary, SoundId.UiTap, -312f);
+            GameObject unmute = SceneKit.CopyLabel(mute, "UnmuteLabel", MakjaStrings.OnlineUnmute, ButtonFont);
+            SceneKit.SetObject(panel, "_online", screen.gameObject);
+            SceneKit.SetObject(panel, "_onlineResumeButton", resume);
+            SceneKit.SetObject(panel, "_onlineLeaveButton", leave);
+            SceneKit.SetObject(panel, "_muteButton", mute);
+            SceneKit.SetObject(panel, "_muteLabel", mute.GetComponentInChildren<TextMeshProUGUI>().gameObject);
+            SceneKit.SetObject(panel, "_unmuteLabel", unmute);
+            SceneKit.AddKeyMenu(screen, resume, null, resume, leave, mute);
+            screen.gameObject.SetActive(false);
+            return card;
+        }
+
+        // 온라인 경기가 접혔을 때의 창: 까닭 한 줄과 나가기. 긴 까닭은 두 줄까지 접힌다.
+        private static Image BuildFold(RectTransform canvas)
+        {
+            RectTransform screen = Screen(canvas, "Fold");
+            screen.GetComponentInChildren<Image>().raycastTarget = true;
+            Image card = Card(screen, Vector2.zero, new Vector2(880f, 700f));
+            Label(card.transform, "Title", MakjaStrings.FoldTitle, new Vector2(0f, 212f), new Vector2(780f, 120f), 78f, UiPalette.Ink);
+            string[] reasons = MakjaStrings.FoldKeys();
+            TextMeshProUGUI reason = Label(card.transform, "Reason", reasons[0], new Vector2(0f, 48f), new Vector2(780f, 150f), BodyFont, UiPalette.SoftInk);
+            reason.textWrappingMode = TextWrappingModes.Normal;
+            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Primary, SoundId.UiBack, -196f);
+            var notice = new SerializedObject(canvas.gameObject.AddComponent<FoldNotice>());
+            SceneKit.SetObject(notice, "_content", screen.gameObject);
+            SceneKit.SetObject(notice, "_reason", reason.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetStrings(notice, "_reasonKeys", reasons);
+            SceneKit.SetObject(notice, "_leaveButton", leave);
+            notice.ApplyModifiedPropertiesWithoutUndo();
+            SceneKit.AddKeyMenu(screen, leave, null, leave);
+            screen.gameObject.SetActive(false);
+            return card;
         }
 
         // 하던 경기를 버리기 전에 한 번 묻는 창. Enter 는 돌아가기다: 두드리던 키가 경기를 버리지 않게.
@@ -551,8 +612,8 @@ namespace CatGames.CatMakja.Editor
             string icon = HudBuilder.ItemIconName(kind == ItemKind.None ? ItemKind.Yarn : kind);
             Image item = SceneKit.CreateImage(parent, "Item_" + cat, icon, Middle, new Vector2(x + 58f, -78f), new Vector2(84f, 84f));
 
-            // 내 소품은 고르는 줄(ItemPicker)이 바꾼다
-            if (who.Role == LineupRole.Hero) AddFace(portrait, who.Role, CatPose.Stand);
+            // 내 소품은 고르는 줄(ItemPicker)이 바꾼다. 내 이름은 온라인 경기에서만 바뀐다 (중계가 부르는 이름).
+            if (who.Role == LineupRole.Hero) AddFace(portrait, who.Role, CatPose.Stand, name);
             else AddFace(portrait, who.Role, CatPose.Stand, name, item);
             return item;
         }

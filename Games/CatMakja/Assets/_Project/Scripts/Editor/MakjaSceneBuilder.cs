@@ -104,6 +104,7 @@ namespace CatGames.CatMakja.Editor
             CardBuilder.BuildResult();
             CardBuilder.BuildReward();
             CardBuilder.BuildPause(SettingsBuilder.Build(false));
+            OnlineUiBuilder.Build();
             SceneKit.Save(scene);
         }
     }

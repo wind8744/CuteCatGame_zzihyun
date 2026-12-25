@@ -17,6 +17,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>지금 구간을 눌러 넘길 수 있는가.</summary>
         bool CanSkip { get; }
 
+        /// <summary>지금 이모트를 보낼 수 있는가. 온라인 경기의 카드와 결과에서만 참이다.</summary>
+        bool CanEmote { get; }
+
+        /// <summary>남을 기다리느라 경기가 서 있는가. 혼자 하는 경기에서는 늘 거짓이다.</summary>
+        bool IsWaiting { get; }
+
         /// <summary>시뮬레이션이 선 구간(카드)이 저절로 넘어가기까지 남은 몫 (0..1).</summary>
         float CardLeft { get; }
 

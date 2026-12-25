@@ -143,6 +143,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>내 고양이의 그림. 정하지 않으면 주인공의 기본 털이다. 판을 차리기 전에 정한다.</summary>
         public CatLookAsset PlayerLook { get; set; }
 
+        /// <summary>온라인 경기에서 상대 사람이 고른 털의 그림. 혼자 하는 경기에는 null 이다.</summary>
+        public CatLookAsset RivalLook => _onlineCast?.RivalLook;
+
         /// <summary>아직 못 얻은 소품들 (ItemKind 의 번호가 비트의 자리). 골라도 듣지 않는다.</summary>
         public int LockedItems { get; set; }
 
@@ -352,6 +355,15 @@ namespace CatGames.CatMakja.Match
             _isPractice = false;
         }
 
+        /// <summary>온라인 경기의 대진 카드에 사람이 모는 두 고양이의 그림과 이름을 적는다 (중계가 부르는 이름과 같다).</summary>
+        public void DescribeHumans(ref LineupReady lineup)
+        {
+            if (_onlineCast == null) return;
+            lineup.EnemyLook = _onlineCast.RivalLook;
+            lineup.HeroNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.MyIndex), CastNames.Scheme);
+            lineup.EnemyNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.RivalIndex), CastNames.Scheme);
+        }
+
         /// <summary>온라인 경기에서 나간다: 남은 기기에 알린다. 혼자 하는 경기면 아무 일도 없다.</summary>
         public void LeaveOnline()
         {
@@ -488,7 +500,9 @@ namespace CatGames.CatMakja.Match
             if (_online != null) Unsubscribe(_online);
             _online = new OnlineDirector(_ticket, _config, _feel);
             _state = _online;
-            _onlineCast = new OnlineCast(_player, PlayerLook, _partner, _furs.GetLook(_furs.GetId(plan.Fur(1 - team))), _enemyMate);
+            string myFur = _furs.GetId(plan.Fur(team));
+            string rivalFur = _furs.GetId(plan.Fur(1 - team));
+            _onlineCast = new OnlineCast(_player, PlayerLook, myFur, team, _partner, _furs.GetLook(rivalFur), rivalFur, _enemyMate);
             _onlineCast.Watch(_online);
             _online.FeelRaised += OnOnlineFelt;
             _online.RecordRaised += OnOnlineRecorded;
@@ -496,6 +510,7 @@ namespace CatGames.CatMakja.Match
             _online.StageChanged += OnStageChanged;
             _online.MatchEnded += OnMatchEnded;
             _online.Folded += OnOnlineFolded;
+            _online.Noticed += OnOnlineNoticed;
             _view.Build(_online, _onlineCast);
             _camera.Init(_feel, _online.World.Course.Length);
             return true;
@@ -525,6 +540,8 @@ namespace CatGames.CatMakja.Match
             online.StageChanged -= OnStageChanged;
             online.MatchEnded -= OnMatchEnded;
             online.Folded -= OnOnlineFolded;
+            online.Noticed -= OnOnlineNoticed;
+            online.Release();
         }
 
         private void TakeProto()
@@ -772,6 +789,11 @@ namespace CatGames.CatMakja.Match
         private void OnOnlineFolded()
         {
             OnlineFolded?.Invoke();
+        }
+
+        private void OnOnlineNoticed(MatchNotice notice)
+        {
+            RaiseNoticed(notice);
         }
 
         private void OnSimEventRaised(SimEvent e)

@@ -2286,6 +2286,146 @@ MonoBehaviour:
     m_Localized: Swap
     m_Metadata:
       m_Items: []
+  - m_Id: 3473417922666496
+    m_Localized: This match can't pause
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055104
+    m_Localized: If you leave, an AI takes your spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055105
+    m_Localized: Mute Rival Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055106
+    m_Localized: Show Rival Emotes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055107
+    m_Localized: Waiting for your rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055108
+    m_Localized: The match can't go on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055109
+    m_Localized: The connection was lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055110
+    m_Localized: You were away too long, so an AI took your spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055111
+    m_Localized: The two devices fell out of step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055112
+    m_Localized: The two devices run different versions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055113
+    m_Localized: 'Host lost: each side finished alone'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055114
+    m_Localized: 'Rival left: an AI finished the run'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055115
+    m_Localized: Cheese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055116
+    m_Localized: Cheese 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055117
+    m_Localized: Cheese 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055118
+    m_Localized: Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055119
+    m_Localized: Tuxedo 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055120
+    m_Localized: Tuxedo 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055121
+    m_Localized: Grey
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055122
+    m_Localized: Grey 1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055123
+    m_Localized: Grey 2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055124
+    m_Localized: Rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055125
+    m_Localized: Ally
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055126
+    m_Localized: '{0} has left the alley. An AI cat will run the rest.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055127
+    m_Localized: '{0} has stepped out. An AI cat takes over that spot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055128
+    m_Localized: A substitution. An AI cat comes in for {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055129
+    m_Localized: The link to the host is down. The match finishes here, on its own.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055130
+    m_Localized: The connection is lost. The match carries on here to the end.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055131
+    m_Localized: The host's signal is gone. Play goes on here to the finish.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055132
+    m_Localized: '{0} stepped away! An AI cat is running it from here!'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055133
+    m_Localized: Oh, {0} is gone! An AI cat is filling in!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055134
+    m_Localized: Substitution! An AI cat is in for {0}!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055135
+    m_Localized: Whoa, we lost the host! We're still running to the end!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055136
+    m_Localized: The connection dropped! We'll finish the rest right here!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3473417931055137
+    m_Localized: The host's signal is gone! The match keeps going here!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -81,6 +81,7 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _bus.Subscribe<PauseChanged>(OnPauseChanged);
+            _bus.Subscribe<OnlineMenuChanged>(OnOnlineMenuChanged);
             _shove.Pressed += OnShovePressed;
             _item.Pressed += OnItemPressed;
             _stick.Tapped += OnStickTapped;
@@ -91,6 +92,7 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _bus.Unsubscribe<PauseChanged>(OnPauseChanged);
+            _bus.Unsubscribe<OnlineMenuChanged>(OnOnlineMenuChanged);
             _shove.Pressed -= OnShovePressed;
             _item.Pressed -= OnItemPressed;
             _stick.Tapped -= OnStickTapped;
@@ -213,6 +215,12 @@ namespace CatGames.CatMakja.UI
                 ShowArt(0f, false);
                 _itemGroup.blocksRaycasts = false;
             }
+        }
+
+        // 온라인의 나가기 창: 경기는 돌지만 내 손은 쉰다. 멈춤과 같이 잠그고 그림을 거둔다.
+        private void OnOnlineMenuChanged(OnlineMenuChanged change)
+        {
+            OnPauseChanged(new PauseChanged(change.IsOpen));
         }
 
         private void OnShovePressed()

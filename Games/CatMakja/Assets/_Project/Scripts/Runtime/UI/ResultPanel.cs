@@ -53,6 +53,10 @@ namespace CatGames.CatMakja.UI
         // MatchMode 의 번호 순서: 나가면 그것을 고른 화면이다
         [SerializeField] private string[] _leaveKeys = Array.Empty<string>();
 
+        // 온라인 경기의 결과에 붙는 한마디 (ResultNote 의 차례, None 의 자리는 비어 있다). 작은 단추의 자리에 선다.
+        [SerializeField] private LocalizeStringEvent _onlineNote;
+        [SerializeField] private string[] _onlineNoteKeys = Array.Empty<string>();
+
         // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
         [SerializeField] private float _asideX = 210f;
 
@@ -235,9 +239,13 @@ namespace CatGames.CatMakja.UI
             _rematchLabel.SetEntry(_nextKeys[(int)ready.Next]);
             _gentleButton.gameObject.SetActive(ready.OffersGentle);
 
-            // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다)
-            bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending;
-            _titleButton.gameObject.SetActive(!isWon);
+            // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다). 온라인 경기도 나가기 하나뿐이고, 작은 단추의 자리에는 결과의 한마디가 선다.
+            bool isOnline = ready.Next == ResultNext.Leave;
+            bool hasNote = ready.Note != ResultNote.None;
+            bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending || (isOnline && !hasNote);
+            _titleButton.gameObject.SetActive(!isWon && !isOnline);
+            _onlineNote.gameObject.SetActive(hasNote);
+            if (hasNote) _onlineNote.SetEntry(_onlineNoteKeys[(int)ready.Note]);
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);

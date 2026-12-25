@@ -20,7 +20,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private bool _isFacingSet;
         [SerializeField] private CatFacing _facing;
 
-        // 이름이 바뀌는 자리에만 있다 (주인공의 이름은 늘 같다)
+        // 이름이 바뀌는 자리에만 있다 (주인공의 이름은 온라인 경기에서만 바뀐다: 사람이 모는 고양이는 중계가 부르는 이름으로 적는다)
         [SerializeField] private LocalizeStringEvent _name;
         [SerializeField] private string _namePrefix;
 
@@ -33,12 +33,15 @@ namespace CatGames.CatMakja.UI
             if (_role == LineupRole.Hero)
             {
                 Draw(lineup.HeroLook);
+                if (_name != null && lineup.HeroNameKey != null) _name.SetEntry(lineup.HeroNameKey);
                 return;
             }
 
             PersonaAsset persona = PersonaOf(lineup);
-            Draw(persona.Look);
-            if (_name != null) _name.SetEntry(_namePrefix + persona.PersonaName);
+            bool isHuman = _role == LineupRole.EnemyRunner && lineup.EnemyLook != null;
+            Draw(isHuman ? lineup.EnemyLook : persona.Look);
+            string humanName = _role == LineupRole.EnemyRunner ? lineup.EnemyNameKey : null;
+            if (_name != null) _name.SetEntry(humanName ?? _namePrefix + persona.PersonaName);
             if (_item == null) return;
             ItemKind kind = persona.Item;
             bool hasItem = kind != ItemKind.None && (lineup.EnemiesHaveItems || _role == LineupRole.Partner);

@@ -16,5 +16,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>새로 얻은 것들.</summary>
         public MatchNews News { get; set; }
+
+        /// <summary>온라인 경기의 결과에 붙는 한마디. 없으면 None.</summary>
+        public ResultNote Note { get; set; }
     }
 }

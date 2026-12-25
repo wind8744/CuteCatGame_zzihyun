@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using CatGames.CatMakja.Core;
@@ -192,6 +193,47 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 + " resimulated=" + resimulated + " stalls=" + stalls + " longestStallMs=" + (longestStall * 1000.0).ToString("0")
                 + " stalledMs=" + (stalled * 1000.0).ToString("0") + " lateEvents=" + late + " retracted=" + retracted
                 + " stepMs(avg/worst, 두 기기+그리기, 에디터)=" + msPerStep.ToString("0.000") + "/" + worstMs.ToString("0.00"));
+        }
+
+        /// <summary>시험의 저장 폴더에 있는 모든 파일의 내용.</summary>
+        private protected Dictionary<string, string> Snapshot()
+        {
+            var files = new Dictionary<string, string>();
+            foreach (string path in Directory.GetFiles(DataRoot, "*", SearchOption.AllDirectories))
+            {
+                files[path.Substring(DataRoot.Length)] = Convert.ToBase64String(File.ReadAllBytes(path));
+            }
+
+            return files;
+        }
+
+        /// <summary>달라진 파일의 이름과 크기, 처음 달라진 자리. 같으면 빈 글이다.</summary>
+        private protected static string Changes(Dictionary<string, string> before, Dictionary<string, string> after)
+        {
+            var changes = new List<string>();
+            foreach (KeyValuePair<string, string> file in after)
+            {
+                if (!before.TryGetValue(file.Key, out string old))
+                {
+                    changes.Add("새 파일 " + file.Key);
+                    continue;
+                }
+
+                if (old == file.Value) continue;
+                string a = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(old));
+                string b = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(file.Value));
+                int at = 0;
+                while (at < a.Length && at < b.Length && a[at] == b[at]) at++;
+                changes.Add(file.Key + " " + a.Length + "→" + b.Length + " 글자, " + at + " 에서: …"
+                    + a.Substring(Math.Max(0, at - 40), Math.Min(a.Length - Math.Max(0, at - 40), 100)) + " | …" + b.Substring(Math.Max(0, at - 40), Math.Min(b.Length - Math.Max(0, at - 40), 100)));
+            }
+
+            foreach (string name in before.Keys)
+            {
+                if (!after.ContainsKey(name)) changes.Add("없어진 파일 " + name);
+            }
+
+            return string.Join("\n", changes);
         }
 
         private static void Add(Dictionary<(SimEventType, int, int), int> balance, SimEvent e, int sign)

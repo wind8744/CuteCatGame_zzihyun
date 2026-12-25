@@ -9,6 +9,7 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 일시정지 창: 계속, 다시 하기, 설정, 나가기. 경기가 멈추면 뜨고, 이어지거나 새 경기가 시작하면 사라진다.
     /// 다시 하기와 나가기는 하던 경기를 버리므로 한 번 더 묻는다. 이미 승패가 나서 적힌 뒤면 버릴 것이 없어 묻지 않는다.
+    /// 온라인 경기에서는 같은 단추가 나가기 창을 연다 (OnlineMenuChanged): 경기는 멈추지 않고 뒤에서 계속 돈다. 계속하기, 나가기, 상대의 이모트 끄기뿐이다.
     /// </summary>
     public sealed class PausePanel : MonoBehaviour
     {
@@ -30,6 +31,17 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _confirmRestartButton;
         [SerializeField] private Button _confirmLeaveButton;
         [SerializeField] private Button _backButton;
+
+        // 온라인 경기의 나가기 창. 멈춤 창과 같은 바탕과 단추를 쓴다.
+        [Header("Online")]
+        [SerializeField] private GameObject _online;
+        [SerializeField] private Button _onlineResumeButton;
+        [SerializeField] private Button _onlineLeaveButton;
+        [SerializeField] private Button _muteButton;
+
+        // 같은 단추의 두 글: 끄기 (지금 켜져 있다) 와 켜기
+        [SerializeField] private GameObject _muteLabel;
+        [SerializeField] private GameObject _unmuteLabel;
 
         // 물음을 띄운 단추를 두 번 두드린 둘째 손이, 같은 자리의 확인을 누르지 않게 한다
         [SerializeField] private float _settleSeconds = 0.3f;
@@ -53,6 +65,11 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
             _bus.Subscribe<RestartAsked>(OnRestartAsked);
+            _bus.Subscribe<OnlineMenuChanged>(OnOnlineMenuChanged);
+            _bus.Subscribe<EmoteMuteChanged>(OnEmoteMuteChanged);
+            _onlineResumeButton.onClick.AddListener(OnResumeButtonClicked);
+            _onlineLeaveButton.onClick.AddListener(OnConfirmLeaveButtonClicked);
+            _muteButton.onClick.AddListener(OnMuteButtonClicked);
             _resumeButton.onClick.AddListener(OnResumeButtonClicked);
             _restartButton.onClick.AddListener(OnRestartButtonClicked);
             _settingsButton.onClick.AddListener(OnSettingsButtonClicked);
@@ -69,6 +86,11 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
             _bus.Unsubscribe<RestartAsked>(OnRestartAsked);
+            _bus.Unsubscribe<OnlineMenuChanged>(OnOnlineMenuChanged);
+            _bus.Unsubscribe<EmoteMuteChanged>(OnEmoteMuteChanged);
+            _onlineResumeButton.onClick.RemoveListener(OnResumeButtonClicked);
+            _onlineLeaveButton.onClick.RemoveListener(OnConfirmLeaveButtonClicked);
+            _muteButton.onClick.RemoveListener(OnMuteButtonClicked);
             _resumeButton.onClick.RemoveListener(OnResumeButtonClicked);
             _restartButton.onClick.RemoveListener(OnRestartButtonClicked);
             _settingsButton.onClick.RemoveListener(OnSettingsButtonClicked);
@@ -119,6 +141,25 @@ namespace CatGames.CatMakja.UI
         private void OnMatchBegan(MatchBegan message)
         {
             Show(false);
+            _online.SetActive(false);
+        }
+
+        // 멈춤 단추를 두 번 두드린 둘째 손이 나가기를 누르지 않게, 뜬 직후의 나가기는 듣지 않는다 (IsSettled)
+        private void OnOnlineMenuChanged(OnlineMenuChanged change)
+        {
+            _online.SetActive(change.IsOpen);
+            _askedAt = ScreenClock.Now;
+        }
+
+        private void OnEmoteMuteChanged(EmoteMuteChanged change)
+        {
+            _muteLabel.SetActive(!change.IsMuted);
+            _unmuteLabel.SetActive(change.IsMuted);
+        }
+
+        private void OnMuteButtonClicked()
+        {
+            _bus.Publish(new EmoteMuteRequested());
         }
 
         private void OnMatchFrame(MatchFrame frame)

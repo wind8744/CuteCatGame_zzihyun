@@ -42,6 +42,17 @@ namespace CatGames.CatMakja.Match
             return _cats[index];
         }
 
+        /// <summary>혼자 하는 경기에는 제 이름으로 부르는 고양이뿐이다 (나는 주인공이다).</summary>
+        public CastName NameOf(int index)
+        {
+            return default;
+        }
+
+        public int IndexOf(int cat)
+        {
+            return RoleOf(cat);
+        }
+
         public PersonaAsset PersonaOf(int cat)
         {
             return _cats[RoleOf(cat)];

@@ -50,5 +50,11 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>상대가 우리의 완주하지 못한 기록을 넘었다.</summary>
         Overtaken,
+
+        /// <summary>온라인: 상대가 자리를 비워 AI 가 이어 뛴다.</summary>
+        RivalGone,
+
+        /// <summary>온라인: 방장과 끊겨 남은 경기를 혼자 치른다.</summary>
+        HostGone,
     }
 }

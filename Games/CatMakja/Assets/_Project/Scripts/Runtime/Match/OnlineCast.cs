@@ -10,26 +10,42 @@ namespace CatGames.CatMakja.Match
     /// </summary>
     public sealed class OnlineCast : IMatchCast
     {
-        private const int Me = 0;
+        /// <summary>Get 의 번호로 본 두 사람의 자리.</summary>
+        public const int MyIndex = 0;
+        public const int RivalIndex = 2;
+
+        private const int Me = MyIndex;
         private const int MyMate = 1;
-        private const int Rival = 2;
+        private const int Rival = RivalIndex;
         private const int RivalMate = 3;
 
         private readonly PersonaAsset[] _cats;
         private readonly CatLookAsset _myLook;
         private readonly CatLookAsset _rivalLook;
+        private readonly CastName _myName;
+        private readonly CastName _rivalName;
         private IMatchScene _scene;
 
-        /// <summary>myLook 과 rivalLook 은 두 사람이 고른 털이다. null 이면 주인공의 기본 그림이다.</summary>
-        public OnlineCast(PersonaAsset hero, CatLookAsset myLook, PersonaAsset myMate, CatLookAsset rivalLook, PersonaAsset rivalMate)
+        /// <summary>
+        /// myLook 과 rivalLook 은 두 사람이 고른 털이다. null 이면 주인공의 기본 그림이다. myFur 와 rivalFur 는 그 털의 이름 (HeroFursAsset),
+        /// myTeam 은 내 팀의 번호 (OnlinePlan): 두 사람의 털이 같으면 팀의 차례로 번호를 붙인다 (모든 기기에서 같은 번호다).
+        /// </summary>
+        public OnlineCast(
+            PersonaAsset hero, CatLookAsset myLook, string myFur, int myTeam, PersonaAsset myMate, CatLookAsset rivalLook, string rivalFur, PersonaAsset rivalMate)
         {
             if (hero == null) throw new ArgumentNullException(nameof(hero));
             _cats = new[] { hero, myMate, hero, rivalMate };
             _myLook = myLook != null ? myLook : hero.Look;
             _rivalLook = rivalLook != null ? rivalLook : hero.Look;
+            bool isShared = myFur == rivalFur;
+            _myName = new CastName(CastSide.Me, myFur, isShared ? myTeam + 1 : 0);
+            _rivalName = new CastName(CastSide.Rival, rivalFur, isShared ? OnlinePlan.TeamCount - myTeam : 0);
         }
 
         public int Count => _cats.Length;
+
+        /// <summary>상대 사람이 고른 털의 그림.</summary>
+        public CatLookAsset RivalLook => _rivalLook;
 
         public CatLookAsset CheerLook => _cats[_scene.PlayerRuns ? MyMate : RivalMate].Look;
 
@@ -42,6 +58,24 @@ namespace CatGames.CatMakja.Match
         public PersonaAsset Get(int index)
         {
             return _cats[index];
+        }
+
+        public CastName NameOf(int index)
+        {
+            switch (index)
+            {
+                case Me:
+                    return _myName;
+                case Rival:
+                    return _rivalName;
+                default:
+                    return default;
+            }
+        }
+
+        public int IndexOf(int cat)
+        {
+            return RoleOf(cat);
         }
 
         public PersonaAsset PersonaOf(int cat)

@@ -135,8 +135,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 FirstTurn = 0,
             };
             // 팀 번호는 기기 번호와 같게 둔다: 팀 0 이 방장의 팀이다
-            plan.SetTeam(HostId, HostId, 0, 0, o.Item, ItemKind.None);
-            plan.SetTeam(GuestId, GuestId, 1, 1, o.Item, ItemKind.None);
+            plan.SetTeam(HostId, HostId, o.HostFur, 0, o.Item, ItemKind.None);
+            plan.SetTeam(GuestId, GuestId, o.GuestFur, 1, o.Item, ItemKind.None);
             return plan;
         }
     }

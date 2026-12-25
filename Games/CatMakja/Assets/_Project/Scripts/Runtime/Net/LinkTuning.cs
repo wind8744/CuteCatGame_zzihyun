@@ -14,5 +14,14 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>창이 차서 못 보낸 신뢰 메시지의 한도. 넘으면 새것을 받지 않는다 (그 상대는 침묵이나 기한으로 정리된다).</summary>
         public int OutboxCapacity { get; set; } = 64;
+
+        /// <summary>이모트를 이만큼 (초) 에 하나만 보낸다.</summary>
+        public double EmoteGapSeconds { get; set; } = 1.0;
+
+        /// <summary>
+        /// 같은 기기의 이모트를 이만큼 (초) 에 하나만 받는다 (방장은 넘기지도 않는다). 남의 기기가 간격을 지킨다고 믿지 않는다.
+        /// 보내는 간격보다 조금 짧다: 길이 흔들려 두 개가 붙어 와도 지킨 쪽의 것은 버리지 않는다.
+        /// </summary>
+        public double EmoteAcceptSeconds { get; set; } = 0.75;
     }
 }

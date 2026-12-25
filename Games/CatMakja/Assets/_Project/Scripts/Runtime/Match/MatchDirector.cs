@@ -114,6 +114,10 @@ namespace CatGames.CatMakja.Match
         public World Confirmed => _world;
         public MatchStage Stage => _stage;
 
+        /// <summary>이모트와 기다림은 온라인 경기의 것이다.</summary>
+        public bool CanEmote => false;
+        public bool IsWaiting => false;
+
         /// <summary>지금 구간을 눌러 넘길 수 있는가 (카드는 조금 본 뒤에, 카메라 훑기는 언제나).</summary>
         public bool CanSkip
         {

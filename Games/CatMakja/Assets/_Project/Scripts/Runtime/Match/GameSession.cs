@@ -18,7 +18,8 @@ namespace CatGames.CatMakja.Match
     /// 혼자 하는 경기의 진행과 저장을 쥔다. 화면이 받는 모습 (MatchFrame, MatchEnded) 은 MatchReadout 이 읽어 준다: 저장 없는 경기도 같은 것을 쓴다.
     /// 타이틀에서 고른 것(GameFlow)으로 경기의 조건을 만들고, 승패가 정해진 순간 그 결과를 적는다 (MatchLedger).
     /// 온라인 경기의 표 (OnlineTicket) 가 올라와 있으면 그 경기를 차린다 (M2 S4b). 그때는 저장에 아무것도 쓰지 않는다: 장부도 대회도 소품 고르기도 없고,
-    /// 멈춤과 다시 하기도 없다. 끝나거나 접히면 타이틀로 나간다 (방으로 돌아가는 길은 S6 이 만든다).
+    /// 멈춤과 다시 하기도 없다. 멈춤 단추는 경기를 세우지 않는 나가기 창을 열고, 사람 일 (이모트, 접힌 까닭) 은 OnlinePeople 이 맡는다.
+    /// 끝나거나 접히면 타이틀로 나간다 (방으로 돌아가는 길은 S6 이 만든다).
     /// </summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class GameSession : MonoBehaviour
@@ -54,6 +55,9 @@ namespace CatGames.CatMakja.Match
 
         // 온라인 경기의 표. 이 씬이 한 번 쓴다 (꺼내면서 서비스에서 내린다). 없으면 혼자 하는 경기다.
         private OnlineTicket _ticket;
+
+        // 온라인 경기의 사람 일. 경기가 차려진 뒤에 생긴다.
+        private OnlinePeople _people;
 
         private bool IsOnline => _ticket != null;
 
@@ -131,6 +135,7 @@ namespace CatGames.CatMakja.Match
             _bus.Unsubscribe<ShoveTouched>(OnShoveTouched);
             _bus.Unsubscribe<ItemTouched>(OnItemTouched);
             _bus.Unsubscribe<ItemPicked>(OnItemPicked);
+            _people?.Forget();
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -220,6 +225,12 @@ namespace CatGames.CatMakja.Match
         private void OnMatchBegan()
         {
             ApplySettings();
+            if (IsOnline && _people == null)
+            {
+                _people = new OnlinePeople(_match.Online, _bus, _match.PlayerLook, _match.RivalLook);
+                _people.Listen();
+            }
+
             var lineup = new LineupReady
             {
                 Mode = Mode,
@@ -233,6 +244,7 @@ namespace CatGames.CatMakja.Match
                 Mutator = IsOnline ? null : _match.Plan.Mutator,
             };
             _run?.Describe(ref lineup);
+            if (IsOnline) _match.DescribeHumans(ref lineup);
             _bus.Publish(lineup);
             _bus.Publish(new MatchBegan());
         }
@@ -261,7 +273,9 @@ namespace CatGames.CatMakja.Match
 
         private void OnMatchEnded()
         {
-            var ready = new ResultReady { Mode = Mode, Next = ResultNext.Again, News = _news };
+            // 온라인의 한 판 더는 방의 일이다 (S6): 큰 단추는 하는 일 그대로 "나가기" 다
+            var ready = new ResultReady { Mode = Mode, Next = IsOnline ? ResultNext.Leave : ResultNext.Again, News = _news };
+            if (IsOnline) ready.Note = _people.Note;
             _run?.Describe(ref ready);
             _bus.Publish(ready);
             _bus.Publish(MatchReadout.End(_match.State));
@@ -275,18 +289,27 @@ namespace CatGames.CatMakja.Match
 
         private void OnPausePressed()
         {
-            if (_match.IsPaused) Resume();
+            if (IsOnline) ToggleOnlineMenu();
+            else if (_match.IsPaused) Resume();
             else Pause();
         }
 
         private void OnPauseRequested(PauseRequested request)
         {
-            Pause();
+            if (IsOnline) ToggleOnlineMenu();
+            else Pause();
         }
 
         private void OnResumeRequested(ResumeRequested request)
         {
-            Resume();
+            if (IsOnline) _people?.CloseMenu();
+            else Resume();
+        }
+
+        // 온라인의 멈춤 단추와 Esc: 경기를 세우지 않는 나가기 창을 열고 닫는다
+        private void ToggleOnlineMenu()
+        {
+            if (!_isLeaving) _people?.ToggleMenu();
         }
 
         private void OnSkipRequested(SkipRequested request)
@@ -338,7 +361,7 @@ namespace CatGames.CatMakja.Match
         {
             if (IsOnline)
             {
-                // 온라인의 한 판 더는 방의 일이다 (S6). 지금은 결과 카드의 큰 단추도 나간다.
+                // 온라인의 한 판 더는 방의 일이다 (S6). 결과 카드의 큰 단추는 "나가기" 다.
                 Leave();
                 return;
             }
@@ -423,10 +446,11 @@ namespace CatGames.CatMakja.Match
             Leave();
         }
 
-        // 온라인 경기가 접혔다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음). 까닭을 보이는 화면은 S4c 의 일이고 지금은 나간다.
+        // 온라인 경기가 접혔다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음). 화면이 까닭을 보인 뒤에 나가기를 청한다 (LeaveMatchRequested).
         private void OnOnlineFolded()
         {
-            Leave();
+            if (_people == null) Leave();
+            else _people.ShowFold();
         }
 
         private void OnMapMissing()

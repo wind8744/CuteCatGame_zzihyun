@@ -5,6 +5,7 @@ using UnityEditor.Localization;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Tables;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.Core;
@@ -252,6 +253,28 @@ namespace CatGames.CatMakja.Editor
         public const string ReplayTitle = "replay.title";
         public const string ReplaySkip = "replay.skip";
         public const string ResultToCalendar = "result.toCalendar";
+
+        // 온라인 경기의 사람 일 (M2 S4c): 나가기 창, 접힌 까닭, 기다림, 결과의 한마디, 사람이 모는 고양이의 이름
+        public const string OnlineMenuTitle = "online.menu.title";
+        public const string OnlineMenuNote = "online.menu.note";
+        public const string OnlineMute = "online.emote.mute";
+        public const string OnlineUnmute = "online.emote.unmute";
+        public const string OnlineWaiting = "online.waiting";
+        public const string FoldTitle = "online.fold.title";
+        public const string FoldPrefix = "online.fold.";
+        public const string ResultNotePrefix = "online.result.";
+
+        /// <summary>접힌 까닭의 글 (FoldCause 의 차례).</summary>
+        public static string[] FoldKeys()
+        {
+            return Array.ConvertAll((FoldCause[])Enum.GetValues(typeof(FoldCause)), cause => FoldPrefix + cause);
+        }
+
+        /// <summary>결과의 한마디 (ResultNote 의 차례). None 의 자리는 빈 글이다.</summary>
+        public static string[] ResultNoteKeys()
+        {
+            return Array.ConvertAll((ResultNote[])Enum.GetValues(typeof(ResultNote)), note => note == ResultNote.None ? string.Empty : ResultNotePrefix + note);
+        }
 
         // 언어 단추의 글. 어느 언어에서나 그 언어 자신의 이름이고 글꼴도 그 언어의 것이다.
         public const string LanguagePrefix = "language.";
@@ -534,6 +557,33 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ReplaySkip, "화면을 누르면 넘어가요", "Tap to skip"),
                 new MakjaLine(ResultToSetup, "다시 고르기", "Change Setup"),
                 new MakjaLine(ResultToCalendar, "달력으로", "Calendar"),
+                new MakjaLine(OnlineMenuTitle, "멈추지 않는 경기예요", "This match can't pause"),
+                new MakjaLine(OnlineMenuNote, "나가면 상대는 AI와 이어서 해요", "If you leave, an AI takes your spot"),
+                new MakjaLine(OnlineMute, "상대 이모트 끄기", "Mute Rival Emotes"),
+                new MakjaLine(OnlineUnmute, "상대 이모트 켜기", "Show Rival Emotes"),
+                new MakjaLine(OnlineWaiting, "상대를 기다리는 중", "Waiting for your rival"),
+                new MakjaLine(FoldTitle, "경기를 이어갈 수 없어요", "The match can't go on"),
+                new MakjaLine(FoldPrefix + FoldCause.Disconnected, "상대와 연결이 끊겼어요", "The connection was lost"),
+                new MakjaLine(FoldPrefix + FoldCause.Replaced, "오래 닿지 않아 AI가 자리를 이어받았어요", "You were away too long, so an AI took your spot"),
+                new MakjaLine(FoldPrefix + FoldCause.Desync, "두 기기의 경기가 서로 달라졌어요", "The two devices fell out of step"),
+                new MakjaLine(FoldPrefix + FoldCause.Mismatch, "두 기기의 게임 버전이 달라요", "The two devices run different versions"),
+                new MakjaLine(ResultNotePrefix + ResultNote.FinishedAlone, "방장과 끊겨 각자 끝냈어요", "Host lost: each side finished alone"),
+                new MakjaLine(ResultNotePrefix + ResultNote.RivalGone, "상대가 나가 AI가 이어 뛰었어요", "Rival left: an AI finished the run"),
+
+                // 사람이 모는 고양이를 부르는 이름 (M2 T1). 시안 A: 고른 털, 같은 털이 둘이면 번호. 대진 카드의 이름 칸에 들어가는 길이여야 한다.
+                new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby", "치즈 태비", "Cheese"),
+                new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.1", "치즈 1번", "Cheese 1"),
+                new MakjaLine(CastNames.FurKeyPrefix + "CheeseTabby.2", "치즈 2번", "Cheese 2"),
+                new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo", "턱시도", "Tuxedo"),
+                new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.1", "턱시도 1번", "Tuxedo 1"),
+                new MakjaLine(CastNames.FurKeyPrefix + "Tuxedo.2", "턱시도 2번", "Tuxedo 2"),
+                new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby", "회색 태비", "Grey"),
+                new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.1", "회색 1번", "Grey 1"),
+                new MakjaLine(CastNames.FurKeyPrefix + "GreyTabby.2", "회색 2번", "Grey 2"),
+
+                // 시안 B: 보는 쪽에서의 자리. 나는 주인공 (cat.Hero) 그대로다.
+                new MakjaLine(CastNames.RivalKey, "도전자", "Rival"),
+                new MakjaLine(CastNames.AllyKey, "동료", "Ally"),
                 new MakjaLine(StickerPrefix + "Untouched", "털끝 하나", "Not a Hair"),
                 new MakjaLine(StickerHowPrefix + "Untouched", "한 번도 날아가거나 놀라지 않고 완주하기", "Finish a run without being knocked or spooked"),
                 new MakjaLine(StickerPrefix + "PhotoFinish", "사진 판독", "Photo Finish"),

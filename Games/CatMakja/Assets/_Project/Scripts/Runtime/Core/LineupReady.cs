@@ -12,6 +12,13 @@ namespace CatGames.CatMakja.Core
         public PersonaAsset Partner { get; set; }
         public PersonaAsset EnemyRunner { get; set; }
         public PersonaAsset EnemyMate { get; set; }
+
+        /// <summary>사람이 모는 상대의 그림 (그 사람이 고른 털). 혼자 하는 경기에는 null 이고 EnemyRunner 의 그림을 쓴다.</summary>
+        public CatLookAsset EnemyLook { get; set; }
+
+        /// <summary>사람이 모는 두 고양이의 이름이 든 키 (중계가 부르는 것과 같다). null 이면 그 고양이의 제 이름을 쓴다 (혼자 하는 경기에서는 늘 null).</summary>
+        public string HeroNameKey { get; set; }
+        public string EnemyNameKey { get; set; }
         public bool PlayerRunsFirst { get; set; }
 
         /// <summary>이 경기의 변형 규칙. 없으면 null.</summary>

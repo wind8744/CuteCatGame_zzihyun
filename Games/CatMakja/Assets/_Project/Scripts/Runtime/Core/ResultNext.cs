@@ -14,5 +14,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>결승을 처음 이겼다: 시상식으로.</summary>
         Ending,
+
+        /// <summary>온라인 경기: 나간다 (한 판 더는 방의 일이다).</summary>
+        Leave,
     }
 }

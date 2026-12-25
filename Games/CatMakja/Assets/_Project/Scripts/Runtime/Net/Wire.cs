@@ -10,17 +10,20 @@ namespace CatGames.CatMakja.Net
         public const int LayerShift = 6;
         public const int KindMask = 0x3F;
 
-        /// <summary>링크: 살아 있음과 시계 (Probe).</summary>
+        /// <summary>링크: 살아 있음과 시계 (Probe), 이모트 (Emote). 세션과 방이 없어도 링크가 사는 동안 오간다.</summary>
         public const int LinkLayer = 0;
 
         /// <summary>경기: 턴 안의 규약 (MessageKind). 턴 번호를 싣는다.</summary>
         public const int MatchLayer = 1;
 
-        /// <summary>방: 자리, 준비, 이모트 (S6). 턴 중에도 방에 닿는다.</summary>
+        /// <summary>방: 자리, 준비 (S6). 턴 중에도 방에 닿는다.</summary>
         public const int RoomLayer = 2;
 
         /// <summary>링크 층의 종류: 시각 머리만 있는 빈 묶음 (비신뢰).</summary>
         public const int LinkProbe = 1;
+
+        /// <summary>링크 층의 종류: 이모트 (비신뢰). 시각 머리 뒤에 보낸 기기와 이모트가 한 바이트씩 있다 (EmoteLine).</summary>
+        public const int LinkEmote = 2;
 
         public static int Head(int layer, int kind)
         {

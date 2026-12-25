@@ -36,6 +36,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public CatLookAsset CheerLook { get; set; }
 
         public bool PlayerRuns => World.Runner.Team == PlayerTeam;
+        public bool CanEmote => false;
+        public bool IsWaiting => false;
         public int PartnerCat => -1;
         public float PartnerPostX => 0f;
         public float PartnerPostY => 0f;
@@ -95,6 +97,16 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public PersonaAsset Get(int index)
         {
             return _all[index];
+        }
+
+        public CastName NameOf(int index)
+        {
+            return default;
+        }
+
+        public int IndexOf(int cat)
+        {
+            return System.Array.IndexOf(_all, _seats[cat]);
         }
 
         public PersonaAsset PersonaOf(int cat)

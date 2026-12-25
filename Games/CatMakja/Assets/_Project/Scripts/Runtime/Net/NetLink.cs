@@ -60,6 +60,7 @@ namespace CatGames.CatMakja.Net
             _reliable = new byte[MaxReliable];
             _unreliable = new byte[MaxUnreliable];
             Stats = new LinkStats();
+            Emotes = new EmoteLine(this, _tuning);
             _outbox = new ReliableOutbox(MaxReliable, _tuning.OutboxCapacity, Stats);
             _heldBytes = new byte[_tuning.HoldCapacity][];
             _heldLength = new int[_tuning.HoldCapacity];
@@ -91,6 +92,9 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>마지막 Pump 의 시각 (이 기기의 단조 시계, 초).</summary>
         public double Now { get; private set; }
+
+        /// <summary>이모트의 줄. 링크가 사는 동안 (방, 턴, 턴 사이, 경기가 끝난 뒤) 오간다.</summary>
+        public EmoteLine Emotes { get; }
 
         /// <summary>방의 것을 듣는 쪽 (S6 의 방). 없으면 방의 메시지는 세고 버린다.</summary>
         public IRoomListener Room { get; set; }
@@ -251,6 +255,15 @@ namespace CatGames.CatMakja.Net
             return w;
         }
 
+        // 링크 층의 비신뢰 묶음 (종류, 시각 머리). 몸은 돌려준 것에 이어 쓴다.
+        internal NetWriter BeginLinkUnreliable(int to, int kind)
+        {
+            var w = new NetWriter(_unreliable);
+            w.Byte(Wire.Head(Wire.LinkLayer, kind));
+            _clocks.For(to).WriteHeader(ref w, Now);
+            return w;
+        }
+
         internal NetSendResult SendUnreliable(int to, in NetWriter message)
         {
             if (_isClosed) return NetSendResult.NotConnected;
@@ -271,9 +284,7 @@ namespace CatGames.CatMakja.Net
         private void KeepAlive(int peer)
         {
             if (Now - _lastTimed[peer] < _tuning.KeepAliveSeconds) return;
-            var w = new NetWriter(_unreliable);
-            w.Byte(Wire.Head(Wire.LinkLayer, Wire.LinkProbe));
-            _clocks.For(peer).WriteHeader(ref w, Now);
+            NetWriter w = BeginLinkUnreliable(peer, Wire.LinkProbe);
             if (SendUnreliable(peer, w) == NetSendResult.Sent) Stats.KeepAlives++;
 
             // 닿지 않는 상대 (전송이 이미 끊었다) 에게 프레임마다 다시 두드리지 않는다
@@ -305,7 +316,9 @@ namespace CatGames.CatMakja.Net
             switch (head >> Wire.LayerShift)
             {
                 case Wire.LinkLayer:
-                    if (kind != Wire.LinkProbe) Stats.Broken++;
+                    // 이모트는 시각 머리를 실은 비신뢰 묶음으로만 온다: 신뢰 길로 온 것은 규약에 없는 모양이다
+                    if (kind == Wire.LinkEmote && delivery == NetDelivery.Unreliable) Emotes.OnMessage(from, ref r);
+                    else if (kind != Wire.LinkProbe) Stats.Broken++;
                     break;
                 case Wire.MatchLayer:
                     OnMatchData(from, kind, length, delivery, ref r);

@@ -31,5 +31,11 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>링크가 스스로 보낸 빈 묶음 (살아 있음).</summary>
         public int KeepAlives { get; internal set; }
+
+        /// <summary>이모트: 이 기기가 낸 것, 받아서 알린 것, 방장으로서 넘긴 것, 버린 것 (너무 잦음, 모르는 값, 있을 수 없는 보낸 이).</summary>
+        public int EmotesSent { get; internal set; }
+        public int EmotesHeard { get; internal set; }
+        public int EmotesRelayed { get; internal set; }
+        public int EmotesDropped { get; internal set; }
     }
 }

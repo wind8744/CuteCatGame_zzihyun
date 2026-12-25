@@ -115,7 +115,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(string.Empty, Changes(before, Snapshot()), "경기가 끝난 때");
 
             Match.enabled = true;
-            yield return Tap(ToTitleButton);
+            yield return Tap(RematchButton);
             yield return WaitForScene(SceneNames.Title);
 
             yield return null;
@@ -204,7 +204,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 List<string> lines = told[run];
                 if (run == 1)
                 {
-                    yield return Tap(ToTitleButton);
+                    yield return Tap(RematchButton);
                     yield return WaitForScene(SceneNames.Title);
 
                     // 앱의 주머니가 다른 데까지 가 있다: 혼자 하는 경기였다면 다른 줄이 나온다
@@ -250,46 +250,6 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
 
             return recorder.sampleBlockCount;
-        }
-
-        private Dictionary<string, string> Snapshot()
-        {
-            var files = new Dictionary<string, string>();
-            foreach (string path in Directory.GetFiles(DataRoot, "*", SearchOption.AllDirectories))
-            {
-                files[path.Substring(DataRoot.Length)] = Convert.ToBase64String(File.ReadAllBytes(path));
-            }
-
-            return files;
-        }
-
-        // 달라진 파일의 이름과 크기, 처음 달라진 자리
-        private static string Changes(Dictionary<string, string> before, Dictionary<string, string> after)
-        {
-            var changes = new List<string>();
-            foreach (KeyValuePair<string, string> file in after)
-            {
-                if (!before.TryGetValue(file.Key, out string old))
-                {
-                    changes.Add("새 파일 " + file.Key);
-                    continue;
-                }
-
-                if (old == file.Value) continue;
-                string a = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(old));
-                string b = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(file.Value));
-                int at = 0;
-                while (at < a.Length && at < b.Length && a[at] == b[at]) at++;
-                changes.Add(file.Key + " " + a.Length + "→" + b.Length + " 글자, " + at + " 에서: …"
-                    + a.Substring(Math.Max(0, at - 40), Math.Min(a.Length - Math.Max(0, at - 40), 100)) + " | …" + b.Substring(Math.Max(0, at - 40), Math.Min(b.Length - Math.Max(0, at - 40), 100)));
-            }
-
-            foreach (string name in before.Keys)
-            {
-                if (!after.ContainsKey(name)) changes.Add("없어진 파일 " + name);
-            }
-
-            return string.Join("\n", changes);
         }
 
         private static void AssertSame(TurnRecord expected, TurnRecord actual, string half)

@@ -436,7 +436,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 if (run == 1)
                 {
                     Match.enabled = true;
-                    yield return Tap(ToTitleButton);
+                    yield return Tap(RematchButton);
                     yield return WaitForScene(SceneNames.Title);
                 }
 

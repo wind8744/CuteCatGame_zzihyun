@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Sim;
 
@@ -36,6 +37,9 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>달리는 중에 소품 단추를 눌렀는데 쓸 것이 없다.</summary>
         public event Action ItemRefused;
+
+        /// <summary>온라인 경기에서 사람에게 일이 생겼다 (상대가 자리를 비웠다, 방장을 잃었다).</summary>
+        public event Action<MatchNotice> Noticed;
 
         /// <summary>지금 도는 경기. 판을 차리기 전에는 null 이다.</summary>
         public abstract IMatchState State { get; }
@@ -97,6 +101,11 @@ namespace CatGames.CatMakja.Match
         protected void RaiseAdvanced()
         {
             Advanced?.Invoke();
+        }
+
+        protected void RaiseNoticed(MatchNotice notice)
+        {
+            Noticed?.Invoke(notice);
         }
 
         protected void RaiseItemRefused()

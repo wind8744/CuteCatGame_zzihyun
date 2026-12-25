@@ -76,6 +76,8 @@ namespace CatGames.CatMakja.Match
         private double _aloneEpoch;
         private bool _isAlone;
         private bool _isRivalGone;
+        private bool _isRivalNoticed;
+        private bool _isListening;
 
         private NetStep _shown;
         private NetStep _confirmed;
@@ -111,6 +113,8 @@ namespace CatGames.CatMakja.Match
             _highlights = new HighlightWatch(feel.ReplayPlayerScale);
             Arrange();
             for (int i = 0; i < _tracks.Length; i++) _tracks[i] = new RunTrack(_shown.World.LimitTicks);
+            _link.Emotes.Heard += OnEmoteHeard;
+            _isListening = true;
         }
 
         /// <summary>느낌의 사건: 사건 장부를 지난 예측 세계의 것과, 결과가 온 뒤의 판정. 그림과 소리와 진동이 듣는다.</summary>
@@ -134,12 +138,30 @@ namespace CatGames.CatMakja.Match
         /// <summary>경기를 끝까지 갈 수 없어 접었다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음). 까닭은 FoldReason 에 있다.</summary>
         public event Action Folded;
 
+        /// <summary>사람에게 일이 생겼다: 상대의 자리를 AI 가 이어받았다, 방장을 잃어 혼자 끝낸다. 경기마다 한 번씩만 온다.</summary>
+        public event Action<MatchNotice> Noticed;
+
+        /// <summary>상대가 이모트를 보냈다. 보낼 수 없는 구간 (달리는 동안) 에 온 것은 알리지 않는다.</summary>
+        public event Action<EmoteKind> EmoteHeard;
+
         public World World => _shown.World;
         public World Confirmed => _confirmed.World;
         public MatchStage Stage => _stage;
 
         /// <summary>온라인에는 넘기기가 없다: 카드와 훑기의 길이는 모든 기기가 같아야 한다.</summary>
         public bool CanSkip => false;
+
+        /// <summary>이모트는 손이 쉬는 구간의 것이다: 대진 카드, 전반의 끝과 교대 카드, 경기의 끝과 결과 (M2 §3.7). 훑기와 준비와 달리는 동안에는 없다.</summary>
+        public bool CanEmote => !IsFolded && _stage != MatchStage.Sweep && !IsWalking;
+
+        /// <summary>
+        /// 남을 기다리느라 서 있는가: 달리는 중에 남의 입력이 오지 않거나 (IsStalled), 카드의 시간이 다 됐는데 턴이 아직 열리지 않았다.
+        /// 짧은 것까지 그대로 참이다: 얼마나 이어져야 화면에 알릴지는 듣는 쪽이 정한다.
+        /// </summary>
+        public bool IsWaiting => !IsFolded && (IsStalled || (IsCard && _alone == null && _stageTime > StageSeconds()));
+
+        /// <summary>참이면 내 손을 빈 입력으로 본다 (나가기 창이 떠 있는 동안). 경기는 멈추지 않는다.</summary>
+        public bool IsHandsOff { get; set; }
 
         public int Half => _half;
         public bool PlayerRunsFirst => _plan.FirstTeam == _myTeam;
@@ -195,13 +217,20 @@ namespace CatGames.CatMakja.Match
         /// <summary>방장과 끊겨 혼자 끝내는 경기인가. 결과는 이 기기만의 것이다.</summary>
         public bool IsAlone => _isAlone;
 
+        /// <summary>상대가 자리를 비워 AI 가 이어받았는가.</summary>
+        public bool IsRivalGone => _isRivalNoticed;
+
         /// <summary>남의 입력을 기다리느라 판이 서 있는가.</summary>
         public bool IsStalled => _session != null && _session.Phase == SessionPhase.Running && _session.IsStalled;
 
         private bool IsHost => _link.IsHost;
         private bool IsWalking => _stage == MatchStage.Prep || _stage == MatchStage.Run;
+        private bool IsCard => _stage == MatchStage.Lineup || _stage == MatchStage.Swap;
         private double TurnEpoch => _alone != null ? _aloneEpoch : _session.Epoch;
         private int TurnFrame => _alone != null ? _alone.Frame : _session.Frame;
+
+        // 이번 턴에 상대 사람이 앉은 자리
+        private int RivalSeat => _plan.RunningTeam(_half) == _myTeam ? OnlinePlan.BlockerSeat : OnlinePlan.RunnerSeat;
 
         /// <summary>그 반의 확정 세계가 끝난 순간의 해시. 두 기기가 같은 판을 봤는지 견준다.</summary>
         public uint EndHash(int half)
@@ -248,6 +277,8 @@ namespace CatGames.CatMakja.Match
             _alone = null;
             _isAlone = false;
             _isRivalGone = false;
+            _isRivalNoticed = false;
+            IsHandsOff = false;
             IsFolded = false;
             FoldReason = SessionOutcome.None;
             _hasFirst = false;
@@ -270,13 +301,19 @@ namespace CatGames.CatMakja.Match
         /// <summary>이번 프레임에 밀치기 단추가 눌렸다. 한 프레임 안에 눌렀다 뗀 탭도 다음 Tick 의 입력에 한 번 든다.</summary>
         public void QueuePress()
         {
-            if (IsWalking) _pressQueued = true;
+            if (IsWalking && !IsHandsOff) _pressQueued = true;
         }
 
         /// <summary>소품 단추가 눌렸다.</summary>
         public void QueueItem()
         {
-            if (_stage == MatchStage.Run) _itemQueued = true;
+            if (_stage == MatchStage.Run && !IsHandsOff) _itemQueued = true;
+        }
+
+        /// <summary>이모트 하나를 보낸다. 보낼 수 없는 구간이거나 앞의 것을 보낸 지 얼마 안 됐으면 (1 초에 하나) 보내지 않고 거짓이다.</summary>
+        public bool SendEmote(EmoteKind emote)
+        {
+            return CanEmote && _link.Emotes.Send((int)emote);
         }
 
         /// <summary>경기에서 나간다. 남은 기기에 알린다 (링크는 닫지 않는다: 방의 것이다).</summary>
@@ -286,6 +323,14 @@ namespace CatGames.CatMakja.Match
             _next?.Leave();
             _next = null;
             _link.Flush();
+            Release();
+        }
+
+        /// <summary>링크에서 귀를 뗀다. 링크는 방의 것이라 이 경기보다 오래 산다. 여러 번 불러도 된다.</summary>
+        public void Release()
+        {
+            if (_isListening) _link.Emotes.Heard -= OnEmoteHeard;
+            _isListening = false;
         }
 
         /// <summary>한 프레임. deltaTime 은 화면의 시간, now 는 이 기기의 단조 시계 (초), player 는 지금 손의 입력이다.</summary>
@@ -297,6 +342,7 @@ namespace CatGames.CatMakja.Match
             _link.Pump(now);
             if (!IsFolded)
             {
+                if (IsHandsOff) player = default;
                 Drive(player);
                 if (!IsFolded) Advance();
             }
@@ -344,7 +390,7 @@ namespace CatGames.CatMakja.Match
                 }
 
                 // 후반을 기다리다 방장을 잃었다. 교대 카드가 끝나면 혼자 돈다.
-                _isAlone = true;
+                GoAlone();
                 _next = null;
             }
 
@@ -355,14 +401,23 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            if (_session == null || _session.Phase != SessionPhase.Running) return;
-            Preview();
-            _session.Update(_now, input);
-            _pressQueued = false;
-            _itemQueued = false;
+            if (_session == null) return;
+            if (_session.Phase == SessionPhase.Running)
+            {
+                Preview();
+                _session.Update(_now, input);
+                _pressQueued = false;
+                _itemQueued = false;
+
+                // 방장을 잃은 손님의 세션은 남의 자리를 스스로 AI 로 바꾸고 끝까지 간다: 그것은 상대가 나간 것이 아니다
+                if (_session.IsSolo) GoAlone();
+                else if (!_isRivalNoticed && _session.Log.AiFrom(RivalSeat) != InputLog.NoTakeOver) NoticeRivalGone();
+            }
+
+            // 받은 말이 턴을 끝냈을 수도 있다 (방장이 내 자리를 넘겼다, 어긋났다): 그때는 위의 갱신을 거치지 않고 여기로 온다
             if (_session.Phase != SessionPhase.Ended) return;
             SessionOutcome outcome = _session.Outcome;
-            if (outcome == SessionOutcome.FinishedAlone) _isAlone = true;
+            if (outcome == SessionOutcome.FinishedAlone) GoAlone();
             if (outcome == SessionOutcome.Finished || outcome == SessionOutcome.FinishedAlone) EndTurn(_session.Result);
             else Fold(outcome);
         }
@@ -447,6 +502,7 @@ namespace CatGames.CatMakja.Match
             }
 
             bool isHere = !_isRivalGone && _link.IsConnected(_rival);
+            if (!isHere) NoticeRivalGone();
             _plan.Fill(_setup, half, _first, isHere ? 0 : 1 << _rival);
             _guests[0] = _rival;
             _next.Host(_setup, _guests, isHere ? 1 : 0, _now);
@@ -608,7 +664,7 @@ namespace CatGames.CatMakja.Match
         private void EndTurn(TurnRecord record)
         {
             _endHash[_half] = _confirmed.Hash();
-            if (IsHost && _session != null && _session.Log.AiFrom(_plan.RunningTeam(_half) == _myTeam ? OnlinePlan.BlockerSeat : OnlinePlan.RunnerSeat) != InputLog.NoTakeOver)
+            if (IsHost && _session != null && _session.Log.AiFrom(RivalSeat) != InputLog.NoTakeOver)
             {
                 // 상대가 나갔거나 끊겼다. 다음 턴은 부르지 않고 처음부터 두뇌에 맡긴다.
                 _isRivalGone = true;
@@ -664,6 +720,28 @@ namespace CatGames.CatMakja.Match
             _next?.Leave();
             _next = null;
             Folded?.Invoke();
+        }
+
+        // 방장을 잃었다: 남은 경기는 이 기기에서 혼자 끝낸다
+        private void GoAlone()
+        {
+            if (_isAlone) return;
+            _isAlone = true;
+            Noticed?.Invoke(MatchNotice.HostGone);
+        }
+
+        // 상대의 자리가 두뇌로 넘어갔다 (나갔거나, 끊겨 유예를 넘겼거나, 다음 턴을 열 때 없었다)
+        private void NoticeRivalGone()
+        {
+            if (_isRivalNoticed) return;
+            _isRivalNoticed = true;
+            Noticed?.Invoke(MatchNotice.RivalGone);
+        }
+
+        // 1:1 에서 이모트를 보내는 남은 상대 하나다. 손이 바쁜 구간에 온 것은 보이지 않는다 (규칙을 지키는 기기는 그때 보내지 않는다).
+        private void OnEmoteHeard(int peer, int emote)
+        {
+            if (peer == _rival && CanEmote) EmoteHeard?.Invoke((EmoteKind)emote);
         }
 
         // 그리기와 가장자리를 예측 세계에 맞춘다

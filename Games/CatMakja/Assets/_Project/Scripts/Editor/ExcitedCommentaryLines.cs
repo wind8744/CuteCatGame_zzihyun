@@ -166,6 +166,14 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.Overtaken, "넘어갔어요! {1}초 남기고요! 다음엔 우리가 더 멀리 가요!", "They passed us! With {1} seconds left! Next time we go farther!"),
                 (CommentaryKind.Overtaken, "{0} 선수가 넘었어요! 괜찮아요! 기록은 또 세우면 돼요!", "{0} is past our record! It's okay! We'll set another one!"),
                 (CommentaryKind.Overtaken, "으아! 기록이 넘어갔어요! 저 벌써 다음 판 생각해요!", "Aaah! There goes our record! I'm already thinking about the next match!"),
+
+                (CommentaryKind.RivalGone, "{0} 선수가 자리를 비웠어요! 여기서부터는 AI 선수가 이어 뛰어요!", "{0} stepped away! An AI cat is running it from here!"),
+                (CommentaryKind.RivalGone, "어, {0} 선수가 안 보여요! AI 선수가 대신 뜁니다!", "Oh, {0} is gone! An AI cat is filling in!"),
+                (CommentaryKind.RivalGone, "선수 교체예요! {0} 선수 자리에 AI 선수가 들어와요!", "Substitution! An AI cat is in for {0}!"),
+
+                (CommentaryKind.HostGone, "앗, 방장과 끊겼어요! 그래도 끝까지 뛰어요!", "Whoa, we lost the host! We're still running to the end!"),
+                (CommentaryKind.HostGone, "연결이 끊겼어요! 남은 경기는 여기서 마저 해요!", "The connection dropped! We'll finish the rest right here!"),
+                (CommentaryKind.HostGone, "방장의 신호가 사라졌어요! 경기는 여기서 계속돼요!", "The host's signal is gone! The match keeps going here!"),
             };
         }
     }

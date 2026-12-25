@@ -32,11 +32,25 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>show 는 그 줄을 띄우고, 글의 길이로 정한 떠 있을 시간(초)을 돌려준다.</summary>
         public CommentaryDesk(CommentarySetAsset set, CommentaryBags bags, Func<CommentaryLine, float> show)
+            : this(set, bags, show, false)
+        {
+        }
+
+        /// <summary>
+        /// hasNotices 는 사람에게 생긴 일을 알리는 사건 (CommentaryTexts.IsNotice) 의 주머니도 차릴지다. 혼자 하는 경기는 차리지 않는다:
+        /// 그 주머니를 섞는 것만으로도 앱의 주머니가 다음에 고를 줄이 달라진다.
+        /// </summary>
+        public CommentaryDesk(CommentarySetAsset set, CommentaryBags bags, Func<CommentaryLine, float> show, bool hasNotices)
         {
             _set = set != null ? set : throw new ArgumentNullException(nameof(set));
             _bags = bags ?? throw new ArgumentNullException(nameof(bags));
             _show = show ?? throw new ArgumentNullException(nameof(show));
-            for (int i = 0; i < _since.Length; i++) _bags.Prepare((CommentaryKind)i, _set.GetRule((CommentaryKind)i).LineCount);
+            for (int i = 0; i < _since.Length; i++)
+            {
+                var kind = (CommentaryKind)i;
+                if (hasNotices || !CommentaryTexts.IsNotice(kind)) _bags.Prepare(kind, _set.GetRule(kind).LineCount);
+            }
+
             Reset();
         }
 

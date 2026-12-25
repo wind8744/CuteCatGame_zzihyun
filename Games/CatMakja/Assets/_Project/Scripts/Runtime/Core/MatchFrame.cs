@@ -93,6 +93,12 @@ namespace CatGames.CatMakja.Core
         /// <summary>대진 카드가 저절로 넘어가기까지 남은 시간의 몫 (0..1).</summary>
         public float CardLeft { get; set; }
 
+        /// <summary>온라인: 지금 이모트를 보낼 수 있는 구간인가 (카드와 결과. 달리는 동안에는 아니다). 혼자 하는 경기에서는 늘 거짓이다.</summary>
+        public bool CanEmote { get; set; }
+
+        /// <summary>온라인: 남을 기다리느라 경기가 서 있는가 (상대의 입력, 턴을 여는 방장). 혼자 하는 경기에서는 늘 거짓이다.</summary>
+        public bool IsWaiting { get; set; }
+
         /// <summary>계속을 누른 뒤 남은 시간 (0 이면 세는 중이 아니다)과 전체 길이.</summary>
         public float ResumeSecondsLeft { get; set; }
         public float ResumeSeconds { get; set; }
