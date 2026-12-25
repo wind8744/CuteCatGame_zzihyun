@@ -8,6 +8,7 @@ using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Net;
 using CatGames.Net.TestSupport;
+using CatGames.Sharing;
 
 namespace CatGames.CatMakja.Tests.PlayMode
 {
@@ -36,12 +37,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Desk = new RoomDesk(() => Now);
             Services.Unregister<IClipboard>();
             Services.Register<IClipboard>(Clipboard);
+
+            // 공유 창이 있는 기기 (iOS) 로 본다: 코드 줄에 단추가 둘 다 선 모양이 배치의 가장 빡빡한 쪽이다. 없는 기기는 ShareLess 로 바꾼다.
+            Share = new RecordingShareSheet();
+            Services.Unregister<IShareSheet>();
+            Services.Register<IShareSheet>(Share);
             Services.Register<IRoomService>(Service);
             Services.Register(Desk);
         }
 
         public FakeRoomService Service { get; }
         public FakeClipboard Clipboard { get; }
+        public RecordingShareSheet Share { get; private set; }
         public RoomDesk Desk { get; }
         public double Now => _frames * StepSeconds;
 
@@ -108,6 +115,14 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Service.AdvanceTo(Now);
                 foreach (RoomPeer peer in _peers) peer.Step(StepDelta, Now + PeerClockOffset);
             }
+        }
+
+        /// <summary>공유 창이 없는 기기로 바꾼다 (에디터, 맥). 방 화면이 열리기 전에 부른다.</summary>
+        public void ShareLess()
+        {
+            Share = new RecordingShareSheet(false);
+            Services.Unregister<IShareSheet>();
+            Services.Register<IShareSheet>(Share);
         }
 
         public void Release()

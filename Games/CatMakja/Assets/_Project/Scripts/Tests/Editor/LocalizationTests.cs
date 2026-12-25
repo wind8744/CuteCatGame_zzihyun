@@ -16,6 +16,7 @@ using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.Sim.Headless;
 using CatGames.CatMakja.Sim.Stickers;
 using CatGames.Core.Localization;
+using CatGames.Net;
 using CatGames.UI.Editor;
 using TMPro;
 
@@ -217,6 +218,30 @@ namespace CatGames.CatMakja.Tests.Editor
             foreach (string scene in ProjectSetup.GameScenes())
             {
                 CollectionAssert.IsEmpty(AssetDatabase.GetDependencies(scene, false).Intersect(fonts), scene);
+            }
+        }
+
+        // 공유 창에 건네는 초대 문장 (S6c): 받은 사람이 문장을 통째로 붙여 넣어도 코드가 하나만 찾아진다. 표의 글을 고쳐 숫자나 대문자뿐인
+        // 낱말이 들어가면 (코드처럼 보이는 것이 둘이 된다) 여기서 걸린다. 코드의 모양 둘: 영문자와 숫자 여섯 (가짜와 릴레이), 숫자 다섯 (개발용 포트).
+        [Test]
+        public void ShareSentence_InEveryLanguage_CarriesExactlyOneCode()
+        {
+            var shapes = new[] { (new RoomCodeShape(6, 6, false), new[] { "KREEBY", "W8W8W8", "AAAAAA", "123456" }), (new RoomCodeShape(5, 5, true), new[] { "54321", "07007" }) };
+            foreach (string code in MakjaStrings.LocaleCodes())
+            {
+                string sentence = Table(code).GetEntry(MakjaStrings.RoomShareText).Value;
+                StringAssert.Contains("{0}", sentence, code + ": 코드의 자리가 없다");
+                foreach ((RoomCodeShape shape, string[] samples) in shapes)
+                {
+                    Assert.IsNull(shape.Find(string.Format(sentence, string.Empty)), code + ": 코드가 없는 문장에서 코드를 찾았다");
+                    foreach (string sample in samples)
+                    {
+                        string sent = string.Format(sentence, sample);
+                        Assert.AreEqual(sample, shape.Find(sent), code + ": " + sent);
+                        Assert.AreEqual(sample, shape.Find("\n" + sent + "\n"), code + ": 앞뒤의 줄바꿈");
+                        Assert.AreEqual(sample, shape.Find("[오후 9:41] " + sent), code + ": 메신저가 붙인 시각 (콜론으로 끊긴 수는 코드가 아니다)");
+                    }
+                }
             }
         }
 

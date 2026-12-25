@@ -30,9 +30,11 @@ namespace CatGames.CatMakja.UI
         // 엔딩 전에 맵을 골라 보는 시험용 길 (BuildFeatures.HasMapPicker)
         [SerializeField] private Button _mapPickerButton;
 
-        // 헛친 뒤의 굳음을 긴 쪽과 짧은 쪽으로 바꿔 견주는 시험용 단추 (BuildFeatures.HasDevOptions). 글 둘 가운데 지금 값을 보인다.
         // 친구와 온라인. 쓸 수 있는 방 서비스가 있을 때만 보인다 (RoomDesk.IsAvailable): 배포 빌드에는 방 서비스가 없어 문도 없다.
+        // 보일 때는 시작 단추가 왼쪽으로 비켜 둘이 나란히 선다 (아래 Places 의 _pairStart*).
         [SerializeField] private Button _onlineButton;
+
+        // 헛친 뒤의 굳음을 긴 쪽과 짧은 쪽으로 바꿔 견주는 시험용 단추 (BuildFeatures.HasDevOptions). 글 둘 가운데 지금 값을 보인다.
         [SerializeField] private Button _whiffButton;
         [SerializeField] private GameObject _whiffLongLabel;
         [SerializeField] private GameObject _whiffShortLabel;
@@ -54,6 +56,11 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private float _asideX = 225f;
         [SerializeField] private float _upperY = 216f;
         [SerializeField] private float _lowerY = 72f;
+
+        // 시작 단추의 폭과 자리: 혼자 설 때 (가운데) 와 친구와 온라인의 곁에 설 때
+        [SerializeField] private float _soloStartWidth = 640f;
+        [SerializeField] private float _pairStartWidth = 550f;
+        [SerializeField] private float _pairStartX = -225f;
 
         public event Action StartRequested;
         public event Action<TitlePage> PageRequested;
@@ -111,10 +118,14 @@ namespace CatGames.CatMakja.UI
             _todayStamp.SetActive(Services.Get<DailyDiary>().TryGet(Services.Get<ITodaySource>().Today, out DailyResult today) && today.IsWon);
 
             float y = isOpen ? _lowerY : _upperY;
+            bool hasDoor = _onlineButton.gameObject.activeSelf;
             _fitter.Rebase(() =>
             {
                 Place(_stickersButton, -_asideX, y);
                 Place(_settingsButton, hasStickers ? _asideX : 0f, y);
+                var start = (RectTransform)_startButton.transform;
+                start.anchoredPosition = new Vector2(hasDoor ? _pairStartX : 0f, start.anchoredPosition.y);
+                start.sizeDelta = new Vector2(hasDoor ? _pairStartWidth : _soloStartWidth, start.sizeDelta.y);
             });
         }
 

@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.UI
         // 연습에는 없는 것들: 시계, 기록, 전후반, 진행 막대
         [SerializeField] private CanvasGroup[] _matchOnly;
 
+        // HUD 의 캔버스 전체 (조작도 함께): 시작 전의 기다림 동안 감춘다
+        [SerializeField] private CanvasGroup _whole;
+
         [Header("Top")]
         [SerializeField] private CanvasGroup _runBadge;
         [SerializeField] private CanvasGroup _blockBadge;
@@ -83,13 +86,34 @@ namespace CatGames.CatMakja.UI
         private void OnEnable()
         {
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
+            _bus.Subscribe<MatchHeld>(OnMatchHeld);
+            _bus.Subscribe<MatchBegan>(OnMatchBegan);
             _pauseButton.onClick.AddListener(OnPauseButtonClicked);
         }
 
         private void OnDisable()
         {
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
+            _bus.Unsubscribe<MatchHeld>(OnMatchHeld);
+            _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
             _pauseButton.onClick.RemoveListener(OnPauseButtonClicked);
+        }
+
+        // 방에서 온 경기가 다른 기기를 기다린다: 아직 시작하지 않은 경기의 HUD (빈 점수판, 멈춤 단추, 조작) 를 통째로 감춘다. 시작하면 돌아온다.
+        private void OnMatchHeld(MatchHeld held)
+        {
+            ShowWhole(false);
+        }
+
+        private void OnMatchBegan(MatchBegan message)
+        {
+            ShowWhole(true);
+        }
+
+        private void ShowWhole(bool isShown)
+        {
+            _whole.alpha = isShown ? 1f : 0f;
+            _whole.blocksRaycasts = isShown;
         }
 
         private void OnMatchFrame(MatchFrame frame)

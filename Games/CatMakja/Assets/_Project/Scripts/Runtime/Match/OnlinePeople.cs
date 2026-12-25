@@ -96,11 +96,14 @@ namespace CatGames.CatMakja.Match
             _bus.Publish(new OnlineMenuChanged(false));
         }
 
-        /// <summary>경기가 접혔다: 나가기 창을 닫고 까닭을 화면에 건넨다. 화면이 보인 뒤에 나가기를 청한다.</summary>
-        public void ShowFold()
+        /// <summary>
+        /// 경기가 접혔다: 나가기 창을 닫고 까닭을 화면에 건넨다. 화면이 보인 뒤에 나가기를 청한다.
+        /// goesToRoom 은 그 나가기가 방으로 돌아가는 것인가다 (단추의 글이 된다). 떠 있는 동안 바뀌면 다시 부른다.
+        /// </summary>
+        public void ShowFold(bool goesToRoom)
         {
             CloseMenu();
-            _bus.Publish(new MatchFolded(CauseOf(_match.FoldReason)));
+            _bus.Publish(new MatchFolded(CauseOf(_match.FoldReason), goesToRoom));
         }
 
         /// <summary>세션이 끝난 까닭을 화면이 알릴 까닭으로.</summary>

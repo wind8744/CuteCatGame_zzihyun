@@ -26,9 +26,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const int WarmUpTrips = 2;
         private const int Trips = 6;
 
-        // 에디터는 씬을 열 때마다 C# 메모리를 0.22 MB 쯤 쥐고 놓지 않는다 (우리 컴포넌트와 경기는 남지 않는다). 맥 플레이어에서는 쉰 번에 6.73 → 6.83 MB 였다 (2026-12-16 실측).
-        private const float EditorMegabytesPerTrip = 0.25f;
-        private const float EngineLimit = 5f;
+        // 엔진도 C# 도 이보다 늘면 실패다. 에디터에서 오갈 때마다 C# 이 0.22 MB 쯤 늘던 것은 에디터가 적어 두는 UnityEvent 의 기록이었고, SoakMemory 가 재기 전에 걷는다:
+        // 걷은 뒤에는 여덟 번에 -1.3–+0.4 MB (혼자 돌려도, 전체 실행의 404 번째여도), 마흔여덟 번에 +0.8 MB 다 (2026-12-26 실측).
+        // 맥 플레이어에서는 쉰 번에 6.73 → 6.83 MB 였다 (2026-12-16 실측).
+        private const float GrowthLimit = 5f;
 
         // 한 번 뛰는 것도 이보다 크면 실패다 (실측한 뜀은 8.0 MB)
         private const float EngineJumpLimit = 16f;
@@ -73,22 +74,21 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
             TestContext.WriteLine($"{trips}번 더 오간 뒤: {after}\n{end.Since(start)}");
             Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
-            float editorShare = EditorMegabytesPerTrip * trips;
-            if (!end.EngineGrewOver(EngineLimit, start))
+            if (!end.EngineGrewOver(GrowthLimit, start))
             {
-                end.AssertGrewLessThan(EngineLimit, start, editorShare);
+                end.AssertGrewLessThan(GrowthLimit, start);
                 yield break;
             }
 
             // 에디터에서 엔진의 값은 앞서 돈 테스트에 따라 한 번에 뛴다 (실측: 전체 실행에서만 두 번 다 꼭 +8.0 MB, 이 테스트만 돌리면 +0.1 MB.
             // 우리 객체의 수와 텍스처는 그대로였다). 새는 것은 오갈 때마다 는다: 같은 만큼 더 오가서 또 느는지로 가른다.
-            end.AssertGrew(start, EngineJumpLimit, EngineLimit + editorShare);
+            end.AssertGrew(start, EngineJumpLimit, GrowthLimit);
             for (int i = 0; i < trips; i++) yield return MapTrip();
             yield return Measure(text => after = text);
             SoakMemory again = SoakMemory.Read();
             TestContext.WriteLine($"엔진이 한 번 뛰어 {trips}번 더 오갔다: {again.Since(end)}");
             Assert.AreEqual(before, after, "씬을 오가며 무언가 쌓였다");
-            again.AssertGrewLessThan(EngineLimit, end, editorShare);
+            again.AssertGrewLessThan(GrowthLimit, end);
         }
 
         private IEnumerator MapTrip()

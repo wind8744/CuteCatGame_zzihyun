@@ -231,6 +231,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsTrue(IsShown(HoldLeave), "기다림에는 늘 나가기가 있다");
             Assert.AreEqual(RoomPhase.Match, Desk.Room.State.Phase);
 
+            // 기다리는 동안 시작하지 않은 경기의 HUD (빈 점수판, 멈춤 단추, 조작) 는 보이지도 눌리지도 않는다
+            var hud = Find(Hud).GetComponent<CanvasGroup>();
+            Assert.AreEqual(0f, hud.alpha, "기다림의 창 뒤로 시작 전의 HUD 가 보인다");
+            Assert.IsFalse(hud.blocksRaycasts, "보이지 않는 HUD 가 눌린다");
+
             // 친구가 열면 함께 시작해 끝까지 한다
             yield return PlayUntil(() => friend.IsPlaying && !Desk.IsHolding, "함께 시작");
             Assert.GreaterOrEqual(Rig.Now - openedAt, LateLoadSeconds - 1.0);
@@ -238,9 +243,48 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return PlayUntil(() => Match.Online.Stage != MatchStage.Lineup || Match.Online.StageTime > 0.5f, "대진 카드");
             yield return null;
             Assert.IsFalse(IsShown(HoldCard), "시작한 뒤에도 기다린다고 한다");
+            Assert.AreEqual(1f, hud.alpha, "시작했는데 HUD 가 돌아오지 않았다");
+            Assert.IsTrue(hud.blocksRaycasts, "시작했는데 HUD 가 눌리지 않는다");
             yield return PlayToResult(friend);
             Assert.AreEqual(0, friend.Cancels);
             CollectionAssert.IsEmpty(friend.Ends);
+            Assert.AreEqual(DeskStage.Joined, Desk.Stage);
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Fold_SaysWhereItsButtonGoes_ToTheRoomWhileItLives_OutOnceItIsGone([Values(false, true)] bool roomDies)
+        {
+            // 손님인 내 기기가 몇 초 멎었다 (전화가 왔다): 방장의 경기는 내 자리를 AI 에 넘겼고 (3 초), 방은 아직 나를 기다린다 (10 초).
+            // 접힌 경기의 창에서 나가면 방으로 돌아간다: 단추도 그렇게 말한다.
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            Rig.StepWithoutMe(new RollbackTuning().GraceSeconds + 2.0);
+            yield return PlayUntil(() => Match.Online.IsFolded, "내 경기가 접힘");
+            Assert.AreEqual(DeskStage.Joined, Desk.Stage, "전제: 방은 살아 있다");
+            yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(FoldLeave), "방으로 가는 단추가 나간다고 말한다");
+            var notice = Object.FindAnyObjectByType<FoldNotice>();
+
+            if (roomDies)
+            {
+                // 창을 읽는 사이 방장이 사라져 방이 닫혔다: 이제 단추는 방 밖으로 나간다. 글도 그렇게 바뀌고, 창은 그대로 떠 있다.
+                yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+                host.IsFrozen = true;
+                yield return Lobby(() => Desk.Stage == DeskStage.Failed, "방이 닫힘");
+                Assert.IsTrue(IsShown(FoldCard), "방이 닫혔다고 까닭의 창이 사라졌다");
+                Assert.IsTrue(notice.IsSettled, "글만 바뀌었는데 단추가 다시 굳었다");
+                Assert.AreEqual(Line("pause.leave"), Shown(FoldLeave), "방이 없는데 방으로 간다고 말한다");
+                yield return Tap(FoldLeave);
+                yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(TroubleView), "까닭의 화면");
+                yield break;
+            }
+
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            yield return Tap(FoldLeave);
+            yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면으로");
             Assert.AreEqual(DeskStage.Joined, Desk.Stage);
         }
 

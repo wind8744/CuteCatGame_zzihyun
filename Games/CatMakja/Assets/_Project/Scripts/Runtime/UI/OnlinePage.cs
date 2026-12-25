@@ -202,11 +202,12 @@ namespace CatGames.CatMakja.UI
             ShowHint();
         }
 
-        // 메신저에서 복사해 온 코드: 앞뒤에 빈칸이나 줄바꿈이 붙어 있어도 받는다
+        // 메신저에서 복사해 온 코드: 앞뒤에 빈칸이나 줄바꿈이 붙어 있어도, 초대 문장을 통째로 복사했어도 받는다 (RoomCodeShape.Find).
+        // 코드로 볼 것이 없거나 여럿이면 넣지 않는다: 짐작한 코드로 남의 방을 두드리지 않는다.
         private void OnPasteButtonClicked()
         {
-            string copied = (Services.Get<IClipboard>().Text ?? string.Empty).Trim();
-            if (!_desk.CodeShape.Fits(copied))
+            string copied = _desk.CodeShape.Find(Services.Get<IClipboard>().Text);
+            if (copied == null)
             {
                 LineText.Write(_codeHint, _noPasteKey);
                 return;

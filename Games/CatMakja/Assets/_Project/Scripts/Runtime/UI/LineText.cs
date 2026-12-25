@@ -1,4 +1,6 @@
 using UnityEngine.Localization.Components;
+using UnityEngine.Localization.Settings;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Sim;
 
 namespace CatGames.CatMakja.UI
@@ -17,6 +19,12 @@ namespace CatGames.CatMakja.UI
             label.StringReference.Arguments = values;
             label.SetEntry(key);
             label.RefreshString();
+        }
+
+        /// <summary>표의 글에 값을 넣어 읽는다 (라벨이 아닌 곳에 건넬 글: 공유 창의 초대 문장).</summary>
+        public static string Read(string key, params object[] values)
+        {
+            return LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, key, arguments: values);
         }
 
         /// <summary>틱을 "17.42" 로. 화면의 다른 시간과 같은 자리까지 적는다.</summary>

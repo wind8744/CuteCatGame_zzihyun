@@ -118,6 +118,7 @@ namespace CatGames.CatMakja.Editor
             MatchControls controls = BuildControls(canvas, out Image hint, out RectTransform shoveArt, out TouchButton item);
 
             var hud = new SerializedObject(canvas.gameObject.AddComponent<MatchHud>());
+            SceneKit.SetObject(hud, "_whole", canvas.gameObject.AddComponent<CanvasGroup>());
             CanvasGroup runBadge = Badge(canvas, "RunBadge", "SPR_RoleBadge_Run", MakjaStrings.HudRun);
             CanvasGroup blockBadge = Badge(canvas, "BlockBadge", "SPR_RoleBadge_Block", MakjaStrings.HudBlock);
             SceneKit.SetObject(hud, "_runBadge", runBadge);

@@ -31,6 +31,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public const string RoomCard = RoomCanvas + "/Card";
         public const string RoomCode = RoomCard + "/Code/Number";
         public const string CopyButton = RoomCard + "/Code/CopyButton";
+        public const string ShareButton = RoomCard + "/Code/ShareButton";
         public const string HostNote = RoomCard + "/HostNote";
         public const string SeatMine = RoomCard + "/SeatMine";
         public const string SeatMate = RoomCard + "/SeatMate";
@@ -45,5 +46,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public const string ResultNoteLine = ResultButtons + "/OnlineNote";
         public const string HoldCard = "UI_Pause/Hold/Card";
         public const string HoldLeave = HoldCard + "/LeaveButton";
+        public const string FoldCard = "UI_Pause/Fold/Card";
+        public const string FoldLeave = FoldCard + "/LeaveButton";
+        public const string Hud = "UI_Hud";
     }
 }

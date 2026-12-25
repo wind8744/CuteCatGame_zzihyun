@@ -18,6 +18,9 @@ namespace CatGames.CatMakja.Net
         private readonly RoomAnswer[] _reply = new RoomAnswer[MaxPeers];
         private readonly double[] _heard = new double[MaxPeers];
         private readonly double[] _quiet = new double[MaxPeers];
+
+        // 여는 기한에 내보낼 손님 (GiveUpOpening 이 고리를 돌기 전에 적어 둔다)
+        private readonly bool[] _late = new bool[MaxPeers];
         private int _matches;
         private int _lastFirstTeam;
 
@@ -302,7 +305,7 @@ namespace CatGames.CatMakja.Net
             if (seat == RoomState.NoSeat) return;
 
             // 경기가 흐르기 전에 사람이 빠졌다: 그 경기는 열지 않는다 (남은 사람이 처음부터 AI 와 하게 두지 않는다)
-            bool isOpening = State.Phase == RoomPhase.Match && !State.IsLive;
+            bool isOpening = IsOpening();
             int mate = _rules.FreeMate(State, _limits);
             State.SetAi(seat, mate);
             if (isOpening)
@@ -357,15 +360,10 @@ namespace CatGames.CatMakja.Net
 
         private void TickHost(double step)
         {
-            bool isOpening = State.Phase == RoomPhase.Match && !State.IsLive;
-            if (isOpening)
+            if (IsOpening())
             {
                 _opening += step;
-                if (_opening >= _setup.LoadSeconds)
-                {
-                    GiveUpOpening();
-                    isOpening = false;
-                }
+                if (_opening >= _setup.LoadSeconds) GiveUpOpening();
             }
 
             for (int peer = 0; peer < MaxPeers; peer++)
@@ -374,8 +372,9 @@ namespace CatGames.CatMakja.Net
                 if (!_member[peer]) continue;
                 if (_owesState[peer]) SendState(peer);
 
-                // 씬을 읽는 기기는 말이 없다: 아직 열지 못한 손님의 침묵은 여는 기한이 가른다
-                if (isOpening && !State.IsLoaded(State.SeatOf(peer)))
+                // 씬을 읽는 기기는 말이 없다: 아직 열지 못한 손님의 침묵은 여는 기한이 가른다.
+                // 여는 중인지는 손님마다 다시 묻는다: 이 고리가 앞 번호를 내보내면 경기를 거두거나 (모두의 "열었다" 가 지워진다) 새 경기가 열린다.
+                if (IsOpening() && !State.IsLoaded(State.SeatOf(peer)))
                 {
                     _heard[peer] = _link.LastHeard(peer);
                     _quiet[peer] = 0.0;
@@ -401,19 +400,32 @@ namespace CatGames.CatMakja.Net
             }
         }
 
+        // 시작한 경기가 아직 흐르지 않는가 (누군가 열고 있다)
+        private bool IsOpening()
+        {
+            return State.Phase == RoomPhase.Match && !State.IsLive;
+        }
+
         // 여는 기한이 지났다: 못 연 손님의 자리를 비우고 까닭을 알린다 (그 손님이 뒤늦게 열면 읽는다). 방장 스스로 못 열었어도 경기를 거둔다.
+        // 이미 연 손님은 방에 남는다.
         private void GiveUpOpening()
         {
+            // 누가 못 열었는지 먼저 적는다: 첫 손님을 내보내면 경기를 거두며 모두의 "열었다" 가 지워져, 그 뒤에 물으면 연 손님까지 못 연 것으로 보인다
             for (int peer = 0; peer < MaxPeers; peer++)
             {
-                if (!_member[peer] || State.IsLoaded(State.SeatOf(peer))) continue;
+                _late[peer] = _member[peer] && !State.IsLoaded(State.SeatOf(peer));
+            }
+
+            for (int peer = 0; peer < MaxPeers; peer++)
+            {
+                if (!_late[peer] || !_member[peer]) continue;
                 Stats.Dropped++;
                 Remove(peer);
                 _refusal[peer] = RoomEnd.SlowLoad;
                 SendRefusal(peer);
             }
 
-            if (State.Phase == RoomPhase.Match && !State.IsLive) CancelMatch();
+            if (IsOpening()) CancelMatch();
         }
     }
 }

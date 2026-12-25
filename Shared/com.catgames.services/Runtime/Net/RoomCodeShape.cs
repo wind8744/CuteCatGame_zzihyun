@@ -39,5 +39,54 @@ namespace CatGames.Net
 
             return true;
         }
+
+        /// <summary>
+        /// 글 속에서 이 모양의 코드를 찾는다 (메신저에서 초대 문장을 통째로 복사해 온 것). 앞뒤의 빈칸과 줄바꿈을 뗀 글 전체가 모양에 맞으면 그것이 코드다.
+        /// 아니면 영문자·숫자가 아닌 것으로 끊은 토막 가운데 모양에 맞는 것이 꼭 하나일 때 그것이다 (같은 토막이 되풀이된 것은 하나로 센다).
+        /// 영문자가 섞이는 코드는 소문자가 없는 토막만 본다: 서비스가 주는 코드는 대문자라, 문장의 낱말을 코드로 읽지 않는다.
+        /// 없거나 여럿이면 null 이다: 짐작해서 틀린 방을 두드리지 않는다.
+        /// </summary>
+        public string Find(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            string whole = text.Trim();
+            if (Fits(whole)) return whole;
+
+            string found = null;
+            int start = -1;
+            for (int i = 0; i <= whole.Length; i++)
+            {
+                bool isPart = i < whole.Length && IsCodeChar(whole[i]);
+                if (isPart)
+                {
+                    if (start < 0) start = i;
+                    continue;
+                }
+
+                if (start < 0) continue;
+                string piece = whole.Substring(start, i - start);
+                start = -1;
+                if (!Fits(piece) || HasLowercase(piece)) continue;
+                if (found != null && found != piece) return null;
+                found = piece;
+            }
+
+            return found;
+        }
+
+        private static bool IsCodeChar(char c)
+        {
+            return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+        }
+
+        private static bool HasLowercase(string piece)
+        {
+            for (int i = 0; i < piece.Length; i++)
+            {
+                if (piece[i] >= 'a' && piece[i] <= 'z') return true;
+            }
+
+            return false;
+        }
     }
 }

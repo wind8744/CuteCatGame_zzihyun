@@ -388,7 +388,10 @@ namespace CatGames.CatMakja.Editor
             TextMeshProUGUI reason = Label(card.transform, "Reason", reasons[0], new Vector2(0f, 48f), new Vector2(780f, 150f), BodyFont, UiPalette.SoftInk);
             reason.textWrappingMode = TextWrappingModes.Normal;
             Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Primary, SoundId.UiBack, -196f);
+            GameObject toRoom = SceneKit.CopyLabel(leave, "RoomLabel", MakjaStrings.ResultToRoom, ButtonFont);
             var notice = new SerializedObject(canvas.gameObject.AddComponent<FoldNotice>());
+            SceneKit.SetObject(notice, "_leaveLabel", leave.transform.Find("Label").gameObject);
+            SceneKit.SetObject(notice, "_roomLabel", toRoom);
             SceneKit.SetObject(notice, "_content", screen.gameObject);
             SceneKit.SetObject(notice, "_reason", reason.GetComponent<LocalizeStringEvent>());
             SceneKit.SetStrings(notice, "_reasonKeys", reasons);

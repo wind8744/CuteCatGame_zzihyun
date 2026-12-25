@@ -8,6 +8,7 @@ using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Net;
 using CatGames.Core;
+using CatGames.Sharing;
 using TMPro;
 
 namespace CatGames.CatMakja.UI
@@ -16,6 +17,7 @@ namespace CatGames.CatMakja.UI
     /// 방 화면 (M2 §3.7, S6b): 코드와 복사, 자리 넷, 털, AI 짝꿍, 코스, 준비와 시작, 시작하지 못하는 까닭. 방의 상태는 방장이 쥐고 이 화면은 청하고 그린다.
     /// 내 편이 왼쪽이고 내 자리가 맨 위다. 칸을 누르면 다음 것으로 바뀐다: 내 자리는 털, 내가 고를 수 있는 AI 자리는 고양이.
     /// 방 코드는 방 서비스가 준 글자 그대로라 표에서 오지 않는다 (현지화 규칙의 예외).
+    /// 공유 (S6c): 초대 문장 (표의 글 + 코드) 을 기기의 공유 창에 건넨다. 공유 창이 없는 곳 (에디터 등) 에서는 단추가 없고 복사만 있다.
     /// </summary>
     public sealed class RoomPage : MonoBehaviour
     {
@@ -25,6 +27,7 @@ namespace CatGames.CatMakja.UI
         [Header("Code")]
         [SerializeField] private TMP_Text _code;
         [SerializeField] private Button _copyButton;
+        [SerializeField] private Button _shareButton;
         [SerializeField] private LocalizeStringEvent _hostNote;
 
         [Header("Seats")]
@@ -66,6 +69,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _busyKey;
         [SerializeField] private string _lockedKey;
 
+        // 공유 창에 건네는 초대 문장 ({0} 이 코드). 받은 사람이 통째로 붙여 넣어도 코드가 찾아진다 (RoomCodeShape.Find)
+        [SerializeField] private string _shareTextKey;
+
         // RoomStartBlock 의 차례: 방장이 시작하지 못하는 까닭 (None 은 시작할 수 있다는 한 줄)
         [SerializeField] private string[] _blockKeys = Array.Empty<string>();
 
@@ -73,7 +79,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string[] _noticeKeys = Array.Empty<string>();
 
         private readonly int[] _shown = new int[Places];
+        private readonly Vector3[] _corners = new Vector3[4];
         private RoomDesk _desk;
+        private IShareSheet _share;
         private RoomNotice _notice;
         private float _noticeLeft;
         private bool _isLockedShown;
@@ -86,7 +94,10 @@ namespace CatGames.CatMakja.UI
             _desk = RoomDeskRunner.Ensure();
             _desk.Changed += Refresh;
             _desk.Noticed += OnNoticed;
+            _share = Services.Get<IShareSheet>();
+            _shareButton.gameObject.SetActive(_share.IsSupported);
             _copyButton.onClick.AddListener(OnCopyButtonClicked);
+            _shareButton.onClick.AddListener(OnShareButtonClicked);
             _courseButton.onClick.AddListener(OnCourseButtonClicked);
             _seatButton.onClick.AddListener(OnSeatButtonClicked);
             _mainButton.onClick.AddListener(OnMainButtonClicked);
@@ -107,6 +118,7 @@ namespace CatGames.CatMakja.UI
             _desk.Changed -= Refresh;
             _desk.Noticed -= OnNoticed;
             _copyButton.onClick.RemoveListener(OnCopyButtonClicked);
+            _shareButton.onClick.RemoveListener(OnShareButtonClicked);
             _courseButton.onClick.RemoveListener(OnCourseButtonClicked);
             _seatButton.onClick.RemoveListener(OnSeatButtonClicked);
             _mainButton.onClick.RemoveListener(OnMainButtonClicked);
@@ -115,6 +127,9 @@ namespace CatGames.CatMakja.UI
             _seats[1].Button.onClick.RemoveListener(OnSecondSeatClicked);
             _seats[2].Button.onClick.RemoveListener(OnThirdSeatClicked);
             _seats[3].Button.onClick.RemoveListener(OnFourthSeatClicked);
+
+            // 방을 떠난다 (경기가 시작했다, 방이 닫혔다, 나갔다): 떠 있는 공유 창을 그 위에 남기지 않는다
+            _share.Dismiss();
         }
 
         private void Update()
@@ -314,6 +329,16 @@ namespace CatGames.CatMakja.UI
             if (_desk.Stage != DeskStage.Joined) return;
             Services.Get<IClipboard>().Text = _desk.Code;
             _desk.Notify(RoomNotice.CodeCopied);
+        }
+
+        // 초대 문장을 기기의 공유 창에 건넨다. 창은 단추의 자리에서 뜬다 (iPad 의 말풍선). 떠 있는 동안 또 눌러도 창은 하나다.
+        // 닫힌 뒤에 할 일은 없다: 보냈는지는 알 수 없고 (그래서 보냈다고 말하지 않는다), 방은 그대로다.
+        private void OnShareButtonClicked()
+        {
+            if (_desk.Stage != DeskStage.Joined || _share.IsOpen) return;
+            ((RectTransform)_shareButton.transform).GetWorldCorners(_corners);
+            Rect place = Rect.MinMaxRect(_corners[0].x, _corners[0].y, _corners[2].x, _corners[2].y);
+            _share.Share(LineText.Read(_shareTextKey, _desk.Code), ShareAnchor.FromScreen(place, Screen.width, Screen.height));
         }
 
         // 아무 코스나 → 첫 코스 → … → 마지막 코스 → 아무 코스나

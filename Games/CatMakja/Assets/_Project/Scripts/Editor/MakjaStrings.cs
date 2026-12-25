@@ -299,6 +299,8 @@ namespace CatGames.CatMakja.Editor
         public const string RoomTitle = "room.title";
         public const string RoomCodeCaption = "room.code";
         public const string RoomCopy = "room.copy";
+        public const string RoomShare = "room.share";
+        public const string RoomShareText = "room.share.text";
         public const string RoomHostNote = "room.note.host";
         public const string RoomGuestNote = "room.note.guest";
         public const string RoomTagHost = "room.tag.host";
@@ -706,6 +708,10 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(RoomTitle, "우리 방", "Our Room"),
                 new MakjaLine(RoomCodeCaption, "방 코드", "Room Code"),
                 new MakjaLine(RoomCopy, "복사", "Copy"),
+                new MakjaLine(RoomShare, "공유", "Share"),
+
+                // 공유 창에 건네는 초대 문장. 코드가 맨 끝이고, 문장에는 숫자도 대문자뿐인 낱말도 없다: 통째로 붙여 넣은 글에서 코드가 하나만 찾아진다 (시험이 지킨다)
+                new MakjaLine(RoomShareText, GameName.Korean + " 같이 해요! 방 코드: {0}", "Play " + GameName.English + " with me! Room code: {0}"),
                 new MakjaLine(RoomHostNote, "내가 방장이에요. 내가 나가면 방이 닫혀요", "You're the host. If you leave, the room closes"),
                 new MakjaLine(RoomGuestNote, "방장이 나가면 방이 닫혀요", "If the host leaves, the room closes"),
                 new MakjaLine(RoomTagHost, "방장", "Host"),

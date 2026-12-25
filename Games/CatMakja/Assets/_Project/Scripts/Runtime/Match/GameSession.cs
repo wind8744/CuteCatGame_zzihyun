@@ -68,6 +68,9 @@ namespace CatGames.CatMakja.Match
         private bool _hasBegun;
         private bool _isResultShown;
 
+        // 접힌 경기의 창이 "방으로" 를 보이고 있는가 (방이 닫히면 "나가기" 로 고친다)
+        private bool _foldGoesToRoom;
+
         private bool IsOnline => _ticket != null;
 
         // 온라인 경기는 타이틀에서 고른 것과 상관없다: 화면에는 고른 그대로 한 판 (자유 대전) 으로 보인다
@@ -501,8 +504,14 @@ namespace CatGames.CatMakja.Match
         private void OnOnlineFolded()
         {
             _desk?.EndMatch();
-            if (_people == null) LeaveOnline();
-            else _people.ShowFold();
+            if (_people == null)
+            {
+                LeaveOnline();
+                return;
+            }
+
+            _foldGoesToRoom = IsRoomOpen;
+            _people.ShowFold(_foldGoesToRoom);
         }
 
         // 온라인 경기에서 나가는 길. 경기가 끝났거나 접혔고 방이 살아 있으면 방으로 돌아간다 (방에 "방으로" 를 낸다).
@@ -515,8 +524,8 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            bool isOver = _isResultShown || (_match.Online != null && _match.Online.IsFolded);
-            if (_desk.Stage == DeskStage.Joined && isOver)
+            bool isOver = _isResultShown || IsFolded;
+            if (IsRoomOpen && isOver)
             {
                 _desk.Vote(RoomVote.Lobby);
                 _flow.Page = TitlePage.Room;
@@ -532,6 +541,11 @@ namespace CatGames.CatMakja.Match
                 Leave();
             }
         }
+
+        // 방에 들어 있는가: 끝났거나 접힌 경기에서 나가면 방으로 돌아간다
+        private bool IsRoomOpen => _desk != null && _desk.Stage == DeskStage.Joined;
+
+        private bool IsFolded => _match.Online != null && _match.Online.IsFolded;
 
         private void QuitRoom()
         {
@@ -580,8 +594,15 @@ namespace CatGames.CatMakja.Match
             if (_desk.Stage != DeskStage.Joined)
             {
                 // 방이 닫혔다. 시작도 못 한 경기는 더 볼 것이 없다. 한창인 경기는 감독이 스스로 안다 (혼자 끝내거나 접는다).
+                // 접힌 경기의 창이 떠 있으면 단추의 글을 고친다: 이제 방으로 가지 못한다.
                 if (!_hasBegun) LeaveOnline();
                 else if (_isResultShown) PublishRoomResult();
+                else if (IsFolded && _foldGoesToRoom)
+                {
+                    _foldGoesToRoom = false;
+                    _people?.ShowFold(false);
+                }
+
                 return;
             }
 

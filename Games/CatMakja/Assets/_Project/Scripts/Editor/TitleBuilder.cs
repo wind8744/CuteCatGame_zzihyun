@@ -71,13 +71,26 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 CatsAnchor = new Vector2(0.5f, 0.42f);
         private static readonly Vector2 Bottom = new Vector2(0.5f, 0f);
 
-        // 시험용 전환 단추: 화면 위 왼쪽, 저장 알림 줄의 아래
-        private static readonly Vector2 WhiffPlace = new Vector2(-330f, -200f);
-        private static readonly Vector2 WhiffSize = new Vector2(380f, CardBuilder.MinTouch);
+        // 시험용 전환 단추: 시작 단추의 왼쪽 위, 고양이들의 발밑 땅. 화면의 위쪽은 로고가 다 쓰고 (한국어 로고의 위아래에 단추 하나의 높이가 남지 않는다)
+        // 담의 높이에는 모찌의 얼굴이 있다. 가장 낮은 화면 (16:9) 에서 모찌의 발과 시작 단추 사이에 꼭 이 단추의 높이가 남는다.
+        private const float WhiffGap = 24f;
+        private static readonly Vector2 WhiffSize = new Vector2(320f, CardBuilder.MinTouch);
+        private static readonly Vector2 WhiffPlace = new Vector2(-360f, StartY + (StartHeight + CardBuilder.MinTouch) * 0.5f + WhiffGap);
 
-        // 친구와 온라인의 문: 화면 위 오른쪽, 시험용 단추의 맞은편
-        private static readonly Vector2 OnlinePlace = new Vector2(330f, -200f);
-        private static readonly Vector2 OnlineSize = new Vector2(380f, CardBuilder.MinTouch);
+        // 큰 단추의 줄 (S6c). 방 서비스가 있으면 시작과 "친구와 온라인" 이 나란히 선다: 온라인은 큰 모드라 구석이 아니라 엄지가 닿는 줄에 둔다.
+        // 줄을 하나 더 쌓을 높이는 없다 (4:3 과 16:9 화면에서 고양이들의 발이 시작 단추에 닿아 있다). 방 서비스가 없으면 시작이 혼자 가운데에 선다 (TitleMenu).
+        private const float StartHeight = 200f;
+        private const float SoloStartWidth = 640f;
+        private const float PairStartWidth = 550f;
+        private const float PairStartX = -225f;
+        private const float OnlineWidth = 430f;
+        private const float OnlineX = 285f;
+        private const float OnlineFont = 52f;
+        private const float OnlineFaceSize = 96f;
+        private const float OnlineFaceX = 56f;
+        private const float OnlineFaceY = 38f;
+        private static readonly Vector2 OnlineLabelMin = new Vector2(30f, 22f);
+        private static readonly Vector2 OnlineLabelMax = new Vector2(-30f, 90f);
 
         public static void Build()
         {
@@ -130,7 +143,7 @@ namespace CatGames.CatMakja.Editor
             Image crown = AddCrown(hero);
 
             Button start = SceneKit.CreateButton(
-                menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, StartY), new Vector2(640f, 200f), 96f, UiPalette.Ink);
+                menu, "StartButton", MakjaStrings.TitleStart, CardBuilder.Primary, SoundId.UiStart, Bottom, new Vector2(0f, StartY), new Vector2(SoloStartWidth, StartHeight), 96f, UiPalette.Ink);
             GameObject continueLabel = SceneKit.CopyLabel(start, "ContinueLabel", MakjaStrings.TitleContinue, 96f);
             var small = new Vector2(430f, CardBuilder.MinTouch);
             Button settings = SceneKit.CreateButton(
@@ -145,14 +158,24 @@ namespace CatGames.CatMakja.Editor
             Button maps = SceneKit.CreateButton(
                 menu, "MapPickerButton", MakjaStrings.TitleMaps, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(0f, MapPickerY), new Vector2(380f, CardBuilder.MinTouch), CardBuilder.SmallFont, UiPalette.SoftInk);
 
-            // 헛친 뒤의 굳음을 견주는 시험용 전환. 메뉴의 단추들과 겹치지 않게 위쪽 구석에 작게 둔다.
+            // 헛친 뒤의 굳음을 견주는 시험용 전환. 로고도 고양이의 얼굴도 메뉴의 단추들도 가리지 않게 시작 단추의 왼쪽 위에 작게 둔다.
             Button whiff = SceneKit.CreateButton(
-                menu, "WhiffButton", MakjaStrings.TitleWhiffLong, CardBuilder.Secondary, SoundId.UiTap, HudBuilder.Top, WhiffPlace, WhiffSize, CardBuilder.SmallFont, UiPalette.SoftInk);
+                menu, "WhiffButton", MakjaStrings.TitleWhiffLong, CardBuilder.Secondary, SoundId.UiTap, Bottom, WhiffPlace, WhiffSize, CardBuilder.SmallFont, UiPalette.SoftInk);
             GameObject whiffShort = SceneKit.CopyLabel(whiff, "ShortLabel", MakjaStrings.TitleWhiffShort, CardBuilder.SmallFont);
 
-            // 친구와 온라인의 문. 방 서비스가 있을 때만 보인다 (TitleMenu). 아래의 메뉴 줄을 건드리지 않게 위쪽 구석에 둔다: 시험용 단추의 맞은편이다.
+            // 친구와 온라인의 문. 방 서비스가 있을 때만 보인다 (TitleMenu): 시작 단추의 곁에 같은 높이로 선다. 두 고양이가 마주 보고 글은 그 밑에 온다.
             Button online = SceneKit.CreateButton(
-                menu, "OnlineButton", MakjaStrings.TitleOnline, CardBuilder.Secondary, SoundId.UiTap, HudBuilder.Top, OnlinePlace, OnlineSize, CardBuilder.SmallFont, UiPalette.Ink);
+                menu, "OnlineButton", MakjaStrings.TitleOnline, CardBuilder.Secondary, SoundId.UiTap, Bottom, new Vector2(OnlineX, StartY), new Vector2(OnlineWidth, StartHeight), OnlineFont,
+                UiPalette.Ink);
+            var onlineLabel = (RectTransform)online.transform.Find("Label");
+            onlineLabel.anchorMax = new Vector2(1f, 0f);
+            onlineLabel.offsetMin = OnlineLabelMin;
+            onlineLabel.offsetMax = OnlineLabelMax;
+            Image me = CardBuilder.Portrait(online.transform, BalanceReport.Hero, CatPose.Stand, new Vector2(-OnlineFaceX, OnlineFaceY), OnlineFaceSize, 0.1f);
+            AddHeroFace(me, CatPose.Stand);
+            Image friend = CardBuilder.Portrait(online.transform, BalanceReport.Nabi, CatPose.Stand, new Vector2(OnlineFaceX, OnlineFaceY), OnlineFaceSize, 0.6f);
+            friend.raycastTarget = false;
+            me.raycastTarget = false;
 
             // 저장을 읽을 때 생긴 일 (SaveLoadProblem 의 번호 − 1)
             Image notice = HudBuilder.Strip(menu, "SaveNotice", HudBuilder.Top, new Vector2(0f, -70f), new Vector2(1020f, 84f));
@@ -163,7 +186,7 @@ namespace CatGames.CatMakja.Editor
             GameObject saveFailed = NoticeLine(notice, MakjaStrings.SaveFailed);
             GameObject mapMissing = NoticeLine(notice, MakjaStrings.MapMissing);
 
-            KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, daily, free, stickers, settings, maps, online);
+            KeyMenu keyMenu = SceneKit.AddKeyMenu(menu, start, null, start, online, daily, free, stickers, settings, maps);
             SceneKit.Fit(canvas, koreanLogo, englishLogo, cats, start, daily, free, stickers, settings, maps, whiff, online, notice);
             var component = menu.gameObject.AddComponent<TitleMenu>();
             var buttons = new SerializedObject(component);
@@ -188,6 +211,9 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(buttons, "_asideX").floatValue = AsideX;
             SceneKit.Find(buttons, "_upperY").floatValue = RowY;
             SceneKit.Find(buttons, "_lowerY").floatValue = LastRowY;
+            SceneKit.Find(buttons, "_soloStartWidth").floatValue = SoloStartWidth;
+            SceneKit.Find(buttons, "_pairStartWidth").floatValue = PairStartWidth;
+            SceneKit.Find(buttons, "_pairStartX").floatValue = PairStartX;
             buttons.ApplyModifiedPropertiesWithoutUndo();
 
             // 무엇을 보일지 정해진 뒤에 TitleScreen 이 켠다

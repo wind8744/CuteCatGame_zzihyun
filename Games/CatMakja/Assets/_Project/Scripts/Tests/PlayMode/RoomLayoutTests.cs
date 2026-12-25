@@ -5,6 +5,7 @@ using UnityEngine.TestTools;
 using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Net;
+using CatGames.CatMakja.Sim;
 using CatGames.Core;
 using CatGames.Core.Scenes;
 using static CatGames.CatMakja.Tests.PlayMode.RoomScreens;
@@ -20,6 +21,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
     [TestFixture(SystemLanguage.English)]
     public sealed class RoomLayoutTests : RoomScreenTestBase
     {
+        private const string OpeningClose = OpeningCanvas + "/Content/Card/CloseButton";
+
         private readonly SystemLanguage _language;
 
         public RoomLayoutTests(SystemLanguage language)
@@ -66,6 +69,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
+        public IEnumerator DoorOnTheOpenMenu_OnEveryDevice_CoversNothing()
+        {
+            // 엔딩까지 본 사람의 메뉴: 단추가 가장 많다 (시작과 온라인, 오늘의 골목과 자유 대전, 스티커북과 설정). 로고와 단추가 서로 가리지 않는다 (LayoutTests.CheckMenuButtons).
+            SeedEverythingOpen();
+            yield return BootToTitle();
+            if (IsShown(OpeningClose)) yield return Tap(OpeningClose);
+            Assert.IsTrue(IsShown(OnlineButton));
+            yield return Fits("online_menu_open", TitleCanvas);
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
         public IEnumerator HostRoom_OnEveryDevice_EveryStateFits()
         {
             yield return CreateRoom();
@@ -101,6 +116,24 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return OpenMatchScene(() => Tap(MainButton));
             yield return WaitUntil(() => IsShown(HoldCard), "기다린다는 알림");
             yield return Fits("room_hold", PauseCanvas, HudCanvas);
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator FoldWithTheRoomAlive_OnEveryDevice_Fits()
+        {
+            // 내 기기가 몇 초 멎어 내 경기만 접혔다: 방은 살아 있고 단추는 방으로 간다
+            RoomPeer host = Rig.AddPeer();
+            yield return JoinRoom(host);
+            yield return Tap(MainButton);
+            yield return Lobby(() => host.Room.StartBlock == RoomStartBlock.None, "내 준비");
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            Rig.StepWithoutMe(new RollbackTuning().GraceSeconds + 2.0);
+            yield return PlayUntil(() => Match.Online.IsFolded, "내 경기가 접힘");
+            yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(FoldLeave));
+            yield return Fits("room_fold", PauseCanvas, HudCanvas);
         }
 
         [UnityTest]

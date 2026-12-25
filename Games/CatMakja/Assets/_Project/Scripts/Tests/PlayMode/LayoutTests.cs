@@ -51,6 +51,10 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const string ReadyEndScreen = "ready_end";
         private const float ReadyEndSeconds = 1.4f;
 
+        // 타이틀의 메뉴에서 단추가 가리면 안 되는 것: 로고 둘 (지금 언어의 것만 켜져 있다) 과 저장 알림 줄
+        private const string MenuName = "Menu";
+        private static readonly string[] MenuSigns = { "Logo_Ko", "Logo_En", "SaveNotice" };
+
         // 화면을 일부러 다 덮거나 세이프에어리어 밖까지 쓰는 것: 어두운 바탕과 누르는 구역
         private static readonly string[] FullScreen = { "Dim", "Backdrop", "SkipArea", "StickZone", "ShoveZone", "Bar" };
 
@@ -246,6 +250,33 @@ namespace CatGames.CatMakja.Tests.PlayMode
             }
         }
 
+        // 타이틀의 메뉴 (S6c): 단추가 로고와 알림 줄을 가리지 않고, 단추끼리 겹치지 않는다. 메뉴가 꺼져 있으면 (다른 화면이 떠 있다) 보지 않는다.
+        private static void CheckMenuButtons(Canvas canvas, Camera camera, string where)
+        {
+            Transform menu = canvas.transform.Find(MenuName);
+            if (menu == null || !menu.gameObject.activeInHierarchy) return;
+            Button[] buttons = menu.GetComponentsInChildren<Button>();
+            foreach (string name in MenuSigns)
+            {
+                Transform sign = menu.Find(name);
+                if (sign == null || !sign.gameObject.activeInHierarchy) continue;
+                Rect area = PixelRect((RectTransform)sign, camera);
+                foreach (Button button in buttons)
+                {
+                    Assert.IsFalse(area.Overlaps(PixelRect((RectTransform)button.transform, camera)), where + ": " + button.name + " 이 " + name + " 을 가린다");
+                }
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Rect one = PixelRect((RectTransform)buttons[i].transform, camera);
+                for (int k = i + 1; k < buttons.Length; k++)
+                {
+                    Assert.IsFalse(one.Overlaps(PixelRect((RectTransform)buttons[k].transform, camera)), where + ": " + buttons[i].name + " 과 " + buttons[k].name + " 이 겹친다");
+                }
+            }
+        }
+
         // 터짐 딱지의 글은 크림색 안에 든다: 그림의 가시 사이가 안으로 들어와 있어 상자보다 빈 곳이 좁다
         private static void CheckBursts(Canvas canvas, string where)
         {
@@ -426,6 +457,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             if (screen == ReadyScreen || screen == ReadyEndScreen) CheckRivalsShowBelowHud(camera, where + screen);
             CheckBursts(canvas, where + screen);
             CheckButtonLabels(canvas, where + screen);
+            CheckMenuButtons(canvas, camera, where + screen);
 
             string dir = Environment.GetEnvironmentVariable(DirVariable);
             if (!string.IsNullOrEmpty(dir)) Save(camera, texture, dir, screen + "_" + device.Name + "_" + locale + ".png");

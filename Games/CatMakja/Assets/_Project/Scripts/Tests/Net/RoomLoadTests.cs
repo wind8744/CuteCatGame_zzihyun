@@ -13,6 +13,7 @@ namespace CatGames.CatMakja.Tests.Net
         private const int Guest = 1;
         private const int GuestSeat = 2;
         private const double LoadSeconds = 25.0;
+        private const double SilenceSeconds = 10.0;
 
         [Test]
         public void Match_DoesNotFlow_UntilEveryPersonSaysItLoaded()
@@ -157,6 +158,64 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.IsFalse(s.IsHuman(GuestSeat));
             Assert.AreEqual(1, bed.Logs[RoomBed.Host].Cancels);
             RoomBed.AssertSound(s, "나간 뒤");
+        }
+
+        // 사람 셋 (S6c): 기한을 넘긴 손님 하나를 내보내면 경기를 거두며 모두의 "열었다" 가 지워진다. 그 뒤에 물으면 이미 연 손님까지 못 연 것으로 보였다.
+        [Test]
+        public void AmongThree_OnlyTheGuestThatNeverLoaded_IsLetGo([Values(1, 2)] int slow)
+        {
+            RoomBed bed = RoomBed.Crowd(3, opensTeams: true);
+            int quick = 3 - slow;
+            int slowSeat = bed.Rooms[slow].MySeat;
+            int quickSeat = bed.Rooms[quick].MySeat;
+            RoomMoves.Open(bed);
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskLoaded());
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[quick].AskLoaded());
+            bed.Sync();
+            Assert.IsTrue(bed.HostRoom.State.IsLoaded(quickSeat));
+            Assert.IsFalse(bed.HostRoom.State.IsLive, "한 사람이 아직 열지 못했다");
+
+            bed.Run(LoadSeconds + 0.5);
+            bed.Sync();
+
+            RoomState s = bed.HostRoom.State;
+            Assert.AreEqual(RoomPhase.Lobby, s.Phase, "열지 못한 경기는 거둔다");
+            Assert.IsFalse(s.IsHuman(slowSeat), "못 연 손님의 자리는 비운다");
+            Assert.AreEqual(RoomStatus.Closed, bed.Rooms[slow].Status);
+            CollectionAssert.AreEqual(new[] { RoomEnd.SlowLoad }, bed.Logs[slow].Ends);
+            Assert.AreEqual(RoomStatus.Joined, bed.Rooms[quick].Status, "이미 연 손님은 방에 남는다\n" + bed.Describe());
+            Assert.AreEqual(quick, s.Peer(quickSeat));
+            CollectionAssert.IsEmpty(bed.Logs[quick].Ends);
+            Assert.AreEqual(1, bed.HostRoom.Stats.Dropped, "내보낸 것은 하나다");
+            Assert.AreEqual(1, bed.Logs[RoomBed.Host].Cancels);
+            Assert.AreEqual(1, bed.Logs[quick].Cancels, "남은 손님도 거둔 것을 안다");
+            Assert.AreEqual(2, s.PeopleCount);
+            RoomBed.AssertSound(s, "하나만 내보낸 뒤");
+        }
+
+        // 여는 동안 이미 연 손님 둘이 함께 말이 없어졌다: 앞 번호를 내보내며 경기를 거둔 그 고리에서 뒤 번호의 침묵이 처음부터 다시 세어졌다
+        [Test]
+        public void AmongThree_GuestsThatFallSilentTogetherWhileOpening_AreLetGoTogether()
+        {
+            RoomBed bed = RoomBed.Crowd(3, opensTeams: true);
+            RoomMoves.Open(bed);
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskLoaded());
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[2].AskLoaded());
+            bed.Sync();
+            Assert.IsFalse(bed.HostRoom.State.IsLive, "방장이 아직 열지 못했다");
+
+            bed.Kill(1, false);
+            bed.Kill(2, false);
+            bed.Run(SilenceSeconds - 0.5);
+            Assert.AreEqual(0, bed.HostRoom.Stats.Dropped, "침묵의 한도 전에는 기다린다");
+            bed.Run(1.0);
+
+            RoomState s = bed.HostRoom.State;
+            Assert.AreEqual(2, bed.HostRoom.Stats.Dropped, "둘의 침묵은 같은 때 한도를 넘는다\n" + bed.Describe());
+            Assert.AreEqual(1, s.PeopleCount);
+            Assert.AreEqual(RoomPhase.Lobby, s.Phase);
+            Assert.AreEqual(1, bed.Logs[RoomBed.Host].Cancels);
+            RoomBed.AssertSound(s, "둘이 사라진 뒤");
         }
 
         [Test]

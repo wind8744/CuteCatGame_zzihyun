@@ -11,6 +11,7 @@ using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
 using CatGames.Haptics;
+using CatGames.Sharing;
 
 namespace CatGames.CatMakja.Core
 {
@@ -68,6 +69,7 @@ namespace CatGames.CatMakja.Core
             if (!Services.IsRegistered<DailyDiary>()) Services.Register(new DailyDiary(saves));
             if (!Services.IsRegistered<ITodaySource>()) Services.Register<ITodaySource>(new DeviceCalendar());
             if (!Services.IsRegistered<IClipboard>()) Services.Register<IClipboard>(new DeviceClipboard());
+            if (!Services.IsRegistered<IShareSheet>()) Services.Register(ShareSheetFactory.Create());
             if (!Services.IsRegistered<GameFlow>()) Services.Register(new GameFlow());
             if (!Services.IsRegistered<MapShelf>()) Services.Register(new MapShelf());
             if (!Services.IsRegistered<CommentaryBags>()) Services.Register(new CommentaryBags(Environment.TickCount));

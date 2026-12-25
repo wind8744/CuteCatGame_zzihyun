@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0] - 2026-12-26
+- 공유 창 `IShareSheet`·`ShareSheetFactory` (네임스페이스 `CatGames.Sharing`, 진동·다른 앱의 소리와 같은 모양): 글 하나를 시스템의 공유 창에 건넨다. iOS 는 `UIActivityViewController` (`Plugins/iOS/CatGamesShare.mm`), 그 밖의 곳 (에디터 포함) 은 `NullShareSheet` (`IsSupported` 가 false: 화면이 단추를 내지 않는다). 떠 있는 동안의 `Share` 는 받지 않고 (두 번 눌러도 창은 하나), `IsOpen` 은 진짜 창을 보고 답하고, `Dismiss` 는 화면이 떠날 때 닫는다. 무엇을 골랐는지·보냈는지는 내놓지 않는다
+- 가리킬 자리 `ShareAnchor` (화면을 1 로 본 네모, 왼쪽 위가 원점. `FromScreen` 이 Unity 의 화면 픽셀에서 바꾼다): iPad 의 공유 시트는 말풍선이라 자리가 없으면 UIKit 이 던진다. 네이티브 쪽은 자리를 늘 준다 (받은 자리가 없으면 화면 가운데, 화살 없이)
+- 테스트용 `RecordingShareSheet` (건넨 글과 자리를 적어 둔다)
+- `RoomCodeShape.Find`: 복사해 온 글 (초대 문장 통째) 에서 그 모양의 코드를 찾는다. 글 전체가 코드거나, 영문자·숫자의 토막 가운데 모양에 맞는 것이 꼭 하나일 때만 돌려준다 (영문자가 섞이는 코드는 소문자 없는 토막만). 없거나 여럿이면 null
+- 시험: `Tests/Editor/ShareSheetTests` (공장, 자리의 환산, 가짜, 네이티브 함수의 이름과 인자가 다리와 같은가, 말풍선에 늘 자리를 주는가), `Tests/Editor/RoomCodeShapeTests`
+
 ## [0.9.0] - 2026-12-25
 - `LoopbackRoomService.HostPort`: 방장이 묶을 포트 (곧 코드) 를 정한다. 0 이면 전처럼 운영체제가 고른다. 따로 뜬 프로세스 둘이 미리 정한 코드로 만나는 데 쓴다 (CatMakja 의 자동 대전). 그 포트를 누가 쓰고 있으면 `NoConnection` 으로 닫힌 입장이 나온다. 시험 둘 (`LoopbackRoomServiceTests`)
 

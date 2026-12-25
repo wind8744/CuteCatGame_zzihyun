@@ -21,6 +21,12 @@ namespace CatGames.CatMakja.Net
         public int MaxPeople { get; set; } = OpenPeople;
 
         /// <summary>
+        /// 한 팀에 사람이 이만큼까지 앉은 모양으로 시작할 수 있다. 지금 열린 것은 1 이다 (1:1). 게임은 바꾸지 못한다 (internal): 감독이 아는 모양이 1:1 뿐이다.
+        /// 시험이 늘려 사람 셋·넷이 여는 경기의 규약을 본다 (여는 기한처럼 사람 수에 기대는 길). 모양을 여는 단계 (S7) 가 이 자리를 정한다.
+        /// </summary>
+        internal int MaxPerTeam { get; set; } = 1;
+
+        /// <summary>
         /// 지금의 자리 모양으로 경기를 열 수 있는가: 팀마다 사람이 하나씩이어야 한다. 사람이 모자라면 NeedPeople, 그 밖의 모양 (2:2, 한 팀에 둘) 은 ModeClosed.
         /// </summary>
         public RoomStartBlock ShapeBlock(RoomState state)
@@ -28,7 +34,7 @@ namespace CatGames.CatMakja.Net
             int a = state.PeopleOn(0);
             int b = state.PeopleOn(1);
             if (a + b < OpenPeople) return RoomStartBlock.NeedPeople;
-            return a == 1 && b == 1 ? RoomStartBlock.None : RoomStartBlock.ModeClosed;
+            return a >= 1 && b >= 1 && a <= MaxPerTeam && b <= MaxPerTeam ? RoomStartBlock.None : RoomStartBlock.ModeClosed;
         }
 
         /// <summary>

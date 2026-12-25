@@ -32,9 +32,11 @@ namespace CatGames.CatMakja.Editor
         private const float LeaveY = -612f;
         private const float FaceSize = 116f;
 
-        // 복사 단추의 자리와, 그 왼쪽에 비워 둔 공유 단추의 자리 (S6c)
+        // 코드 줄의 오른쪽: 공유, 복사. 공유 창이 없는 곳에서는 공유 단추가 없고 복사는 제자리다.
         private const float CopyX = 330f;
+        private const float ShareX = 100f;
         private static readonly Vector2 CopySize = new Vector2(220f, CardBuilder.MinTouch);
+        private static readonly Vector2 ShareSize = new Vector2(220f, CardBuilder.MinTouch);
 
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 SeatSize = new Vector2(440f, 190f);
@@ -56,6 +58,8 @@ namespace CatGames.CatMakja.Editor
             code.characterSpacing = 10f;
             Button copy = SceneKit.CreateButton(
                 codePlate.transform, "CopyButton", MakjaStrings.RoomCopy, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(CopyX, 0f), CopySize, CardBuilder.BodyFont, UiPalette.Ink);
+            Button share = SceneKit.CreateButton(
+                codePlate.transform, "ShareButton", MakjaStrings.RoomShare, CardBuilder.Secondary, SoundId.UiTap, Middle, new Vector2(ShareX, 0f), ShareSize, CardBuilder.BodyFont, UiPalette.Ink);
             TextMeshProUGUI hostNote = CardBuilder.Label(root, "HostNote", MakjaStrings.RoomHostNote, new Vector2(0f, NoteY), new Vector2(900f, 56f), CardBuilder.SmallFont, UiPalette.SoftInk);
 
             CardBuilder.Label(root, "Us", MakjaStrings.HudUs, new Vector2(-SideX, TeamY), new Vector2(400f, 50f), 40f, UiPalette.SoftInk);
@@ -93,6 +97,7 @@ namespace CatGames.CatMakja.Editor
             var page = new SerializedObject(component);
             SceneKit.SetObject(page, "_code", code);
             SceneKit.SetObject(page, "_copyButton", copy);
+            SceneKit.SetObject(page, "_shareButton", share);
             SceneKit.SetObject(page, "_hostNote", Text(hostNote));
             SceneKit.SetObjects(page, "_seats", System.Array.ConvertAll(seats, seat => (Object)seat));
             SceneKit.SetObject(page, "_courseButton", course);
@@ -112,11 +117,11 @@ namespace CatGames.CatMakja.Editor
                 ("_readyTagKey", MakjaStrings.RoomTagReady), ("_pickingTagKey", MakjaStrings.RoomTagPicking), ("_aiTagKey", MakjaStrings.RoomTagAi),
                 ("_startKey", MakjaStrings.RoomStart), ("_readyKey", MakjaStrings.RoomReady), ("_unreadyKey", MakjaStrings.RoomUnready),
                 ("_pressReadyKey", MakjaStrings.RoomPressReady), ("_waitHostKey", MakjaStrings.RoomWaitHost), ("_openingKey", MakjaStrings.RoomOpening),
-                ("_busyKey", MakjaStrings.RoomBusy), ("_lockedKey", MakjaStrings.RoomLocked));
+                ("_busyKey", MakjaStrings.RoomBusy), ("_lockedKey", MakjaStrings.RoomLocked), ("_shareTextKey", MakjaStrings.RoomShareText));
             SceneKit.SetStrings(page, "_blockKeys", blocks);
             SceneKit.SetStrings(page, "_noticeKeys", MakjaStrings.RoomNoticeKeys());
             page.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.AddKeyMenu(canvas, main, leave, copy, seats[0].Button, seats[1].Button, seats[2].Button, seats[3].Button, course, move, main, leave);
+            SceneKit.AddKeyMenu(canvas, main, leave, share, copy, seats[0].Button, seats[1].Button, seats[2].Button, seats[3].Button, course, move, main, leave);
 
             RectTransform topper = CardBuilder.Topper(canvas, card, 150f);
             CardBuilder.Sparrows(topper, 250f, 0f);

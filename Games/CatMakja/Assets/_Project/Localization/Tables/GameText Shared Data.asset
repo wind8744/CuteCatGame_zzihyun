@@ -2731,6 +2731,14 @@ MonoBehaviour:
     m_Key: online.hold.note
     m_Metadata:
       m_Items: []
+  - m_Id: 3712244356472832
+    m_Key: room.share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3712244364861440
+    m_Key: room.share.text
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

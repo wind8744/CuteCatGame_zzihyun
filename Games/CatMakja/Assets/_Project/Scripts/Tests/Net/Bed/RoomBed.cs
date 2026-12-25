@@ -27,10 +27,12 @@ namespace CatGames.CatMakja.Tests.Net
 
         private readonly byte[] _raw = new byte[256];
         private readonly int _maxPeople;
+        private readonly int _maxPerTeam;
 
-        public RoomBed(uint seed, int maxPeople = RoomRules.OpenPeople)
+        public RoomBed(uint seed, int maxPeople = RoomRules.OpenPeople, int maxPerTeam = 1)
         {
             _maxPeople = maxPeople;
+            _maxPerTeam = maxPerTeam;
             Net = new FakeNet(seed);
         }
 
@@ -66,10 +68,13 @@ namespace CatGames.CatMakja.Tests.Net
             return bed;
         }
 
-        /// <summary>기기 count 대가 한 방에 들어와 같은 상태를 본 판 (사람 수의 한도도 그만큼이다).</summary>
-        public static RoomBed Crowd(int count, uint seed = 5u, FakeLinkProfile? profile = null)
+        /// <summary>
+        /// 기기 count 대가 한 방에 들어와 같은 상태를 본 판 (사람 수의 한도도 그만큼이다). opensTeams 면 한 팀에 사람이 둘인 모양으로도 시작할 수 있다
+        /// (게임에는 아직 없는 모양이다: 사람 셋·넷이 여는 경기의 규약을 본다).
+        /// </summary>
+        public static RoomBed Crowd(int count, uint seed = 5u, FakeLinkProfile? profile = null, bool opensTeams = false)
         {
-            var bed = new RoomBed(seed, count) { Profile = profile };
+            var bed = new RoomBed(seed, count, opensTeams ? RoomState.SeatsPerTeam : 1) { Profile = profile };
             for (int i = 0; i < count; i++)
             {
                 bed.Add();
@@ -83,7 +88,7 @@ namespace CatGames.CatMakja.Tests.Net
         {
             var setup = new RoomSetup(limits ?? Limits(), new RoomIdentity(simPrint, floatClass, build))
             {
-                Rules = new RoomRules { MaxPeople = _maxPeople },
+                Rules = new RoomRules { MaxPeople = _maxPeople, MaxPerTeam = _maxPerTeam },
                 Seed = RoomSeed,
             };
             tune?.Invoke(setup);
