@@ -80,6 +80,11 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ResultRematchSize = new Vector2(700f, 156f);
         private static readonly Vector2 ResultChipSize = new Vector2(162f, 156f);
         private static readonly Vector2 ResultQuoteSize = new Vector2(860f, 104f);
+
+        // 대진 카드에서 이 판에 달리는 사람의 얼굴 옆에 서는 깃발
+        private const float RunMarkX = 64f;
+        private const float RunMarkY = 96f;
+        private static readonly Vector2 RunMarkSize = new Vector2(64f, 78f);
         private const float ResultQuoteFont = 42f;
         internal static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
@@ -89,7 +94,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform lineup = Screen(canvas, "Lineup");
             Image lineupCard = BuildLineup(canvas, lineup);
             RectTransform swap = Screen(canvas, "Swap");
-            Image swapCard = BuildSwap(swap, out GameObject run, out GameObject block, out ScoreLabel record, out LocalizeStringEvent deadline);
+            Image swapCard = BuildSwap(swap, out GameObject run, out GameObject block, out GameObject rest, out ScoreLabel record, out LocalizeStringEvent deadline);
 
             RectTransform hint = SceneKit.CreateRect(canvas, "SkipHint", Middle, new Vector2(0f, -526f), new Vector2(780f, 56f));
             SceneKit.AddLabel(hint, MakjaStrings.CardSkip, SmallFont, SmallFont * 0.9f, UiPalette.SoftInk);
@@ -102,6 +107,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(cards, "_swap", swap.gameObject);
             SceneKit.SetObject(cards, "_swapRun", run);
             SceneKit.SetObject(cards, "_swapBlock", block);
+            SceneKit.SetObject(cards, "_swapRest", rest);
             SceneKit.SetObject(cards, "_record", record);
             SceneKit.SetObjects(cards, "_faces", Faces(swap));
             SceneKit.SetObject(cards, "_runRole", run.transform.Find("Role").gameObject);
@@ -145,6 +151,11 @@ namespace CatGames.CatMakja.Editor
                 buttons, "GentleButton", MakjaStrings.ResultGentle, Secondary, SoundId.UiStart, Middle, new Vector2(-AsideX, ResultSmallY), small, BodyFont, UiPalette.Ink);
             Button title = SceneKit.CreateButton(
                 buttons, "TitleButton", MakjaStrings.ResultToTitle, Secondary, SoundId.UiBack, Middle, new Vector2(0f, ResultSmallY), small, BodyFont, UiPalette.Ink);
+
+            // 방의 시리즈가 끝난 결과 (M2 S7b) 에는 승수가 금빛 판 위에 선다: 한 판이 끝난 것과 한눈에 갈린다
+            Image seriesOver = SceneKit.CreateImage(card.transform, "SeriesOver", InnerPanel, Middle, new Vector2(0f, ResultLineY), new Vector2(860f, 88f));
+            seriesOver.color = UiPalette.Gold;
+            seriesOver.gameObject.SetActive(false);
             TextMeshProUGUI series = Label(
                 card.transform, "Series", MakjaStrings.CardSeries, new Vector2(0f, ResultLineY), new Vector2(820f, 66f), BodyFont * 0.9f, UiPalette.Ink);
 
@@ -169,13 +180,17 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObjects(panel, "_notes", System.Array.ConvertAll(new[] { win, loseClose, lose, loseFar }, side => (Object)side.transform.Find("Note").gameObject));
             SceneKit.SetObject(panel, "_quote", quote);
             SceneKit.SetObject(panel, "_series", series.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetObject(panel, "_seriesOverPlate", seriesOver.gameObject);
+            SceneKit.SetKeys(
+                panel, ("_seriesKey", MakjaStrings.CardSeries), ("_roomSeriesKey", MakjaStrings.OnlineSeriesAfter), ("_seriesWonKey", MakjaStrings.OnlineSeriesWon),
+                ("_seriesLostKey", MakjaStrings.OnlineSeriesLost), ("_friendNextKey", MakjaStrings.ResultNextFriend));
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
 
-            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로다: 나가기, 방으로, 한 판 더.
+            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로다: 나가기, 방으로, 한 판 더, 시리즈의 다음 판.
             SceneKit.SetStrings(panel, "_nextKeys", new[]
             {
                 MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding, MakjaStrings.PauseLeave,
-                MakjaStrings.ResultToRoom, MakjaStrings.ResultAgainOnline,
+                MakjaStrings.ResultToRoom, MakjaStrings.ResultAgainOnline, MakjaStrings.ResultNextOnline,
             });
 
             // 방에서 한 경기 (M2 S6b): 작은 단추 둘이 방으로 (나가기 단추가 글을 바꾼다) 와 나가기다. 순한 맛의 자리에 선다 (둘이 함께 뜨지 않는다).
@@ -492,6 +507,10 @@ namespace CatGames.CatMakja.Editor
             TextMeshProUGUI runFirst = Label(root, "First", MakjaStrings.CardWeFirst, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
             TextMeshProUGUI blockFirst = Label(root, "Second", MakjaStrings.CardWeBlock, new Vector2(0f, -426f), firstSize, BodyFont * 0.85f, UiPalette.Ink);
 
+            // 같은 편에 사람이 또 있으면 (M2 S7b) 같은 자리에 이 판에 누가 달리는지까지 알리는 한 줄이 선다
+            string[] turnKeys = MakjaStrings.CardTurnKeys();
+            TextMeshProUGUI turns = Label(root, "Turns", turnKeys[0], new Vector2(0f, -426f), new Vector2(860f, 60f), BodyFont * 0.85f, UiPalette.Ink);
+
             var lineup = new SerializedObject(canvas.gameObject.AddComponent<LineupCard>());
             SceneKit.SetObjects(lineup, "_faces", Faces(root));
             SceneKit.SetObject(lineup, "_items", picker);
@@ -509,8 +528,12 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(lineup, "_series", series.GetComponent<LocalizeStringEvent>());
             SceneKit.SetObject(lineup, "_runFirst", runFirst.gameObject);
             SceneKit.SetObject(lineup, "_blockFirst", blockFirst.gameObject);
+            SceneKit.SetObject(lineup, "_turns", turns.GetComponent<LocalizeStringEvent>());
+            SceneKit.SetStrings(lineup, "_turnKeys", turnKeys);
+            SceneKit.SetKeys(lineup, ("_seriesKey", MakjaStrings.CardSeries), ("_roomSeriesKey", MakjaStrings.OnlineSeries));
             lineup.ApplyModifiedPropertiesWithoutUndo();
-            BuildPickBar(canvas, root, them);
+            BuildPickBar(canvas, root, mine, them);
+            turns.gameObject.SetActive(false);
             round.gameObject.SetActive(false);
             gentle.gameObject.SetActive(false);
             plate.gameObject.SetActive(false);
@@ -530,7 +553,8 @@ namespace CatGames.CatMakja.Editor
         }
 
         // 경기가 차려질 때 바뀌는 얼굴. 이름과 소품은 있는 자리에만 준다.
-        private static void AddFace(Image portrait, LineupRole role, CatPose pose, TextMeshProUGUI name = null, Image item = null, CatFacing? facing = null)
+        private static void AddFace(
+            Image portrait, LineupRole role, CatPose pose, TextMeshProUGUI name = null, Image item = null, CatFacing? facing = null, GameObject runMark = null)
         {
             var face = new SerializedObject(portrait.gameObject.AddComponent<LineupFace>());
             SceneKit.Find(face, "_role").intValue = (int)role;
@@ -546,6 +570,7 @@ namespace CatGames.CatMakja.Editor
                 SceneKit.SetObjects(face, "_icons", HudBuilder.ItemIcons());
             }
 
+            if (runMark != null) SceneKit.SetObject(face, "_runMark", runMark);
             face.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -627,7 +652,7 @@ namespace CatGames.CatMakja.Editor
 
         // 온라인 경기의 소품 고르기 (PickBar). 카드의 맨 아래 (혼자 하는 경기의 시작 안내 자리) 에 나와 상대가 골랐는지의 표시와 남은 시간,
         // 카드 바로 밑에 "골랐어요!" 단추, 상대의 발치에 드러나는 소품. 씬에서는 모두 꺼져 있다: 혼자 하는 경기에서는 깨지 않는다.
-        private static void BuildPickBar(RectTransform canvas, Transform card, Image rivalItem)
+        private static void BuildPickBar(RectTransform canvas, Transform card, Image myItem, Image rivalItem)
         {
             const float ChipX = 229f;
             const float ChipY = -485f;
@@ -652,6 +677,18 @@ namespace CatGames.CatMakja.Editor
             Image icon = SceneKit.CreateImage(reveal, "Icon", HudBuilder.ItemIconName(ItemKind.Yarn), Middle, Vector2.zero, rivalItem.rectTransform.sizeDelta);
             AddPop(reveal, 0f, RevealFrom);
 
+            // 상대 편의 둘째 사람의 것 (2:2) 도 제 발치에 함께 드러난다
+            Image mateFoot = rivalItem.transform.parent.Find("Item_" + BalanceReport.Mochi).GetComponent<Image>();
+            RectTransform mateReveal = SceneKit.CreateRect(mateFoot.transform.parent, "PickedMateItem", Middle, mateFoot.rectTransform.anchoredPosition, Vector2.zero);
+            Image mateIcon = SceneKit.CreateImage(mateReveal, "Icon", HudBuilder.ItemIconName(ItemKind.Yarn), Middle, Vector2.zero, mateFoot.rectTransform.sizeDelta);
+            AddPop(mateReveal, 0f, RevealFrom);
+
+            // 같은 편의 다른 사람이 지금 고른 것 (M2 S7b): 그 고양이의 발치에 고르는 동안에도 보이고, 잠그면 구석의 불이 켜진다
+            Image allyFoot = myItem.transform.parent.Find("Item_" + BalanceReport.Kkami).GetComponent<Image>();
+            RectTransform ally = SceneKit.CreateRect(allyFoot.transform.parent, "AllyItem", Middle, allyFoot.rectTransform.anchoredPosition, Vector2.zero);
+            Image allyIcon = SceneKit.CreateImage(ally, "Icon", HudBuilder.ItemIconName(ItemKind.Yarn), Middle, Vector2.zero, allyFoot.rectTransform.sizeDelta);
+            Image allyLamp = SceneKit.CreateImage(ally, "Lamp", "SPR_UseDot_Off", Middle, new Vector2(34f, -34f), new Vector2(36f, 36f));
+
             CanvasGroup tray = card.Find(TrayName).gameObject.AddComponent<CanvasGroup>();
             var bar = new SerializedObject(canvas.gameObject.AddComponent<PickBar>());
             SceneKit.SetObject(bar, "_root", root.gameObject);
@@ -668,26 +705,35 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(bar, "_timer", timer);
             SceneKit.SetObject(bar, "_rivalItem", reveal.gameObject);
             SceneKit.SetObject(bar, "_rivalIcon", icon);
+            SceneKit.SetObject(bar, "_rivalMateItem", mateReveal.gameObject);
+            SceneKit.SetObject(bar, "_rivalMateIcon", mateIcon);
+            SceneKit.SetObject(bar, "_rivalChip", rivalLamp.transform.parent.gameObject);
+            SceneKit.SetObject(bar, "_allyItem", ally.gameObject);
+            SceneKit.SetObject(bar, "_allyIcon", allyIcon);
+            SceneKit.SetObject(bar, "_allyLamp", allyLamp);
             SceneKit.SetObjects(bar, "_icons", HudBuilder.ItemIcons());
             SceneKit.SetObject(bar, "_tray", tray);
             SceneKit.Find(bar, "_timerColor").colorValue = Color.white;
             SceneKit.Find(bar, "_rushColor").colorValue = UiPalette.Rush;
             bar.ApplyModifiedPropertiesWithoutUndo();
             reveal.gameObject.SetActive(false);
+            mateReveal.gameObject.SetActive(false);
+            ally.gameObject.SetActive(false);
             root.gameObject.SetActive(false);
         }
 
         // 한 사람의 표시: 불 하나와, 겹쳐 두고 하나만 켜는 두 글 (고르는 중, 다 골랐다). 돌려주는 것은 불이다.
         private static Image PickChip(Transform parent, string name, float x, float y, Color fill, string choosingKey, string lockedKey, out GameObject choosing, out GameObject locked)
         {
-            var size = new Vector2(432f, 46f);
+            var size = new Vector2(432f, 52f);
             var textAt = new Vector2(20f, 0f);
-            var textSize = new Vector2(344f, 46f);
+            var textSize = new Vector2(344f, 52f);
             Image plate = SceneKit.CreateImage(parent, name, InnerPanel, Middle, new Vector2(x, y), size);
             plate.color = fill;
             Image lamp = SceneKit.CreateImage(plate.transform, "Lamp", "SPR_UseDot_Off", Middle, new Vector2(-184f, 0f), new Vector2(36f, 36f));
-            choosing = Label(plate.transform, "Choosing", choosingKey, textAt, textSize, SmallFont * 0.86f, UiPalette.SoftInk).gameObject;
-            locked = Label(plate.transform, "Locked", lockedKey, textAt, textSize, SmallFont * 0.86f, UiPalette.Ink).gameObject;
+            // 글자는 작은 폰에서도 읽히는 바닥 (MinFont) 이다. 앞에서는 그보다 작았다 (M2 S7b 의 배치 단언이 잡았다).
+            choosing = Label(plate.transform, "Choosing", choosingKey, textAt, textSize, MinFont, UiPalette.SoftInk).gameObject;
+            locked = Label(plate.transform, "Locked", lockedKey, textAt, textSize, MinFont, UiPalette.Ink).gameObject;
             locked.SetActive(false);
             return lamp;
         }
@@ -714,19 +760,34 @@ namespace CatGames.CatMakja.Editor
             string icon = HudBuilder.ItemIconName(kind == ItemKind.None ? ItemKind.Yarn : kind);
             Image item = SceneKit.CreateImage(parent, "Item_" + cat, icon, Middle, new Vector2(x + 58f, -78f), new Vector2(84f, 84f));
 
+            // 이 판에 달리는 사람의 깃발 (M2 S7b). 사람이 둘인 팀에서만 켠다: 누가 달리는지가 판마다 바뀐다.
+            // 카드의 바깥쪽 어깨에 선다 (우리는 왼쪽, 상대는 오른쪽): 가운데의 "대" 가 안쪽 어깨를 가린다.
+            bool isRival = who.Role == LineupRole.EnemyRunner || who.Role == LineupRole.EnemyMate;
+            Image flag = SceneKit.CreateImage(
+                parent, "Run_" + cat, MakjaViewBuilder.LoadSprite("Props", "SPR_FishFlag_A"), Middle, new Vector2(x + (isRival ? RunMarkX : -RunMarkX), RunMarkY), RunMarkSize);
+            flag.preserveAspect = true;
+            flag.gameObject.SetActive(false);
+
             // 내 소품은 고르는 줄(ItemPicker)이 바꾼다. 내 이름은 온라인 경기에서만 바뀐다 (중계가 부르는 이름).
-            if (who.Role == LineupRole.Hero) AddFace(portrait, who.Role, CatPose.Stand, name);
-            else AddFace(portrait, who.Role, CatPose.Stand, name, item);
+            if (who.Role == LineupRole.Hero) AddFace(portrait, who.Role, CatPose.Stand, name, null, null, flag.gameObject);
+            else AddFace(portrait, who.Role, CatPose.Stand, name, item, null, flag.gameObject);
             return item;
         }
 
-        private static Image BuildSwap(RectTransform screen, out GameObject run, out GameObject block, out ScoreLabel record, out LocalizeStringEvent deadline)
+        private static Image BuildSwap(
+            RectTransform screen, out GameObject run, out GameObject block, out GameObject rest, out ScoreLabel record, out LocalizeStringEvent deadline)
         {
             // 아래쪽에 넘기기 안내(SkipHint)의 자리가 있다: 카드 밖에 두면 소품 단추와 겹친다
             Image card = Card(screen, new Vector2(0f, 30f), new Vector2(920f, 1220f));
             Label(card.transform, "Title", MakjaStrings.CardSwap, new Vector2(0f, 470f), new Vector2(780f, 140f), TitleFont * 1.15f, UiPalette.Ink);
             run = SwapSide(card.transform, "Run", "SPR_RoleBadge_Run", MakjaStrings.HudRun, MakjaStrings.CardNextRun, MakjaStrings.CardBeat, CatPose.Walk);
             block = SwapSide(card.transform, "Block", "SPR_RoleBadge_Block", MakjaStrings.HudBlock, MakjaStrings.CardNextBlock, MakjaStrings.CardDefend, CatPose.Stand);
+
+            // 우리가 달릴 차례인데 이 판에 달리는 사람이 짝꿍이다 (M2 S7b): 달리는 모습의 자리에 짝꿍이 선다
+            rest = SwapSide(
+                card.transform, "Rest", "SPR_RoleBadge_Run", MakjaStrings.HudRun, MakjaStrings.CardNextRest, MakjaStrings.CardBeat, CatPose.Walk, BalanceReport.Kkami,
+                LineupRole.Partner);
+            rest.SetActive(false);
             TextMeshProUGUI hurry = Label(run.transform, "Deadline", MakjaStrings.CardDeadline, new Vector2(0f, -105f), new Vector2(820f, 110f), 78f, UiPalette.Rush);
             deadline = hurry.GetComponent<LocalizeStringEvent>();
             hurry.gameObject.SetActive(false);
@@ -737,10 +798,12 @@ namespace CatGames.CatMakja.Editor
             return card;
         }
 
-        private static GameObject SwapSide(Transform parent, string name, string badge, string badgeKey, string roleKey, string recordKey, CatPose pose)
+        private static GameObject SwapSide(
+            Transform parent, string name, string badge, string badgeKey, string roleKey, string recordKey, CatPose pose, string cat = BalanceReport.Hero,
+            LineupRole role = LineupRole.Hero)
         {
             RectTransform root = SceneKit.CreateRect(parent, name, Middle, Vector2.zero, Vector2.zero);
-            AddFace(Portrait(root, BalanceReport.Hero, pose, new Vector2(0f, 180f), 470f, 0f), LineupRole.Hero, pose);
+            AddFace(Portrait(root, cat, pose, new Vector2(0f, 180f), 470f, 0f), role, pose);
             Image icon = HudBuilder.CreateBadge(root, "Badge", badge, badgeKey, Middle, new Vector2(-250f, 310f));
             icon.transform.localRotation = Quaternion.Euler(0f, 0f, BadgeTilt);
             AddPop(icon, BadgeDelay, StampFrom);

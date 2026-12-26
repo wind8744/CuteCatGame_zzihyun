@@ -56,5 +56,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>온라인: 방장과 끊겨 남은 경기를 혼자 치른다.</summary>
         HostGone,
+
+        /// <summary>온라인: 같은 편의 사람이 자리를 비워 AI 가 이어 뛴다.</summary>
+        AllyGone,
     }
 }

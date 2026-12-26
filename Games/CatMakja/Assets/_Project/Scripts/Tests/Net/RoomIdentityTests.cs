@@ -55,14 +55,15 @@ namespace CatGames.CatMakja.Tests.Net
             uint clean = RoomBed.Limits().Print();
 
             Assert.AreEqual(clean, RoomBed.Limits().Print());
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None).Print(), "코스의 수");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 7 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None).Print(), "코스의 번호");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 4, 3, 3, 1, ItemKind.Yarn, ItemKind.None).Print(), "고양이");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 4, 3, 1, ItemKind.Yarn, ItemKind.None).Print(), "털");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 4, 1, ItemKind.Yarn, ItemKind.None).Print(), "수준의 수");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 2, ItemKind.Yarn, ItemKind.None).Print(), "AI 의 수준");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Box, ItemKind.None).Print(), "들고 가는 소품");
-            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.Yarn).Print(), "짝꿍의 소품");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None, 0).Print(), "코스의 수");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 7 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None, 0).Print(), "코스의 번호");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 4, 3, 3, 1, ItemKind.Yarn, ItemKind.None, 0).Print(), "고양이");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 4, 3, 1, ItemKind.Yarn, ItemKind.None, 0).Print(), "털");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 4, 1, ItemKind.Yarn, ItemKind.None, 0).Print(), "수준의 수");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 2, ItemKind.Yarn, ItemKind.None, 0).Print(), "AI 의 수준");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None, 2).Print(), "협동의 순한 수준");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Box, ItemKind.None, 0).Print(), "들고 가는 소품");
+            Assert.AreNotEqual(clean, new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.Yarn, 0).Print(), "짝꿍의 소품");
         }
     }
 }

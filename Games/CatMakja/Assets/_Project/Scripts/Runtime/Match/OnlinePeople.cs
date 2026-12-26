@@ -38,7 +38,8 @@ namespace CatGames.CatMakja.Match
             get
             {
                 if (_match.IsAlone) return ResultNote.FinishedAlone;
-                return _match.IsRivalGone ? ResultNote.RivalGone : ResultNote.None;
+                if (_match.IsRivalGone) return ResultNote.RivalGone;
+                return _match.IsAllyGone ? ResultNote.AllyGone : ResultNote.None;
             }
         }
 
@@ -151,7 +152,9 @@ namespace CatGames.CatMakja.Match
 
         private void OnPicksChanged()
         {
-            _bus.Publish(new PickChanged(_match.IsPicking, _match.IsPickLocked, _match.IsRivalPickLocked, _match.RivalItem));
+            _bus.Publish(new PickChanged(
+                _match.IsPicking, _match.IsPickLocked, _match.HasRival, _match.IsRivalPickLocked, _match.RivalItem, _match.RivalMateItem, _match.IsAllyPickLocked,
+                _match.AllyItem));
         }
     }
 }

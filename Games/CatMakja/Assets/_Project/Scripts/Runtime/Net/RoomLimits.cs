@@ -17,8 +17,9 @@ namespace CatGames.CatMakja.Net
         /// <summary>
         /// courses 는 방에서 고를 수 있는 코스의 번호들 (차례대로), mates 는 고를 수 있는 고양이의 수, furs 는 털의 수, levels 는 AI 수준의 수,
         /// level 은 온라인 경기의 AI 수준, startItem 과 mateItem 은 사람과 AI 짝꿍이 방에서 들고 가는 소품이다.
+        /// gentleLevel 은 협동 (사람들이 AI 팀과 겨루는 경기) 에서 방장이 대신 고를 수 있는 순한 수준이다. 주지 않으면 (음수) level 과 같다: 고를 것이 없다.
         /// </summary>
-        public RoomLimits(int[] courses, int mates, int furs, int levels, int level, ItemKind startItem, ItemKind mateItem)
+        public RoomLimits(int[] courses, int mates, int furs, int levels, int level, ItemKind startItem, ItemKind mateItem, int gentleLevel = -1)
         {
             if (courses == null) throw new ArgumentNullException(nameof(courses));
             if (courses.Length == 0 || courses.Length > byte.MaxValue) throw new ArgumentException("고를 코스가 하나는 있어야 한다", nameof(courses));
@@ -36,6 +37,8 @@ namespace CatGames.CatMakja.Net
             FurCount = furs;
             LevelCount = levels;
             Level = level;
+            GentleLevel = gentleLevel < 0 ? level : gentleLevel;
+            if (GentleLevel >= levels) throw new ArgumentOutOfRangeException(nameof(gentleLevel));
             StartItem = startItem;
             MateItem = mateItem;
         }
@@ -45,6 +48,9 @@ namespace CatGames.CatMakja.Net
         public int FurCount { get; }
         public int LevelCount { get; }
         public int Level { get; }
+
+        /// <summary>협동에서 방장이 고를 수 있는 순한 수준 (RoomState.IsGentle). 없으면 Level 과 같다.</summary>
+        public int GentleLevel { get; }
         public ItemKind StartItem { get; }
         public ItemKind MateItem { get; }
 
@@ -82,6 +88,7 @@ namespace CatGames.CatMakja.Net
             h = Fold(h, FurCount);
             h = Fold(h, LevelCount);
             h = Fold(h, Level);
+            h = Fold(h, GentleLevel);
             h = Fold(h, (int)StartItem);
             h = Fold(h, (int)MateItem);
             return Fold(h, ItemCount);

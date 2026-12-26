@@ -52,8 +52,8 @@ namespace CatGames.CatMakja.Tests.PlayMode
         /// <summary>경기 씬을 여는 데 걸리는 시간 (초). 무한이면 영영 열지 못한다.</summary>
         public double LoadSeconds { get; set; }
 
-        /// <summary>방 서비스에 청하는 사람 수 (방장 포함). 셋·넷의 방을 보는 시험이 올린다.</summary>
-        public int People { get; set; } = RoomRules.OpenPeople;
+        /// <summary>방 서비스에 청하는 사람 수 (방장 포함). 게임의 문과 같다 (M2 S7b: 넷까지).</summary>
+        public int People { get; set; } = RoomPlans.MaxPeople;
 
         public bool IsJoined => Room != null && Room.Status == RoomStatus.Joined;
         public bool IsPlaying => Match != null && _hasBegun;

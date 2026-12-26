@@ -55,7 +55,7 @@ namespace CatGames.CatMakja.Tests.Net
         /// <summary>방 시험이 쓰는 목록: 고를 코스 넷 (0, 2, 4, 6), 고양이 셋, 털 셋, 수준 셋 (보통 = 1), 사람은 털실을 들고 간다.</summary>
         public static RoomLimits Limits()
         {
-            return new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None);
+            return new RoomLimits(new[] { 0, 2, 4, 6 }, 3, 3, 3, 1, ItemKind.Yarn, ItemKind.None, 0);
         }
 
         /// <summary>방장과 손님 하나가 들어와 같은 상태를 본 판.</summary>

@@ -95,14 +95,15 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return ShowsSoon(StatusLine, "room.block.NotReady");
             yield return Fits("room_host_waiting", RoomCanvas, TitleCanvas);
 
-            // 코스를 하나 고른다, 친구가 내 편으로 온다 (아직 못 하는 모양), 친구가 준비한다
+            // 코스를 하나 고른다, 친구가 내 편으로 온다 (함께 AI 에 맞서는 모양. M2 S7b), 친구가 준비한다
             Room room = Desk.Room;
             yield return Tap(CourseButton);
             yield return Lobby(() => room.State.Course != RoomState.AnyCourse, "코스 고르기");
             int rivalSeat = friend.Room.MySeat;
             friend.Room.AskSeat(room.MySeat ^ 1);
             yield return Lobby(() => room.State.IsHuman(room.MySeat ^ 1), "친구가 내 편으로");
-            yield return ShowsSoon(StatusLine, "room.block.ModeClosed");
+            yield return ShowsSoon(StatusLine, "room.block.NotReady");
+            Assert.AreEqual(Line("room.mode.Coop"), Shown(ModeTitle));
             yield return Fits("room_host_sameteam", RoomCanvas, TitleCanvas);
             friend.Room.AskSeat(rivalSeat);
             yield return Lobby(() => room.State.IsHuman(rivalSeat) && friend.Room.MySeat == rivalSeat, "친구가 맞은편으로");

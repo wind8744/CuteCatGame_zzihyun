@@ -23,5 +23,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>방에서 한 경기: 한 판 더 (모두가 누르면 새 경기가 열린다). 작은 단추 둘이 방으로와 나가기다.</summary>
         OnlineAgain,
+
+        /// <summary>방에서 하는 시리즈의 도중: 다음 판 (모두가 누르면 열린다). 작은 단추 둘은 한 판 더와 같다.</summary>
+        OnlineNext,
     }
 }

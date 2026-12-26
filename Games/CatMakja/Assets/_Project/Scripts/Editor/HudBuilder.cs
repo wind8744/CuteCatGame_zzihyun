@@ -67,6 +67,12 @@ namespace CatGames.CatMakja.Editor
         private const float CaptionMinFont = 40f;
         private static readonly Vector2 CaptionPosition = new Vector2(70f, -272f);
         private static readonly Vector2 CaptionSize = new Vector2(900f, 112f);
+
+        // 쉬는 턴 (M2 S7b): 역할 딱지의 자리의 띠, 화면 아래의 한 줄
+        private const float RestNoteY = 330f;
+        private static readonly Vector2 RestBadgeSize = new Vector2(240f, 84f);
+        private static readonly Vector2 RestNoteSize = new Vector2(820f, 84f);
+        private static readonly Vector2 RestPadding = new Vector2(48f, 16f);
         private static readonly Color CaptionFill = new Color32(UiPalette.Ink.r, UiPalette.Ink.g, UiPalette.Ink.b, 214);
         private static readonly Vector2 CaptionPadding = new Vector2(46f, 8f);
         private const float CaptionBehindAlpha = 0.5f;
@@ -121,8 +127,10 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(hud, "_whole", canvas.gameObject.AddComponent<CanvasGroup>());
             CanvasGroup runBadge = Badge(canvas, "RunBadge", "SPR_RoleBadge_Run", MakjaStrings.HudRun);
             CanvasGroup blockBadge = Badge(canvas, "BlockBadge", "SPR_RoleBadge_Block", MakjaStrings.HudBlock);
+            CanvasGroup restBadge = Group(RestBadge(canvas), 0f);
             SceneKit.SetObject(hud, "_runBadge", runBadge);
             SceneKit.SetObject(hud, "_blockBadge", blockBadge);
+            SceneKit.SetObject(hud, "_restBadge", restBadge);
 
             Image halfStrip = Strip(canvas, "Half", TopLeft, new Vector2(134f, -178f), new Vector2(200f, 68f));
             SceneKit.SetObject(hud, "_firstHalf", HalfLabel(halfStrip, "First", MakjaStrings.HudFirstHalf));
@@ -142,12 +150,14 @@ namespace CatGames.CatMakja.Editor
             RectTransform caption = BuildCaption(canvas);
             RectTransform middle = BuildMiddle(canvas, hud);
             RectTransform verdicts = BuildVerdicts(canvas, hud);
+            RectTransform restNotes = BuildRestNotes(canvas, hud);
             SceneKit.Find(hud, "_clockColor").colorValue = UiPalette.Ink;
             SceneKit.Find(hud, "_rushColor").colorValue = UiPalette.Rush;
             SceneKit.SetObjects(hud, "_matchOnly", new Object[] { Group(halfStrip), Group(clock), Group(scores), Group(bar) });
             hud.ApplyModifiedPropertiesWithoutUndo();
 
-            SceneKit.Fit(canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, caption, middle, verdicts);
+            SceneKit.Fit(
+                canvas, hint, shoveArt, item, runBadge, blockBadge, halfStrip, clock, scores, pause, bar, above, below, caption, middle, verdicts, restBadge, restNotes);
             var fitted = new SerializedObject(controls);
             SceneKit.SetObject(fitted, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             fitted.ApplyModifiedPropertiesWithoutUndo();
@@ -311,6 +321,37 @@ namespace CatGames.CatMakja.Editor
             return badge;
         }
 
+        // 쉬는 턴의 딱지 (M2 S7b): 역할 딱지의 자리에 선다. 그림이 없는 민트빛 판이다: 깃발도 발바닥도 이번 턴의 내 일이 아니다.
+        // 수치의 검은 띠 (전반, 진행) 와는 다른 것으로 읽히게 카드의 판을 쓴다.
+        private static Image RestBadge(Transform parent)
+        {
+            Image plate = SceneKit.CreateImage(parent, "RestBadge", CardBuilder.InnerPanel, TopLeft, new Vector2(146f, -72f), RestBadgeSize);
+            plate.color = UiPalette.Mint;
+            plate.raycastTarget = false;
+            RectTransform label = SceneKit.CreateRect(plate.transform, "Label", Middle, Vector2.zero, RestBadgeSize - RestPadding);
+            SceneKit.AddLabel(label, MakjaStrings.HudRest, BadgeFont, SmallFont, UiPalette.Ink).raycastTarget = false;
+            return plate;
+        }
+
+        // 쉬는 턴에 달리는 동안 서는 한 줄: 지금은 응원하고 다음에 언제 뛰는가. 조작의 그림이 없는 화면 아래, 응원 줄 (아래에서 276 까지) 바로 위다.
+        private static RectTransform BuildRestNotes(RectTransform canvas, SerializedObject hud)
+        {
+            RectTransform root = SceneKit.CreateRect(canvas, "RestNote", new Vector2(0.5f, 0f), new Vector2(0f, RestNoteY), RestNoteSize);
+            SceneKit.SetObject(hud, "_restThenBlock", RestNote(root, "ThenBlock", MakjaStrings.RestThenBlock));
+            SceneKit.SetObject(hud, "_restThenRun", RestNote(root, "ThenRun", MakjaStrings.RestThenRun));
+            SceneKit.SetObject(hud, "_restLast", RestNote(root, "Last", MakjaStrings.RestLast));
+            return root;
+        }
+
+        private static CanvasGroup RestNote(Transform parent, string name, string key)
+        {
+            Image strip = Strip(parent, name, Middle, Vector2.zero, RestNoteSize);
+            strip.raycastTarget = false;
+            RectTransform label = SceneKit.CreateRect(strip.transform, "Label", Middle, Vector2.zero, RestNoteSize - RestPadding);
+            SceneKit.AddLabel(label, key, SmallFont, SmallFont * 0.96f, Color.white).raycastTarget = false;
+            return Group(strip, 0f);
+        }
+
         private static CanvasGroup HalfLabel(Image strip, string name, string key)
         {
             RectTransform label = SceneKit.CreateRect(strip.transform, name, Middle, Vector2.zero, new Vector2(180f, 56f));
@@ -411,6 +452,7 @@ namespace CatGames.CatMakja.Editor
             RectTransform middle = SceneKit.CreateRect(canvas, "Middle", Between, Vector2.zero, Vector2.zero);
             SceneKit.SetObject(hud, "_runBanner", Banner(middle, "RunBanner", "SPR_RoleBadge_Run", MakjaStrings.HudRun, MakjaStrings.BannerRun, MakjaStrings.BannerRunHint));
             SceneKit.SetObject(hud, "_blockBanner", Banner(middle, "BlockBanner", "SPR_RoleBadge_Block", MakjaStrings.HudBlock, MakjaStrings.BannerBlock, MakjaStrings.BannerBlockHint));
+            SceneKit.SetObject(hud, "_restBanner", RestBanner(middle));
             SceneKit.SetObject(hud, "_ready", Callout(middle, "Ready", MakjaStrings.BannerReady));
             SceneKit.SetObject(hud, "_go", Callout(middle, "Go", MakjaStrings.BannerGo));
 
@@ -432,6 +474,17 @@ namespace CatGames.CatMakja.Editor
             SceneKit.AddLabel(title, key, BannerFont, BannerFont * 0.5f, UiPalette.Ink);
             RectTransform hint = SceneKit.CreateRect(panel.transform, "Hint", Middle, new Vector2(0f, -92f), new Vector2(800f, 80f));
             SceneKit.AddLabel(hint, hintKey, HintFont, SmallFont, UiPalette.SoftInk);
+            return Group(panel, 0f);
+        }
+
+        // 쉬는 턴의 알림: 역할의 알림과 같은 판이고 역할 딱지가 없다
+        private static CanvasGroup RestBanner(Transform parent)
+        {
+            Image panel = SceneKit.CreateImage(parent, "RestBanner", "SPR_Panel_Main", Middle, Vector2.zero, new Vector2(900f, 400f));
+            RectTransform title = SceneKit.CreateRect(panel.transform, "Title", Middle, new Vector2(0f, 45f), new Vector2(800f, 170f));
+            SceneKit.AddLabel(title, MakjaStrings.BannerRest, BannerFont, BannerFont * 0.5f, UiPalette.Ink);
+            RectTransform hint = SceneKit.CreateRect(panel.transform, "Hint", Middle, new Vector2(0f, -92f), new Vector2(800f, 80f));
+            SceneKit.AddLabel(hint, MakjaStrings.BannerRestHint, HintFont, SmallFont, UiPalette.SoftInk);
             return Group(panel, 0f);
         }
 

@@ -49,6 +49,11 @@ namespace CatGames.CatMakja.Net
         /// <summary>고른 코스의 번호나 AnyCourse.</summary>
         public int Course { get; internal set; } = AnyCourse;
 
+        /// <summary>
+        /// 협동의 AI 를 순한 수준으로 두는가 (방장이 고른다. M2 D4). 협동으로 시작할 때만 쓰인다 (IsCoop): 사람끼리 겨루는 경기의 AI 는 늘 보통이다.
+        /// </summary>
+        public bool IsGentle { get; internal set; }
+
         /// <summary>시작한 경기의 조건. Phase 가 Lobby 가 아닐 때만 뜻이 있다.</summary>
         public RoomMatch Match { get; } = new RoomMatch();
 
@@ -140,6 +145,9 @@ namespace CatGames.CatMakja.Net
 
         public int PeopleCount => PeopleOn(0) + PeopleOn(1);
 
+        /// <summary>협동의 모양인가: 사람들이 모두 한 팀이고 다른 팀은 AI 둘이다.</summary>
+        public bool IsCoop => PeopleCount > 1 && (PeopleOn(0) == 0 || PeopleOn(1) == 0);
+
         /// <summary>그 팀의 사람 수.</summary>
         public int PeopleOn(int team)
         {
@@ -156,6 +164,7 @@ namespace CatGames.CatMakja.Net
         public bool SameAs(RoomState other)
         {
             if (other == null || Revision != other.Revision || Phase != other.Phase || Stamp != other.Stamp || Course != other.Course) return false;
+            if (IsGentle != other.IsGentle) return false;
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 if (_peer[seat] != other._peer[seat] || _fur[seat] != other._fur[seat] || _mate[seat] != other._mate[seat]) return false;
@@ -248,6 +257,7 @@ namespace CatGames.CatMakja.Net
             Phase = other.Phase;
             Stamp = other.Stamp;
             Course = other.Course;
+            IsGentle = other.IsGentle;
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 _peer[seat] = other._peer[seat];
@@ -267,6 +277,7 @@ namespace CatGames.CatMakja.Net
             w.Byte((int)Phase);
             w.Byte(Stamp);
             w.Byte(Course);
+            w.Byte(IsGentle ? 1 : 0);
             for (int seat = 0; seat < SeatCount; seat++)
             {
                 w.Byte(_peer[seat] == NoPeer ? RoomWire.Nobody : _peer[seat]);
@@ -308,7 +319,9 @@ namespace CatGames.CatMakja.Net
             int phase = r.Byte();
             Stamp = r.Byte();
             Course = r.Byte();
-            if (r.IsBroken || phase > (int)RoomPhase.Result) return false;
+            int gentle = r.Byte();
+            if (r.IsBroken || phase > (int)RoomPhase.Result || gentle > 1) return false;
+            IsGentle = gentle == 1;
             if (Course != AnyCourse && !limits.HasCourse(Course)) return false;
             Phase = (RoomPhase)phase;
             for (int seat = 0; seat < SeatCount; seat++)
@@ -351,7 +364,10 @@ namespace CatGames.CatMakja.Net
             m.SetSeries(games, game, winsA, winsB, winner == RoomWire.Nobody ? RoomMatch.Undecided : winner);
             m.SetRunner(0, r.Byte());
             m.SetRunner(1, r.Byte());
-            if (r.IsBroken || m.Number < 0 || !limits.HasCourse(m.Course) || m.Level >= limits.LevelCount) return false;
+            if (r.IsBroken || m.Number < 0 || !limits.HasCourse(m.Course)) return false;
+
+            // AI 의 수준은 보통이고, 협동으로 시작한 경기만 방장이 고른 순한 수준일 수 있다
+            if (m.Level != limits.Level && (m.Level != limits.GentleLevel || !IsGentle)) return false;
             if (m.FirstTeam >= TeamCount || m.Delay > RoomMatch.MaxDelay) return false;
             for (int seat = 0; seat < SeatCount; seat++)
             {

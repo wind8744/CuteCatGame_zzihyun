@@ -14,7 +14,7 @@ namespace CatGames.CatMakja.Match
     /// </summary>
     internal sealed class CommentaryTexts
     {
-        private const int Kinds = (int)CommentaryKind.HostGone + 1;
+        private const int Kinds = (int)CommentaryKind.AllyGone + 1;
         private const string SecondsMark = "{1}";
 
         // 가장 작은 글씨로 한 줄에 들어가는 너비와 글자의 너비 (글자 크기가 1). 두 글꼴에서 잰 값이다: 한글은 0.83, 나머지는 평균 0.46.
@@ -104,12 +104,12 @@ namespace CatGames.CatMakja.Match
         }
 
         /// <summary>
-        /// 사람에게 생긴 일을 알리는 사건인가 (상대가 자리를 비움, 방장을 잃음). 남이 없는 경기에는 나오지 않는 말이라,
+        /// 사람에게 생긴 일을 알리는 사건인가 (상대나 같은 편이 자리를 비움, 방장을 잃음). 남이 없는 경기에는 나오지 않는 말이라,
         /// 혼자 하는 경기는 그 주머니도 글자도 차리지 않는다 (혼자 하는 경기의 글 고르기와 글꼴의 그림이 전과 같다).
         /// </summary>
         public static bool IsNotice(CommentaryKind kind)
         {
-            return kind == CommentaryKind.RivalGone || kind == CommentaryKind.HostGone;
+            return kind == CommentaryKind.RivalGone || kind == CommentaryKind.HostGone || kind == CommentaryKind.AllyGone;
         }
 
         /// <summary>이 경기에 나올 수 있는 모든 글자 (글꼴이 미리 그려 둔다).</summary>

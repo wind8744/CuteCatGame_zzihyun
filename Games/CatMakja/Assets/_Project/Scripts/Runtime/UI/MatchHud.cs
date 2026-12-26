@@ -10,6 +10,8 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 경기 중의 화면 (허브 §6.3): 내 역할, 시계, 두 팀의 기록, 진행 막대, 일시정지, 가운데의 역할 알림과 출발 신호.
     /// EventBus 의 MatchFrame 만 읽는다. 경기 중에 켜고 끄는 것은 CanvasGroup 의 투명도다: 오브젝트를 켜면 현지화가 표를 다시 읽어 할당한다.
+    /// 쉬는 턴 (M2 S7b, MatchFrame.IsResting: 같은 편의 다른 사람이 달린다) 에는 역할 딱지와 훑기의 알림이 "응원" 이 되고,
+    /// 달리는 동안 화면 아래에 다음에 언제 뛰는지의 한 줄이 선다 (조작의 그림은 MatchControls 가 감춘다).
     /// </summary>
     public sealed class MatchHud : MonoBehaviour
     {
@@ -24,6 +26,7 @@ namespace CatGames.CatMakja.UI
         [Header("Top")]
         [SerializeField] private CanvasGroup _runBadge;
         [SerializeField] private CanvasGroup _blockBadge;
+        [SerializeField] private CanvasGroup _restBadge;
         [SerializeField] private CanvasGroup _firstHalf;
         [SerializeField] private CanvasGroup _secondHalf;
         [SerializeField] private TMP_Text _clockSeconds;
@@ -53,6 +56,12 @@ namespace CatGames.CatMakja.UI
         [Header("Middle")]
         [SerializeField] private CanvasGroup _runBanner;
         [SerializeField] private CanvasGroup _blockBanner;
+        [SerializeField] private CanvasGroup _restBanner;
+
+        // 쉬는 턴에 달리는 동안 서는 한 줄 셋 (겹쳐 두고 하나만 보인다): 다음 턴에 막는다, 다음 판에 달린다, 이 턴이 마지막이다
+        [SerializeField] private CanvasGroup _restThenBlock;
+        [SerializeField] private CanvasGroup _restThenRun;
+        [SerializeField] private CanvasGroup _restLast;
         [SerializeField] private CanvasGroup _ready;
         [SerializeField] private CanvasGroup _go;
         [SerializeField] private CanvasGroup _recordBroken;
@@ -78,6 +87,9 @@ namespace CatGames.CatMakja.UI
         private float _countAge;
         private bool _wasRush;
 
+        // 이 판으로 시리즈가 끝날 수 있는가 (한 판짜리이거나 누가 한 판만 더 이기면 된다): 후반을 쉬는 사람에게 다음 판을 약속하지 않는다
+        private bool _mayEndSeries = true;
+
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
@@ -88,6 +100,7 @@ namespace CatGames.CatMakja.UI
             _bus.Subscribe<MatchFrame>(OnMatchFrame);
             _bus.Subscribe<MatchHeld>(OnMatchHeld);
             _bus.Subscribe<MatchBegan>(OnMatchBegan);
+            _bus.Subscribe<LineupReady>(OnLineupReady);
             _pauseButton.onClick.AddListener(OnPauseButtonClicked);
         }
 
@@ -96,6 +109,7 @@ namespace CatGames.CatMakja.UI
             _bus.Unsubscribe<MatchFrame>(OnMatchFrame);
             _bus.Unsubscribe<MatchHeld>(OnMatchHeld);
             _bus.Unsubscribe<MatchBegan>(OnMatchBegan);
+            _bus.Unsubscribe<LineupReady>(OnLineupReady);
             _pauseButton.onClick.RemoveListener(OnPauseButtonClicked);
         }
 
@@ -110,6 +124,13 @@ namespace CatGames.CatMakja.UI
             ShowWhole(true);
         }
 
+        private void OnLineupReady(LineupReady lineup)
+        {
+            // 다음 판이 꼭 있는가: 이 판으로 시리즈가 끝날 수 있으면 (누가 한 판만 더 이기면 된다) 다음 판을 약속하지 않는다
+            int need = (lineup.RoomGames / 2) + 1;
+            _mayEndSeries = Mathf.Max(lineup.OurWins, lineup.TheirWins) + 1 >= need;
+        }
+
         private void ShowWhole(bool isShown)
         {
             _whole.alpha = isShown ? 1f : 0f;
@@ -122,8 +143,13 @@ namespace CatGames.CatMakja.UI
             // 대진 카드에서는 아직 0 인 숫자가 카드 위의 규칙 띠 밑에 깔린다.
             bool isPlaying = frame.Stage != MatchStage.Lineup && frame.Stage != MatchStage.Replay && frame.Stage != MatchStage.Result;
             for (int i = 0; i < _matchOnly.Length; i++) Show(_matchOnly[i], !frame.IsPractice && isPlaying);
-            Show(_runBadge, frame.PlayerRuns && !frame.IsPractice);
+            Show(_runBadge, frame.PlayerRuns && !frame.IsResting && !frame.IsPractice);
             Show(_blockBadge, !frame.PlayerRuns && !frame.IsPractice);
+            Show(_restBadge, frame.IsResting);
+            bool isRestTurn = frame.IsResting && (frame.Stage == MatchStage.Prep || frame.Stage == MatchStage.Run);
+            Show(_restThenBlock, isRestTurn && frame.Half == 0);
+            Show(_restThenRun, isRestTurn && frame.Half != 0 && !_mayEndSeries);
+            Show(_restLast, isRestTurn && frame.Half != 0 && _mayEndSeries);
             Show(_firstHalf, frame.Half == 0);
             Show(_secondHalf, frame.Half == 1);
             bool isFinal = frame.Verdict != RecordVerdict.None;
@@ -185,7 +211,8 @@ namespace CatGames.CatMakja.UI
             bool isSweeping = frame.Stage == MatchStage.Sweep;
             bool isPrep = frame.Stage == MatchStage.Prep && !isResuming;
             bool isGo = frame.Stage == MatchStage.Run && frame.StageTime < _goSeconds && !isResuming && !frame.IsPractice;
-            Pop(_runBanner, isSweeping && frame.PlayerRuns, frame.StageTime);
+            Pop(_runBanner, isSweeping && frame.PlayerRuns && !frame.IsResting, frame.StageTime);
+            Pop(_restBanner, isSweeping && frame.IsResting, frame.StageTime);
             Pop(_blockBanner, isSweeping && !frame.PlayerRuns, frame.StageTime);
             Pop(_ready, isPrep, frame.StageTime);
             Pop(_go, isGo, frame.StageTime);

@@ -43,5 +43,19 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>이 경기로 판이 갈린다 (두 팀 다 한 번만 더 이기면 된다).</summary>
         public bool IsDecider { get; set; }
+
+        /// <summary>
+        /// 방에서 온 경기의 시리즈 길이 (M2 D5). 0 이면 방의 경기가 아니고, 1 은 한 판이다. 그보다 크면 (3판 2선승) Game 과 OurWins·TheirWins 가
+        /// 그 시리즈의 몇째 판 (0 부터) 과 지금까지의 승수다.
+        /// </summary>
+        public int RoomGames { get; set; }
+
+        /// <summary>
+        /// 이 판에 달리는 자리들 (LineupRole 번호의 비트). 사람이 둘이라 달리는 사람이 판마다 바뀌는 팀만 표시한다: 그 밖의 팀과 혼자 하는 경기에서는 0 이다.
+        /// </summary>
+        public int RunnerMask { get; set; }
+
+        /// <summary>이 판에는 같은 편의 다른 사람이 달린다: 나는 막기만 하고, 우리가 달리는 턴에는 쉬며 응원한다.</summary>
+        public bool PlayerRests { get; set; }
     }
 }

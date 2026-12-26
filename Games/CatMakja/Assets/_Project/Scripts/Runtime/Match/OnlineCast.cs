@@ -76,6 +76,25 @@ namespace CatGames.CatMakja.Match
         }
 
         /// <summary>
+        /// 이 판에 달리는 자리들 (Get 의 번호의 비트). 사람이 둘인 팀만 센다: 달리는 사람이 판마다 바뀌는 팀이다.
+        /// 사람이 하나인 팀은 늘 그 사람이 달리고 AI 뿐인 팀은 알릴 사람이 없어 표시하지 않는다.
+        /// </summary>
+        public int RunnerMask
+        {
+            get
+            {
+                int mask = 0;
+                for (int i = 0; i < _place.Length; i++)
+                {
+                    int team = OnlinePlan.TeamOfPlace(_place[i]);
+                    if (_plan.PeopleOn(team) == OnlinePlan.PlacesPerTeam && _plan.Runner(team) == _place[i]) mask |= 1 << i;
+                }
+
+                return mask;
+            }
+        }
+
+        /// <summary>
         /// 같은 털을 고른 사람들 사이에서 그 자리의 번호 (1 부터, 방의 자리 차례). 그 털이 혼자면 0 이다. 방 화면 (RoomPage) 도 같은 법으로 센다.
         /// </summary>
         public static int NumberOf(OnlinePlan plan, int place)

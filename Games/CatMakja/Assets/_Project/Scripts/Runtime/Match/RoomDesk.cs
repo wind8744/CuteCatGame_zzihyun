@@ -322,7 +322,7 @@ namespace CatGames.CatMakja.Match
         private void Ask()
         {
             var service = Services.Get<IRoomService>();
-            var request = new RoomRequest(RoomRules.OpenPeople, Room.RequestProtocol);
+            var request = new RoomRequest(RoomPlans.MaxPeople, Room.RequestProtocol);
             _entry = IsHost ? service.Create(request) : service.Join(_wantedCode, request);
             Go(DeskStage.Entering);
         }
@@ -346,6 +346,7 @@ namespace CatGames.CatMakja.Match
                 Seed = IsHost && seed == 0u ? 1u : seed,
                 Fur = furs.IndexOf(Services.Get<PlayerProfile>().Fur),
                 Rollback = _tuning,
+                Rules = RoomPlans.OpenRules(),
             };
             Room = new Room(_link, setup);
             Room.Changed += OnRoomChanged;

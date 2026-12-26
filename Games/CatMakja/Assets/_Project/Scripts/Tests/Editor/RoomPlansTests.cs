@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Editor;
 using CatGames.CatMakja.Match;
@@ -52,6 +53,45 @@ namespace CatGames.CatMakja.Tests.Editor
             Assert.AreEqual(ItemKind.None, limits.MateItem, "AI 짝꿍은 소품을 들지 않는다");
             Assert.AreEqual(limits.Print(), RoomPlans.LimitsOf(_menu, _furs, ItemKind.Yarn).Print(), "같은 빌드의 두 기기는 같은 지문을 낸다");
             Assert.AreNotEqual(limits.Print(), RoomPlans.LimitsOf(_menu, _furs, ItemKind.None).Print());
+        }
+
+        // 게임의 문 (M2 S7b): 방은 넷까지, 한 편에 둘까지 연다. 방 화면의 한 줄은 자리의 사람 수에서 나온다.
+        [TestCase(new[] { 0 }, RoomShape.Alone)]
+        [TestCase(new[] { 0, 2 }, RoomShape.Duel)]
+        [TestCase(new[] { 0, 3 }, RoomShape.Duel)]
+        [TestCase(new[] { 0, 1 }, RoomShape.Coop)]
+        [TestCase(new[] { 2, 3 }, RoomShape.Coop)]
+        [TestCase(new[] { 0, 1, 2 }, RoomShape.TwoOnOne)]
+        [TestCase(new[] { 1, 2, 3 }, RoomShape.TwoOnOne)]
+        [TestCase(new[] { 0, 1, 2, 3 }, RoomShape.TwoOnTwo)]
+        public void ShapeOf_NamesWhatTheSeatsWouldOpen_AndTheDoorOpensEveryShape(int[] people, RoomShape shape)
+        {
+            var state = new RoomState();
+            for (int seat = 0; seat < RoomState.SeatCount; seat++)
+            {
+                int at = Array.IndexOf(people, seat);
+                if (at >= 0) state.SetHuman(seat, at, 0);
+                else state.SetAi(seat, seat);
+            }
+
+            Assert.AreEqual(shape, RoomPlans.ShapeOf(state));
+            Assert.AreEqual(shape == RoomShape.Coop, state.IsCoop);
+
+            // 혼자만 못 열고 나머지 모양은 문이 다 연다. 기본 규칙 (1:1) 은 사람이 둘인 편을 막는다.
+            RoomRules door = RoomPlans.OpenRules();
+            Assert.AreEqual(RoomPlans.MaxPeople, door.MaxPeople);
+            Assert.AreEqual(RoomState.SeatCount, door.MaxPeople);
+            Assert.AreEqual(shape == RoomShape.Alone ? RoomStartBlock.NeedPeople : RoomStartBlock.None, door.ShapeBlock(state));
+            Assert.AreEqual(shape == RoomShape.Duel || shape == RoomShape.Alone, new RoomRules().ShapeBlock(state) != RoomStartBlock.ModeClosed);
+        }
+
+        [Test]
+        public void Limits_CarryTheGentleLevel_ForCoop()
+        {
+            RoomLimits limits = RoomPlans.LimitsOf(_menu, _furs, ItemKind.Yarn);
+            Assert.AreEqual(_menu.GentleLevel, limits.GentleLevel);
+            Assert.AreNotEqual(limits.Level, limits.GentleLevel, "순한 맛은 보통과 다른 수준이다");
+            Assert.Less(limits.GentleLevel, limits.LevelCount);
         }
 
         [Test]

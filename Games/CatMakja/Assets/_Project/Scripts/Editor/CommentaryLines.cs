@@ -198,6 +198,10 @@ namespace CatGames.CatMakja.Editor
                 (CommentaryKind.HostGone, "방장과의 연결이 끊겼습니다. 남은 경기는 이 골목에서 따로 치릅니다.", "The link to the host is down. The match finishes here, on its own."),
                 (CommentaryKind.HostGone, "연결이 끊겼습니다. 경기는 이 자리에서 끝까지 갑니다.", "The connection is lost. The match carries on here to the end."),
                 (CommentaryKind.HostGone, "방장의 신호가 끊겼습니다. 여기서는 경기를 끝까지 이어갑니다.", "The host's signal is gone. Play goes on here to the finish."),
+
+                (CommentaryKind.AllyGone, "우리 편 {0} 선수가 자리를 비웠습니다. 남은 경기는 AI 선수가 함께 뜁니다.", "Our teammate {0} has stepped out. An AI cat joins our side."),
+                (CommentaryKind.AllyGone, "같은 편 {0} 선수가 경기장을 나섰습니다. 그 자리는 AI 선수가 맡습니다.", "{0}, on our side, has left. An AI cat takes over that spot."),
+                (CommentaryKind.AllyGone, "우리 편의 선수 교체입니다. {0} 선수의 자리에 AI 선수가 들어옵니다.", "A substitution on our side. An AI cat comes in for {0}."),
             };
         }
     }

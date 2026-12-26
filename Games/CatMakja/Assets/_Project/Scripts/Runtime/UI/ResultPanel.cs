@@ -43,6 +43,14 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private TMP_Text _quote;
         [SerializeField] private LocalizeStringEvent _series;
 
+        // 승수의 글: 결승의 것, 방의 시리즈의 도중 ({2} 가 몇째 판), 방의 시리즈가 끝난 것 (이겼다, 졌다). 끝난 것은 금빛 판 위에 선다:
+        // 한 판이 끝난 결과와 시리즈가 끝난 결과가 한눈에 갈린다 (M2 S7b).
+        [SerializeField] private string _seriesKey;
+        [SerializeField] private string _roomSeriesKey;
+        [SerializeField] private string _seriesWonKey;
+        [SerializeField] private string _seriesLostKey;
+        [SerializeField] private GameObject _seriesOverPlate;
+
         [Header("Button labels")]
         [SerializeField] private LocalizeStringEvent _rematchLabel;
 
@@ -62,6 +70,7 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _toRoomKey;
         [SerializeField] private string _waitingKey;
         [SerializeField] private string _friendWaitingKey;
+        [SerializeField] private string _friendNextKey;
 
         // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
         [SerializeField] private float _asideX = 210f;
@@ -103,6 +112,7 @@ namespace CatGames.CatMakja.UI
         private EventBus _bus;
         private MatchEnded _result;
         private bool _isSeries;
+        private bool _isSeriesOver;
         private bool _hasQuote;
         private bool _isRevealed;
         private float _age;
@@ -250,7 +260,7 @@ namespace CatGames.CatMakja.UI
             _gentleButton.gameObject.SetActive(ready.OffersGentle);
 
             // 판을 이겼으면 길이 하나뿐이다 (큰 단추가 대진표로 간다). 방이 없는 온라인 경기도 나가기 하나뿐이고, 작은 단추의 자리에는 결과의 한마디가 선다.
-            bool isOnline = ready.Next == ResultNext.Leave || ready.Next == ResultNext.Room || ready.Next == ResultNext.OnlineAgain;
+            bool isOnline = ready.Next == ResultNext.Leave || ready.Next == ResultNext.Room || IsVote(ready.Next);
             bool hasNote = ready.Note != ResultNote.None;
             bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending || (ready.Next == ResultNext.Leave && !hasNote);
             _titleButton.gameObject.SetActive(!isWon && !isOnline);
@@ -260,12 +270,22 @@ namespace CatGames.CatMakja.UI
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
-            if (ready.Next == ResultNext.OnlineAgain) ShowRoomButtons(ready.Next, ready.Note, false, false);
+            if (IsVote(ready.Next)) ShowRoomButtons(ready.Next, ready.Note, false, false);
             _restFold = isWon ? _fold : _open;
             _newsPlace.anchoredPosition = new Vector2(0f, _restFold);
             _news.Show(ready.News);
             _isSeries = ready.IsSeries;
-            if (ready.IsSeries) SeriesText.Write(_series, ready.OurWins, ready.TheirWins);
+            _isSeriesOver = ready.RoomGame > 0 && ready.IsSeriesOver;
+            if (!ready.IsSeries) return;
+            if (ready.RoomGame == 0) SeriesText.Write(_series, _seriesKey, ready.OurWins, ready.TheirWins);
+            else if (!ready.IsSeriesOver) SeriesText.Write(_series, _roomSeriesKey, ready.OurWins, ready.TheirWins, ready.RoomGame);
+            else SeriesText.Write(_series, ready.OurWins > ready.TheirWins ? _seriesWonKey : _seriesLostKey, ready.OurWins, ready.TheirWins);
+        }
+
+        // 모두가 눌러야 열리는 큰 단추인가: 한 판 더, 시리즈의 다음 판
+        private static bool IsVote(ResultNext next)
+        {
+            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext;
         }
 
         private void OnMatchEnded(MatchEnded message)
@@ -306,6 +326,7 @@ namespace CatGames.CatMakja.UI
             _quote.gameObject.SetActive(hasLine && _hasQuote);
             _difference.gameObject.SetActive(isRevealed);
             _series.gameObject.SetActive(isRevealed && _isSeries);
+            _seriesOverPlate.SetActive(isRevealed && _isSeries && _isSeriesOver);
             _newsPlace.gameObject.SetActive(isRevealed);
         }
 
@@ -338,9 +359,10 @@ namespace CatGames.CatMakja.UI
         // 한 판 더를 할 수 있으면 큰 단추가 그것이고 작은 단추 둘이 방으로와 나가기다. 못 하면 큰 단추가 갈 곳 (방으로, 나가기) 이고 까닭의 한마디가 선다.
         private void ShowRoomButtons(ResultNext next, ResultNote note, bool isWaiting, bool isFriendWaiting)
         {
-            bool canAgain = next == ResultNext.OnlineAgain;
+            bool canAgain = IsVote(next);
             bool hasNote = !canAgain && note != ResultNote.None;
-            _rematchLabel.SetEntry(isWaiting && canAgain ? _waitingKey : (isFriendWaiting && canAgain ? _friendWaitingKey : _nextKeys[(int)next]));
+            string friendKey = next == ResultNext.OnlineNext ? _friendNextKey : _friendWaitingKey;
+            _rematchLabel.SetEntry(isWaiting && canAgain ? _waitingKey : (isFriendWaiting && canAgain ? friendKey : _nextKeys[(int)next]));
             _gentleButton.gameObject.SetActive(false);
             _titleButton.gameObject.SetActive(canAgain);
             _quitButton.gameObject.SetActive(canAgain);

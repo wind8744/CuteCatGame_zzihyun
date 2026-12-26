@@ -151,7 +151,7 @@ namespace CatGames.CatMakja.Net
                 return;
             }
 
-            if (ask == (int)RoomAsk.None || ask > (int)RoomAsk.Loaded)
+            if (ask == (int)RoomAsk.None || ask > (int)RoomAsk.Gentle)
             {
                 Stats.Unknown++;
                 return;
@@ -249,7 +249,10 @@ namespace CatGames.CatMakja.Net
             m.Course = State.Course == RoomState.AnyCourse
                 ? _limits.CourseAt((int)(SimRandom.Mix(seed, CourseStream) % (uint)_limits.CourseCount))
                 : State.Course;
-            m.Level = _limits.Level;
+            // 사람끼리 겨루는 경기의 AI 는 늘 보통이다 (공정하게). 협동의 상대만 방장이 고른 수준이다.
+            // 상대 편에 사람이 없는가로 본다: 협동의 시리즈 도중에 한 사람이 나가도 남은 판의 수준이 그대로다.
+            bool hasNoRival = State.PeopleOn(0) == 0 || State.PeopleOn(1) == 0;
+            m.Level = hasNoRival && State.IsGentle ? _limits.GentleLevel : _limits.Level;
             m.FirstTeam = number == 0 ? (int)(seed & 1u) : 1 - _lastFirstTeam;
             m.FirstTurn = (number * TurnsPerMatch) % TurnNumbers;
             m.Delay = _setup.Rollback.DelayFor(FarthestOneWay());

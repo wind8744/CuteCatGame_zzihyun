@@ -78,6 +78,10 @@ namespace CatGames.CatMakja.Net
                     if (!isHost) return RoomAnswer.NotHost;
                     if (state.Phase != RoomPhase.Lobby) return RoomAnswer.WrongPhase;
                     return a == RoomState.AnyCourse || limits.HasCourse(a) ? RoomAnswer.Ok : RoomAnswer.Invalid;
+                case RoomAsk.Gentle:
+                    if (!isHost) return RoomAnswer.NotHost;
+                    if (state.Phase != RoomPhase.Lobby) return RoomAnswer.WrongPhase;
+                    return a == 0 || a == 1 ? RoomAnswer.Ok : RoomAnswer.Invalid;
                 case RoomAsk.Start:
                     if (!isHost) return RoomAnswer.NotHost;
                     return state.Phase == RoomPhase.Lobby ? RoomAnswer.Ok : RoomAnswer.WrongPhase;
@@ -96,7 +100,7 @@ namespace CatGames.CatMakja.Net
         }
 
         /// <summary>
-        /// Judge 가 Ok 라고 한 일을 상태에 넣는다 (Seat, Fur, Mate, Ready, Vote, Course, Loaded). 경기에 닿는 설정이 바뀌면 도장이 바뀌고 모두의 준비가 풀린다.
+        /// Judge 가 Ok 라고 한 일을 상태에 넣는다 (Seat, Fur, Mate, Ready, Vote, Course, Gentle, Loaded). 경기에 닿는 설정이 바뀌면 도장이 바뀌고 모두의 준비가 풀린다.
         /// 바뀐 것이 있으면 참이다 (같은 값을 다시 고른 것은 거짓).
         /// </summary>
         public bool Apply(RoomState state, int peer, RoomAsk ask, int a, int b)
@@ -137,6 +141,11 @@ namespace CatGames.CatMakja.Net
                 case RoomAsk.Course:
                     if (state.Course == a) return false;
                     state.Course = a;
+                    state.Restamp();
+                    return true;
+                case RoomAsk.Gentle:
+                    if (state.IsGentle == (a == 1)) return false;
+                    state.IsGentle = a == 1;
                     state.Restamp();
                     return true;
                 case RoomAsk.Loaded:

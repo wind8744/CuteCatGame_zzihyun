@@ -37,6 +37,18 @@ namespace CatGames.CatMakja.UI
         // 상대의 발치에 드러나는 소품. 아이콘의 자리는 ItemKind 의 번호 − 1 이다.
         [SerializeField] private GameObject _rivalItem;
         [SerializeField] private Image _rivalIcon;
+
+        // 상대 편의 둘째 사람의 것 (2:2). 첫 사람의 것과 함께 드러난다.
+        [SerializeField] private GameObject _rivalMateItem;
+        [SerializeField] private Image _rivalMateIcon;
+
+        // 상대의 표시 (글과 불). 상대 편에 사람이 없으면 (협동) 내지 않는다.
+        [SerializeField] private GameObject _rivalChip;
+
+        // 같은 편의 다른 사람이 지금 고른 것과 잠갔는지의 불 (M2 S7b). 그 고양이의 발치에 서고, 고르는 동안에도 보인다.
+        [SerializeField] private GameObject _allyItem;
+        [SerializeField] private Image _allyIcon;
+        [SerializeField] private Image _allyLamp;
         [SerializeField] private Sprite[] _icons = Array.Empty<Sprite>();
 
         // 소품 줄 (ItemPicker 의 것)
@@ -80,6 +92,8 @@ namespace CatGames.CatMakja.UI
             _isOpen = false;
             _root.SetActive(false);
             _rivalItem.SetActive(false);
+            _rivalMateItem.SetActive(false);
+            _allyItem.SetActive(false);
             SetTray(true);
         }
 
@@ -97,12 +111,24 @@ namespace CatGames.CatMakja.UI
             _rivalChoosing.SetActive(!pick.IsRivalLocked);
             _rivalLocked.SetActive(pick.IsRivalLocked);
             _rivalLamp.sprite = pick.IsRivalLocked ? _lampOn : _lampOff;
+            if (_rivalChip.activeSelf != pick.HasRival) _rivalChip.SetActive(pick.HasRival);
             _timerTrack.SetActive(pick.IsOpen);
             SetTray(pick.IsOpen && !pick.IsMineLocked);
 
             bool isRevealed = pick.RivalItem != ItemKind.None;
             if (isRevealed) _rivalIcon.sprite = _icons[(int)pick.RivalItem - 1];
             if (_rivalItem.activeSelf != isRevealed) _rivalItem.SetActive(isRevealed);
+            bool isMateRevealed = pick.RivalMateItem != ItemKind.None;
+            if (isMateRevealed) _rivalMateIcon.sprite = _icons[(int)pick.RivalMateItem - 1];
+            if (_rivalMateItem.activeSelf != isMateRevealed) _rivalMateItem.SetActive(isMateRevealed);
+            bool hasAlly = pick.AllyItem != ItemKind.None;
+            if (hasAlly)
+            {
+                _allyIcon.sprite = _icons[(int)pick.AllyItem - 1];
+                _allyLamp.sprite = pick.IsAllyLocked ? _lampOn : _lampOff;
+            }
+
+            if (_allyItem.activeSelf != hasAlly) _allyItem.SetActive(hasAlly);
         }
 
         private void OnMatchFrame(MatchFrame frame)

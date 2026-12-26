@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
@@ -12,8 +13,30 @@ namespace CatGames.CatMakja.Match
     /// </summary>
     public static class RoomPlans
     {
+        /// <summary>게임이 여는 방에 모일 수 있는 사람 수 (방장 포함, M2 D4). 방 서비스에 청하는 기기 수도 이것이다.</summary>
+        public const int MaxPeople = RoomState.SeatCount;
+
+        /// <summary>게임이 여는 방의 규칙: 넷까지 모이고 한 팀에 둘까지 앉는다. 1:1, 2:2, 둘 대 하나와 AI, 협동이 모두 열린다.</summary>
+        public static RoomRules OpenRules()
+        {
+            return new RoomRules { MaxPeople = MaxPeople, MaxPerTeam = RoomState.SeatsPerTeam };
+        }
+
+        /// <summary>방에 모인 사람들의 모양. 방 화면이 지금 무엇으로 열리는지 보이는 데 쓴다.</summary>
+        public static RoomShape ShapeOf(RoomState state)
+        {
+            if (state == null) throw new ArgumentNullException(nameof(state));
+            int a = state.PeopleOn(0);
+            int b = state.PeopleOn(1);
+            if (a + b < RoomRules.OpenPeople) return RoomShape.Alone;
+            if (a == 0 || b == 0) return RoomShape.Coop;
+            if (a + b == RoomRules.OpenPeople) return RoomShape.Duel;
+            return a + b < RoomState.SeatCount ? RoomShape.TwoOnOne : RoomShape.TwoOnTwo;
+        }
+
         /// <summary>
-        /// 방에서 고를 수 있는 것: 맵마다 첫 코스 (A 코스) 와 "아무거나", menu 의 고양이와 수준, furs 의 털. AI 의 수준은 보통이다.
+        /// 방에서 고를 수 있는 것: 맵마다 첫 코스 (A 코스) 와 "아무거나", menu 의 고양이와 수준, furs 의 털. AI 의 수준은 보통이고,
+        /// 협동의 상대만 방장이 순한 맛으로 바꿀 수 있다.
         /// startItem 은 사람이 방에서 들고 가는 소품이다 (대진 카드에서 바꾼다. None 이면 고르기가 없다). AI 짝꿍은 소품을 들지 않는다.
         /// </summary>
         public static RoomLimits LimitsOf(MatchMenuAsset menu, HeroFursAsset furs, ItemKind startItem)
@@ -28,7 +51,7 @@ namespace CatGames.CatMakja.Match
                 course = menu.NextMap(course);
             }
             while (course != 0 && courses.Count < menu.CourseCount);
-            return new RoomLimits(courses.ToArray(), menu.CatCount, furs.Count, menu.LevelCount, menu.NormalLevel, startItem, ItemKind.None);
+            return new RoomLimits(courses.ToArray(), menu.CatCount, furs.Count, menu.LevelCount, menu.NormalLevel, startItem, ItemKind.None, menu.GentleLevel);
         }
 
         /// <summary>그 조건을 감독이 차릴 수 있는가: 사람이 하나는 있다 (나머지 자리는 AI 다).</summary>

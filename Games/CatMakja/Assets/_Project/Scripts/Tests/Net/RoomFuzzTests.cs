@@ -211,8 +211,9 @@ namespace CatGames.CatMakja.Tests.Net
             Room room = bed.Rooms[guest];
             int sent = 0;
 
-            // 머리 (종류 1, 청 번호 1, 답 1) 뒤로: 번호 4, 단계 1, 도장 1, 코스 1, 자리 넷 × (사람, 털, 고양이, 깃발)
+            // 머리 (종류 1, 청 번호 1, 답 1) 뒤로: 번호 4, 단계 1, 도장 1, 코스 1, 협동의 순한 맛 1 (규약 4), 자리 넷 × (사람, 털, 고양이, 깃발)
             const int Body = 3;
+            const int Seats = Body + 8;
             RoomState source = good;
             void Bad(string what, int at, int value)
             {
@@ -231,17 +232,18 @@ namespace CatGames.CatMakja.Tests.Net
             Bad("없는 단계", Body + 4, 3);
             Bad("고를 수 없는 코스 (B 코스)", Body + 6, 1);
             Bad("없는 코스", Body + 6, 9);
-            Bad("없는 기기 번호", Body + 7, 16);
-            Bad("한 사람이 두 자리", Body + 7 + 8, host);
-            Bad("없는 털", Body + 8, 3);
-            Bad("사람 자리의 고양이", Body + 9, 1);
-            Bad("없는 고양이", Body + 7 + 4 + 2, 3);
-            Bad("같은 고양이가 두 자리", Body + 7 + 4 + 2, 2);
-            Bad("AI 의 준비", Body + 7 + 4 + 3, 1);
-            Bad("없는 뜻", Body + 10, 6);
-            Bad("모르는 깃발", Body + 10, 16);
-            Bad("내가 없는 방", Body + 7 + 8, 5);
-            Bad("방장이 없는 방", Body + 7, 5);
+            Bad("순한 맛의 없는 값", Body + 7, 2);
+            Bad("없는 기기 번호", Seats, 16);
+            Bad("한 사람이 두 자리", Seats + 8, host);
+            Bad("없는 털", Seats + 1, 3);
+            Bad("사람 자리의 고양이", Seats + 2, 1);
+            Bad("없는 고양이", Seats + 4 + 2, 3);
+            Bad("같은 고양이가 두 자리", Seats + 4 + 2, 2);
+            Bad("AI 의 준비", Seats + 4 + 3, 1);
+            Bad("없는 뜻", Seats + 3, 6);
+            Bad("모르는 깃발", Seats + 3, 16);
+            Bad("내가 없는 방", Seats + 8, 5);
+            Bad("방장이 없는 방", Seats, 5);
             Bad("없는 답", 2, 10);
 
             // 경기가 실린 상태: 방의 자리 뒤로 번호 4, 씨앗 4, 코스, 수준, 먼저 달리는 팀, 첫 턴, 지연,
@@ -263,13 +265,14 @@ namespace CatGames.CatMakja.Tests.Net
             playing.Match.SetSeat(2, guest, 2, RoomState.NoMate, ItemKind.Yarn);
             playing.Match.SetSeat(3, RoomState.NoPeer, 0, 2, ItemKind.None);
             source = playing;
-            const int MatchBody = Body + 7 + 16;
+            const int MatchBody = Seats + 16;
             const int Series = MatchBody + 13;
             const int MatchSeats = Series + 7;
             Bad("경기가 실린 없는 단계", Body + 4, 3);
             Bad("경기 번호가 음수", MatchBody + 3, 0x80);
             Bad("경기의 코스가 목록 밖", MatchBody + 8, 1);
             Bad("경기의 없는 수준", MatchBody + 9, 3);
+            Bad("순한 맛을 고르지 않은 방의 순한 경기", MatchBody + 9, 0);
             Bad("경기의 없는 팀", MatchBody + 10, 2);
             Bad("경기의 지연이 한도 밖", MatchBody + 12, RoomMatch.MaxDelay + 1);
             Bad("경기의 없는 털", MatchSeats + 1, 3);

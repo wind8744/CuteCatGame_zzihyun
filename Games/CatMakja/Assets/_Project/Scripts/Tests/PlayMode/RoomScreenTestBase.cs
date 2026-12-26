@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatMakja.Core;
+using CatGames.CatMakja.Data;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
@@ -25,6 +27,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
         private const float LobbyTimeoutSeconds = 40f;
         private const int MaxMatchSteps = 60 * 300;
         private const int StepsPerYield = 120;
+        private const int SaidTail = 8;
 
         private protected RoomRig Rig { get; private set; }
 
@@ -186,6 +189,72 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
         }
 
+        /// <summary>내가 방장인 방에 친구들이 차례로 들어온다 (자리는 0 내 것, 그 뒤로 2, 1, 3: 팀을 번갈아 채운다).</summary>
+        private protected IEnumerator Gather(params RoomPeer[] friends)
+        {
+            yield return CreateRoom();
+            for (int i = 0; i < friends.Length; i++) yield return Admit(friends[i], i + 2);
+        }
+
+        /// <summary>내가 방장인 방에 친구 하나가 들어와 사람이 people 이 된다.</summary>
+        private protected IEnumerator Admit(RoomPeer friend, int people)
+        {
+            friend.Join(Rig.Service, Desk.Code);
+            yield return Lobby(() => friend.IsJoined && Desk.Room.State.PeopleCount == people && friend.Room.State.PeopleCount == people, "친구가 들어와 사람 " + people);
+        }
+
+        /// <summary>친구들이 모두 준비해 방장인 내가 시작할 수 있는 데까지.</summary>
+        private protected IEnumerator AllReady(params RoomPeer[] friends)
+        {
+            foreach (RoomPeer friend in friends)
+            {
+                yield return Lobby(() => !friend.Room.IsPending, "친구의 앞선 청");
+                Assert.AreEqual(RoomAnswer.Sent, friend.Room.AskReady(true));
+            }
+
+            yield return Lobby(() => Desk.Room.StartBlock == RoomStartBlock.None, "모두의 준비");
+        }
+
+        /// <summary>사람 여럿의 경기: 모든 기기가 결과에 닿고 결과 카드의 단추가 살아날 때까지 한다. 확정 세계와 이긴 팀이 모든 기기에서 같다.</summary>
+        private protected IEnumerator PlayPartyToResult(params RoomPeer[] friends)
+        {
+            yield return PlayUntil(
+                () => Match.Online.Stage == MatchStage.Result && Array.TrueForAll(friends, friend => friend.Match != null && friend.Match.Stage == MatchStage.Result),
+                "모든 기기의 결과");
+            Assert.IsFalse(Match.Online.IsFolded, "경기가 접혔다: " + Match.Online.FoldReason);
+            foreach (RoomPeer friend in friends)
+            {
+                Assert.IsFalse(friend.Match.IsFolded, "친구의 경기가 접혔다: " + friend.Match.FoldReason);
+                for (int half = 0; half < OnlinePlan.TeamCount; half++)
+                {
+                    Assert.AreNotEqual(0u, Match.Online.EndHash(half), "반 " + half + " 의 확정 해시가 없다");
+                    Assert.AreEqual(friend.Match.EndHash(half), Match.Online.EndHash(half), "반 " + half + " 의 확정 세계가 기기마다 다르다");
+                }
+
+                Assert.AreEqual(Match.Online.WinnerTeam, friend.Match.WinnerTeam, "이긴 팀이 기기마다 다르다");
+                Assert.AreEqual(friend.Match.MyTeam == Match.Online.MyTeam, friend.Match.PlayerWon == Match.Online.PlayerWon, "같은 편은 함께 이기고 진다");
+            }
+
+            yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+        }
+
+        /// <summary>중계가 그 종류의 줄을 말했는가 (어느 말투든). 이름이 들어가는 줄이라 줄의 끝으로 견준다.</summary>
+        protected static bool WasSaid(List<string> said, CommentaryKind kind)
+        {
+            CommentarySetAsset set = Resources.FindObjectsOfTypeAll<CommentarySetAsset>()[0];
+            foreach (CommentaryTone tone in Enum.GetValues(typeof(CommentaryTone)))
+            {
+                for (int i = 0; i < set.GetRule(kind).LineCount; i++)
+                {
+                    string line = Line(CommentarySetAsset.KeyOf(kind, i, tone));
+                    string tail = line.Substring(line.Length - SaidTail);
+                    if (said.Exists(text => text.EndsWith(tail, StringComparison.Ordinal))) return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>지금 화면의 배치를 기기 여섯에서 본다 (LayoutTests 와 같은 잣대). 그림을 남기는 실행이면 그림도 남긴다.</summary>
         protected static IEnumerator Fits(string screen, params string[] canvases)
         {
@@ -244,8 +313,13 @@ namespace CatGames.CatMakja.Tests.PlayMode
             {
                 OnlineDirector online = match.Online;
                 if (online.IsPicking && !online.IsPickLocked && online.StageTime >= 1.2f) online.LockPick();
-                mine = ScriptedPlayer.Think(match.State, out bool isPressing);
-                if (isPressing) match.PressShove();
+
+                // 쉬는 턴 (판에 내 고양이가 없다) 에는 손을 뗀다
+                if (online.PlayerCat != MatchSeat.Absent)
+                {
+                    mine = ScriptedPlayer.Think(match.State, out bool isPressing);
+                    if (isPressing) match.PressShove();
+                }
             }
 
             match.Advance(RoomRig.StepDelta, mine);

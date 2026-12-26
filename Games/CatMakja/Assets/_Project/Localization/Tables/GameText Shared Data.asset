@@ -2763,6 +2763,146 @@ MonoBehaviour:
     m_Key: name.fur.GreyTabby.4
     m_Metadata:
       m_Items: []
+  - m_Id: 3804737722900480
+    m_Key: online.result.AllyGone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094784
+    m_Key: room.mode.Alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094785
+    m_Key: room.mode.Duel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094786
+    m_Key: room.mode.Coop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094787
+    m_Key: room.mode.TwoOnOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094788
+    m_Key: room.mode.TwoOnTwo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094789
+    m_Key: room.mode.hint.Alone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094790
+    m_Key: room.mode.hint.Duel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094791
+    m_Key: room.mode.hint.TwoOnOne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094792
+    m_Key: room.mode.hint.TwoOnTwo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094793
+    m_Key: room.level.normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094794
+    m_Key: room.level.gentle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094795
+    m_Key: online.series
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094796
+    m_Key: online.series.after
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094797
+    m_Key: online.series.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094798
+    m_Key: online.series.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094799
+    m_Key: online.result.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094800
+    m_Key: online.result.next.friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094801
+    m_Key: card.turn.meFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094802
+    m_Key: card.turn.meSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094803
+    m_Key: card.turn.mateFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094804
+    m_Key: card.turn.mateSecond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094805
+    m_Key: card.nextRest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094806
+    m_Key: hud.rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094807
+    m_Key: banner.rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094808
+    m_Key: banner.restHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094809
+    m_Key: hud.rest.thenBlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094810
+    m_Key: hud.rest.thenRun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094811
+    m_Key: hud.rest.last
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094812
+    m_Key: talk.AllyGone.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094813
+    m_Key: talk.AllyGone.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094814
+    m_Key: talk.AllyGone.3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094815
+    m_Key: talk.excited.AllyGone.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094816
+    m_Key: talk.excited.AllyGone.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094817
+    m_Key: talk.excited.AllyGone.3
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

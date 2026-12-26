@@ -61,6 +61,8 @@ namespace CatGames.CatMakja.Match
 
         // 고르기 화면에 보일 상대: 상대 편의 첫 사람. 상대 편이 모두 AI 면 (협동) 없다.
         private readonly int _rivalPlace;
+        private readonly int _rivalMatePlace;
+        private readonly int _allyPlace;
         private readonly TurnSetup _setup = new TurnSetup();
 
         // 지금 턴의 차림. 다시 보기가 같은 차림으로 세계를 새로 차린다 (_setup 은 다음 턴을 열 때 다시 쓴다).
@@ -135,6 +137,9 @@ namespace CatGames.CatMakja.Match
         private bool _isRivalPickLocked;
         private float _pickClosedAt;
         private ItemKind _rivalItem;
+        private ItemKind _rivalMateItem;
+        private bool _isAllyPickLocked;
+        private ItemKind _allyItem;
 
         public OnlineDirector(OnlineTicket ticket, SimConfig config, FeelSettingsAsset feel)
         {
@@ -148,6 +153,8 @@ namespace CatGames.CatMakja.Match
             if (_myPlace == OnlinePlan.NoPlace) throw new ArgumentException("이 기기의 사람이 경기에 없다", nameof(ticket));
             _myTeam = OnlinePlan.TeamOfPlace(_myPlace);
             _rivalPlace = OnlinePlan.NoPlace;
+            _rivalMatePlace = OnlinePlan.NoPlace;
+            _allyPlace = OnlinePlan.NoPlace;
             _hasPicks = true;
             for (int place = 0; place < OnlinePlan.PlaceCount; place++)
             {
@@ -158,7 +165,9 @@ namespace CatGames.CatMakja.Match
                 if (place == _myPlace) continue;
                 _others[_otherCount] = _plan.Owner(place);
                 _otherPlaces[_otherCount++] = place;
-                if (_rivalPlace == OnlinePlan.NoPlace && OnlinePlan.TeamOfPlace(place) != _myTeam) _rivalPlace = place;
+                if (OnlinePlan.TeamOfPlace(place) == _myTeam) _allyPlace = place;
+                else if (_rivalPlace == OnlinePlan.NoPlace) _rivalPlace = place;
+                else _rivalMatePlace = place;
             }
 
             feel.CopyTo(_feelTuning);
@@ -215,9 +224,16 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>
         /// 이모트는 손이 쉬는 구간의 것이다: 대진 카드, 전반의 끝과 다시 보기와 교대 카드, 경기의 끝과 결과 (M2 §3.7). 훑기와 준비와 달리는 동안에는 없다.
+        /// 이번 턴을 쉬는 사람 (IsResting) 은 손이 내내 쉰다: 준비와 달리는 동안에도 응원을 보낸다 (M2 S7b). 판의 입력과는 다른 길이라 결과에 닿지 않는다.
         /// 받을 사람이 없으면 없다: 남은 사람이 모두 자리를 비웠거나 끊겼거나, 방장을 잃어 혼자 끝내는 경기다.
         /// </summary>
-        public bool CanEmote => !IsFolded && _stage != MatchStage.Sweep && !IsWalking && HasCompany;
+        public bool CanEmote => !IsFolded && _stage != MatchStage.Sweep && (!IsWalking || IsResting) && HasCompany;
+
+        /// <summary>이번 턴에 내가 판에 없는가: 같은 편의 다른 사람이 달리는 턴이다.</summary>
+        public bool IsResting => PlayerCat == MatchSeat.Absent;
+
+        /// <summary>이 경기에서 우리가 달리는 턴에 내가 쉬는가 (이 판에 달리는 사람은 같은 편의 다른 사람이다).</summary>
+        public bool RestsOnRun => _plan.Runner(_myTeam) != _myPlace;
 
         /// <summary>
         /// 남을 기다리느라 서 있는가: 달리는 중에 남의 입력이 오지 않거나 (IsStalled), 카드의 시간이 다 됐는데 턴이 아직 열리지 않았다.
@@ -322,6 +338,12 @@ namespace CatGames.CatMakja.Match
         /// <summary>상대 편의 사람이 자리를 비워 AI 가 이어받았는가.</summary>
         public bool IsRivalGone => (_noticedMask & TeamMask(1 - _myTeam)) != 0;
 
+        /// <summary>같은 편의 다른 사람이 자리를 비워 AI 가 이어받았는가.</summary>
+        public bool IsAllyGone => (_noticedMask & TeamMask(_myTeam)) != 0;
+
+        /// <summary>마지막으로 자리를 비운 사람이 같은 편인가 (GoneCat 이 가리키는 사람).</summary>
+        public bool IsGoneAlly => _gonePlace != OnlinePlan.NoPlace && OnlinePlan.TeamOfPlace(_gonePlace) == _myTeam;
+
         /// <summary>누구든 다른 사람이 자리를 비워 AI 가 이어받았는가.</summary>
         public bool IsAnyoneGone => _noticedMask != 0;
 
@@ -336,9 +358,21 @@ namespace CatGames.CatMakja.Match
         /// <summary>대진 카드에서 소품을 고르는 중인가. 모두 골랐거나 시간이 다 되면 닫힌다.</summary>
         public bool IsPicking => _isPickOpen && !IsFolded;
 
-        /// <summary>내가 다 골랐다고 잠갔는가, 남들이 모두 잠갔다고 들었는가 (자리를 비운 사람은 잠근 것으로 친다).</summary>
+        /// <summary>내가 다 골랐다고 잠갔는가, 상대 편의 사람들이 모두 잠갔다고 들었는가 (자리를 비운 사람은 잠근 것으로 친다. 상대 편에 사람이 없으면 참이다).</summary>
         public bool IsPickLocked => _isMyPickLocked;
         public bool IsRivalPickLocked => _isRivalPickLocked;
+
+        /// <summary>상대 편에 사람이 있는가 (없으면 협동이다).</summary>
+        public bool HasRival => _rivalPlace != OnlinePlan.NoPlace;
+
+        /// <summary>같은 편의 다른 사람이 잠갔다고 들었는가 (자리를 비웠으면 잠근 것으로 친다). 그런 사람이 없으면 거짓이다.</summary>
+        public bool IsAllyPickLocked => _isAllyPickLocked;
+
+        /// <summary>같은 편의 다른 사람이 지금 고른 소품. 같은 편의 것은 가리지 않는다. 그 자리가 AI 면 None 이다.</summary>
+        public ItemKind AllyItem => _allyItem;
+
+        /// <summary>상대 편의 둘째 사람이 가져갈 소품 (2:2). RivalItem 처럼 닫힐 때까지 None 이다.</summary>
+        public ItemKind RivalMateItem => _rivalMateItem;
 
         /// <summary>
         /// 상대 (상대 편의 첫 사람) 가 가져갈 소품. 고르는 동안에는 None 이다 (가려 둔다): 먼저 보이면 늦게 고르는 쪽이 받아칠 수 있다. 닫히면 드러난다.
@@ -728,8 +762,11 @@ namespace CatGames.CatMakja.Match
             _isPickOpen = _hasPicks;
             _isMyPickLocked = false;
             _isRivalPickLocked = false;
+            _isAllyPickLocked = false;
             _pickClosedAt = 0f;
             _rivalItem = ItemKind.None;
+            _rivalMateItem = ItemKind.None;
+            _allyItem = _hasPicks && _allyPlace != OnlinePlan.NoPlace ? _plan.Item(_allyPlace) : ItemKind.None;
             if (!_hasPicks) return;
             _isPickMine = true;
             _link.Picks.Begin(_plan.TurnOf(0), _plan.Item(_myPlace));
@@ -756,28 +793,39 @@ namespace CatGames.CatMakja.Match
             }
 
             // 턴을 열기 전에 나간 사람의 자리는 처음부터 두뇌가 맡는다 (Open). 나갔거나 끊긴 사람은 기다리지 않는다.
+            bool isEveryoneLocked = true;
             bool isRivalLocked = true;
+            bool isAllyLocked = _allyPlace != OnlinePlan.NoPlace;
             for (int i = 0; i < _otherCount; i++)
             {
                 PickState state = picks.State(_others[i]);
                 if (IsHost && state == PickState.Gone) _goneMask |= 1 << _others[i];
-                if (state < PickState.Locked && IsHere(i)) isRivalLocked = false;
+                if (state >= PickState.Locked || !IsHere(i)) continue;
+                isEveryoneLocked = false;
+                if (_otherPlaces[i] == _allyPlace) isAllyLocked = false;
+                else isRivalLocked = false;
             }
 
             if (!_isPickOpen) return;
 
             // 시간이 다 되면 지금 골라 둔 것으로 간다. 기기마다 제 시계로 잠근다.
             if (!_isMyPickLocked && _stageTime >= _feel.ItemLineupSeconds) LockPick();
-            if (isRivalLocked != _isRivalPickLocked)
+
+            // 같은 편의 것은 고르는 동안에도 보인다 (들은 것이 없으면 방이 정해 준 그대로다)
+            ItemKind allyItem = _allyItem;
+            if (_allyPlace != OnlinePlan.NoPlace && picks.State(_plan.Owner(_allyPlace)) != PickState.None) allyItem = picks.Pick(_plan.Owner(_allyPlace));
+            if (isRivalLocked != _isRivalPickLocked || isAllyLocked != _isAllyPickLocked || allyItem != _allyItem)
             {
                 _isRivalPickLocked = isRivalLocked;
+                _isAllyPickLocked = isAllyLocked;
+                _allyItem = allyItem;
                 PicksChanged?.Invoke();
             }
 
             // 방장은 손님의 마지막 말이 닿을 틈을 두고 닫는다. 손님은 방장이 턴을 열었으면 (차림이 왔다) 더 기다리지 않는다.
             bool isLate = _stageTime >= _feel.ItemLineupSeconds + _feel.PickGraceSeconds;
             bool isOpened = !IsHost && _next != null && _next.Setup != null;
-            if ((_isMyPickLocked && isRivalLocked) || isLate || isOpened) ClosePicks();
+            if ((_isMyPickLocked && isEveryoneLocked) || isLate || isOpened) ClosePicks();
         }
 
         // 고르기가 닫혔다. 방장은 여기서 차림을 정한다: 그 뒤에 온 말은 읽지 않는다.
@@ -795,11 +843,17 @@ namespace CatGames.CatMakja.Match
                 }
 
                 if (_rivalPlace != OnlinePlan.NoPlace) _rivalItem = _plan.Item(_rivalPlace);
+                if (_rivalMatePlace != OnlinePlan.NoPlace) _rivalMateItem = _plan.Item(_rivalMatePlace);
+                if (_allyPlace != OnlinePlan.NoPlace) _allyItem = _plan.Item(_allyPlace);
             }
-            else if (_rivalPlace != OnlinePlan.NoPlace && picks.State(_plan.Owner(_rivalPlace)) == PickState.Locked)
+            else
             {
                 // 손님이 보는 것은 잠근 것이다 (바뀌지 않는다). 못 들었으면 가린 채 두고 차림이 오면 안다.
-                _rivalItem = picks.Pick(_plan.Owner(_rivalPlace));
+                if (_rivalPlace != OnlinePlan.NoPlace && picks.State(_plan.Owner(_rivalPlace)) == PickState.Locked) _rivalItem = picks.Pick(_plan.Owner(_rivalPlace));
+                if (_rivalMatePlace != OnlinePlan.NoPlace && picks.State(_plan.Owner(_rivalMatePlace)) == PickState.Locked)
+                {
+                    _rivalMateItem = picks.Pick(_plan.Owner(_rivalMatePlace));
+                }
             }
 
             PicksChanged?.Invoke();
@@ -813,15 +867,25 @@ namespace CatGames.CatMakja.Match
             if (_isPickOpen) ClosePicks();
             int runs = _plan.RunningTeam(half);
             ItemKind mine = _plan.Item(_myPlace);
+            ItemKind rival = _rivalItem;
+            ItemKind rivalMate = _rivalMateItem;
+            ItemKind ally = _allyItem;
             for (int seat = 0; seat < OnlinePlan.SeatCount; seat++)
             {
                 int place = _plan.PlaceAt(runs, seat);
-                if (_plan.IsHuman(place)) _plan.SetItem(place, setup.Item(seat));
+                if (!_plan.IsHuman(place)) continue;
+                _plan.SetItem(place, setup.Item(seat));
+
+                // 이 차림에 선 사람의 것만 고친다: 이번 턴을 쉬는 사람의 것은 아직 실려 오지 않았다 (들은 것을 그대로 둔다)
+                if (place == _rivalPlace) rival = setup.Item(seat);
+                else if (place == _rivalMatePlace) rivalMate = setup.Item(seat);
+                else if (place == _allyPlace) ally = setup.Item(seat);
             }
 
-            ItemKind rival = _rivalPlace != OnlinePlan.NoPlace ? _plan.Item(_rivalPlace) : ItemKind.None;
-            bool isSame = mine == _plan.Item(_myPlace) && _rivalItem == rival;
+            bool isSame = mine == _plan.Item(_myPlace) && _rivalItem == rival && _rivalMateItem == rivalMate && _allyItem == ally;
             _rivalItem = rival;
+            _rivalMateItem = rivalMate;
+            _allyItem = ally;
             EndPicks();
 
             // 고르기의 화면은 대진 카드의 것이다: 후반의 차림이 고친 것은 판만 안다
@@ -1154,10 +1218,13 @@ namespace CatGames.CatMakja.Match
         }
 
         // 이모트는 이 경기의 사람이 보낸 것만 듣는다. 손이 바쁜 구간에 온 것은 보이지 않는다 (규칙을 지키는 기기는 그때 보내지 않는다).
+        // 이번 턴을 쉬는 사람의 응원은 달리는 동안에도 듣는다: 보이는 자리와 소리의 크기는 화면이 정한다 (뛰는 사람을 가리지 않게).
         private void OnEmoteHeard(int peer, int emote)
         {
             int place = peer == _link.LocalId ? OnlinePlan.NoPlace : _plan.PlaceOf(peer);
-            if (place != OnlinePlan.NoPlace && CanEmote) EmoteHeard?.Invoke(place, (EmoteKind)emote);
+            if (place == OnlinePlan.NoPlace) return;
+            bool isCheer = IsWalking && !IsFolded && _plan.SeatOf(_plan.RunningTeam(_half), place) == OnlinePlan.NoSeat;
+            if (CanEmote || isCheer) EmoteHeard?.Invoke(place, (EmoteKind)emote);
         }
 
         // 그리기와 가장자리를 예측 세계에 맞춘다

@@ -65,6 +65,13 @@ namespace CatGames.CatMakja.Match
 
         // 이 경기를 연 방. 방에서 온 경기가 아니면 null 이다.
         private RoomDesk _desk;
+
+        // 방에서 온 경기의 시리즈 (M2 D5): 길이 (0 이면 방의 경기가 아니다), 몇째 판 (0 부터), 우리와 상대의 승수, 이 판으로 끝났는가
+        private int _roomGames;
+        private int _roomGame;
+        private int _ourWins;
+        private int _theirWins;
+        private bool _isSeriesOver;
         private bool _hasBegun;
         private bool _isResultShown;
 
@@ -278,7 +285,12 @@ namespace CatGames.CatMakja.Match
                 Mutator = IsOnline ? null : _match.Plan.Mutator,
             };
             _run?.Describe(ref lineup);
-            if (IsOnline) _match.DescribeHumans(ref lineup);
+            if (IsOnline)
+            {
+                _match.DescribeHumans(ref lineup);
+                DescribeSeries(ref lineup);
+            }
+
             _bus.Publish(lineup);
             _people?.ShowPicks();
             _bus.Publish(new MatchBegan());
@@ -310,9 +322,26 @@ namespace CatGames.CatMakja.Match
         {
             // 방장의 경기가 결과에 닿았다: 방이 결과 단계로 간다 (손님이 부르면 아무 일도 없다)
             _isResultShown = true;
-            if (IsOnline) _desk?.EndMatch(_match.Online.WinnerTeam);
+            if (IsOnline)
+            {
+                _desk?.EndMatch(_match.Online.WinnerTeam);
+                SettleSeries();
+            }
+
             var ready = new ResultReady { Mode = Mode, Next = IsOnline ? RoomNext() : ResultNext.Again, News = _news };
-            if (IsOnline) ready.Note = RoomNote(ready.Next);
+            if (IsOnline)
+            {
+                ready.Note = RoomNote(ready.Next);
+                if (_roomGames > RoomMatch.SingleGame)
+                {
+                    ready.IsSeries = true;
+                    ready.OurWins = _ourWins;
+                    ready.TheirWins = _theirWins;
+                    ready.RoomGame = _roomGame + 1;
+                    ready.IsSeriesOver = _isSeriesOver;
+                }
+            }
+
             _run?.Describe(ref ready);
             _bus.Publish(ready);
             _bus.Publish(MatchReadout.End(_match.State));
@@ -399,7 +428,7 @@ namespace CatGames.CatMakja.Match
             if (IsOnline)
             {
                 // 큰 단추가 하는 일 그대로다: 한 판 더를 방에 내거나 (모두가 내면 방이 새 경기를 연다), 방으로 가거나, 나간다
-                if (_isResultShown && RoomNext() == ResultNext.OnlineAgain)
+                if (_isResultShown && IsVote(RoomNext()))
                 {
                     _desk.Vote(RoomVote.Again);
                     PublishRoomResult();
@@ -556,18 +585,62 @@ namespace CatGames.CatMakja.Match
             Leave();
         }
 
-        // 결과 카드의 큰 단추가 지금 하는 일: 친구가 방에 있으면 한 판 더, 방만 남았으면 방으로, 방이 없으면 나가기
+        // 결과 카드의 큰 단추가 지금 하는 일: 친구가 방에 있으면 한 판 더 (시리즈의 도중이면 다음 판), 방만 남았으면 방으로, 방이 없으면 나가기
         private ResultNext RoomNext()
         {
             if (_desk == null || _desk.Stage != DeskStage.Joined) return ResultNext.Leave;
-            return _desk.HasFriend ? ResultNext.OnlineAgain : ResultNext.Room;
+            if (!_desk.HasFriend) return ResultNext.Room;
+            return _roomGames > RoomMatch.SingleGame && !_isSeriesOver ? ResultNext.OnlineNext : ResultNext.OnlineAgain;
+        }
+
+        // 모두가 눌러야 열리는 일인가 (한 판 더, 다음 판): 방에 뜻을 낸다
+        private static bool IsVote(ResultNext next)
+        {
+            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext;
+        }
+
+        // 방에서 온 경기가 시리즈의 몇째 판인가. 대진 카드가 뜰 때의 방을 적어 둔다: 결과 카드는 여기에 이 판의 승패를 더해 보인다
+        // (방장의 결과가 손님에게 닿기 전에도 승수가 맞고, 그 뒤에 방이 다음 판으로 넘어가도 흔들리지 않는다).
+        private void DescribeSeries(ref LineupReady lineup)
+        {
+            _roomGames = 0;
+            _isSeriesOver = false;
+            if (!IsRoomOpen || _desk.Room.State.Phase != RoomPhase.Match) return;
+            RoomMatch match = _desk.Room.State.Match;
+            if (match.Seed != _match.Online.Plan.Seed) return;
+            int team = _match.Online.MyTeam;
+            _roomGames = match.Games;
+            _roomGame = match.Game;
+            _ourWins = match.Wins(team);
+            _theirWins = match.Wins(1 - team);
+            lineup.RoomGames = _roomGames;
+            if (_roomGames <= RoomMatch.SingleGame) return;
+            lineup.Game = _roomGame;
+            lineup.OurWins = _ourWins;
+            lineup.TheirWins = _theirWins;
+        }
+
+        // 이 판의 승패를 시리즈에 더한다. 혼자 끝낸 경기 (방장을 잃었다) 는 세지 않는다: 그 결과는 이 기기만의 것이고 방도 닫혔다.
+        private void SettleSeries()
+        {
+            if (_roomGames <= RoomMatch.SingleGame) return;
+            if (!IsRoomOpen || _match.Online.IsAlone)
+            {
+                _roomGames = 0;
+                return;
+            }
+
+            if (_match.State.PlayerWon) _ourWins++;
+            else _theirWins++;
+            int need = (_roomGames / 2) + 1;
+            _isSeriesOver = _ourWins >= need || _theirWins >= need;
         }
 
         // 한 판 더를 할 수 없는 까닭의 한마디. 경기가 어떻게 끝났는가 (혼자 끝냈다, AI 가 이어 뛰었다) 가 먼저다.
         private ResultNote RoomNote(ResultNext next)
         {
             ResultNote note = _people != null ? _people.Note : ResultNote.None;
-            if (_desk == null || note != ResultNote.None || next == ResultNext.OnlineAgain) return note;
+            if (_desk == null || note != ResultNote.None || IsVote(next)) return note;
             return next == ResultNext.Room ? ResultNote.FriendLeft : ResultNote.RoomClosed;
         }
 
@@ -575,7 +648,7 @@ namespace CatGames.CatMakja.Match
         {
             ResultNext next = RoomNext();
             bool isFriendWaiting = false;
-            if (next == ResultNext.OnlineAgain)
+            if (IsVote(next))
             {
                 Room room = _desk.Room;
                 for (int seat = 0; seat < RoomState.SeatCount; seat++)

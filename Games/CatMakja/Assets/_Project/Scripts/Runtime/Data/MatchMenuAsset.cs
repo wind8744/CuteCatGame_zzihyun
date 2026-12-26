@@ -26,6 +26,7 @@ namespace CatGames.CatMakja.Data
         public int LevelCount => _levels.Length;
         public int MutatorCount => _mutators.Length;
         public int NormalLevel => _normalLevel;
+        public int GentleLevel => _gentleLevel;
 
         public CourseAsset GetCourse(int index)
         {

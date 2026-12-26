@@ -86,7 +86,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public RoomPeer AddPeer(RoomIdentity identity, Action<RoomSetup> adjust)
         {
             OnlineKitAsset kit = Kit;
-            var setup = new RoomSetup(RoomPlans.LimitsOf(kit.Menu, kit.Furs, ItemKind.Yarn), identity) { Seed = 20261225u + (uint)_peers.Count };
+            // 방의 규칙은 게임의 문과 같다 (M2 S7b: 넷까지, 한 편에 둘까지)
+            var setup = new RoomSetup(RoomPlans.LimitsOf(kit.Menu, kit.Furs, ItemKind.Yarn), identity)
+            {
+                Seed = 20261225u + (uint)_peers.Count,
+                Rules = RoomPlans.OpenRules(),
+            };
             adjust?.Invoke(setup);
             var peer = new RoomPeer(setup, kit.BuildConfig, kit.Feel);
             _peers.Add(peer);

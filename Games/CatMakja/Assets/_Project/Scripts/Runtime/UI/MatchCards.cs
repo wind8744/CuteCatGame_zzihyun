@@ -20,6 +20,9 @@ namespace CatGames.CatMakja.UI
         // 교대 카드의 두 모습: 이번에 달린다, 이번에 막는다
         [SerializeField] private GameObject _swapRun;
         [SerializeField] private GameObject _swapBlock;
+
+        // 우리가 달릴 차례인데 이 판에 달리는 사람이 짝꿍이다 (M2 S7b): 달리는 모습의 자리에 짝꿍이 서고, 나는 응원한다고 알린다
+        [SerializeField] private GameObject _swapRest;
         [SerializeField] private ScoreLabel _record;
         [SerializeField] private LineupFace[] _faces = Array.Empty<LineupFace>();
 
@@ -35,6 +38,7 @@ namespace CatGames.CatMakja.UI
         private bool _hasStage;
         private MatchStage _stage;
         private bool _isDecider;
+        private bool _playerRests;
 
         private void Awake()
         {
@@ -66,6 +70,7 @@ namespace CatGames.CatMakja.UI
         {
             if (lineup.Mode == MatchMode.Practice) return;
             _isDecider = lineup.IsDecider;
+            _playerRests = lineup.PlayerRests;
             foreach (LineupFace face in _faces) face.Show(lineup);
         }
 
@@ -80,7 +85,9 @@ namespace CatGames.CatMakja.UI
                 // 교대 카드는 다음 턴의 역할을 알린다: 지금 달렸으면 다음에는 막는다
                 bool willRun = !frame.PlayerRuns;
                 Set(_lineup, frame.Stage == MatchStage.Lineup);
-                Set(_swapRun, willRun);
+                bool willRest = willRun && _playerRests;
+                Set(_swapRun, willRun && !willRest);
+                Set(_swapRest, willRest);
                 Set(_swapBlock, !willRun);
                 Set(_swap, isSwap);
                 Set(_skipArea.gameObject, isSwap || frame.Stage == MatchStage.Lineup || frame.Stage == MatchStage.Sweep);

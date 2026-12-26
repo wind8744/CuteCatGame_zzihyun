@@ -139,6 +139,54 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.AreEqual(0, m.Winner);
         }
 
+        // 협동의 AI 수준 (M2 S7b): 방장만, 방 단계에서만 고르고, 협동으로 시작한 경기에만 실린다. 손님도 같은 값을 받는다.
+        [Test]
+        public void Gentle_IsTheHostsChoice_AndOnlyACoopMatchCarriesIt()
+        {
+            RoomBed bed = Coop();
+            Room host = bed.HostRoom;
+            Room guest = bed.Rooms[1];
+            RoomLimits limits = RoomBed.Limits();
+            Assert.AreNotEqual(limits.Level, limits.GentleLevel);
+            Assert.IsTrue(host.State.IsCoop);
+            Assert.IsFalse(host.State.IsGentle);
+
+            Assert.AreEqual(RoomAnswer.NotHost, guest.SetGentle(true));
+            RoomMoves.Ready(bed);
+            int stamp = host.State.Stamp;
+            Assert.AreEqual(RoomAnswer.Ok, host.SetGentle(true));
+            Assert.AreEqual(RoomAnswer.Ok, host.SetGentle(true), "같은 값은 아무것도 바꾸지 않는다");
+            bed.Run(0.5);
+            Assert.IsTrue(guest.State.IsGentle, "손님도 같은 값을 받는다");
+            Assert.AreNotEqual(stamp, host.State.Stamp, "방의 조건이 바뀌었다: 준비가 풀린다");
+            Assert.IsFalse(host.State.IsReady(host.State.SeatOf(1)));
+
+            RoomMoves.Begin(bed);
+            Assert.AreEqual(limits.GentleLevel, host.State.Match.Level);
+            Assert.AreEqual(limits.GentleLevel, guest.State.Match.Level);
+            Assert.AreEqual(RoomAnswer.WrongPhase, host.SetGentle(false), "경기 중에는 바꾸지 않는다");
+            Assert.AreEqual(0, guest.Stats.Broken);
+
+            // 시리즈의 다음 판도 같은 수준이다
+            End(bed, 0);
+            Again(bed);
+            Assert.AreEqual(limits.GentleLevel, guest.State.Match.Level);
+        }
+
+        [Test]
+        public void Gentle_DoesNotTouchAMatchBetweenPeople()
+        {
+            RoomBed bed = RoomBed.Pair();
+            Room host = bed.HostRoom;
+            Assert.IsFalse(host.State.IsCoop);
+            Assert.AreEqual(RoomAnswer.Ok, host.SetGentle(true));
+            bed.Sync();
+            RoomMoves.Begin(bed);
+            Assert.AreEqual(RoomBed.Limits().Level, host.State.Match.Level, "사람끼리 겨루는 경기의 AI 는 늘 보통이다");
+            Assert.AreEqual(RoomBed.Limits().Level, bed.Rooms[1].State.Match.Level);
+            Assert.AreEqual(0, bed.Rooms[1].Stats.Broken);
+        }
+
         [Test]
         public void OneAgainstOne_IsStillOneGame()
         {

@@ -154,6 +154,8 @@ namespace CatGames.CatMakja.Match
 
         public override int GoneCat => _online != null ? _online.GoneCat : -1;
 
+        public override bool IsGoneAlly => _online != null && _online.IsGoneAlly;
+
         /// <summary>아직 못 얻은 소품들 (ItemKind 의 번호가 비트의 자리). 골라도 듣지 않는다.</summary>
         public int LockedItems { get; set; }
 
@@ -398,6 +400,8 @@ namespace CatGames.CatMakja.Match
             lineup.EnemyNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.RivalIndex), CastNames.Scheme);
             lineup.EnemyMateLook = HumanLook(OnlineCast.RivalMateIndex);
             lineup.EnemyMateNameKey = CastNames.HumanKey(_onlineCast.NameOf(OnlineCast.RivalMateIndex), CastNames.Scheme);
+            lineup.RunnerMask = _onlineCast.RunnerMask;
+            lineup.PlayerRests = _online != null && _online.RestsOnRun;
         }
 
         private CatLookAsset HumanLook(int index)

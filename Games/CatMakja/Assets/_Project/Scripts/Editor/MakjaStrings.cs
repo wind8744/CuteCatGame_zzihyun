@@ -327,6 +327,46 @@ namespace CatGames.CatMakja.Editor
         public const string HoldTitle = "online.hold.title";
         public const string HoldNote = "online.hold.note";
 
+        // 사람 2–4명과 협동의 화면 (M2 S7b)
+        public const string RoomModePrefix = "room.mode.";
+        public const string RoomModeHintPrefix = "room.mode.hint.";
+        public const string RoomLevelNormal = "room.level.normal";
+        public const string RoomLevelGentle = "room.level.gentle";
+        public const string OnlineSeries = "online.series";
+        public const string OnlineSeriesAfter = "online.series.after";
+        public const string OnlineSeriesWon = "online.series.won";
+        public const string OnlineSeriesLost = "online.series.lost";
+        public const string ResultNextOnline = "online.result.next";
+        public const string ResultNextFriend = "online.result.next.friend";
+        public const string CardTurnPrefix = "card.turn.";
+        public const string CardNextRest = "card.nextRest";
+        public const string HudRest = "hud.rest";
+        public const string BannerRest = "banner.rest";
+        public const string BannerRestHint = "banner.restHint";
+        public const string RestThenBlock = "hud.rest.thenBlock";
+        public const string RestThenRun = "hud.rest.thenRun";
+        public const string RestLast = "hud.rest.last";
+
+        /// <summary>지금의 모양과 형식의 글 (RoomShape 의 차례).</summary>
+        public static string[] RoomModeKeys()
+        {
+            return Array.ConvertAll((RoomShape[])Enum.GetValues(typeof(RoomShape)), shape => RoomModePrefix + shape);
+        }
+
+        /// <summary>그 모양의 귀띔 (RoomShape 의 차례). 협동의 자리에는 AI 의 수준이 선다.</summary>
+        public static string[] RoomModeHintKeys()
+        {
+            return Array.ConvertAll((RoomShape[])Enum.GetValues(typeof(RoomShape)), shape => shape == RoomShape.Coop ? RoomLevelNormal : RoomModeHintPrefix + shape);
+        }
+
+        /// <summary>
+        /// 같은 편에 사람이 또 있을 때 대진 카드가 알리는 한 줄의 차례 (LineupCard): 내가 달리고 먼저, 내가 달리고 나중, 짝꿍이 달리고 먼저, 짝꿍이 달리고 나중.
+        /// </summary>
+        public static string[] CardTurnKeys()
+        {
+            return new[] { CardTurnPrefix + "meFirst", CardTurnPrefix + "meSecond", CardTurnPrefix + "mateFirst", CardTurnPrefix + "mateSecond" };
+        }
+
         /// <summary>방에 들어가지 못했거나 방이 닫힌 까닭의 글 (RoomTrouble 의 차례). None 의 자리는 빈 글이다.</summary>
         public static string[] TroubleKeys()
         {
@@ -658,12 +698,13 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultNotePrefix + ResultNote.RivalGone, "상대가 나가 AI가 이어 뛰었어요", "Rival left: an AI finished the run"),
                 new MakjaLine(ResultNotePrefix + ResultNote.FriendLeft, "친구가 방을 나갔어요", "Your friend left the room"),
                 new MakjaLine(ResultNotePrefix + ResultNote.RoomClosed, "방이 닫혔어요", "The room has closed"),
+                new MakjaLine(ResultNotePrefix + ResultNote.AllyGone, "짝꿍이 나가 AI가 이어 뛰었어요", "Partner left: an AI finished the run"),
 
                 // 친구와 온라인 (M2 S6b). 처음 온 사람이 설명 없이 1분 안에 시작하게: 무엇을 하는지 한 번, 그 뒤로는 단추의 글이 길을 말한다.
                 new MakjaLine(TitleOnline, "친구와 온라인", "Play Online"),
                 new MakjaLine(OnlineIntroTitle, "친구와 온라인", "Play Online"),
-                new MakjaLine(OnlineIntroMeet, "친구와 1:1로 겨뤄요", "Play 1-on-1 with a friend"),
-                new MakjaLine(OnlineIntroCode, "한 명이 방을 만들고, 다른 한 명이 방 코드를 넣으면 만나요", "One of you creates a room, the other joins with its code"),
+                new MakjaLine(OnlineIntroMeet, "친구 넷까지, 겨루거나 한편이 돼요", "Up to 4 friends: face off or team up"),
+                new MakjaLine(OnlineIntroCode, "한 명이 방을 만들고, 나머지는 방 코드를 넣으면 만나요", "One of you creates a room, the others join with its code"),
                 new MakjaLine(OnlineIntroSave, "온라인 경기는 내 기록과 진행을 바꾸지 않아요", "Online matches never change your records or progress"),
                 new MakjaLine(OnlineIntroOk, "알겠어요", "Got It"),
                 new MakjaLine(OnlineDoorNote, "방을 만들면 친구에게 알려 줄 코드가 나와요", "Create a room to get a code for your friend"),
@@ -720,7 +761,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(RoomTagAi, "AI", "AI"),
                 new MakjaLine(RoomMine, "나", "You"),
                 new MakjaLine(RoomAnyCourse, "아무 코스나", "Any Course"),
-                new MakjaLine(RoomMove, "자리 옮기기", "Switch Seat"),
+                new MakjaLine(RoomMove, "편 바꾸기", "Switch Team"),
                 new MakjaLine(RoomStart, "경기 시작", "Start Match"),
                 new MakjaLine(RoomReady, "준비 완료!", "I'm Ready!"),
                 new MakjaLine(RoomUnready, "준비 풀기", "Not Ready"),
@@ -752,6 +793,40 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultToRoom, "방으로", "To Room"),
                 new MakjaLine(HoldTitle, "친구의 기기를 기다리는 중", "Waiting for your friend's device"),
                 new MakjaLine(HoldNote, "경기를 여는 데 조금 걸리고 있어요", "The match is taking a moment to open"),
+
+                // 사람 2–4명과 협동 (M2 S7b). 방 화면의 모양 한 줄: 지금 시작하면 무엇으로 열리는가와 그 모양의 귀띔.
+                new MakjaLine(RoomModePrefix + RoomShape.Alone, "친구를 기다리는 중", "Waiting for friends"),
+                new MakjaLine(RoomModePrefix + RoomShape.Duel, "1:1 (한 판)", "1-on-1 (one game)"),
+                new MakjaLine(RoomModePrefix + RoomShape.Coop, "함께 AI에 맞서기 (먼저 2승)", "Co-op vs AI (first to 2)"),
+                new MakjaLine(RoomModePrefix + RoomShape.TwoOnOne, "2 대 1 (먼저 2승)", "2-on-1 (first to 2)"),
+                new MakjaLine(RoomModePrefix + RoomShape.TwoOnTwo, "2:2 (먼저 2승)", "2-on-2 (first to 2)"),
+                new MakjaLine(RoomModeHintPrefix + RoomShape.Alone, "넷까지 모여 편을 짤 수 있어요", "Up to four can join and pick sides"),
+                new MakjaLine(RoomModeHintPrefix + RoomShape.Duel, "편을 바꾸면 둘이 함께 AI에 맞서요", "Switch teams to play co-op vs AI"),
+                new MakjaLine(RoomModeHintPrefix + RoomShape.TwoOnOne, "둘인 편은 판마다 번갈아 달려요", "The pair takes turns each game"),
+                new MakjaLine(RoomModeHintPrefix + RoomShape.TwoOnTwo, "같은 편끼리 판마다 번갈아 달려요", "Teammates take turns each game"),
+                new MakjaLine(RoomLevelNormal, "AI 상대: 보통", "AI rivals: Normal"),
+                new MakjaLine(RoomLevelGentle, "AI 상대: 순한 맛", "AI rivals: Mild"),
+
+                // 시리즈: 대진 카드의 몇째 판과 승수, 결과 카드의 승수 (도중, 끝), 큰 단추
+                new MakjaLine(OnlineSeries, "{2}번째 판, 우리 {0} : {1} 상대", "Game {2}, Us {0} : {1} Them"),
+                new MakjaLine(OnlineSeriesAfter, "{2}번째 판 끝! 우리 {0} : {1} 상대", "Game {2} done! Us {0} : {1} Them"),
+                new MakjaLine(OnlineSeriesWon, "시리즈 승리! 우리 {0} : {1} 상대", "Series won! Us {0} : {1} Them"),
+                new MakjaLine(OnlineSeriesLost, "시리즈는 내줬다. 우리 {0} : {1} 상대", "Series lost. Us {0} : {1} Them"),
+                new MakjaLine(ResultNextOnline, "다음 판", "Next Game"),
+                new MakjaLine(ResultNextFriend, "다음 판! 친구가 기다려요", "Next Game! Friend's Ready"),
+
+                // 같은 편에 사람이 또 있다: 이 판에 누가 달리는가, 쉬는 턴
+                new MakjaLine(CardTurnPrefix + "meFirst", "이번 판은 내가 달려요. 우리가 먼저!", "You run this game. We go first!"),
+                new MakjaLine(CardTurnPrefix + "meSecond", "이번 판은 내가 달려요. 먼저 막아요", "You run this game. We block first"),
+                new MakjaLine(CardTurnPrefix + "mateFirst", "이번 판은 짝꿍이 달려요. 우리가 먼저!", "Partner runs this game. We go first!"),
+                new MakjaLine(CardTurnPrefix + "mateSecond", "이번 판은 짝꿍이 달려요. 먼저 막아요", "Partner runs this game. We block first"),
+                new MakjaLine(CardNextRest, "이번엔 짝꿍이 달린다", "Partner's turn to run"),
+                new MakjaLine(HudRest, "응원", "CHEER"),
+                new MakjaLine(BannerRest, "응원하자!", "Cheer them on!"),
+                new MakjaLine(BannerRestHint, "이번 턴은 짝꿍이 달려요", "Your partner runs this turn"),
+                new MakjaLine(RestThenBlock, "지금은 응원! 다음 턴에 함께 막아요", "Cheer now. You block next turn"),
+                new MakjaLine(RestThenRun, "지금은 응원! 다음 판엔 내가 달려요", "Cheer now. You run next game"),
+                new MakjaLine(RestLast, "지금은 응원! 이번 판의 마지막 턴이에요", "Cheer now. Last turn of this game"),
                 new MakjaLine(PickReady, "골랐어요!", "Ready!"),
                 new MakjaLine(PickMineChoosing, "나: 고르는 중", "You: choosing"),
                 new MakjaLine(PickMineLocked, "나: 다 골랐어요!", "You: ready!"),
@@ -883,6 +958,35 @@ namespace CatGames.CatMakja.Editor
             }
 
             return changed;
+        }
+
+        /// <summary>
+        /// 고친 시작 글을 표에 다시 쓴다 (AddMissing 은 표에 이미 있는 글을 둔다). 고른 키만, 두 언어 모두. 키 id 는 그대로다. 다시 쓴 칸의 수를 돌려준다.
+        /// </summary>
+        public static int Reword(IReadOnlyList<string> keys)
+        {
+            StringTableCollection collection = LocalizationEditorSettings.GetStringTableCollection(GameText.TableName);
+            if (collection == null) throw new InvalidOperationException("문구의 표가 없다: " + GameText.TableName);
+            MakjaLine[] lines = Lines();
+            int written = 0;
+            foreach (string code in LocaleCodes())
+            {
+                var table = (StringTable)collection.GetTable(new LocaleIdentifier(code));
+                foreach (string key in keys)
+                {
+                    MakjaLine line = Array.Find(lines, l => l.Key == key);
+                    if (line.Key == null) throw new ArgumentException("없는 문구의 키다: " + key, nameof(keys));
+                    StringTableEntry entry = table.GetEntry(key);
+                    if (entry == null) throw new InvalidOperationException("표에 없는 키다 (빌더를 먼저 돌린다): " + code + "/" + key);
+                    if (entry.Value == line.Get(code)) continue;
+                    entry.Value = line.Get(code);
+                    EditorUtility.SetDirty(table);
+                    written++;
+                }
+            }
+
+            if (written > 0) AssetDatabase.SaveAssets();
+            return written;
         }
     }
 }

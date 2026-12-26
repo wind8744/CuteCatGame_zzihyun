@@ -14,6 +14,8 @@ namespace CatGames.CatMakja.UI
     /// 온라인 경기의 이모트 줄 (M2 §3.7): 단추 넷 (야옹 인사, 기쁨, 놀람, 시무룩) 과 두 사람의 말풍선. 글이 없다: 내 고양이의 자세 그림과 목소리뿐이다.
     /// 손이 쉬는 구간 (MatchFrame.CanEmote: 대진 카드, 전반 끝과 교대, 경기 끝과 결과) 에만 보인다. 달리는 동안과 혼자 하는 경기에는 없다.
     /// 보내기를 청할 뿐이다 (EmoteRequested). 보냈거나 받은 것은 EmoteShown 으로 돌아오고 그때 그림과 소리를 낸다. 하나를 보내면 줄이 1 초 쉰다.
+    /// 응원 (M2 S7b): 이번 턴을 쉬는 사람에게는 달리는 동안에도 줄이 열린다 (조작이 없으니 줄은 아래 자리에 선다).
+    /// 뛰는 사람이 받은 응원은 화면 위 구석의 작은 말풍선과 낮춘 소리로만 온다: 고양이도 엄지도 가리지 않는다.
     /// </summary>
     public sealed class EmoteBar : MonoBehaviour
     {
@@ -24,6 +26,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Image[] _faces = Array.Empty<Image>();
         [SerializeField] private EmoteBubble _mine;
         [SerializeField] private EmoteBubble _theirs;
+
+        // 내 손이 바쁜 동안 (달리는 중) 받은 응원의 말풍선: 화면 위 구석에 작게 뜬다
+        [SerializeField] private EmoteBubble _cheer;
 
         // 사람이 모는 고양이의 목소리 (둘 다 주인공의 몸이다)
         [SerializeField] private CatVoice _voice;
@@ -48,6 +53,9 @@ namespace CatGames.CatMakja.UI
         // 두 사람의 목소리가 같아 자리와 높이로 가른다: 내 것은 왼쪽, 상대의 것은 오른쪽에서 조금 높게
         [SerializeField] private float _pan = 0.35f;
         [SerializeField] private float _theirPitch = 1.12f;
+
+        // 달리는 중에 받은 응원의 소리 크기: 판의 소리 (밀치기, 장치) 를 덮지 않는다
+        [SerializeField] private float _cheerVolume = 0.45f;
 
         private EventBus _bus;
         private Action _place;
@@ -150,7 +158,7 @@ namespace CatGames.CatMakja.UI
         {
             _canEmote = frame.CanEmote;
             if (!_canEmote) _openFor = 0f;
-            bool isOverField = MatchControls.ShowsControls(frame.Stage);
+            bool isOverField = MatchControls.ShowsControls(frame.Stage) && !frame.IsResting;
             if (isOverField == _isOverField) return;
 
             // 사라지는 중에는 옮기지 않는다 (카드가 닫힐 때 옅어지는 줄과 떠 있던 말풍선이 화면 가운데로 튀지 않게). 줄이 떠야 할 때나 다 사라진 뒤에 옮긴다.
@@ -162,11 +170,13 @@ namespace CatGames.CatMakja.UI
 
         private void OnEmoteShown(EmoteShown shown)
         {
-            (shown.IsMine ? _mine : _theirs).Show(shown.Emote, shown.Look);
+            // 줄이 닫힌 동안 온 남의 것은 쉬는 사람의 응원이다 (나는 뛰는 중이다)
+            bool isCheer = !shown.IsMine && !_canEmote;
+            (shown.IsMine ? _mine : (isCheer ? _cheer : _theirs)).Show(shown.Emote, shown.Look);
             if (shown.IsMine) _restLeft = _restSeconds;
             if (Services.TryGet(out SoundPlayer player))
             {
-                player.Play(_voice.Get(VoiceOf(shown.Emote)), 1f, shown.IsMine ? 1f : _theirPitch, shown.IsMine ? -_pan : _pan);
+                player.Play(_voice.Get(VoiceOf(shown.Emote)), isCheer ? _cheerVolume : 1f, shown.IsMine ? 1f : _theirPitch, shown.IsMine ? -_pan : _pan);
             }
 
             Draw();

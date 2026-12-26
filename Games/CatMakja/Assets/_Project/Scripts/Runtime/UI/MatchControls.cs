@@ -66,6 +66,9 @@ namespace CatGames.CatMakja.UI
         private ItemKind _shownItem;
         private bool _isPaused;
 
+        // 이번 턴을 쉰다 (같은 편의 다른 사람이 달린다): 누를 수 없는 조작은 보이지도 잡히지도 않는다
+        private bool _isResting;
+
         // 그림이 보이는 만큼 (0..1). 카드가 뜨면 0 으로 간다.
         private float _shown;
 
@@ -153,7 +156,13 @@ namespace CatGames.CatMakja.UI
         private void OnMatchFrame(MatchFrame frame)
         {
             float time = ScreenClock.Now;
-            bool isShown = !_isPaused && ShowsControls(frame.Stage);
+            if (frame.IsResting != _isResting)
+            {
+                _isResting = frame.IsResting;
+                SetLocked(_isPaused || _isResting);
+            }
+
+            bool isShown = !_isPaused && !_isResting && ShowsControls(frame.Stage);
 
             // 카드가 덮을 때는 곧바로 감춘다 (카드 위에 남은 단추가 눌릴 것처럼 보인다). 돌아올 때만 스르르 나타난다.
             float shown = isShown ? Mathf.MoveTowards(_shown, 1f, _showPerSecond * ScreenClock.Delta) : 0f;
@@ -201,6 +210,7 @@ namespace CatGames.CatMakja.UI
         private void OnMatchBegan(MatchBegan message)
         {
             FollowHand();
+            _isResting = false;
             SetLocked(false);
         }
 
@@ -208,7 +218,7 @@ namespace CatGames.CatMakja.UI
         private void OnPauseChanged(PauseChanged change)
         {
             FollowHand();
-            SetLocked(change.IsPaused);
+            SetLocked(change.IsPaused || _isResting);
             _isPaused = change.IsPaused;
             if (_isPaused)
             {

@@ -37,5 +37,8 @@ namespace CatGames.CatMakja.Net
         /// 로드가 느린 기기를 두고 먼저 시작하지 않는다.
         /// </summary>
         Loaded = 9,
+
+        /// <summary>협동 (사람들이 AI 팀과 겨루는 경기) 의 AI 를 순한 수준으로 둔다·푼다 (a = 1·0). 방장만.</summary>
+        Gentle = 10,
     }
 }

@@ -10,7 +10,7 @@ namespace CatGames.CatMakja.Net
     internal static class RoomWire
     {
         /// <summary>방 규약의 번호. 메시지의 모양이나 규칙이 바뀌면 올린다: 다른 번호끼리는 방에서 만나지 않는다.</summary>
-        public const int Version = 3;
+        public const int Version = 4;
 
         public const int Hello = 1;
         public const int Ask = 2;

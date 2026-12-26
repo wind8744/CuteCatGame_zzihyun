@@ -46,6 +46,9 @@ namespace CatGames.CatMakja.Match
         /// </summary>
         public virtual int GoneCat => -1;
 
+        /// <summary>온라인 경기에서 마지막으로 자리를 비운 사람이 같은 편인가 (중계가 상대가 나간 것과 다른 말로 알린다).</summary>
+        public virtual bool IsGoneAlly => false;
+
         /// <summary>지금 도는 경기. 판을 차리기 전에는 null 이다.</summary>
         public abstract IMatchState State { get; }
 

@@ -16,5 +16,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>결과를 보는 사이 방이 닫혔다 (방장이 나갔다, 연결이 끊겼다).</summary>
         RoomClosed,
+
+        /// <summary>같은 편의 사람이 나가 AI 가 이어 뛰었다 (상대는 그대로다).</summary>
+        AllyGone,
     }
 }

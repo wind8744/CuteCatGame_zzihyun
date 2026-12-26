@@ -12,7 +12,8 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatMakja.Editor
 {
     /// <summary>
-    /// 방 화면 (`UI_Room`, M2 S6b) 을 만든다. 위에서부터: 방 코드와 복사, 방장의 한 줄, 자리 넷 (내 편이 왼쪽), 코스와 자리 옮기기, 지금의 한 줄, 큰 단추, 나가기.
+    /// 방 화면 (`UI_Room`, M2 S6b) 을 만든다. 위에서부터: 방 코드와 복사, 방장의 한 줄, 자리 넷 (내 편이 왼쪽), 지금의 모양 (S7b), 코스와 편 바꾸기,
+    /// 지금의 한 줄, 큰 단추, 나가기.
     /// 칸 하나가 단추 하나다 (자유 대전과 같다): 누르면 다음 것으로 바뀐다. 새 그림은 없다.
     /// 코드 판의 복사 단추 왼쪽은 비워 둔다: 공유 단추 (S6c) 가 들어올 자리다.
     /// </summary>
@@ -21,15 +22,18 @@ namespace CatGames.CatMakja.Editor
         internal const string CanvasName = "UI_Room";
 
         private const float SideX = 229f;
-        private const float CodeY = 520f;
-        private const float NoteY = 398f;
-        private const float TeamY = 340f;
-        private const float UpperSeatY = 215f;
-        private const float LowerSeatY = 15f;
-        private const float ChoiceY = -172f;
-        private const float StatusY = -305f;
-        private const float MainY = -440f;
-        private const float LeaveY = -612f;
+        private const float CardHeight = 1700f;
+        private const float TitleY = 767f;
+        private const float CodeY = 615f;
+        private const float NoteY = 493f;
+        private const float TeamY = 435f;
+        private const float UpperSeatY = 310f;
+        private const float LowerSeatY = 110f;
+        private const float ModeY = -78f;
+        private const float ChoiceY = -240f;
+        private const float StatusY = -373f;
+        private const float MainY = -525f;
+        private const float LeaveY = -708f;
         private const float FaceSize = 116f;
 
         // 코드 줄의 오른쪽: 공유, 복사. 공유 창이 없는 곳에서는 공유 단추가 없고 복사는 제자리다.
@@ -41,13 +45,14 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 Middle = CardBuilder.Middle;
         private static readonly Vector2 SeatSize = new Vector2(440f, 190f);
         private static readonly Vector2 HalfSize = new Vector2(440f, CardBuilder.MinTouch);
+        private static readonly Vector2 ModeSize = new Vector2(898f, CardBuilder.MinTouch);
 
         public static RoomPage Build(int order)
         {
             RectTransform canvas = SceneKit.CreateCanvas(CanvasName, order, true);
-            Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, 1510f));
+            Image card = CardBuilder.Card(canvas, Vector2.zero, new Vector2(1000f, CardHeight));
             Transform root = card.transform;
-            CardBuilder.Label(root, "Title", MakjaStrings.RoomTitle, new Vector2(0f, 672f), new Vector2(820f, 104f), CardBuilder.TitleFont * 0.8f, UiPalette.Ink);
+            CardBuilder.Label(root, "Title", MakjaStrings.RoomTitle, new Vector2(0f, TitleY), new Vector2(820f, 104f), CardBuilder.TitleFont * 0.8f, UiPalette.Ink);
 
             // 누르지 않는 판이라 색이 다르다. 코드는 방 서비스가 준 글자 그대로다 (표에서 오지 않는다).
             Image codePlate = SceneKit.CreateImage(root, "Code", CardBuilder.InnerPanel, Middle, new Vector2(0f, CodeY), new Vector2(898f, 170f));
@@ -71,6 +76,15 @@ namespace CatGames.CatMakja.Editor
                 Seat(root, "SeatRival", BalanceReport.Nabi, new Vector2(SideX, UpperSeatY), 0.55f),
                 Seat(root, "SeatRivalMate", BalanceReport.Mochi, new Vector2(SideX, LowerSeatY), 0.8f),
             };
+
+            // 지금 시작하면 무엇으로 열리는가와 그 모양의 귀띔. 협동이면 귀띔의 자리가 AI 의 수준이고, 방장에게는 화살이 있어 눌러 바꾼다.
+            string[] modes = MakjaStrings.RoomModeKeys();
+            string[] modeHints = MakjaStrings.RoomModeHintKeys();
+            Image modePlate = SceneKit.CreateImage(root, "Mode", CardBuilder.InnerPanel, Middle, new Vector2(0f, ModeY), ModeSize);
+            Button mode = SceneKit.AddPlainButton(modePlate, SoundId.UiTap);
+            TextMeshProUGUI modeTitle = CardBuilder.Label(modePlate.transform, "Title", modes[1], new Vector2(0f, 30f), new Vector2(760f, 70f), 52f, UiPalette.Ink);
+            TextMeshProUGUI modeHint = CardBuilder.Label(modePlate.transform, "Hint", modeHints[1], new Vector2(0f, -36f), new Vector2(760f, 52f), 40f, UiPalette.SoftInk);
+            Image modeArrow = Arrow(modePlate.transform, ModeSize.x);
 
             // 코스: 방장만 바꾼다. 손님에게는 화살이 없다.
             Image coursePlate = SceneKit.CreateImage(root, "Course", CardBuilder.InnerPanel, Middle, new Vector2(-SideX, ChoiceY), HalfSize);
@@ -106,6 +120,10 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(page, "_courseArrow", courseArrow.gameObject);
             SceneKit.SetObject(page, "_seatButton", move);
             SceneKit.SetObject(page, "_seatGroup", move.gameObject.AddComponent<CanvasGroup>());
+            SceneKit.SetObject(page, "_modeButton", mode);
+            SceneKit.SetObject(page, "_modeTitle", Text(modeTitle));
+            SceneKit.SetObject(page, "_modeHint", Text(modeHint));
+            SceneKit.SetObject(page, "_modeArrow", modeArrow.gameObject);
             SceneKit.SetObject(page, "_status", Text(status));
             SceneKit.SetObject(page, "_mainButton", main);
             SceneKit.SetObject(page, "_mainGroup", main.gameObject.AddComponent<CanvasGroup>());
@@ -117,11 +135,14 @@ namespace CatGames.CatMakja.Editor
                 ("_readyTagKey", MakjaStrings.RoomTagReady), ("_pickingTagKey", MakjaStrings.RoomTagPicking), ("_aiTagKey", MakjaStrings.RoomTagAi),
                 ("_startKey", MakjaStrings.RoomStart), ("_readyKey", MakjaStrings.RoomReady), ("_unreadyKey", MakjaStrings.RoomUnready),
                 ("_pressReadyKey", MakjaStrings.RoomPressReady), ("_waitHostKey", MakjaStrings.RoomWaitHost), ("_openingKey", MakjaStrings.RoomOpening),
-                ("_busyKey", MakjaStrings.RoomBusy), ("_lockedKey", MakjaStrings.RoomLocked), ("_shareTextKey", MakjaStrings.RoomShareText));
+                ("_busyKey", MakjaStrings.RoomBusy), ("_lockedKey", MakjaStrings.RoomLocked), ("_shareTextKey", MakjaStrings.RoomShareText),
+                ("_normalLevelKey", MakjaStrings.RoomLevelNormal), ("_gentleLevelKey", MakjaStrings.RoomLevelGentle));
+            SceneKit.SetStrings(page, "_modeKeys", modes);
+            SceneKit.SetStrings(page, "_modeHintKeys", modeHints);
             SceneKit.SetStrings(page, "_blockKeys", blocks);
             SceneKit.SetStrings(page, "_noticeKeys", MakjaStrings.RoomNoticeKeys());
             page.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.AddKeyMenu(canvas, main, leave, share, copy, seats[0].Button, seats[1].Button, seats[2].Button, seats[3].Button, course, move, main, leave);
+            SceneKit.AddKeyMenu(canvas, main, leave, share, copy, seats[0].Button, seats[1].Button, seats[2].Button, seats[3].Button, mode, course, move, main, leave);
 
             RectTransform topper = CardBuilder.Topper(canvas, card, 150f);
             CardBuilder.Sparrows(topper, 250f, 0f);

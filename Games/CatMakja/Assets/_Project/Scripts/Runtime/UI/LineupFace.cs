@@ -28,8 +28,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Image _item;
         [SerializeField] private Sprite[] _icons = Array.Empty<Sprite>();
 
+        // 이 판에 달리는 사람의 표시 (깃발). 사람이 둘인 팀의 얼굴에만 켠다 (LineupReady.RunnerMask). 없는 자리도 있다.
+        [SerializeField] private GameObject _runMark;
+
         public void Show(in LineupReady lineup)
         {
+            if (_runMark != null) _runMark.SetActive((lineup.RunnerMask & (1 << (int)_role)) != 0);
             if (_role == LineupRole.Hero)
             {
                 Draw(lineup.HeroLook);

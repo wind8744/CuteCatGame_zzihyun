@@ -96,6 +96,11 @@ namespace CatGames.CatMakja.Core
         /// <summary>온라인: 지금 이모트를 보낼 수 있는 구간인가 (카드와 결과. 달리는 동안에는 아니다). 혼자 하는 경기에서는 늘 거짓이다.</summary>
         public bool CanEmote { get; set; }
 
+        /// <summary>
+        /// 온라인: 이번 턴에 내가 판에 없다 (같은 편의 다른 사람이 달린다). 조작은 감추고 응원 (이모트) 을 연다. 혼자 하는 경기에서는 늘 거짓이다.
+        /// </summary>
+        public bool IsResting { get; set; }
+
         /// <summary>온라인: 남을 기다리느라 경기가 서 있는가 (상대의 입력, 턴을 여는 방장). 혼자 하는 경기에서는 늘 거짓이다.</summary>
         public bool IsWaiting { get; set; }
 

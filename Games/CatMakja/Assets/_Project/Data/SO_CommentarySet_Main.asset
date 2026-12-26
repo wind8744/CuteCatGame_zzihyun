@@ -163,6 +163,11 @@ MonoBehaviour:
     _cooldown: 0
     _patience: 3
     _lineCount: 3
+  - _kind: 30
+    _priority: 9
+    _cooldown: 0
+    _patience: 3
+    _lineCount: 3
   _shortSeconds: 2.2
   _longSeconds: 3
   _shortLength: 34

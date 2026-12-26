@@ -16,6 +16,8 @@ namespace CatGames.CatMakja.UI
     /// <summary>
     /// 방 화면 (M2 §3.7, S6b): 코드와 복사, 자리 넷, 털, AI 짝꿍, 코스, 준비와 시작, 시작하지 못하는 까닭. 방의 상태는 방장이 쥐고 이 화면은 청하고 그린다.
     /// 내 편이 왼쪽이고 내 자리가 맨 위다. 칸을 누르면 다음 것으로 바뀐다: 내 자리는 털, 내가 고를 수 있는 AI 자리는 고양이.
+    /// 모양 (S7b): 넷까지 모이고 "편 바꾸기" 로 팀을 고른다. 자리 밑의 판이 지금 시작하면 무엇으로 열리는지 (1:1 한 판, 2:2 먼저 2승, 함께 AI 에 맞서기)
+    /// 와 그 모양의 귀띔을 보인다. 협동일 때는 귀띔의 자리가 AI 의 수준이고 방장이 눌러 바꾼다.
     /// 방 코드는 방 서비스가 준 글자 그대로라 표에서 오지 않는다 (현지화 규칙의 예외).
     /// 공유 (S6c): 초대 문장 (표의 글 + 코드) 을 기기의 공유 창에 건넨다. 공유 창이 없는 곳 (에디터 등) 에서는 단추가 없고 복사만 있다.
     /// </summary>
@@ -39,6 +41,12 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private GameObject _courseArrow;
         [SerializeField] private Button _seatButton;
         [SerializeField] private CanvasGroup _seatGroup;
+
+        [Header("Mode")]
+        [SerializeField] private Button _modeButton;
+        [SerializeField] private LocalizeStringEvent _modeTitle;
+        [SerializeField] private LocalizeStringEvent _modeHint;
+        [SerializeField] private GameObject _modeArrow;
 
         [Header("Start")]
         [SerializeField] private LocalizeStringEvent _status;
@@ -72,6 +80,12 @@ namespace CatGames.CatMakja.UI
         // 공유 창에 건네는 초대 문장 ({0} 이 코드). 받은 사람이 통째로 붙여 넣어도 코드가 찾아진다 (RoomCodeShape.Find)
         [SerializeField] private string _shareTextKey;
 
+        // RoomShape 의 차례: 지금 모양의 이름과 형식, 그 모양의 귀띔. 협동의 귀띔 자리에는 AI 의 수준이 온다.
+        [SerializeField] private string[] _modeKeys = Array.Empty<string>();
+        [SerializeField] private string[] _modeHintKeys = Array.Empty<string>();
+        [SerializeField] private string _normalLevelKey;
+        [SerializeField] private string _gentleLevelKey;
+
         // RoomStartBlock 의 차례: 방장이 시작하지 못하는 까닭 (None 은 시작할 수 있다는 한 줄)
         [SerializeField] private string[] _blockKeys = Array.Empty<string>();
 
@@ -100,6 +114,7 @@ namespace CatGames.CatMakja.UI
             _shareButton.onClick.AddListener(OnShareButtonClicked);
             _courseButton.onClick.AddListener(OnCourseButtonClicked);
             _seatButton.onClick.AddListener(OnSeatButtonClicked);
+            _modeButton.onClick.AddListener(OnModeButtonClicked);
             _mainButton.onClick.AddListener(OnMainButtonClicked);
             _leaveButton.onClick.AddListener(OnLeaveButtonClicked);
             _seats[0].Button.onClick.AddListener(OnFirstSeatClicked);
@@ -121,6 +136,7 @@ namespace CatGames.CatMakja.UI
             _shareButton.onClick.RemoveListener(OnShareButtonClicked);
             _courseButton.onClick.RemoveListener(OnCourseButtonClicked);
             _seatButton.onClick.RemoveListener(OnSeatButtonClicked);
+            _modeButton.onClick.RemoveListener(OnModeButtonClicked);
             _mainButton.onClick.RemoveListener(OnMainButtonClicked);
             _leaveButton.onClick.RemoveListener(OnLeaveButtonClicked);
             _seats[0].Button.onClick.RemoveListener(OnFirstSeatClicked);
@@ -163,7 +179,8 @@ namespace CatGames.CatMakja.UI
             for (int i = 0; i < Places; i++) ShowSeat(_seats[i], room, _shown[i], me, isLobby && !isReady);
 
             ShowCourse(room, isLobby);
-            bool canMove = isLobby && !isReady && NextFreeSeat(state, me) != RoomState.NoSeat;
+            ShowMode(room, isLobby);
+            bool canMove = isLobby && !isReady && OtherTeamSeat(state, me) != RoomState.NoSeat;
             _seatButton.interactable = canMove;
             _seatGroup.alpha = canMove ? 1f : OffAlpha;
 
@@ -216,6 +233,19 @@ namespace CatGames.CatMakja.UI
             _courseArrow.SetActive(canPick);
         }
 
+        // 지금 시작하면 무엇으로 열리는가. 협동이면 둘째 줄이 AI 의 수준이고 방장에게만 화살이 있다.
+        private void ShowMode(Room room, bool isLobby)
+        {
+            RoomState state = room.State;
+            RoomShape shape = RoomPlans.ShapeOf(state);
+            bool isCoop = shape == RoomShape.Coop;
+            LineText.Write(_modeTitle, _modeKeys[(int)shape]);
+            LineText.Write(_modeHint, isCoop ? (state.IsGentle ? _gentleLevelKey : _normalLevelKey) : _modeHintKeys[(int)shape]);
+            bool canPick = isCoop && isLobby && room.IsHost;
+            _modeButton.interactable = canPick;
+            _modeArrow.SetActive(canPick);
+        }
+
         // 맨 아래 한 줄: 방금 알린 일이 먼저고, 그다음이 지금 무엇을 기다리는가다
         private string StatusKey(Room room, bool isReady)
         {
@@ -263,11 +293,12 @@ namespace CatGames.CatMakja.UI
             return RoomState.NoMate;
         }
 
-        private static int NextFreeSeat(RoomState state, int me)
+        // 다른 편의 빈자리. 팀 안의 자리는 뜻이 없어 (누가 달릴지는 판마다 방장이 정한다) 옮긴다는 것은 편을 바꾼다는 것이다. 다 찼으면 NoSeat.
+        private static int OtherTeamSeat(RoomState state, int me)
         {
-            for (int step = 1; step < Places; step++)
+            int first = (RoomState.TeamCount - 1 - RoomState.TeamOf(me)) * RoomState.SeatsPerTeam;
+            for (int seat = first; seat < first + RoomState.SeatsPerTeam; seat++)
             {
-                int seat = (me + step) % Places;
                 if (!state.IsHuman(seat)) return seat;
             }
 
@@ -363,8 +394,16 @@ namespace CatGames.CatMakja.UI
         {
             if (_desk.Stage != DeskStage.Joined) return;
             Room room = _desk.Room;
-            int seat = NextFreeSeat(room.State, room.MySeat);
+            int seat = OtherTeamSeat(room.State, room.MySeat);
             if (seat != RoomState.NoSeat) Tell(room.AskSeat(seat));
+        }
+
+        // 협동의 AI: 보통 ↔ 순한 맛. 방장만 바꾼다 (손님에게는 화살이 없다).
+        private void OnModeButtonClicked()
+        {
+            if (_desk.Stage != DeskStage.Joined) return;
+            Room room = _desk.Room;
+            if (room.IsHost && room.State.IsCoop) room.SetGentle(!room.State.IsGentle);
         }
 
         private void OnMainButtonClicked()

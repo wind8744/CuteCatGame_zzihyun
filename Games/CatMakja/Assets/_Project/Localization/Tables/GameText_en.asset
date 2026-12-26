@@ -2463,11 +2463,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3662972479070211
-    m_Localized: Play 1-on-1 with a friend
+    m_Localized: 'Up to 4 friends: face off or team up'
     m_Metadata:
       m_Items: []
   - m_Id: 3662972479070212
-    m_Localized: One of you creates a room, the other joins with its code
+    m_Localized: One of you creates a room, the others join with its code
     m_Metadata:
       m_Items: []
   - m_Id: 3662972479070213
@@ -2663,7 +2663,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 3662972479070261
-    m_Localized: Switch Seat
+    m_Localized: Switch Team
     m_Metadata:
       m_Items: []
   - m_Id: 3662972479070262
@@ -2812,6 +2812,146 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 3766664855281668
     m_Localized: Grey 4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737722900480
+    m_Localized: 'Partner left: an AI finished the run'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094784
+    m_Localized: Waiting for friends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094785
+    m_Localized: 1-on-1 (one game)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094786
+    m_Localized: Co-op vs AI (first to 2)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094787
+    m_Localized: 2-on-1 (first to 2)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094788
+    m_Localized: 2-on-2 (first to 2)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094789
+    m_Localized: Up to four can join and pick sides
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094790
+    m_Localized: Switch teams to play co-op vs AI
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094791
+    m_Localized: The pair takes turns each game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094792
+    m_Localized: Teammates take turns each game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094793
+    m_Localized: 'AI rivals: Normal'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094794
+    m_Localized: 'AI rivals: Mild'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094795
+    m_Localized: 'Game {2}, Us {0} : {1} Them'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094796
+    m_Localized: 'Game {2} done! Us {0} : {1} Them'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094797
+    m_Localized: 'Series won! Us {0} : {1} Them'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094798
+    m_Localized: 'Series lost. Us {0} : {1} Them'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094799
+    m_Localized: Next Game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094800
+    m_Localized: Next Game! Friend's Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094801
+    m_Localized: You run this game. We go first!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094802
+    m_Localized: You run this game. We block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094803
+    m_Localized: Partner runs this game. We go first!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094804
+    m_Localized: Partner runs this game. We block first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094805
+    m_Localized: Partner's turn to run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094806
+    m_Localized: CHEER
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094807
+    m_Localized: Cheer them on!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094808
+    m_Localized: Your partner runs this turn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094809
+    m_Localized: Cheer now. You block next turn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094810
+    m_Localized: Cheer now. You run next game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094811
+    m_Localized: Cheer now. Last turn of this game
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094812
+    m_Localized: Our teammate {0} has stepped out. An AI cat joins our side.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094813
+    m_Localized: '{0}, on our side, has left. An AI cat takes over that spot.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094814
+    m_Localized: A substitution on our side. An AI cat comes in for {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094815
+    m_Localized: Our teammate {0} stepped away! An AI cat is on our side now!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094816
+    m_Localized: Oh, our teammate {0} is gone! An AI cat is filling in!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3804737727094817
+    m_Localized: Substitution on our side! An AI cat is in for {0}!
     m_Metadata:
       m_Items: []
   references:

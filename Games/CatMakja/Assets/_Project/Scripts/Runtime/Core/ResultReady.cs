@@ -14,6 +14,12 @@ namespace CatGames.CatMakja.Core
         public int OurWins { get; set; }
         public int TheirWins { get; set; }
 
+        /// <summary>방에서 한 시리즈 (M2 D5) 의 몇째 판이 끝났는가 (1 부터). 방의 시리즈가 아니면 0 이다. 승수는 이 판까지 센 것이다.</summary>
+        public int RoomGame { get; set; }
+
+        /// <summary>방의 시리즈가 이 판으로 끝났는가. 끝났으면 큰 단추는 한 판 더 (새 시리즈) 이고, 아니면 다음 판이다.</summary>
+        public bool IsSeriesOver { get; set; }
+
         /// <summary>새로 얻은 것들.</summary>
         public MatchNews News { get; set; }
 

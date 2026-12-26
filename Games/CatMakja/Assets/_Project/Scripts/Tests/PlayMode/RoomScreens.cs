@@ -37,6 +37,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public const string SeatMate = RoomCard + "/SeatMate";
         public const string SeatRival = RoomCard + "/SeatRival";
         public const string SeatRivalMate = RoomCard + "/SeatRivalMate";
+        public const string ModeButton = RoomCard + "/Mode";
+        public const string ModeTitle = ModeButton + "/Title";
+        public const string ModeHint = ModeButton + "/Hint";
         public const string CourseButton = RoomCard + "/Course";
         public const string MoveButton = RoomCard + "/MoveButton";
         public const string StatusLine = RoomCard + "/Status";
@@ -49,5 +52,26 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public const string FoldCard = "UI_Pause/Fold/Card";
         public const string FoldLeave = FoldCard + "/LeaveButton";
         public const string Hud = "UI_Hud";
+
+        // 사람 여럿의 경기 (M2 S7b)
+        public const string LineupCardPath = "UI_Cards/Lineup/Card";
+        public const string LineupSeries = LineupCardPath + "/Series";
+        public const string LineupTurns = LineupCardPath + "/Turns";
+        public const string LineupUs = LineupCardPath + "/Us";
+        public const string LineupThem = LineupCardPath + "/Them";
+        public const string AllyItem = LineupUs + "/AllyItem";
+        public const string PickRivalChip = LineupCardPath + "/OnlinePick/Rival";
+        public const string SwapCard = "UI_Cards/Swap/Card";
+        public const string SwapRest = SwapCard + "/Rest";
+        public const string SwapBlock = SwapCard + "/Block";
+        public const string RestBadge = Hud + "/RestBadge";
+        public const string RestNote = Hud + "/RestNote";
+        public const string OnlineCanvas = "UI_Online";
+        public const string EmoteRow = OnlineCanvas + "/Emotes";
+        public const string MineBubble = OnlineCanvas + "/MineBubble";
+        public const string TheirBubble = OnlineCanvas + "/TheirBubble";
+        public const string CheerBubble = OnlineCanvas + "/CheerBubble";
+        public const string ResultSeries = "UI_Result/Content/Card/Series";
+        public const string SeriesOverPlate = "UI_Result/Content/Card/SeriesOver";
     }
 }

@@ -187,6 +187,12 @@ namespace CatGames.CatMakja.Net
             return Act(RoomAsk.Course, course, 0);
         }
 
+        /// <summary>협동의 AI 를 순한 수준으로 둔다·푼다 (방장만). 협동으로 시작하는 경기에만 쓰인다 (RoomState.IsCoop).</summary>
+        public RoomAnswer SetGentle(bool isGentle)
+        {
+            return Act(RoomAsk.Gentle, isGentle ? 1 : 0, 0);
+        }
+
         /// <summary>경기를 시작한다 (방장만). 시작했으면 None, 아니면 못 하는 까닭이다. 시작하면 모든 기기에서 MatchStarted 가 난다.</summary>
         public RoomStartBlock Start()
         {

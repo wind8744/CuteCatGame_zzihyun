@@ -53,12 +53,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public IEnumerator FullRoom_SaysSo_AndLetsMeEditTheCode()
         {
             yield return OpenDoor();
+            // 문이 넷까지 열려 있다 (M2 S7b): 방장과 먼저 온 손님 셋이 방을 채운다
             RoomPeer host = Rig.AddPeer();
-            RoomPeer other = Rig.AddPeer();
             host.Create(Rig.Service);
             yield return Lobby(() => host.IsJoined, "친구의 방");
-            other.Join(Rig.Service, host.Entry.Code);
-            yield return Lobby(() => other.IsJoined, "먼저 온 손님");
+            for (int i = 1; i < RoomPlans.MaxPeople; i++)
+            {
+                RoomPeer other = Rig.AddPeer();
+                int people = i + 1;
+                other.Join(Rig.Service, host.Entry.Code);
+                yield return Lobby(() => other.IsJoined && host.Room.State.PeopleCount == people, "먼저 온 손님 " + i);
+            }
+
             yield return EnterCode(host.Entry.Code);
             yield return ShowsTrouble(RoomTrouble.RoomFull, TroubleNext.EditCode);
             yield return Tap(TroubleNextButton);

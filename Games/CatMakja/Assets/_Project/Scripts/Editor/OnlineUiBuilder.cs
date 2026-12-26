@@ -37,6 +37,10 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 BubbleSize = new Vector2(196f, 123f);
         private const float BubbleCat = 132f;
 
+        // 응원의 말풍선: 위 오른쪽 구석에서 (멈춤 단추는 167 까지, 자막의 띠는 328 까지 내려온다)
+        private const float CheerScale = 0.8f;
+        private static readonly Vector2 CheerAt = new Vector2(-104f, -398f);
+
         // 기다림의 표시: 이모트 줄 바로 위. 달리는 동안에는 자막 (위에서 216–328) 바로 밑이다: 아래는 조작 단추가, 가운데는 달리는 고양이가 쓴다.
         private const float WaitingY = 330f;
         private const float FieldWaitingDrop = 388f;
@@ -71,12 +75,20 @@ namespace CatGames.CatMakja.Editor
             EmoteBubble mine = Bubble(canvas, "MineBubble", -BubbleX, CatFacing.Right, hero.Look);
             EmoteBubble theirs = Bubble(canvas, "TheirBubble", BubbleX, CatFacing.Left, hero.Look);
 
+            // 달리는 중에 받은 응원 (M2 S7b): 화면 오른쪽 위, 멈춤 단추와 자막의 띠 밑에 작게. 달리는 고양이도 엄지의 자리도 가리지 않는다.
+            EmoteBubble cheer = Bubble(canvas, "CheerBubble", 0f, CatFacing.Left, hero.Look);
+            var cheerRect = (RectTransform)cheer.transform;
+            cheerRect.anchorMin = cheerRect.anchorMax = HudBuilder.TopRight;
+            cheerRect.anchoredPosition = CheerAt;
+            cheerRect.localScale = Vector3.one * CheerScale;
+
             var bar = new SerializedObject(canvas.gameObject.AddComponent<EmoteBar>());
             SceneKit.SetObject(bar, "_group", group);
             SceneKit.SetObjects(bar, "_buttons", buttons);
             SceneKit.SetObjects(bar, "_faces", faces);
             SceneKit.SetObject(bar, "_mine", mine);
             SceneKit.SetObject(bar, "_theirs", theirs);
+            SceneKit.SetObject(bar, "_cheer", cheer);
             SceneKit.SetObject(bar, "_voice", hero.Voice);
             SceneKit.SetObject(bar, "_fitter", canvas.GetComponent<SafeAreaFitter>());
             SceneKit.SetObjects(bar, "_movers", new Object[] { row, mine.transform, theirs.transform });
@@ -85,7 +97,7 @@ namespace CatGames.CatMakja.Editor
             bar.ApplyModifiedPropertiesWithoutUndo();
 
             RectTransform waiting = BuildWaiting(canvas);
-            SceneKit.Fit(canvas, row, mine, theirs, waiting);
+            SceneKit.Fit(canvas, row, mine, theirs, waiting, cheer);
         }
 
         private static Image Cat(Transform parent, CatLookAsset look, CatPose pose, Vector2 position, float size)

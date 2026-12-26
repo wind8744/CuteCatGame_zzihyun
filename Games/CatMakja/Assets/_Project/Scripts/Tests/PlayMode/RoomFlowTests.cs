@@ -77,14 +77,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Lobby(() => room.State.Course != RoomState.AnyCourse, "코스 고르기");
             yield return Lobby(() => friend.Room.State.Course == room.State.Course, "친구의 방이 같은 코스를 본다");
 
-            // 같은 편으로는 아직 할 수 없다: 친구가 내 편으로 오면 왜 안 되는지 보인다
+            // 지금 모양이 무엇으로 열리는지 한 줄로 보인다. 친구가 내 편으로 오면 함께 AI 에 맞서는 모양이고 (M2 S7b), 돌아가면 다시 1:1 이다.
+            Assert.AreEqual(Line("room.mode.Duel"), Shown(ModeTitle));
+            Assert.IsFalse(CanPress(ModeButton), "1:1 에는 고를 것이 없다");
             int rivalSeat = friend.Room.MySeat;
             friend.Room.AskSeat(mateSeat);
             yield return Lobby(() => room.State.IsHuman(mateSeat), "친구가 내 편으로");
-            yield return ShowsSoon(StatusLine, "room.block.ModeClosed");
+            Assert.AreEqual(Line("room.mode.Coop"), Shown(ModeTitle));
+            yield return ShowsSoon(StatusLine, "room.block.NotReady");
             Assert.IsFalse(CanPress(MainButton));
             friend.Room.AskSeat(rivalSeat);
             yield return Lobby(() => room.State.IsHuman(rivalSeat) && friend.Room.MySeat == rivalSeat, "친구가 맞은편으로");
+            Assert.AreEqual(Line("room.mode.Duel"), Shown(ModeTitle));
 
             // 친구가 준비하면 시작할 수 있다
             Assert.AreEqual(RoomAnswer.Sent, friend.Room.AskReady(true));

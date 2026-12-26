@@ -227,9 +227,17 @@ namespace CatGames.CatMakja.Match
                 return;
             }
 
-            // 비운 자리가 이번 턴의 판에 없으면 (달리는 편의 쉬는 자리) 부를 고양이가 없다: 판에서 바뀐 것도 없다
+            // 비운 자리가 이번 턴의 판에 없으면 (달리는 편의 쉬는 자리) 부를 고양이가 없고 판에서 바뀐 것도 없다:
+            // 그 자리가 판에 서는 다음 턴의 시작에 알린다 (그때 AI 가 그 고양이를 몬다)
             int gone = _match.GoneCat;
-            if (gone >= 0) _desk.Offer(CommentaryKind.RivalGone, gone);
+            if (gone < 0)
+            {
+                _hasHeldNotice = true;
+                _heldNotice = notice;
+                return;
+            }
+
+            _desk.Offer(_match.IsGoneAlly ? CommentaryKind.AllyGone : CommentaryKind.RivalGone, gone);
         }
 
         private void OnAdvanced()
