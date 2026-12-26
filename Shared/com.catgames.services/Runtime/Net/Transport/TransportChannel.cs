@@ -234,6 +234,31 @@ namespace CatGames.Net.Transport
             _driver.ScheduleFlushSend().Complete();
         }
 
+        public void Disconnect(int peer)
+        {
+            if (!IsHost || _state != NetChannelState.Open || !_hasDriver) return;
+            if (peer <= HostNumber || peer >= NetLimits.MaxPeers || !_isPeerOpen[peer]) return;
+
+            // 끊는다는 말은 전송이 다음 갱신 (다음 Pump, 또는 Close) 에서 만들어 보낸다. Flush 는 줄 세운 것만 밀어내 그 말을 싣지 못하고,
+            // 여기서 갱신을 돌리면 그때 닿은 사건이 주인의 Pump 밖에서 줄에 선다. 한 프레임의 차이라 기다린다.
+            _driver.Disconnect(_peers[peer]);
+            _isPeerOpen[peer] = false;
+
+            // 이미 줄에 옮겨 둔 그 상대의 말은 버린다: 끊은 뒤에는 그 번호의 Data 가 나오지 않는다. 들어옴 같은 다른 사건은 차례 그대로 둔다.
+            int kept = _entryRead;
+            for (int i = _entryRead; i < _entryCount; i++)
+            {
+                Entry entry = _entries[i];
+                if (entry.Kind == NetEventKind.Data && entry.Peer == peer) continue;
+                _entries[kept++] = entry;
+            }
+
+            _entryCount = kept;
+
+            // 전송은 내가 끊은 연결의 사건을 내게 주지 않는다. 나감을 스스로 줄에 넣는다: 번호를 받는 새 기기의 들어옴은 그 뒤에 선다.
+            Push(NetEventKind.PeerLeft, peer, NetDelivery.Reliable, NetLeaveReason.Closed, default, 0);
+        }
+
         public void Close()
         {
             _state = NetChannelState.Closed;

@@ -65,6 +65,11 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private LocalizeStringEvent _onlineNote;
         [SerializeField] private string[] _onlineNoteKeys = Array.Empty<string>();
 
+        // 작은 단추 둘이 그 자리에 서는 결과 (한 판 더를 할 수 있다) 에서는 한마디가 카드의 아래 가장자리에 매달린다 (S7c):
+        // 누가 나가 AI 가 이어 뛴 판이었는지가 단추에 밀려 사라지지 않는다. 온라인 경기에는 그 자리에 설 소식이 없다.
+        [SerializeField] private GameObject _hungNote;
+        [SerializeField] private LocalizeStringEvent _hungNoteLabel;
+
         // 방에서 한 경기의 결과 (M2 S6b): 작은 단추 둘이 방으로와 나가기다. 한 판 더는 모두가 눌러야 열려서, 누른 뒤와 친구가 먼저 누른 때의 글이 따로 있다.
         [SerializeField] private Button _quitButton;
         [SerializeField] private string _toRoomKey;
@@ -109,10 +114,14 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _passedUsKey;
         [SerializeField] private string _tieKey;
 
+        // 온라인의 동률은 먼저 달린 편이 이긴다: "도전자" 가 기기마다 다른 사람이라 글이 따로다
+        [SerializeField] private string _onlineTieKey;
+
         private EventBus _bus;
         private MatchEnded _result;
         private bool _isSeries;
         private bool _isSeriesOver;
+        private bool _isOnline;
         private bool _hasQuote;
         private bool _isRevealed;
         private float _age;
@@ -189,7 +198,7 @@ namespace CatGames.CatMakja.UI
             switch (margin.Kind)
             {
                 case MarginKind.Tie:
-                    Write(_tieKey, null);
+                    Write(_isOnline ? _onlineTieKey : _tieKey, null);
                     break;
                 case MarginKind.FinishTime:
                     Write(_secondsKey, NumberText.Seconds(margin.Hundredths));
@@ -263,10 +272,10 @@ namespace CatGames.CatMakja.UI
             bool isOnline = ready.Next == ResultNext.Leave || ready.Next == ResultNext.Room || IsVote(ready.Next);
             bool hasNote = ready.Note != ResultNote.None;
             bool isWon = ready.Next == ResultNext.Advance || ready.Next == ResultNext.Ending || (ready.Next == ResultNext.Leave && !hasNote);
+            _isOnline = isOnline;
             _titleButton.gameObject.SetActive(!isWon && !isOnline);
             _quitButton.gameObject.SetActive(false);
-            _onlineNote.gameObject.SetActive(hasNote);
-            if (hasNote) _onlineNote.SetEntry(_onlineNoteKeys[(int)ready.Note]);
+            ShowNote(ready.Note, false);
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(ready.OffersGentle ? _asideX : 0f, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_leaveKeys[(int)ready.Mode]);
@@ -345,6 +354,17 @@ namespace CatGames.CatMakja.UI
             _bus.Publish(new LeaveMatchRequested());
         }
 
+        // 결과의 한마디는 작은 단추의 자리에 선다. 그 자리에 단추가 서면 (isHung) 카드의 아래에 매달린다.
+        private void ShowNote(ResultNote note, bool isHung)
+        {
+            bool hasNote = note != ResultNote.None;
+            _onlineNote.gameObject.SetActive(hasNote && !isHung);
+            _hungNote.SetActive(hasNote && isHung);
+            if (!hasNote) return;
+            if (isHung) _hungNoteLabel.SetEntry(_onlineNoteKeys[(int)note]);
+            else _onlineNote.SetEntry(_onlineNoteKeys[(int)note]);
+        }
+
         private void OnQuitButtonClicked()
         {
             _bus.Publish(new QuitRoomRequested());
@@ -360,14 +380,12 @@ namespace CatGames.CatMakja.UI
         private void ShowRoomButtons(ResultNext next, ResultNote note, bool isWaiting, bool isFriendWaiting)
         {
             bool canAgain = IsVote(next);
-            bool hasNote = !canAgain && note != ResultNote.None;
             string friendKey = next == ResultNext.OnlineNext ? _friendNextKey : _friendWaitingKey;
             _rematchLabel.SetEntry(isWaiting && canAgain ? _waitingKey : (isFriendWaiting && canAgain ? friendKey : _nextKeys[(int)next]));
             _gentleButton.gameObject.SetActive(false);
             _titleButton.gameObject.SetActive(canAgain);
             _quitButton.gameObject.SetActive(canAgain);
-            _onlineNote.gameObject.SetActive(hasNote);
-            if (hasNote) _onlineNote.SetEntry(_onlineNoteKeys[(int)note]);
+            ShowNote(note, canAgain);
             var leave = (RectTransform)_titleButton.transform;
             leave.anchoredPosition = new Vector2(_asideX, leave.anchoredPosition.y);
             _leaveLabel.SetEntry(_toRoomKey);

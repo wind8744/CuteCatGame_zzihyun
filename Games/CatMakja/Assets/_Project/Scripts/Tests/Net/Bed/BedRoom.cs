@@ -18,6 +18,14 @@ namespace CatGames.CatMakja.Tests.Net
             Messages.Add(new[] { from, kind, r.Byte() });
         }
 
+        /// <summary>방 밖의 기기로 칠 번호들 (비트). 기본은 모두 방 안이다.</summary>
+        public int Outsiders { get; set; }
+
+        public bool IsMember(int peer)
+        {
+            return (Outsiders & (1 << peer)) == 0;
+        }
+
         public void OnPeerJoined(int peer)
         {
             Joined.Add(peer);

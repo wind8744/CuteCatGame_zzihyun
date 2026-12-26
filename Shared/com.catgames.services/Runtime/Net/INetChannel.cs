@@ -11,7 +11,7 @@ namespace CatGames.Net
     /// </para>
     /// <para>
     /// 번호. LocalId, HostId, NetEvent.Peer 는 0 이상 NetLimits.MaxPeers 미만의 작은 번호다. 방장이 정하고, 방이 사는 동안 한 기기의 번호는
-    /// 바뀌지 않으며, 나간 기기의 번호는 PeerLeft 를 내보낸 뒤에야 다시 쓴다. 전송의 연결 핸들을 그대로 내놓지 않는다.
+    /// 바뀌지 않으며, 나간 기기의 번호는 PeerLeft 를 내보낸 뒤에야 다시 쓴다 (방장이 Disconnect 로 끊은 번호도 같다). 전송의 연결 핸들을 그대로 내놓지 않는다.
     /// State 가 Open 이 되기 전에는 LocalId 와 HostId 가 −1 이다 (손님은 방장에게서 제 번호를 받아야 안다).
     /// </para>
     /// <para>
@@ -58,6 +58,17 @@ namespace CatGames.Net
 
         /// <summary>프레임의 뒤에서 한 번. 이 프레임에 Send 한 것을 전송에 밀어낸다.</summary>
         void Flush();
+
+        /// <summary>
+        /// 방장이 한 상대와의 연결을 끊는다 (받아 주지 않을 손님을 내보낼 때). 손님이 부르거나, 이어지지 않은 번호거나, 제 번호면 아무 일도 없다 (던지지 않는다).
+        /// 돌아온 때부터 그 번호로의 Send 는 NotConnected 이고, 그 상대가 보낸 Data 는 더 나오지 않는다 (Pump 가 이미 줄에 옮긴 것도 버린다).
+        /// 채널이 방장의 줄에 그 번호의 PeerLeft (까닭 Closed) 를 스스로 넣는다: 늦어도 다음 Pump 뒤의 Poll 에 나온다 (구현에 따라 Pump 없이 곧바로 나오기도 한다).
+        /// 번호는 그 PeerLeft 가 줄에 선 뒤에야 새 기기에 준다: 전송이 죽은 상대를 알아채기를 기다리지 않고 자리가 빈다.
+        /// 끊긴 쪽은 까닭이 Closed 인 PeerLeft (방장) 를 받고 닫힌다 (방장이 Close 한 때와 같은 모습. 끊는다는 말이 사라지면 침묵으로 안다).
+        /// Close 처럼 기다리지 않는다: Flush 까지 한 신뢰 메시지도 닿는다는 보장이 없고, Flush 하지 않은 것은 나간다는 보장도 없다.
+        /// 그래서 쓰는 쪽은 거절의 까닭을 보내고 Flush 한 뒤 잠깐 (1 초쯤) 돌리며 기다렸다가 부른다.
+        /// </summary>
+        void Disconnect(int peer);
 
         /// <summary>
         /// 채널을 닫는다. 끊는다는 말을 전송에 한 번 보내고 기다리지 않는다: 닿으면 남들은 까닭이 Closed 인 PeerLeft 를 받는다.

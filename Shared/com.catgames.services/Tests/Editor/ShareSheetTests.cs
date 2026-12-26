@@ -160,5 +160,77 @@ namespace CatGames.Services.Editor.Tests
             string native = File.ReadAllText(Path.GetFullPath(NativePath));
             StringAssert.Contains("if (text == NULL || IsOpen())", native);
         }
+
+        // 띄우는 사이 (presentViewController 의 완료 전) 에 온 닫기는 UIKit 이 버리거나 닫을 것을 찾지 못한다: 완료 블록으로 미뤄 다 뜬 직후에 닫는다
+        [Test]
+        public void Native_DismissWhilePresenting_IsPutOffToThePresentCompletion()
+        {
+            string native = File.ReadAllText(Path.GetFullPath(NativePath));
+
+            string dismiss = Between(native, "extern \"C\" void CatGamesShareDismiss(void)", null);
+            int whilePresenting = dismiss.IndexOf("if (s_isPresenting", System.StringComparison.Ordinal);
+            int putOff = dismiss.IndexOf("s_isDismissPending = true;", System.StringComparison.Ordinal);
+            int leave = dismiss.IndexOf("return;", System.StringComparison.Ordinal);
+            int now = dismiss.IndexOf("DismissNow();", System.StringComparison.Ordinal);
+            Assert.Greater(whilePresenting, 0, "띄우는 중인지 먼저 본다");
+            Assert.Greater(putOff, whilePresenting, "띄우는 중이면 닫기를 적어만 둔다");
+            Assert.Greater(leave, putOff, "그리고 지금은 닫지 않는다");
+            Assert.Greater(now, leave, "띄우는 중이 아닐 때만 곧바로 닫는다");
+
+            string completion = Between(native, "presentViewController:sheet animated:YES completion:^{", "}];");
+            int done = completion.IndexOf("s_isPresenting = false;", System.StringComparison.Ordinal);
+            int pending = completion.IndexOf("if (s_isDismissPending)", System.StringComparison.Ordinal);
+            int close = completion.IndexOf("DismissNow();", System.StringComparison.Ordinal);
+            Assert.GreaterOrEqual(done, 0, "다 뜨면 띄우는 중이 아니다");
+            Assert.Greater(pending, done, "미뤄 둔 닫기가 있는지 본다");
+            Assert.Greater(close, pending, "있으면 다 뜬 직후에 닫는다");
+        }
+
+        // 띄우지 못하면 UIKit 은 완료 블록을 부르지 않는다. "띄우는 중" 이 참으로 남으면 IsOpen 이 영영 참이라 공유 단추가 다시는 듣지 않는다.
+        [Test]
+        public void Native_PresentingFlag_DoesNotStayTrueWhenNothingWasPresented()
+        {
+            string native = File.ReadAllText(Path.GetFullPath(NativePath));
+            const string Raise = "s_isPresenting = true;";
+            int raise = native.IndexOf(Raise, System.StringComparison.Ordinal);
+            Assert.Greater(raise, 0);
+            Assert.AreEqual(raise, native.LastIndexOf(Raise, System.StringComparison.Ordinal), "띄우는 중을 세우는 곳은 하나다");
+
+            // 띄울 뷰 컨트롤러가 없거나 창에 붙지 않았으면 세우기 전에 돌아간다
+            int noPlace = native.IndexOf("top == nil || top.view == nil || top.view.window == nil", System.StringComparison.Ordinal);
+            Assert.Greater(noPlace, 0);
+            Assert.Less(noPlace, raise, "띄울 곳이 없으면 띄우는 중을 세우지 않는다");
+
+            // 띄우라고 한 직후에 관계가 서지 않았으면 띄우지 못한 것이다: 내리고 0 을 돌려준다
+            string after = Between(native, "presentViewController:sheet animated:YES completion:^{", "return 1;");
+            after = after.Substring(after.IndexOf("}];", System.StringComparison.Ordinal));
+            int failed = after.IndexOf("if (sheet.presentingViewController == nil)", System.StringComparison.Ordinal);
+            int lower = after.IndexOf("s_isPresenting = false;", System.StringComparison.Ordinal);
+            int refuse = after.IndexOf("return 0;", System.StringComparison.Ordinal);
+            Assert.Greater(failed, 0, "띄우기가 받아들여졌는지 본다");
+            Assert.Greater(lower, failed, "받아들여지지 않았으면 띄우는 중을 내린다");
+            Assert.Greater(refuse, lower, "그리고 열지 못했다고 답한다");
+
+            // 시트가 사라졌는데 띄우는 중일 수는 없다: IsOpen 이 스스로 내린다
+            string isOpen = Between(native, "static bool IsOpen(void)", "static void DismissNow(void)");
+            int gone = isOpen.IndexOf("if (sheet == nil)", System.StringComparison.Ordinal);
+            int reset = isOpen.IndexOf("s_isPresenting = false;", System.StringComparison.Ordinal);
+            int closed = isOpen.IndexOf("return false;", System.StringComparison.Ordinal);
+            Assert.Greater(gone, 0);
+            Assert.Greater(reset, gone);
+            Assert.Greater(closed, reset);
+        }
+
+        // text 에서 from 뒤부터 to 앞까지 (to 가 null 이면 끝까지). 없으면 시험이 그 자리에서 실패한다.
+        private static string Between(string text, string from, string to)
+        {
+            int start = text.IndexOf(from, System.StringComparison.Ordinal);
+            Assert.GreaterOrEqual(start, 0, "소스에 없다: " + from);
+            start += from.Length;
+            if (to == null) return text.Substring(start);
+            int end = text.IndexOf(to, start, System.StringComparison.Ordinal);
+            Assert.Greater(end, start, "소스에 없다: " + to);
+            return text.Substring(start, end - start);
+        }
     }
 }

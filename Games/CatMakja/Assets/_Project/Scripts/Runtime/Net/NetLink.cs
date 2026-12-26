@@ -28,6 +28,10 @@ namespace CatGames.CatMakja.Net
         private readonly double[] _lastHeard = new double[MaxPeers];
         private readonly double[] _lastTimed = new double[MaxPeers];
 
+        // 신뢰 줄의 몫이 찬 상대 (다음 Pump 가 잃은 것으로 다룬다), 그렇게 잃은 방장 (손님)
+        private readonly bool[] _clogged = new bool[MaxPeers];
+        private bool _hasClog;
+
         // 받을 세션이 아직 없는 턴의 신뢰 메시지 (온 차례대로)
         private readonly byte[][] _heldBytes;
         private readonly int[] _heldLength;
@@ -62,7 +66,7 @@ namespace CatGames.CatMakja.Net
             Stats = new LinkStats();
             Emotes = new EmoteLine(this, _tuning);
             Picks = new PickLine(this, _tuning);
-            _outbox = new ReliableOutbox(MaxReliable, _tuning.OutboxCapacity, Stats);
+            _outbox = new ReliableOutbox(MaxReliable, _tuning.OutboxCapacity, IsHost && _tuning.OutboxPeers > 1 ? _tuning.OutboxPeers : 1, Stats);
             _heldBytes = new byte[_tuning.HoldCapacity][];
             _heldLength = new int[_tuning.HoldCapacity];
             _heldFrom = new int[_tuning.HoldCapacity];
@@ -118,6 +122,44 @@ namespace CatGames.CatMakja.Net
             return peer >= 0 && peer < MaxPeers && _connected[peer];
         }
 
+        /// <summary>
+        /// 그 기기가 이 링크의 말 상대인가: 이어져 있고, 방이 있으면 방 안의 기기다. 방장의 채널에는 방에 받지 않은 기기 (인사 전, 거절한 뒤) 도 잠깐 이어져 있다:
+        /// 그런 기기의 이모트와 소품 고르기는 듣지도 넘기지도 않고, 방의 것을 그 기기에 보내지도 않는다.
+        /// </summary>
+        public bool IsPeer(int peer)
+        {
+            return IsConnected(peer) && (Room == null || Room.IsMember(peer));
+        }
+
+        /// <summary>그 상대에게 갈 신뢰 메시지가 아직 줄에 있는가.</summary>
+        public bool HasPendingFor(int peer)
+        {
+            return peer >= 0 && peer < MaxPeers && _outbox.HasFor(peer);
+        }
+
+        /// <summary>그 상대의 신뢰 줄이 차서 잃은 것으로 봤는가 (손님이 방장을: 방이 이것을 보고 닫는다).</summary>
+        public bool IsClogged(int peer)
+        {
+            return peer >= 0 && peer < MaxPeers && _clogged[peer];
+        }
+
+        /// <summary>
+        /// 방장이 한 상대를 끊는다 (INetChannel.Disconnect). 줄에 남은 그 상대의 몫은 버린다. 나감은 채널이 알리는 대로 (다음 Pump 까지) 온다.
+        /// 꼭 전할 말 (거절의 까닭) 은 먼저 보내고 HasPendingFor 가 거짓이 된 뒤 잠깐 기다렸다가 부른다.
+        /// </summary>
+        public void Disconnect(int peer)
+        {
+            if (_isClosed || !IsHost || peer < 0 || peer >= MaxPeers || peer == LocalId) return;
+            _outbox.Purge(peer);
+            _channel.Disconnect(peer);
+        }
+
+        /// <summary>그 상대에게 가려던 신뢰 메시지를 버린다 (방이 그 손님을 내보냈다: 뒤에 넣는 거절의 까닭만 간다).</summary>
+        public void DropPendingFor(int peer)
+        {
+            if (peer >= 0 && peer < MaxPeers) _outbox.Purge(peer);
+        }
+
         /// <summary>그 기기에게서 마지막으로 무엇이든 들은 때 (Pump 의 시각). 들은 적이 없으면 음의 무한대.</summary>
         public double LastHeard(int peer)
         {
@@ -150,6 +192,7 @@ namespace CatGames.CatMakja.Net
                     case NetEventKind.PeerJoined:
                         // 번호를 다시 쓰는 새 기기일 수 있다: 앞 기기의 시계를 물려받지 않는다
                         _connected[peer] = true;
+                        _clogged[peer] = false;
                         _clocks.For(peer).Reset();
                         _lastHeard[peer] = Now;
                         _lastTimed[peer] = double.NegativeInfinity;
@@ -158,12 +201,15 @@ namespace CatGames.CatMakja.Net
                         break;
                     case NetEventKind.PeerLeft:
                         _connected[peer] = false;
+                        _clogged[peer] = false;
                         _outbox.Purge(peer);
                         _match?.OnPeerLeft(peer);
                         Room?.OnPeerLeft(peer, e.Reason);
                         break;
                 }
             }
+
+            if (_hasClog) LoseClogged();
         }
 
         /// <summary>
@@ -215,7 +261,17 @@ namespace CatGames.CatMakja.Net
         /// <summary>BeginRoom 으로 쓴 메시지를 신뢰 줄에 넣는다. 줄이 차서 넣지 못했으면 거짓.</summary>
         public bool SendRoom(int to, in NetWriter message)
         {
-            return Queue(to, message.AsSpan());
+            return Queue(to, message.AsSpan(), ReliableOutbox.NoTag, false);
+        }
+
+        /// <summary>
+        /// 통째로 보내는 방의 메시지 (상태) 를 신뢰 줄에 넣는다: 그 상대에게 아직 못 보낸 같은 종류의 옛것은 버리고 가장 새것 하나만 간다.
+        /// 받는 쪽이 느려도 줄이 상태로 차지 않는다.
+        /// </summary>
+        public bool SendRoomLatest(int to, in NetWriter message)
+        {
+            ReadOnlySpan<byte> bytes = message.AsSpan();
+            return bytes.Length > 0 && Queue(to, bytes, bytes[0], false);
         }
 
         // 세션이 붙는다: 그 턴의 메시지를 받는다. 들고 있던 그 턴의 메시지는 다음 Pump 가 먼저 넘긴다.
@@ -244,9 +300,11 @@ namespace CatGames.CatMakja.Net
             return w;
         }
 
+        // 경기의 신뢰 메시지는 하나도 빠지면 안 된다 (턴의 시작, 끝 기록, 자리를 넘긴다는 말): 줄이 차서 싣지 못하면 그 상대를 잃은 것으로 다룬다.
+        // 방의 메시지는 방이 스스로 다시 보낸다 (상태는 통째로, 인사와 거절은 빚으로 적어 둔다).
         internal bool SendMatch(int to, in NetWriter message)
         {
-            return Queue(to, message.AsSpan());
+            return Queue(to, message.AsSpan(), ReliableOutbox.NoTag, true);
         }
 
         // 비신뢰 묶음은 모두 시각 머리를 싣는다: 링크가 받는 쪽에서 왕복 시간과 시계의 차를 잰다
@@ -279,10 +337,40 @@ namespace CatGames.CatMakja.Net
             return result;
         }
 
-        private bool Queue(int to, ReadOnlySpan<byte> message)
+        private bool Queue(int to, ReadOnlySpan<byte> message, int tag, bool isVital)
         {
             if (_isClosed || to < 0 || to >= MaxPeers || to == LocalId) return false;
-            return _outbox.Add(to, message);
+            if (_outbox.Add(to, message, tag)) return true;
+
+            // 그 상대의 몫이 찼다: 앞의 말을 오래 받지 못한 상대다. 빠지면 안 되는 말을 버리고 이어 가지 않는다 (다음 Pump 에서 잃은 것으로 다룬다).
+            if (isVital && _connected[to] && _outbox.IsFullFor(to) && !_clogged[to])
+            {
+                _clogged[to] = true;
+                _hasClog = true;
+            }
+
+            return false;
+        }
+
+        // 신뢰 줄이 찬 상대를 잃은 것으로 다룬다. 방장은 그 손님을 끊는다 (나감이 채널에서 와 세션과 방이 여느 나감처럼 다룬다).
+        // 손님에게는 방장뿐이다: 세션에 방장을 잃었다고 알리고, 방은 IsClogged 를 보고 닫는다.
+        private void LoseClogged()
+        {
+            _hasClog = false;
+            for (int peer = 0; peer < MaxPeers; peer++)
+            {
+                if (!_clogged[peer] || !_connected[peer]) continue;
+                Stats.Clogged++;
+                if (IsHost)
+                {
+                    _clogged[peer] = false;
+                    Disconnect(peer);
+                    continue;
+                }
+
+                _outbox.Purge(peer);
+                _match?.OnPeerLeft(peer);
+            }
         }
 
         private void KeepAlive(int peer)
@@ -321,9 +409,11 @@ namespace CatGames.CatMakja.Net
             {
                 case Wire.LinkLayer:
                     // 이모트와 소품 고르기는 시각 머리를 실은 비신뢰 묶음으로만 온다: 신뢰 길로 온 것은 규약에 없는 모양이다
-                    if (kind == Wire.LinkEmote && delivery == NetDelivery.Unreliable) Emotes.OnMessage(from, ref r);
-                    else if (kind == Wire.LinkPick && delivery == NetDelivery.Unreliable) Picks.OnMessage(from, ref r);
-                    else if (kind != Wire.LinkProbe) Stats.Broken++;
+                    if (kind == Wire.LinkProbe) break;
+                    if (delivery != NetDelivery.Unreliable || (kind != Wire.LinkEmote && kind != Wire.LinkPick)) Stats.Broken++;
+                    else if (!IsPeer(from)) Stats.Stray++;
+                    else if (kind == Wire.LinkEmote) Emotes.OnMessage(from, ref r);
+                    else Picks.OnMessage(from, ref r);
                     break;
                 case Wire.MatchLayer:
                     OnMatchData(from, kind, length, delivery, ref r);

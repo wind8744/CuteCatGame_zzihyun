@@ -19,6 +19,12 @@ namespace CatGames.CatMakja.Data
         /// <summary>청한 맵을 다 읽었거나 읽지 못했거나, 청한 것이 없다.</summary>
         public bool IsSettled => !_handle.IsValid() || _handle.IsDone;
 
+        /// <summary>그 맵을 들고 있는가 (읽는 중이어도 참이다). 그 맵을 그리는 동안은 참이어야 한다.</summary>
+        public bool IsHolding(MapKind kind)
+        {
+            return _handle.IsValid() && _kind == kind;
+        }
+
         /// <summary>그 맵의 Addressables 주소.</summary>
         public static string AddressOf(MapKind kind)
         {

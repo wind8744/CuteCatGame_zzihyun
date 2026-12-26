@@ -152,7 +152,10 @@ namespace CatGames.CatMakja.Net
 
             _version[sender] = version;
             _state[sender] = now;
-            if (now != PickState.Gone) _pick[sender] = (ItemKind)pick;
+
+            // 나간 사람의 소품은 마지막으로 들은 것을 둔다. 들은 것이 없으면 (고른다는 말 없이 나갔다) 실려 온 것을 적는다:
+            // 소품이 없는 상태는 규약에 없는 모양이라 넘겨도 받는 쪽이 버린다.
+            if (now != PickState.Gone || _pick[sender] == ItemKind.None) _pick[sender] = (ItemKind)pick;
             _link.Stats.PicksHeard++;
             if (_link.IsHost) Spread(sender, from);
             Changed?.Invoke(sender);
@@ -199,7 +202,7 @@ namespace CatGames.CatMakja.Net
         {
             for (int peer = 0; peer < MaxPeers; peer++)
             {
-                if (peer == _link.LocalId || peer == about || peer == except || !_link.IsConnected(peer)) continue;
+                if (peer == _link.LocalId || peer == about || peer == except || !_link.IsPeer(peer)) continue;
                 Write(peer, about);
             }
         }

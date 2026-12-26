@@ -502,6 +502,136 @@ namespace CatGames.CatMakja.Tests.Net
             }
         }
 
+        // 따르는 사람 (S7c): 그 판이 제 기기에서 접혔거나 혼자 끝낸 사람은 결과를 보지 못했다. 막지도 끌지도 않고 남들이 고른 대로 간다.
+        [Test]
+        public void Follower_NeitherBlocksNorPulls_AndEntersTheNextGameWithTheOthers()
+        {
+            RoomBed bed = Four(31u);
+            RoomMoves.Begin(bed);
+            RoomMatch m = bed.HostRoom.State.Match;
+            End(bed, 0);
+
+            // 기기 3 의 판은 도중에 접혔다: 방 화면으로 먼저 가 있다
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[3].AskVote(RoomVote.Follow));
+            bed.Sync();
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase, "따르는 사람은 남들을 방으로 끌지 않는다");
+            Assert.AreEqual(1, m.Wins(0), "시리즈는 그대로다");
+
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskVote(RoomVote.Again));
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[2].AskVote(RoomVote.Again));
+            bed.Sync();
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase, "결과를 본 방장이 아직 고르지 않았다");
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Again));
+            bed.Sync();
+
+            Assert.AreEqual(RoomPhase.Match, bed.HostRoom.State.Phase, "결과를 본 사람이 모두 고르면 열린다: 따르는 사람을 기다리지 않는다");
+            Assert.AreEqual(1, m.Game, "시리즈의 다음 판이다");
+            Assert.AreEqual(1, m.Wins(0));
+            Assert.AreEqual(4, m.PeopleOn(0) + m.PeopleOn(1), "따르는 사람도 다음 판의 사람이다");
+            for (int i = 0; i < bed.Rooms.Count; i++) Assert.AreEqual(2, bed.Logs[i].Starts.Count, "기기 " + i + " 도 다음 판을 연다");
+        }
+
+        [Test]
+        public void Follower_GoesToTheRoom_WhenSomeoneWhoSawTheResultChoosesTheRoom()
+        {
+            RoomBed bed = Four(32u);
+            RoomMoves.Begin(bed);
+            End(bed, 1);
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[3].AskVote(RoomVote.Follow));
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskVote(RoomVote.Again));
+            bed.Sync();
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase);
+
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[2].AskVote(RoomVote.Lobby));
+            bed.Sync();
+
+            Assert.AreEqual(RoomPhase.Lobby, bed.HostRoom.State.Phase);
+            for (int i = 0; i < bed.Rooms.Count; i++) Assert.AreEqual(1, bed.Logs[i].Starts.Count, "기기 " + i);
+        }
+
+        [Test]
+        public void EveryoneFollowing_GoesBackToTheRoom_SoNobodyIsStuck()
+        {
+            // 결과를 본 사람이 하나도 없다 (방장은 혼자 끝냈고 손님의 판은 접혔다): 고를 사람이 없으니 방으로 돌아간다
+            RoomBed bed = Coop();
+            RoomMoves.Begin(bed);
+            End(bed, RoomMatch.Voided);
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskVote(RoomVote.Follow));
+            bed.Sync();
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase, "방장이 아직 고를 수 있다");
+
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Follow));
+            bed.Sync();
+
+            Assert.AreEqual(RoomPhase.Lobby, bed.HostRoom.State.Phase);
+            Assert.AreEqual(RoomPhase.Lobby, bed.Rooms[1].State.Phase);
+        }
+
+        [Test]
+        public void VoidedGame_IsReplayedUnderTheSameNumber_WhenTheOnesWhoChooseAskAgain_AndTheFollowersComeAlong()
+        {
+            // 셋째 판 없이 1 대 0 에서 방장 쪽이 접혔다: 접힘 창에서 "다시 하기" 를 고른 사람들이 그 판을 다시 열고, 혼자 끝낸 사람 (따른다) 도 함께 간다
+            RoomBed bed = Four(33u);
+            RoomMoves.Begin(bed);
+            RoomMatch m = bed.HostRoom.State.Match;
+            End(bed, 0);
+            Again(bed);
+            Assert.AreEqual(1, m.Game);
+            int[] runners = Runners(m);
+
+            End(bed, RoomMatch.Voided);
+            Assert.AreEqual(RoomMatch.Voided, m.Winner);
+            Assert.AreEqual(1, m.Wins(0) + m.Wins(1), "접힌 판은 세지 않는다");
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskVote(RoomVote.Follow));
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[2].AskVote(RoomVote.Again));
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[3].AskVote(RoomVote.Follow));
+            bed.Sync();
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase);
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Again));
+            bed.Sync();
+
+            Assert.AreEqual(RoomPhase.Match, bed.HostRoom.State.Phase);
+            Assert.AreEqual(1, m.Game, "같은 판 번호로 다시 한다");
+            Assert.AreEqual(1, m.Wins(0));
+            CollectionAssert.AreEqual(runners, Runners(m), "달리는 사람도 그 판 그대로다");
+            Assert.AreEqual(2, m.Number, "경기 번호는 오른다 (씨앗과 턴 번호가 새것이다)");
+            for (int i = 0; i < bed.Rooms.Count; i++) Assert.AreEqual(3, bed.Logs[i].Starts.Count, "기기 " + i);
+        }
+
+        [Test]
+        public void EveryoneAgain_WhileTheHostIsMeasuringAGuestAfresh_StillOpensTheNextGame()
+        {
+            // 손님의 시계가 한 번 튀어 (잠든 사이 선 시계) 방장이 모아 둔 표본을 비웠다. 바로 그때 모두가 한 판 더를 냈다:
+            // 예전에는 "지연을 못 쟀다" 며 방으로 돌려보내 시리즈를 버렸다. 잰 적이 있으면 앞의 값으로 연다 (S7c).
+            RoomBed bed = Four(34u);
+            RoomMoves.Begin(bed);
+            RoomMatch m = bed.HostRoom.State.Match;
+            End(bed, 0);
+            for (int i = 1; i < bed.Rooms.Count; i++) Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[i].AskVote(RoomVote.Again));
+            bed.Sync();
+
+            // 손님 1 이 멎고 (날아가는 진짜 묶음이 없게), 왕복이 음수가 되는 묶음 하나가 닿는다
+            bed.Frozen[1] = true;
+            bed.Run(0.5);
+            var bytes = new byte[64];
+            var w = new NetWriter(bytes);
+            w.Byte(Wire.Head(Wire.LinkLayer, Wire.LinkProbe));
+            w.Long((long)(bed.ClockOf(1) * 1e6) + 1L);
+            w.Long((long)((bed.Now + 5000.0) * 1e6));
+            w.Int(0);
+            Assert.AreEqual(NetSendResult.Sent, bed.Channels[1].Send(RoomBed.Host, NetDelivery.Unreliable, w.AsSpan()));
+            bed.Channels[1].Flush();
+            bed.Net.AdvanceTo(bed.Now + RoomBed.Frame);
+            bed.Links[RoomBed.Host].Pump(bed.Now);
+            Assert.AreEqual(0, bed.Links[RoomBed.Host].Clock(1).Samples, "전제: 방장이 손님 1 의 표본을 비웠다");
+
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskVote(RoomVote.Again));
+
+            Assert.AreEqual(RoomPhase.Match, bed.HostRoom.State.Phase, "시리즈를 버리지 않는다");
+            Assert.AreEqual(1, m.Game);
+            Assert.AreEqual(1, m.Wins(0));
+        }
+
         private static RoomBed Four(uint seed)
         {
             return RoomBed.Crowd(4, seed, opensTeams: true);

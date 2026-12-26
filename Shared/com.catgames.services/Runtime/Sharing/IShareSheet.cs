@@ -18,7 +18,10 @@ namespace CatGames.Sharing
         /// </summary>
         bool Share(string text, ShareAnchor anchor);
 
-        /// <summary>떠 있는 창을 닫는다 (그 화면을 떠날 때). 떠 있지 않으면 아무것도 하지 않는다.</summary>
+        /// <summary>
+        /// 떠 있는 창을 닫는다 (그 화면을 떠날 때). 떠 있지 않으면 아무것도 하지 않는다.
+        /// 아직 뜨는 중이면 다 뜬 직후에 닫힌다: 그때까지 IsOpen 은 true 이고 Share 는 받지 않는다.
+        /// </summary>
         void Dismiss();
     }
 }

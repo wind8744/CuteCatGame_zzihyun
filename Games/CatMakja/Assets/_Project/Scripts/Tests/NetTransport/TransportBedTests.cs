@@ -202,6 +202,108 @@ namespace CatGames.CatMakja.Tests.NetTransport
         }
 
         [Test]
+        public void Room_FullOnTheWire_CutsAGuestThatDiedSilently_AndItsNumberTakesANewGuest_LongBeforeTheTransportTimeout()
+        {
+            // 꽉 찬 방 (채널의 자리가 둘) 에서 손님의 앱이 말없이 죽었다. 전송은 끊김 기한 (여기서는 30 초) 까지 그 번호를 쥐고 있어 그동안 들어오려는
+            // 기기는 "방이 찼다" 를 본다. 방이 침묵으로 자리를 비운 뒤 그 연결을 끊어 번호를 비운다 (S7c): 새 손님이 곧 들어온다.
+            const int TransportTimeoutMs = 30000;
+            const double SilenceSeconds = 1.0;
+            const double WaitSeconds = 8.0;
+            var settings = new TransportSettings { Protocol = TransportWire.Protocol, MaxPeers = 2, DisconnectTimeoutMs = TransportTimeoutMs };
+            TransportChannel hostChannel = TransportChannel.HostLoopback(settings);
+            Assert.AreEqual(NetChannelState.Open, hostChannel.State, hostChannel.OpenFailure.ToString());
+            settings.Port = hostChannel.Port;
+            var bed = new RoomBed(61u);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var hostLink = new NetLink(hostChannel);
+            var host = new Room(hostLink, bed.Setup(s => s.SilenceSeconds = SilenceSeconds));
+            NetLink guestLink = null;
+            Room guest = null;
+            bool isGuestAlive = true;
+
+            bool Until(System.Func<bool> isDone)
+            {
+                double deadline = watch.Elapsed.TotalSeconds + WaitSeconds;
+                while (!isDone() && watch.Elapsed.TotalSeconds < deadline)
+                {
+                    double now = watch.Elapsed.TotalSeconds;
+                    hostLink.Pump(now);
+                    host.Tick(now);
+                    hostLink.Flush();
+                    if (guestLink != null && isGuestAlive)
+                    {
+                        guestLink.Pump(now);
+                        guest.Tick(now);
+                        guestLink.Flush();
+                    }
+
+                    System.Threading.Thread.Sleep(1);
+                }
+
+                return isDone();
+            }
+
+            TransportChannel Join()
+            {
+                TransportChannel channel = TransportChannel.JoinLoopback(settings);
+                double deadline = watch.Elapsed.TotalSeconds + WaitSeconds;
+                while (channel.State == NetChannelState.Connecting && watch.Elapsed.TotalSeconds < deadline)
+                {
+                    double now = watch.Elapsed.TotalSeconds;
+                    hostLink.Pump(now);
+                    host.Tick(now);
+                    hostLink.Flush();
+                    channel.Pump();
+                    System.Threading.Thread.Sleep(1);
+                }
+
+                return channel;
+            }
+
+            // 떨어져도 채널을 남기지 않는다 (이 묶음의 다음 시험이 남은 채널에 걸린다)
+            TransportChannel first = null;
+            TransportChannel early = null;
+            TransportChannel second = null;
+            try
+            {
+                first = Join();
+                Assert.AreEqual(NetChannelState.Open, first.State, first.OpenFailure.ToString());
+                guestLink = new NetLink(first);
+                guest = new Room(guestLink, bed.Setup());
+                Assert.IsTrue(Until(() => guest.Status == RoomStatus.Joined && host.State.PeopleCount == 2), "첫 손님이 들어온다");
+
+                // 손님의 앱이 말없이 죽는다: 더 돌지도 닫지도 않는다. 그 사이 들어오려는 기기는 채널에서 막힌다.
+                isGuestAlive = false;
+                double diedAt = watch.Elapsed.TotalSeconds;
+                early = Join();
+                Assert.AreEqual(NetOpenFailure.RoomFull, early.OpenFailure, "전제: 죽은 손님이 번호를 쥐고 있는 동안은 방이 찼다");
+                early.Close();
+
+                Assert.IsTrue(Until(() => host.Stats.Kicked == 1 && !hostLink.IsConnected(1)), "방장이 죽은 손님의 연결을 끊는다");
+                Assert.AreEqual(1, host.State.PeopleCount);
+                Assert.AreEqual(1, host.Stats.Dropped);
+
+                second = Join();
+                Assert.AreEqual(NetChannelState.Open, second.State, "새 손님이 들어온다: " + second.OpenFailure);
+                Assert.AreEqual(1, second.LocalId, "죽은 손님의 번호를 받는다");
+                guestLink = new NetLink(second);
+                guest = new Room(guestLink, bed.Setup());
+                isGuestAlive = true;
+                Assert.IsTrue(Until(() => guest.Status == RoomStatus.Joined && host.State.PeopleCount == 2), "새 손님이 방에 앉는다");
+                Assert.Less(watch.Elapsed.TotalSeconds - diedAt, TransportTimeoutMs / 1000.0 / 2.0, "전송의 끊김 기한을 기다리지 않았다");
+                Assert.AreNotEqual(RoomState.NoSeat, guest.MySeat, "번호를 물려받은 기기가 제 자리를 본다");
+                Assert.AreEqual(0, host.Stats.Broken + host.Stats.Unknown);
+            }
+            finally
+            {
+                second?.Close();
+                early?.Close();
+                first?.Close();
+                hostChannel.Close();
+            }
+        }
+
+        [Test]
         public void Link_WhileTheGuestAppIsFrozen_QueuesPastTheWindowAndDeliversInOrder()
         {
             // 받는 앱이 멈추면 (드라이버를 돌리지 않는다) 전송의 신뢰 창이 비지 않는다: 창을 넘는 말은 링크의 줄에서 기다리다 차례대로 간다

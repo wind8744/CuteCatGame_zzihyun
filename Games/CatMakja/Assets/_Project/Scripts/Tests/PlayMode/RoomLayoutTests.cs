@@ -6,6 +6,7 @@ using CatGames.CatMakja.Core;
 using CatGames.CatMakja.Match;
 using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
+using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Scenes;
 using static CatGames.CatMakja.Tests.PlayMode.RoomScreens;
@@ -135,6 +136,17 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
             Assert.AreEqual(Line("online.result.toRoom"), Shown(FoldLeave));
             yield return Fits("room_fold", PauseCanvas, HudCanvas);
+
+            // 방장 쪽의 판도 이긴 팀 없이 끝났다 (S7c): "다시 하기" 가 위에 서고 카드가 큰다. 고른 뒤에는 남은 사람을 기다린다.
+            Assert.AreEqual(RoomAnswer.Ok, host.Room.EndMatch(RoomMatch.Voided));
+            yield return Lobby(() => IsShown(FoldRetry), "다시 하기");
+            yield return null;
+            yield return Fits("room_fold_retry", PauseCanvas, HudCanvas);
+            var notice = Object.FindAnyObjectByType<FoldNotice>();
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            yield return Tap(FoldRetry);
+            yield return ShowsSoon(FoldRetry, "online.result.again.waiting");
+            yield return Fits("room_fold_retry_waiting", PauseCanvas, HudCanvas);
         }
 
         [UnityTest]

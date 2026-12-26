@@ -26,5 +26,9 @@ namespace CatGames.CatMakja.Net
         public int TurnedAway { get; internal set; }
         public int Dropped { get; internal set; }
         public int Departed { get; internal set; }
+
+        /// <summary>너무 잦아 넣지 않은 청, 끊은 연결 (받지 않았거나 내보낸 기기).</summary>
+        public int Throttled { get; internal set; }
+        public int Kicked { get; internal set; }
     }
 }

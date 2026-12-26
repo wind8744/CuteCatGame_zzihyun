@@ -261,6 +261,131 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void ReliableQueue_IsCountedPerPeer_OneStuckPeerDoesNotTakeTheOthersRoom()
+        {
+            // 신뢰 줄을 모든 상대가 함께 쓰면 한 상대의 창이 막힌 것만으로 다른 상대에게 갈 말까지 설 자리를 잃는다 (S7c)
+            const int Capacity = 4;
+            const int Other = 2;
+            var channel = new StubChannel(0, 0);
+            var link = new NetLink(channel, new LinkTuning { OutboxCapacity = Capacity });
+            channel.Arrive(NetEventKind.PeerJoined, Guest);
+            channel.Arrive(NetEventKind.PeerJoined, Other);
+            link.Pump(1.0);
+            channel.ReliableResult = NetSendResult.Busy;
+            for (int i = 0; i < Capacity + 2; i++)
+            {
+                NetWriter w = link.BeginRoom(1);
+                w.Byte(i);
+                Assert.AreEqual(i < Capacity, link.SendRoom(Guest, w), "손님 1 의 몫은 " + Capacity + " 이다");
+            }
+
+            for (int i = 0; i < Capacity; i++)
+            {
+                NetWriter w = link.BeginRoom(1);
+                w.Byte(i);
+                Assert.IsTrue(link.SendRoom(Other, w), "다른 상대의 몫은 그대로다");
+            }
+
+            Assert.AreEqual(2, link.Stats.ReliableOverflowed);
+            Assert.AreEqual(2 * Capacity, link.PendingReliable);
+            link.Pump(1.1);
+            Assert.IsEmpty(channel.Disconnected, "방의 말은 방이 스스로 다시 보낸다: 줄이 찼다고 끊지 않는다");
+        }
+
+        [Test]
+        public void LatestOnlyRoomMessage_ReplacesTheUnsentOlderOne_AndKeepsItsPlaceBehindTheRest()
+        {
+            var channel = new StubChannel(0, 0);
+            var link = new NetLink(channel);
+            channel.Arrive(NetEventKind.PeerJoined, Guest);
+            channel.Arrive(NetEventKind.PeerJoined, 2);
+            link.Pump(1.0);
+            channel.ReliableResult = NetSendResult.Busy;
+            const int StateKind = 3;
+            const int OtherKind = 4;
+            for (int i = 0; i < 100; i++)
+            {
+                NetWriter state = link.BeginRoom(StateKind);
+                state.Byte(i);
+                Assert.IsTrue(link.SendRoomLatest(Guest, state));
+                if (i != 50) continue;
+                NetWriter other = link.BeginRoom(OtherKind);
+                other.Byte(7);
+                Assert.IsTrue(link.SendRoom(Guest, other));
+                NetWriter theirs = link.BeginRoom(StateKind);
+                theirs.Byte(9);
+                Assert.IsTrue(link.SendRoomLatest(2, theirs));
+            }
+
+            Assert.AreEqual(3, link.PendingReliable, "손님 1 의 상태 하나와 다른 말 하나, 손님 2 의 상태 하나");
+            Assert.AreEqual(99, link.Stats.ReliableReplaced);
+            channel.ReliableResult = NetSendResult.Sent;
+            channel.Outgoing.Clear();
+            link.Flush();
+            var sent = new System.Collections.Generic.List<int[]>();
+            foreach (StubChannel.Sent s in channel.Outgoing)
+            {
+                if (s.Delivery == NetDelivery.Reliable) sent.Add(new[] { s.To, s.Bytes[0] & Wire.KindMask, s.Bytes[1] });
+            }
+
+            Assert.AreEqual(3, sent.Count);
+            CollectionAssert.AreEqual(new[] { Guest, OtherKind, 7 }, sent[0], "먼저 넣은 다른 말이 먼저 간다");
+            CollectionAssert.AreEqual(new[] { 2, StateKind, 9 }, sent[1], "다른 상대의 상태는 건드리지 않는다");
+            CollectionAssert.AreEqual(new[] { Guest, StateKind, 99 }, sent[2], "가장 새 상태 하나만 간다");
+        }
+
+        [Test]
+        public void MatchMessage_ThatDoesNotFitAPeersShare_CutsThatPeer_InsteadOfVanishing()
+        {
+            // 경기의 신뢰 메시지 (턴의 시작, 끝 기록, 자리를 넘긴다는 말) 는 하나만 빠져도 그 상대의 판이 선다.
+            // 싣지 못했으면 조용히 버리고 이어 가지 않는다: 방장은 그 손님을 끊는다 (나감이 여느 나감처럼 세션과 방에 간다) (S7c).
+            const int Capacity = 4;
+            const int Other = 2;
+            var channel = new StubChannel(0, 0);
+            var link = new NetLink(channel, new LinkTuning { OutboxCapacity = Capacity });
+            channel.Arrive(NetEventKind.PeerJoined, Guest);
+            channel.Arrive(NetEventKind.PeerJoined, Other);
+            link.Pump(1.0);
+            channel.ReliableResult = NetSendResult.Busy;
+            for (int i = 0; i < Capacity; i++) Assert.IsTrue(link.SendMatch(Guest, link.BeginMatch((int)MessageKind.TurnStart, Turn)));
+            link.Flush();
+            link.Pump(1.1);
+            Assert.IsEmpty(channel.Disconnected, "몫 안에서는 기다린다");
+
+            Assert.IsFalse(link.SendMatch(Guest, link.BeginMatch((int)MessageKind.TurnStart, Turn)), "몫이 찼다");
+            Assert.IsTrue(link.SendMatch(Other, link.BeginMatch((int)MessageKind.TurnStart, Turn)));
+            link.Pump(1.2);
+
+            CollectionAssert.AreEqual(new[] { Guest }, channel.Disconnected);
+            Assert.AreEqual(1, link.Stats.Clogged);
+            Assert.IsFalse(link.HasPendingFor(Guest), "끊은 상대에게 가려던 것은 버린다");
+            Assert.IsTrue(link.HasPendingFor(Other));
+        }
+
+        [Test]
+        public void MatchMessage_ThatDoesNotFitOnAGuest_CountsTheHostAsLost()
+        {
+            // 손님에게는 방장뿐이다: 방장이 내 말을 오래 받지 못하면 세션은 방장을 잃은 것으로 보고 (혼자 끝낸다), 방은 IsClogged 를 보고 닫는다
+            const int Capacity = 3;
+            const int HostId = 0;
+            var channel = new StubChannel(Guest, HostId);
+            var link = new NetLink(channel, new LinkTuning { OutboxCapacity = Capacity });
+            var match = new StubMatch(Turn) { Link = link };
+            link.Attach(match);
+            link.Pump(1.0);
+            channel.ReliableResult = NetSendResult.Busy;
+            for (int i = 0; i < Capacity; i++) Assert.IsTrue(link.SendMatch(HostId, link.BeginMatch((int)MessageKind.Ready, Turn)));
+            Assert.IsFalse(link.IsClogged(HostId));
+            Assert.IsFalse(link.SendMatch(HostId, link.BeginMatch((int)MessageKind.Ready, Turn)));
+            link.Pump(1.1);
+            link.Pump(1.2);
+
+            Assert.IsTrue(link.IsClogged(HostId));
+            CollectionAssert.AreEqual(new[] { HostId }, match.Left, "한 번만 알린다");
+            Assert.IsEmpty(channel.Disconnected, "손님은 끊지 못한다");
+        }
+
+        [Test]
         public void ReliableQueue_KeepsOrderThroughBusy_AndCountsWhatItCannotSend_InsteadOfThrowing()
         {
             const int Capacity = 5;
@@ -389,6 +514,11 @@ namespace CatGames.CatMakja.Tests.Net
             public Relay(NetLink link)
             {
                 _link = link;
+            }
+
+            public bool IsMember(int peer)
+            {
+                return true;
             }
 
             public void OnRoomMessage(int from, int kind, ref NetReader r)

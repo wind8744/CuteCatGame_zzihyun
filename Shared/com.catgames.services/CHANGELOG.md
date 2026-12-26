@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0] - 2026-12-26
+- **깨지는 변경**: `INetChannel.Disconnect(int peer)` (인터페이스에 멤버가 늘었다. 구현하는 곳은 모두 더해야 컴파일된다). 방장이 한 상대와의 연결을 끊는다: 돌아온 때부터 그 번호로의 `Send` 는 `NotConnected` 이고 그 번호의 `Data` 는 더 나오지 않으며 (줄에 옮겨 둔 것도 버린다), 채널이 방장의 줄에 `PeerLeft` (`Closed`) 를 스스로 넣는다. 번호는 그 `PeerLeft` 뒤에야 새 기기에 간다: 꽉 찬 방에서 죽은 손님의 번호가 전송의 시간 초과 (30 초) 를 기다리지 않고 빈다. 끊긴 쪽은 `PeerLeft` (방장, `Closed`) 를 받고 닫힌다. 손님이 부르거나 이어지지 않은 번호면 아무 일도 없다. `Close` 처럼 기다리지 않는다: 쓰는 쪽은 거절의 까닭을 보내고 `Flush` 한 뒤 1 초쯤 기다렸다가 부른다 (계약 `Documentation~/net-channel.md` 의 약속 8)
+- `TransportChannel.Disconnect`: 끊는다는 말은 방장의 다음 `Pump` 에 나간다 (전송이 갱신에서만 만든다). 꾸준한 상태의 할당 0 은 그대로
+- 가짜 채널 `FakeNetChannel.Disconnect` (진짜보다 엄하다): 방장이 `Flush` 하지 않은 것과 끊는다는 알림보다 늦게 닿을 것은 사라지고, 알림은 링크의 지연만큼 뒤에 닿고, 끊긴 쪽은 그 알림을 `Poll` 한 때부터 닫힌 자리다. 끊긴 쪽이 보낸 것은 방장에게 올라오지 않는다
+- iOS 공유 창 (`Plugins/iOS/CatGamesShare.mm`): 뜨는 사이에 온 `Dismiss` 가 사라지던 것을 고쳤다 (다 뜬 직후에 닫는다. 그때까지 `IsOpen` 은 true). 띄우지 못했을 때 "띄우는 중" 이 참으로 남아 다시는 열리지 않던 길을 막았다 (창에 붙지 않은 뷰 위에는 띄우지 않고, 띄우기가 받아들여지지 않았으면 내리고 false, 시트가 사라졌으면 `IsOpen` 이 스스로 내린다). 닫힌 시트의 뒤늦은 알림이 다음 시트의 상태를 지우지 않는다
+- 시험: `Tests/Editor/FakeNetTests` 의 `Disconnect_…` 11, `Tests/Transport/TransportChannelTests` 의 끊기 5 (나감과 닫힘, 아무 일 없는 부름, 줄에 옮겨 둔 것 버리기, 꽉 찬 방의 번호 다시 쓰기, 거절의 까닭이 먼저 닿는가), `Tests/Editor/ShareSheetTests` 의 소스 검사 2
+
 ## [0.10.0] - 2026-12-26
 - 공유 창 `IShareSheet`·`ShareSheetFactory` (네임스페이스 `CatGames.Sharing`, 진동·다른 앱의 소리와 같은 모양): 글 하나를 시스템의 공유 창에 건넨다. iOS 는 `UIActivityViewController` (`Plugins/iOS/CatGamesShare.mm`), 그 밖의 곳 (에디터 포함) 은 `NullShareSheet` (`IsSupported` 가 false: 화면이 단추를 내지 않는다). 떠 있는 동안의 `Share` 는 받지 않고 (두 번 눌러도 창은 하나), `IsOpen` 은 진짜 창을 보고 답하고, `Dismiss` 는 화면이 떠날 때 닫는다. 무엇을 골랐는지·보냈는지는 내놓지 않는다
 - 가리킬 자리 `ShareAnchor` (화면을 1 로 본 네모, 왼쪽 위가 원점. `FromScreen` 이 Unity 의 화면 픽셀에서 바꾼다): iPad 의 공유 시트는 말풍선이라 자리가 없으면 UIKit 이 던진다. 네이티브 쪽은 자리를 늘 준다 (받은 자리가 없으면 화면 가운데, 화살 없이)

@@ -12,8 +12,14 @@ namespace CatGames.CatMakja.Net
         /// <summary>들고 있는 메시지의 한도. 넘으면 가장 오래된 것을 버린다.</summary>
         public int HoldCapacity { get; set; } = 32;
 
-        /// <summary>창이 차서 못 보낸 신뢰 메시지의 한도. 넘으면 새것을 받지 않는다 (그 상대는 침묵이나 기한으로 정리된다).</summary>
+        /// <summary>
+        /// 한 상대에게 창이 차서 못 보낸 신뢰 메시지의 한도. 상대마다 따로 센다: 한 상대가 막혀도 다른 상대의 몫은 그대로다.
+        /// 넘으면 새것을 받지 않고 그 상대를 잃은 것으로 본다 (방장은 그 손님을 끊고, 손님은 방장을 잃은 것으로 본다): 앞의 말을 못 받은 상대에게 뒤의 말만 닿는 일이 없다.
+        /// </summary>
         public int OutboxCapacity { get; set; } = 64;
+
+        /// <summary>방장이 몫을 다 채워 줄 수 있는 상대의 수 (버퍼를 이만큼 미리 잡는다). 손님은 방장 하나에게만 보낸다.</summary>
+        public int OutboxPeers { get; set; } = 3;
 
         /// <summary>이모트를 이만큼 (초) 에 하나만 보낸다.</summary>
         public double EmoteGapSeconds { get; set; } = 1.0;

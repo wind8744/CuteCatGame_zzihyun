@@ -87,6 +87,27 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void DeviceOutsideTheRoom_IsNeitherHeardNorSentTo()
+        {
+            // 방에 받지 않은 채 이어져 있는 기기 (S7c): 그 기기의 이모트는 방장이 듣지도 넘기지도 않고, 방 사람의 이모트는 그 기기에 가지 않는다
+            var trio = new Trio(19);
+            trio.Links[Host].Room = new BedRoom { Outsiders = 1 << 2 };
+
+            Assert.IsTrue(trio.Links[2].Emotes.Send(Sad));
+            trio.Run(0.1);
+            Assert.AreEqual(0, trio.Heard[Host].Count, "방 밖의 기기의 이모트는 듣지 않는다");
+            Assert.AreEqual(0, trio.Heard[1].Count, "넘기지도 않는다");
+            Assert.AreEqual(1, trio.Links[Host].Stats.Stray);
+
+            Assert.IsTrue(trio.Links[1].Emotes.Send(Meow));
+            Assert.IsTrue(trio.Links[Host].Emotes.Send(Meow));
+            trio.Run(0.1);
+            CollectionAssert.AreEqual(new[] { 1, Meow }, trio.Heard[Host][0]);
+            CollectionAssert.AreEqual(new[] { Host, Meow }, trio.Heard[1][0]);
+            Assert.AreEqual(0, trio.Heard[2].Count, "방 사람의 이모트를 방 밖의 기기에 보내지 않는다");
+        }
+
+        [Test]
         public void HostsEmote_ReachesEveryGuest()
         {
             var trio = new Trio(12);

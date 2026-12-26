@@ -323,6 +323,47 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void GoneHeardWithoutAnyChoosing_IsStillPassedOnToTheOtherGuests()
+        {
+            // 손님 1 의 "고르는 중" 은 하나도 닿지 않았고 (올라가는 길이 끊겨 있었다) "나갔다" 만 닿았다. 방장이 소품 없는 상태로 넘기면
+            // 받는 손님이 규약에 없는 모양이라 버린다: 실려 온 소품을 적어 넘긴다 (S7c).
+            var trio = new Trio(41u, false);
+            trio.Net.Block(1, Host, trio.Now + 0.5);
+            foreach (NetLink link in trio.Links) link.Picks.Begin(Round, ItemKind.Yarn);
+            trio.Run(0.3);
+            Assert.AreEqual(PickState.None, trio.Links[Host].Picks.State(1), "전제: 방장은 손님 1 의 말을 아직 못 들었다");
+
+            Assert.IsTrue(trio.Links[1].Picks.Leave());
+            trio.Run(0.8);
+
+            Assert.AreEqual(PickState.Gone, trio.Links[Host].Picks.State(1));
+            Assert.AreEqual(ItemKind.Yarn, trio.Links[Host].Picks.Pick(1));
+            Assert.AreEqual(PickState.Gone, trio.Links[2].Picks.State(1), "다른 손님도 나간 것을 안다");
+            Assert.AreEqual(0, trio.Links[2].Stats.PicksDropped);
+        }
+
+        [Test]
+        public void DeviceOutsideTheRoom_IsNeitherHeardNorSentTo()
+        {
+            // 방장의 채널에는 방에 받지 않은 기기도 잠깐 이어져 있다 (인사 전, 거절한 뒤, 나간 손님의 번호를 물려받은 기기):
+            // 그 기기의 고르기는 듣지도 넘기지도 않고, 방 사람들의 고르기를 그 기기에 보내지도 않는다 (S7c)
+            var trio = new Trio(43u, false);
+            trio.Links[Host].Room = new BedRoom { Outsiders = 1 << 2 };
+            foreach (NetLink link in trio.Links) link.Picks.Begin(Round, ItemKind.Yarn);
+            trio.Run(0.3);
+            Assert.IsTrue(trio.Links[1].Picks.Choose(ItemKind.Box));
+            Assert.IsTrue(trio.Links[2].Picks.Choose(ItemKind.Vacuum));
+            trio.Run(0.5);
+
+            Assert.AreEqual(ItemKind.Box, trio.Links[Host].Picks.Pick(1));
+            Assert.AreEqual(PickState.None, trio.Links[Host].Picks.State(2), "방 밖의 기기의 말은 듣지 않는다");
+            Assert.AreEqual(PickState.None, trio.Links[1].Picks.State(2), "넘기지도 않는다");
+            Assert.AreEqual(PickState.None, trio.Links[2].Picks.State(1), "방 사람의 고르기를 방 밖의 기기에 보내지 않는다");
+            Assert.AreEqual(PickState.None, trio.Links[2].Picks.State(Host));
+            Assert.Greater(trio.Links[Host].Stats.Stray, 0);
+        }
+
+        [Test]
         public void MyOwnRules_ChooseThenLock_AndNothingAfter()
         {
             var trio = new Trio(25, begins: false);

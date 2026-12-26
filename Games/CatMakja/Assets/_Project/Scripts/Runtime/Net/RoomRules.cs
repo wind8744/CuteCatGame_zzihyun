@@ -73,7 +73,7 @@ namespace CatGames.CatMakja.Net
                     return a == 1 && b != state.Stamp ? RoomAnswer.Stale : RoomAnswer.Ok;
                 case RoomAsk.Vote:
                     if (state.Phase != RoomPhase.Result) return RoomAnswer.WrongPhase;
-                    return a == (int)RoomVote.Again || a == (int)RoomVote.Lobby ? RoomAnswer.Ok : RoomAnswer.Invalid;
+                    return a >= (int)RoomVote.Again && a <= (int)RoomVote.Follow ? RoomAnswer.Ok : RoomAnswer.Invalid;
                 case RoomAsk.Course:
                     if (!isHost) return RoomAnswer.NotHost;
                     if (state.Phase != RoomPhase.Lobby) return RoomAnswer.WrongPhase;

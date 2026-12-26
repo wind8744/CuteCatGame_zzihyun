@@ -40,7 +40,8 @@ namespace CatGames.CatMakja.Net
         private readonly int[] _ringFrames = new int[HashRing];
         private readonly uint[] _ringHashes = new uint[HashRing];
         private readonly int _window;
-        private readonly int _hashEvery;
+        // 해시를 견주는 간격: 방장의 수치가 정하고 손님은 차림에서 받는다 (기기마다 다르면 같은 프레임의 해시가 만나지 않는다)
+        private int _hashEvery;
         private readonly int _maxRun;
         private readonly int _maxCatchUp;
         private readonly int _lead;
@@ -175,6 +176,8 @@ namespace CatGames.CatMakja.Net
             }
 
             _setup.CopyFrom(setup);
+            if (_setup.HashEvery < 1) _setup.HashEvery = _hashEvery;
+            _hashEvery = _setup.HashEvery;
             if (!Begin()) throw new ArgumentException("이 기기의 데이터로 차릴 수 없는 턴이다", nameof(setup));
             _now = now;
             _barrierStart = now;

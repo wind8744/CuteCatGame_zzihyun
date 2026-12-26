@@ -40,6 +40,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private Button _muteButton;
 
         // 같은 단추의 두 글: 끄기 (지금 켜져 있다) 와 켜기
+        // 나가면 누가 남는가의 한 줄 둘: 상대만 남을 때와, 같은 편에도 사람이 있을 때
+        [SerializeField] private GameObject _onlineNote;
+        [SerializeField] private GameObject _onlineTeamNote;
         [SerializeField] private GameObject _muteLabel;
         [SerializeField] private GameObject _unmuteLabel;
 
@@ -149,6 +152,9 @@ namespace CatGames.CatMakja.UI
         {
             _online.SetActive(change.IsOpen);
             _askedAt = ScreenClock.Now;
+            if (!change.IsOpen) return;
+            _onlineNote.SetActive(!change.HasMate);
+            _onlineTeamNote.SetActive(change.HasMate);
         }
 
         private void OnEmoteMuteChanged(EmoteMuteChanged change)

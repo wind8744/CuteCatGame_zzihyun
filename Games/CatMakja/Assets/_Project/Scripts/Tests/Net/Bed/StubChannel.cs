@@ -74,6 +74,14 @@ namespace CatGames.CatMakja.Tests.Net
             Flushes++;
         }
 
+        /// <summary>끊으라고 한 번호 (차례대로).</summary>
+        public List<int> Disconnected { get; } = new List<int>();
+
+        public void Disconnect(int peer)
+        {
+            Disconnected.Add(peer);
+        }
+
         public void Close()
         {
             IsClosed = true;

@@ -77,6 +77,15 @@ namespace CatGames.CatMakja.Match
 
         // 접힌 경기의 창이 "방으로" 를 보이고 있는가 (방이 닫히면 "나가기" 로 고친다)
         private bool _foldGoesToRoom;
+        private bool _foldCanRetry;
+        private bool _foldIsWaiting;
+        private bool _isFoldShown;
+
+        // 이 판의 결과를 남들과 함께 보지 못했다 (방장을 잃고 혼자 끝냈다, 방장인데 끝까지 함께한 사람이 없었다): 한 판 더를 고르지 않고 남들을 따른다
+        private bool _isUnseen;
+
+        // 방장이 혼자 끝낸 시리즈의 판: 승수에 세지 않았다
+        private bool _isNotCounted;
 
         private bool IsOnline => _ticket != null;
 
@@ -324,7 +333,13 @@ namespace CatGames.CatMakja.Match
             _isResultShown = true;
             if (IsOnline)
             {
-                _desk?.EndMatch(_match.Online.WinnerTeam);
+                // 방이 살아 있는데 혼자 끝낸 판 (M2 §3.8, S7c): 이 결과는 이 기기만의 것이다. 방장이면 시리즈의 승수에 세지 않고 (이긴 팀 없이 끝난 판)
+                // 같은 판을 다시 할 수 있게 둔다. 어느 쪽이든 한 판 더를 고르지 않고 남들을 따른다.
+                OnlineDirector online = _match.Online;
+                _isNotCounted = IsRoomOpen && _desk.IsHost && _roomGames > RoomMatch.SingleGame && !online.HasCompany;
+                _isUnseen = IsRoomOpen && (online.IsAlone || _isNotCounted);
+                _desk?.EndMatch(_ticket, _isNotCounted ? RoomMatch.Voided : online.WinnerTeam);
+                if (_isUnseen) _desk.Vote(_ticket, RoomVote.Follow);
                 SettleSeries();
             }
 
@@ -427,11 +442,23 @@ namespace CatGames.CatMakja.Match
         {
             if (IsOnline)
             {
+                // 씬이 넘어가는 사이에 눌린 단추는 듣지 않는다 (다음 경기가 열리고 있거나 이미 나가는 중이다)
+                if (_isLeaving) return;
+
                 // 큰 단추가 하는 일 그대로다: 한 판 더를 방에 내거나 (모두가 내면 방이 새 경기를 연다), 방으로 가거나, 나간다
                 if (_isResultShown && IsVote(RoomNext()))
                 {
-                    _desk.Vote(RoomVote.Again);
+                    _desk.Vote(_ticket, RoomVote.Again);
                     PublishRoomResult();
+                }
+                else if (IsFolded && !_isResultShown)
+                {
+                    // 접힘 창의 "다시 하기": 이긴 팀 없이 끝난 판을 같은 번호로 다시 한다 (고른 사람이 모두 내면 방이 연다)
+                    if (IsRoomOpen && _desk.IsVoided(_ticket))
+                    {
+                        _desk.Vote(_ticket, RoomVote.Again);
+                        ShowFold();
+                    }
                 }
                 else
                 {
@@ -525,28 +552,57 @@ namespace CatGames.CatMakja.Match
         // 결과 카드의 "나가기": 방에서 아예 나간다
         private void OnQuitRoomRequested(QuitRoomRequested request)
         {
-            QuitRoom();
+            if (!_isLeaving) QuitRoom();
         }
 
         // 온라인 경기가 접혔다 (어긋남, 방장을 잃음, 내 자리를 넘겨받음). 화면이 까닭을 보인 뒤에 나가기를 청한다 (LeaveMatchRequested).
         // 방장의 접힌 경기는 방에서도 끝난 경기다.
         private void OnOnlineFolded()
         {
-            _desk?.EndMatch(RoomMatch.Voided);
+            // 이미 나가는 중이면 창을 띄우지 않는다 (씬이 내려가는 사이에 깜빡 뜬다)
+            if (_isLeaving) return;
+            _desk?.EndMatch(_ticket, RoomMatch.Voided);
             if (_people == null)
             {
                 LeaveOnline();
                 return;
             }
 
-            _foldGoesToRoom = IsRoomOpen;
-            _people.ShowFold(_foldGoesToRoom);
+            ShowFold();
+        }
+
+        // 접힘 창을 지금의 방에 맞춘다 (접힌 때, 그 뒤 방의 사정이 바뀔 때마다). 단추가 하는 일:
+        // 방이 살아 있으면 "방으로", 그 판이 방에서도 이긴 팀 없이 끝났으면 (방장 쪽이 접혔다) "다시 하기" 도.
+        // 방장의 경기는 끝까지 갔으면 (이 기기에서만 접혔다) 결과를 보지 못한 사람이다: 남들을 따른다고 방에 낸다 (막지도 끌지도 않는다).
+        private void ShowFold()
+        {
+            bool goesToRoom = IsRoomOpen;
+            bool canRetry = goesToRoom && _desk.IsVoided(_ticket);
+            if (goesToRoom && !canRetry && _desk.IsCurrent(_ticket) && _desk.Room.State.Phase == RoomPhase.Result) _desk.Vote(_ticket, RoomVote.Follow);
+            bool isWaiting = canRetry && _desk.Wish == RoomVote.Again;
+            if (_isFoldShown && goesToRoom == _foldGoesToRoom && canRetry == _foldCanRetry && isWaiting == _foldIsWaiting) return;
+            _isFoldShown = true;
+            _foldGoesToRoom = goesToRoom;
+            _foldCanRetry = canRetry;
+            _foldIsWaiting = isWaiting;
+            _people.ShowFold(goesToRoom, canRetry, isWaiting);
+        }
+
+        // 끝났거나 접힌 경기에서 방으로 돌아가며 방에 내는 뜻. 결과를 본 사람의 "방으로" 는 모두를 방으로 부른다 (시리즈를 접는다).
+        // 결과를 보지 못한 사람 (혼자 끝냈다, 이 기기에서만 접혔다) 이 먼저 방으로 가는 것은 남들을 따르겠다는 뜻이다: 남의 판을 접지 않는다.
+        // 이긴 팀 없이 끝난 판의 접힘 창에서는 "다시 하기" 와 "방으로" 가운데 고른 것이다.
+        private RoomVote ExitVote()
+        {
+            if (_isResultShown) return _isUnseen ? RoomVote.Follow : RoomVote.Lobby;
+            return _desk.IsVoided(_ticket) ? RoomVote.Lobby : RoomVote.Follow;
         }
 
         // 온라인 경기에서 나가는 길. 경기가 끝났거나 접혔고 방이 살아 있으면 방으로 돌아간다 (방에 "방으로" 를 낸다).
         // 한창인 경기에서 나가는 것은 방에서 나가는 것이다: 남은 사람은 AI 와 끝까지 한다. 닫힌 방에서 나오면 들머리가 까닭과 다음 행동을 보인다.
         private void LeaveOnline()
         {
+            // 씬이 넘어가는 사이에 눌린 단추는 듣지 않는다: 다음 경기가 열리는 중에 방에 "방으로" 를 내거나 방에서 나가지 않는다
+            if (_isLeaving) return;
             if (_desk == null)
             {
                 Leave();
@@ -556,7 +612,7 @@ namespace CatGames.CatMakja.Match
             bool isOver = _isResultShown || IsFolded;
             if (IsRoomOpen && isOver)
             {
-                _desk.Vote(RoomVote.Lobby);
+                _desk.Vote(_ticket, ExitVote());
                 _flow.Page = TitlePage.Room;
                 Leave();
             }
@@ -589,7 +645,9 @@ namespace CatGames.CatMakja.Match
         private ResultNext RoomNext()
         {
             if (_desk == null || _desk.Stage != DeskStage.Joined) return ResultNext.Leave;
-            if (!_desk.HasFriend) return ResultNext.Room;
+
+            // 혼자 끝낸 판에는 한 판 더가 없다: 방으로 가서 남들을 따른다
+            if (_isUnseen || !_desk.HasFriend) return ResultNext.Room;
             return _roomGames > RoomMatch.SingleGame && !_isSeriesOver ? ResultNext.OnlineNext : ResultNext.OnlineAgain;
         }
 
@@ -620,11 +678,11 @@ namespace CatGames.CatMakja.Match
             lineup.TheirWins = _theirWins;
         }
 
-        // 이 판의 승패를 시리즈에 더한다. 혼자 끝낸 경기 (방장을 잃었다) 는 세지 않는다: 그 결과는 이 기기만의 것이고 방도 닫혔다.
+        // 이 판의 승패를 시리즈에 더한다. 혼자 끝낸 경기 (방장을 잃었다, 방장인데 함께 끝낸 사람이 없다) 는 세지 않는다: 그 결과는 이 기기만의 것이다.
         private void SettleSeries()
         {
             if (_roomGames <= RoomMatch.SingleGame) return;
-            if (!IsRoomOpen || _match.Online.IsAlone)
+            if (!IsRoomOpen || _isUnseen || _match.Online.IsAlone)
             {
                 _roomGames = 0;
                 return;
@@ -640,6 +698,7 @@ namespace CatGames.CatMakja.Match
         private ResultNote RoomNote(ResultNext next)
         {
             ResultNote note = _people != null ? _people.Note : ResultNote.None;
+            if (_isNotCounted) note = ResultNote.NotCounted;
             if (_desk == null || note != ResultNote.None || IsVote(next)) return note;
             return next == ResultNext.Room ? ResultNote.FriendLeft : ResultNote.RoomClosed;
         }
@@ -670,24 +729,28 @@ namespace CatGames.CatMakja.Match
                 // 접힌 경기의 창이 떠 있으면 단추의 글을 고친다: 이제 방으로 가지 못한다.
                 if (!_hasBegun) LeaveOnline();
                 else if (_isResultShown) PublishRoomResult();
-                else if (IsFolded && _foldGoesToRoom)
-                {
-                    _foldGoesToRoom = false;
-                    _people?.ShowFold(false);
-                }
-
+                else if (IsFolded && _people != null) ShowFold();
                 return;
             }
 
             // 방이 고르는 단계로 돌아갔다: 누군가 방으로를 냈거나, 열지 못한 경기를 방장이 거뒀다
             if (_desk.Room.State.Phase == RoomPhase.Lobby)
             {
+                // 혼자 끝낸 판의 결과는 이 기기만 본다. 읽는 사이에 방이 고르는 단계로 돌아가도 (남은 사람이 모두 따르는 사람이었다) 카드를 거두지 않는다:
+                // 큰 단추가 방으로 간다.
+                if (_isUnseen && _isResultShown)
+                {
+                    PublishRoomResult();
+                    return;
+                }
+
                 _flow.Page = TitlePage.Room;
                 Leave();
                 return;
             }
 
             if (_isResultShown) PublishRoomResult();
+            else if (IsFolded && _people != null) ShowFold();
         }
 
         // 모두가 한 판 더를 냈다: 방이 새 경기를 열었다. 맵을 읽고 표를 올린 뒤 이 씬을 다시 연다.
@@ -698,9 +761,8 @@ namespace CatGames.CatMakja.Match
             CancellationToken token = destroyCancellationToken;
             try
             {
-                var maps = Services.Get<MapShelf>();
-                maps.Request(_desk.PendingMap);
-                while (!maps.IsSettled) await Awaitable.NextFrameAsync(token);
+                // 다음 경기의 맵은 여기서 미리 읽지 않는다 (S7c): 선반은 맵을 하나만 들어, 다른 맵을 청하면 지금 그리고 있는 맵의 그림을 놓는다
+                // (이 씬이 내려가기 전에 코스가 사라진다). 새 씬이 경기를 차리며 읽는다.
                 if (!_desk.OpenMatch())
                 {
                     // 그 사이 방이 닫혔거나 경기가 거둬졌다
@@ -728,6 +790,9 @@ namespace CatGames.CatMakja.Match
         {
             _flow.IsMapMissing = true;
             _flow.Page = TitlePage.Menu;
+
+            // 방에서 온 경기였으면 방에서도 나간다: 이 기기는 그 경기를 열 수 없고, 방에 남아 있으면 남들이 여는 기한까지 이 기기를 기다린다
+            if (_desk != null && _desk.Stage == DeskStage.Joined) _desk.Leave();
             Leave();
         }
 

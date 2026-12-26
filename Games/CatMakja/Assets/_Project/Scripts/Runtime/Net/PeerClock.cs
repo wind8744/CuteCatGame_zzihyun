@@ -33,6 +33,11 @@ namespace CatGames.CatMakja.Net
         /// <summary>모은 표본의 수 (SampleCount 까지).</summary>
         public int Samples { get; private set; }
 
+        /// <summary>
+        /// 이 상대와의 왕복을 한 번이라도 쟀는가 (Reset 뒤로). 표본을 비우고 다시 재는 동안에도 (Samples 가 0) 참이다: 그동안은 앞의 값을 쓴다.
+        /// </summary>
+        public bool IsMeasured { get; private set; }
+
         /// <summary>버린 표본의 수 (왕복이 음수이거나 터무니없이 길다).</summary>
         public int Rejected { get; private set; }
 
@@ -55,6 +60,7 @@ namespace CatGames.CatMakja.Net
         {
             Samples = 0;
             Rejected = 0;
+            IsMeasured = false;
             _next = 0;
             _hasTheirs = false;
             _theirLastSend = 0;
@@ -111,6 +117,7 @@ namespace CatGames.CatMakja.Net
             _offset[_next] = theirSend * Micro + rtt * 0.5 - now;
             _next = (_next + 1) % SampleCount;
             if (Samples < SampleCount) Samples++;
+            IsMeasured = true;
             int best = 0;
             for (int i = 1; i < Samples; i++)
             {

@@ -53,6 +53,27 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void DevicesTunedToDifferentHashPeriods_StillCompareOnTheHostsPeriod()
+        {
+            // 개발 빌드의 방장 (프레임마다) 과 배포 빌드의 손님 (10 프레임마다) 이 만났다. 간격을 방장이 차림에 실어 주지 않으면 같은 프레임의
+            // 해시가 만나지 않아 주기 검사가 통째로 건너뛰어진다 (S7c): 어긋남을 턴이 끝나서야 안다.
+            BedOptions o = Beds.Toy(303, 3);
+            o.Factory = i => new ToySimFactory { GlitchFrame = i == 2 ? GlitchFrame : -1 };
+            o.Tune = (t, i) => t.HashEvery = i == 0 ? 1 : (i == 1 ? 10 : 7);
+            var bed = new NetBed(o);
+            bed.Run();
+
+            foreach (BedDevice d in bed.Devices)
+            {
+                Assert.AreEqual(SessionOutcome.Desync, d.Session.Outcome, bed.Dump());
+                Assert.AreEqual(GlitchFrame + 1, d.Session.Desync.Frame, "방장의 간격 (프레임마다) 으로 견준다");
+                Assert.AreEqual(1, d.Session.Setup.HashEvery);
+            }
+
+            Assert.AreEqual(2, bed.Host.Session.Desync.Peer);
+        }
+
+        [Test]
         public void HostDiverges_EveryoneFolds()
         {
             NetBed bed = Play(0, 1);

@@ -44,5 +44,20 @@ namespace CatGames.CatMakja.Net
         /// 0 이하면 기다리지 않는다: 시작한 경기가 곧바로 흐른다 (씬이 없는 시험).
         /// </summary>
         public double LoadSeconds { get; set; } = 25.0;
+
+        /// <summary>
+        /// 방장이 받지 않거나 내보낸 기기의 연결을 끊기 전에 기다리는 시간 (초): 거절의 까닭이 줄을 떠난 뒤로 잰다 (끊으면 가던 말이 닿는다는 보장이 없다).
+        /// 끊어야 그 기기의 번호가 빈다: 꽉 찬 방에서 죽은 손님의 자리가 전송의 끊김 기한 (30 초) 을 기다리지 않는다.
+        /// </summary>
+        public double KickSeconds { get; set; } = 1.0;
+
+        /// <summary>거절의 까닭이 이만큼 (초) 줄을 떠나지 못하면 (그 기기가 받지 않는다) 기다리지 않고 끊는다.</summary>
+        public double KickGiveUpSeconds { get; set; } = 5.0;
+
+        /// <summary>한 손님의 청을 한꺼번에 이만큼까지 받고, 그 뒤로는 AskRefillPerSecond 로 다시 찬다. 넘는 청은 넣지 않고 그 손님에게만 Busy 로 답한다.</summary>
+        public int AskBurst { get; set; } = 12;
+
+        /// <summary>한 손님이 꾸준히 낼 수 있는 청의 수 (초마다). 사람의 손보다 넉넉하다: 넘는 것은 고장 났거나 못된 기기다.</summary>
+        public double AskRefillPerSecond { get; set; } = 6.0;
     }
 }

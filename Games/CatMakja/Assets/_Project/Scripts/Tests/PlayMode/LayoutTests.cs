@@ -417,6 +417,9 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 Assert.IsFalse(rule.Overlaps(PixelRect((RectTransform)Find(PauseButton).transform, camera)), where + "변형 규칙이 멈춤 단추를 가렸다");
             }
 
+            if (canvasNames[0] == CardsCanvas) CheckRunMarks(canvas, camera, where + screen);
+            CheckFoldCard(canvas, camera, where + screen);
+
             if (canvasNames[0] == EndingCanvas)
             {
                 // 벽의 깃발 줄은 건너뛰기 단추의 밑에 걸린다
@@ -474,6 +477,58 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return null;
             foreach (Canvas each in canvases) each.GetComponent<SafeAreaFitter>().Apply(new Rect(0f, 0f, Screen.width, Screen.height));
             Canvas.ForceUpdateCanvases();
+        }
+
+        // 대진 카드에서 이 판에 달리는 사람의 깃발이 설 네 자리 (지금 꺼져 있는 것까지) 는 팀의 이름, 고양이의 이름, 가운데의 "대" 를 가리지 않는다 (M2 S7c)
+        private static void CheckRunMarks(Canvas canvas, Camera camera, string where)
+        {
+            const string MarkPrefix = "Run_";
+            Transform card = canvas.transform.Find("Lineup/Card");
+            if (card == null || !card.gameObject.activeInHierarchy) return;
+            Rect versus = PixelRect((RectTransform)card.Find("Versus"), camera);
+            int marks = 0;
+            foreach (Image mark in card.GetComponentsInChildren<Image>(true))
+            {
+                if (!mark.name.StartsWith(MarkPrefix, StringComparison.Ordinal)) continue;
+                marks++;
+                Rect flag = PixelRect(mark.rectTransform, camera);
+                Assert.IsFalse(flag.Overlaps(versus), where + " 의 깃발 " + mark.name + " 이 가운데의 딱지를 가렸다");
+                foreach (TMP_Text text in mark.transform.parent.GetComponentsInChildren<TMP_Text>())
+                {
+                    text.ForceMeshUpdate();
+                    if (text.text.Length == 0) continue;
+                    Assert.IsFalse(flag.Overlaps(TextRect(text, camera)), where + " 의 깃발 " + mark.name + " 이 글을 가렸다: " + text.text);
+                }
+            }
+
+            Assert.AreEqual(4, marks, where + " 의 대진 카드에 깃발의 자리가 넷이 아니다");
+        }
+
+        // 접힘 창의 제목과 까닭은 단추에 덮이지 않는다: "다시 하기" 가 서면 카드가 커야 한다 (M2 S7c. 화면이 바뀌어도)
+        private static void CheckFoldCard(Canvas canvas, Camera camera, string where)
+        {
+            Transform card = canvas.transform.Find("Fold/Card");
+            if (card == null || !card.gameObject.activeInHierarchy) return;
+            foreach (Button button in card.GetComponentsInChildren<Button>())
+            {
+                Rect pad = PixelRect((RectTransform)button.transform, camera);
+                foreach (TMP_Text text in card.GetComponentsInChildren<TMP_Text>())
+                {
+                    if (text.GetComponentInParent<Button>() != null) continue;
+                    text.ForceMeshUpdate();
+                    if (text.text.Length == 0) continue;
+                    Assert.IsFalse(pad.Overlaps(TextRect(text, camera)), where + " 의 접힘 창에서 단추 " + button.name + " 이 글을 덮었다: " + text.text);
+                }
+            }
+        }
+
+        // 글자가 실제로 차지하는 자리 (상자가 아니다)
+        private static Rect TextRect(TMP_Text text, Camera camera)
+        {
+            Bounds bounds = text.textBounds;
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, text.transform.TransformPoint(bounds.min));
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(camera, text.transform.TransformPoint(bounds.max));
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         private static bool IsHidden(Graphic graphic)

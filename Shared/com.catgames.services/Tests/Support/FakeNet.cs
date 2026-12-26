@@ -36,6 +36,9 @@ namespace CatGames.Net.TestSupport
         private readonly bool[] _gone = new bool[MaxPeers];
         private readonly bool[] _knownGone = new bool[MaxPeers];
 
+        // 방장이 끊은 자리 (Disconnect): 방장에게는 그때부터 없는 번호이고, 끊긴 쪽은 알림을 Poll 할 때까지 모른다
+        private readonly bool[] _kicked = new bool[MaxPeers];
+
         // 그 자리가 마지막으로 Pump 한 가상 시각: 그때까지 닿은 것만 Poll 에 나온다
         private readonly double[] _pumpedAt = new double[MaxPeers];
 
@@ -180,11 +183,15 @@ namespace CatGames.Net.TestSupport
             _gone[peer] = true;
             if (!notify) return;
             _knownGone[peer] = true;
+
+            // 방장이 끊은 자리의 나감은 방장이 끊을 때 이미 받았다: 두 번 말하지 않는다
+            if (_kicked[peer]) return;
             if (peer == 0)
             {
                 for (int i = 1; i < _peers.Count; i++)
                 {
-                    Notify(NetEventKind.PeerLeft, 0, i, reason);
+                    // 끊긴 자리는 끊는다는 알림으로 안다 (이미 날아가고 있다)
+                    if (!_kicked[i]) Notify(NetEventKind.PeerLeft, 0, i, reason);
                 }
             }
             else
@@ -199,6 +206,15 @@ namespace CatGames.Net.TestSupport
             if (to == from || to < 0 || to >= _peers.Count) return NetSendResult.NotConnected;
             if (from != 0 && to != 0) return NetSendResult.NotAllowed;
             if (payload.Length > MaxPayload) return NetSendResult.TooLarge;
+
+            // 방장이 끊은 자리: 방장에게는 없는 번호다. 끊긴 쪽은 알림을 받기 전까지 모르고 보내지만 방장에게 올라가지 않는다.
+            if (_kicked[to]) return NetSendResult.NotConnected;
+            if (_kicked[from])
+            {
+                if (delivery == NetDelivery.Unreliable) SentUnreliable++;
+                Lost++;
+                return NetSendResult.Sent;
+            }
 
             // 조용히 죽은 자리로 보낸 것은 아무 데도 닿지 않는다. 전송이 알아챈 뒤에는 보내기가 거절된다.
             if (_gone[to])
@@ -270,6 +286,9 @@ namespace CatGames.Net.TestSupport
             netEvent = new NetEvent(packet.Kind, packet.From, packet.Length, packet.Delivery, packet.Reason);
             _pool.Push(packet);
 
+            // 방장이 끊은 자리는 그 알림을 끌어온 때부터 닫힌 것이다 (State 가 Closed, Send 는 NotConnected)
+            if (packet.Kind == NetEventKind.PeerLeft && packet.From == 0 && _kicked[to]) _gone[to] = true;
+
             // 죽은 자리가 죽기 전에 보낸 것은 닿는다. 죽은 뒤에는 Send 가 막는다.
             return true;
         }
@@ -291,9 +310,47 @@ namespace CatGames.Net.TestSupport
             Kill(peer, true, NetLeaveReason.Closed);
         }
 
+        // 방장 (자리 0) 이 손님 peer 를 끊는다. 진짜 전송보다 엄하다: 방장이 밀어내지 않은 것은 버리고, 끊는다는 알림보다 늦게 닿을 것도 사라진다.
+        internal void Disconnect(int from, int peer)
+        {
+            if (from != 0 || peer <= 0 || peer >= _peers.Count) return;
+            if (_gone[0] || _knownGone[peer] || _kicked[peer]) return;
+            _kicked[peer] = true;
+
+            // 알림은 링크의 지연만큼 뒤에 닿는다 (흔들림은 더하지 않는다: 난수를 쓰지 않아 씨앗의 날씨가 그대로다).
+            // 그 방향이 끊겨 있으면 풀린 뒤에 닿는다 (Forever 면 영영 닿지 않는다: 끊긴 쪽은 침묵으로 안다).
+            FakeLinkProfile profile = _profiles[peer];
+            double blackout = _blackoutUntil[0, peer];
+            double noticeAt = (blackout > Now ? blackout : Now) + profile.Delay + profile.DownDelay;
+            for (int i = _flying.Count - 1; i >= 0; i--)
+            {
+                Packet p = _flying[i];
+                if (p.Kind != NetEventKind.Data) continue;
+                bool isDown = p.From == 0 && p.To == peer;
+                bool isUp = p.From == peer && p.To == 0;
+
+                // 내려가던 것: 이미 떠났고 알림보다 늦지 않게 닿을 것만 남긴다. 올라오던 것: 방장은 나감을 이미 받으니 하나도 올리지 않는다.
+                if (!isUp && !(isDown && (p.IsQueued || p.At > noticeAt))) continue;
+                if (p.Delivery == NetDelivery.Reliable) _reliableFlying[p.From, p.To]--;
+                if (p.IsQueued) _unflushed[p.From]--;
+                _flying[i] = _flying[_flying.Count - 1];
+                _flying.RemoveAt(_flying.Count - 1);
+                _pool.Push(p);
+            }
+
+            // 방장의 줄에는 곧바로 (다음 Pump 뒤에 보인다). 죽은 자리에는 알릴 것이 없다.
+            Notify(NetEventKind.PeerLeft, peer, 0, NetLeaveReason.Closed);
+            if (!_gone[peer]) Notify(NetEventKind.PeerLeft, 0, peer, NetLeaveReason.Closed, noticeAt);
+        }
+
         private void Notify(NetEventKind kind, int about, int to, NetLeaveReason reason = NetLeaveReason.Unknown)
         {
-            Packet packet = Launch(kind, about, to, NetDelivery.Reliable, ReadOnlySpan<byte>.Empty, Now);
+            Notify(kind, about, to, reason, Now);
+        }
+
+        private void Notify(NetEventKind kind, int about, int to, NetLeaveReason reason, double at)
+        {
+            Packet packet = Launch(kind, about, to, NetDelivery.Reliable, ReadOnlySpan<byte>.Empty, at);
             packet.IsQueued = false;
             packet.LeftTurn = _turn++;
             packet.Reason = reason;

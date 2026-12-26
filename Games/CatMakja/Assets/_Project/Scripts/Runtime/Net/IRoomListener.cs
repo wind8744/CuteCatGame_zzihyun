@@ -11,6 +11,9 @@ namespace CatGames.CatMakja.Net
         /// <summary>방의 메시지 하나. kind 는 방 층 안의 종류 (0..63), r 은 그 뒤의 바이트다. 남이 보낸 값이라 믿지 않는다.</summary>
         void OnRoomMessage(int from, int kind, ref NetReader r);
 
+        /// <summary>그 기기가 방 안의 기기인가 (방장: 받아 준 손님. 손님: 방장). 링크가 방 밖의 기기의 이모트와 소품 고르기를 가린다.</summary>
+        bool IsMember(int peer);
+
         /// <summary>누가 들어왔다 (방장에게는 손님마다, 손님에게는 방장).</summary>
         void OnPeerJoined(int peer);
 

@@ -2954,6 +2954,18 @@ MonoBehaviour:
     m_Localized: Substitution on our side! An AI cat is in for {0}!
     m_Metadata:
       m_Items: []
+  - m_Id: 3864553765986304
+    m_Localized: If you leave, an AI takes your spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3864553774374912
+    m_Localized: 'Judges: the first runners were cuter'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3864553774374913
+    m_Localized: 'Finished alone: this game isn''t counted'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

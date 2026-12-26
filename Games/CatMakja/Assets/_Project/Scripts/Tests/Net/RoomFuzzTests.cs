@@ -240,7 +240,7 @@ namespace CatGames.CatMakja.Tests.Net
             Bad("없는 고양이", Seats + 4 + 2, 3);
             Bad("같은 고양이가 두 자리", Seats + 4 + 2, 2);
             Bad("AI 의 준비", Seats + 4 + 3, 1);
-            Bad("없는 뜻", Seats + 3, 6);
+            // 뜻의 두 비트는 네 값이 모두 쓰인다 (S7c 에서 "따른다" 가 들어왔다): 없는 뜻은 선 위에 없다
             Bad("모르는 깃발", Seats + 3, 16);
             Bad("내가 없는 방", Seats + 8, 5);
             Bad("방장이 없는 방", Seats, 5);

@@ -192,19 +192,35 @@ namespace CatGames.CatMakja.Match
             if (_ticket != null && !_ticket.IsBuilt) Services.Unregister<OnlineTicket>();
         }
 
-        /// <summary>방장의 경기가 결과에 닿았거나 접혔다: 방을 결과 단계로 넘긴다. 손님이 부르면 아무 일도 없다.</summary>
-        public void EndMatch(int winner)
+        /// <summary>
+        /// 그 표가 방의 지금 경기의 것인가. 방이 다음 경기를 시작했거나 (씬이 넘어가는 사이다) 경기를 거뒀거나 닫혔으면 거짓이다:
+        /// 앞 경기의 씬이 내려가기 전에 한 일 (눌린 결과 단추, 뒤늦게 접힌 경기) 이 새 경기에 닿지 않는다.
+        /// </summary>
+        public bool IsCurrent(OnlineTicket ticket)
         {
-            if (Stage == DeskStage.Joined && IsHost && Room.State.Phase == RoomPhase.Match) Room.EndMatch(winner);
+            return ticket != null && ticket == _ticket && _isTicketCurrent && Stage == DeskStage.Joined;
+        }
+
+        /// <summary>그 표의 경기가 방에서 이긴 팀 없이 끝났는가 (방장 쪽이 접혔거나 방장이 혼자 끝냈다): 같은 판을 다시 할 수 있다.</summary>
+        public bool IsVoided(OnlineTicket ticket)
+        {
+            return IsCurrent(ticket) && Room.State.Phase == RoomPhase.Result && Room.State.Match.Winner == RoomMatch.Voided;
+        }
+
+        /// <summary>방장의 경기 (그 표의 것) 가 결과에 닿았거나 접혔다: 방을 결과 단계로 넘긴다. 손님이 부르면 아무 일도 없다.</summary>
+        public void EndMatch(OnlineTicket ticket, int winner)
+        {
+            if (IsCurrent(ticket) && IsHost && Room.State.Phase == RoomPhase.Match) Room.EndMatch(winner);
         }
 
         /// <summary>
-        /// 결과 뒤의 뜻을 품는다 (한 판 더, 방으로). 방이 결과 단계가 되는 대로 방장에게 낸다: 방장의 경기가 아직 돌고 있으면 (접힌 경기에서 먼저 나왔다)
-        /// 끝날 때까지 품고 기다린다. 방이 고르는 단계로 돌아가거나 새 경기가 시작되면 잊는다.
+        /// 결과 뒤의 뜻을 품는다 (한 판 더, 방으로, 남들을 따른다). 방이 결과 단계가 되는 대로 방장에게 낸다: 방장의 경기가 아직 돌고 있으면
+        /// (접힌 경기에서 먼저 나왔다) 끝날 때까지 품고 기다린다. 방이 고르는 단계로 돌아가거나 새 경기가 시작되면 잊는다.
+        /// 뜻은 그 표의 경기의 것이다: 방이 이미 다른 경기로 넘어갔으면 받지 않는다 (다음 경기의 결과에 앞 경기의 뜻을 내지 않는다).
         /// </summary>
-        public void Vote(RoomVote vote)
+        public void Vote(OnlineTicket ticket, RoomVote vote)
         {
-            if (Stage != DeskStage.Joined || Room.State.Phase == RoomPhase.Lobby) return;
+            if (!IsCurrent(ticket) || Room.State.Phase == RoomPhase.Lobby || _wish == vote) return;
             _wish = vote;
             _isDirty = true;
         }
@@ -263,6 +279,9 @@ namespace CatGames.CatMakja.Match
             Release(false);
             CloseLinger();
             Trouble = RoomTrouble.None;
+
+            // 방에 있는 동안 꺼 둔 화면 잠금을 돌려놓는다 (Go 가 하는 일이다: 여기서는 듣는 쪽에 알리지 않는다)
+            StayAwake(false);
             Stage = DeskStage.Idle;
         }
 
@@ -401,7 +420,7 @@ namespace CatGames.CatMakja.Match
             }
 
             if (state.Phase == RoomPhase.Lobby) _wish = RoomVote.None;
-            else if (_wish != RoomVote.None && state.Phase == RoomPhase.Result && state.Vote(room.MySeat) != _wish && !room.IsPending) room.AskVote(_wish);
+            else if (_wish != RoomVote.None && _isTicketCurrent && state.Phase == RoomPhase.Result && state.Vote(room.MySeat) != _wish && !room.IsPending) room.AskVote(_wish);
         }
 
         private void OnRoomChanged()

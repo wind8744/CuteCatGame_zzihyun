@@ -85,7 +85,7 @@ namespace CatGames.CatMakja.Match
             if (IsMenuOpen || _match.IsFolded) return;
             IsMenuOpen = true;
             _match.IsHandsOff = true;
-            _bus.Publish(new OnlineMenuChanged(true));
+            _bus.Publish(new OnlineMenuChanged(true, _match.Plan.PeopleOn(_match.MyTeam) > 1));
         }
 
         public void CloseMenu()
@@ -98,12 +98,13 @@ namespace CatGames.CatMakja.Match
 
         /// <summary>
         /// 경기가 접혔다: 나가기 창을 닫고 까닭을 화면에 건넨다. 화면이 보인 뒤에 나가기를 청한다.
-        /// goesToRoom 은 그 나가기가 방으로 돌아가는 것인가다 (단추의 글이 된다). 떠 있는 동안 바뀌면 다시 부른다.
+        /// goesToRoom 은 그 나가기가 방으로 돌아가는 것인가다 (단추의 글이 된다). canRetry 는 같은 판을 다시 할 수 있는가 ("다시 하기" 단추),
+        /// isRetryWaiting 은 그것을 이미 골라 남들을 기다리는가다. 떠 있는 동안 바뀌면 다시 부른다.
         /// </summary>
-        public void ShowFold(bool goesToRoom)
+        public void ShowFold(bool goesToRoom, bool canRetry = false, bool isRetryWaiting = false)
         {
             CloseMenu();
-            _bus.Publish(new MatchFolded(CauseOf(_match.FoldReason), goesToRoom));
+            _bus.Publish(new MatchFolded(CauseOf(_match.FoldReason), goesToRoom, canRetry, isRetryWaiting));
         }
 
         /// <summary>세션이 끝난 까닭을 화면이 알릴 까닭으로.</summary>

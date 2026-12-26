@@ -112,8 +112,22 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreNotEqual(0, device);
             int wanted = half;
             RunUntil(() => Everyone(p => p.IsPlaying && p.Match.Half == wanted && p.Match.Stage == MatchStage.Run && p.Match.StageTime > LeaveAt), GameSeconds, "달리는 중 (반 " + half + ")");
-            Assert.AreEqual(role == Role.Rester ? MatchSeat.Absent : (role == Role.Runner ? OnlinePlan.RunnerSeat : _peers[device].Match.PlayerCat), _peers[device].Match.PlayerCat, "구실");
-            if (role == Role.Blocker) Assert.AreNotEqual(OnlinePlan.RunnerSeat, _peers[device].Match.PlayerCat);
+
+            // 그 사람이 정말 그 구실을 하고 있다: 쉬는 사람은 판에 없고, 달리는 사람은 달리는 자리에, 막는 사람은 판 위의 다른 자리에 있다
+            int cat = _peers[device].Match.PlayerCat;
+            if (role == Role.Rester)
+            {
+                Assert.AreEqual(MatchSeat.Absent, cat, "쉬는 사람이 판 위에 있다");
+            }
+            else if (role == Role.Runner)
+            {
+                Assert.AreEqual(OnlinePlan.RunnerSeat, cat, "달리는 사람이 달리는 자리에 없다");
+            }
+            else
+            {
+                Assert.AreNotEqual(MatchSeat.Absent, cat, "막는 사람이 판에 없다");
+                Assert.AreNotEqual(OnlinePlan.RunnerSeat, cat, "막는 사람이 달리는 자리에 있다");
+            }
 
             var sessions = new List<RollbackSession>();
             var stalls = new List<int>();

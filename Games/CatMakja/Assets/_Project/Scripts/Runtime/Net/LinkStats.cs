@@ -29,6 +29,10 @@ namespace CatGames.CatMakja.Net
         public int ReliableOverflowed { get; internal set; }
         public int LongestQueue { get; internal set; }
 
+        /// <summary>신뢰 줄: 새 상태에 밀려 보내지 않은 옛 상태, 몫이 차서 잃은 것으로 본 상대.</summary>
+        public int ReliableReplaced { get; internal set; }
+        public int Clogged { get; internal set; }
+
         /// <summary>링크가 스스로 보낸 빈 묶음 (살아 있음).</summary>
         public int KeepAlives { get; internal set; }
 

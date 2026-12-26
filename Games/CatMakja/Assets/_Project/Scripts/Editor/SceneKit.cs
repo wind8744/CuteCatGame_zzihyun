@@ -34,7 +34,7 @@ namespace CatGames.CatMakja.Editor
         private const string PlateName = "Plate";
         private const string FixedLocaleField = "_fixedLocaleCode";
         private const string UiGroup = "UI";
-        private const string PressedSuffix = "Pressed";
+        internal const string PressedSuffix = "Pressed";
         private const string KoreanNumbers = MakjaStrings.KoreanCode;
         private const float CameraDistance = 10f;
         private const float ReferenceWidth = 1080f;

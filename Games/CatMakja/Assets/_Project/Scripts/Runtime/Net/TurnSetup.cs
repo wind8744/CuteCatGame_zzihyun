@@ -40,6 +40,12 @@ namespace CatGames.CatMakja.Net
         /// <summary>입력 지연 D (프레임). 방 전체가 같고 턴 동안 고정이다.</summary>
         public int Delay { get; set; }
 
+        /// <summary>
+        /// 확정 해시를 견주는 간격 (프레임). 방장의 수치가 정해 모든 기기가 이 값으로 적고 견준다: 기기마다 수치가 달라도 (개발 빌드와 배포 빌드)
+        /// 같은 프레임의 해시가 만난다. 0 이면 방장의 세션이 턴을 열며 제 수치로 채운다 (손님이 받은 차림에서는 1 이상이다).
+        /// </summary>
+        public int HashEvery { get; set; }
+
         /// <summary>세계의 고양이 수 (깃발 고양이 하나 + 막는 고양이).</summary>
         public int SeatCount { get; set; }
 
@@ -104,6 +110,7 @@ namespace CatGames.CatMakja.Net
         {
             if (Turn < 0 || Turn > MaxTurn || Delay < 0 || Delay > MaxDelay) return false;
             if (SeatCount < 1 || SeatCount > MaxSeats || Course < 0 || Course > MaxIndex) return false;
+            if (HashEvery < 0) return false;
             for (int i = 0; i < SeatCount; i++)
             {
                 if (_owner[i] < NoOwner || _owner[i] >= NetLimits.MaxPeers) return false;
@@ -126,6 +133,7 @@ namespace CatGames.CatMakja.Net
             Turn = source.Turn;
             Seed = source.Seed;
             Delay = source.Delay;
+            HashEvery = source.HashEvery;
             SeatCount = source.SeatCount;
             Course = source.Course;
             HasChallenge = source.HasChallenge;
@@ -141,6 +149,7 @@ namespace CatGames.CatMakja.Net
             w.Byte(Turn);
             w.UInt(Seed);
             w.Byte(Delay);
+            w.Int(HashEvery);
             w.Byte(SeatCount);
             w.Byte(Course);
             w.Bool(HasChallenge);
@@ -161,6 +170,7 @@ namespace CatGames.CatMakja.Net
             Turn = r.Byte();
             Seed = r.UInt();
             Delay = r.Byte();
+            HashEvery = r.Int();
             SeatCount = r.Byte();
             Course = r.Byte();
             HasChallenge = r.Bool();
@@ -177,7 +187,8 @@ namespace CatGames.CatMakja.Net
                 _item[i] = (ItemKind)r.Byte();
             }
 
-            return !r.IsBroken && IsValid();
+            // 받은 차림의 간격은 방장이 채운 값이다 (0 은 0 으로 나누기가 된다)
+            return !r.IsBroken && HashEvery >= 1 && IsValid();
         }
     }
 }

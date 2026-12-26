@@ -9,6 +9,7 @@ using CatGames.CatMakja.Net;
 using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.UI;
 using CatGames.Core;
+using CatGames.Core.Events;
 using CatGames.Core.Scenes;
 using CatGames.Net;
 using TMPro;
@@ -27,6 +28,19 @@ namespace CatGames.CatMakja.Tests.PlayMode
         // 친구의 기기가 경기 씬을 여는 데 걸리는 시간 (S5a 에서 본 십몇 초보다 길다) 과 방장이 기다리는 기한
         private const double LateLoadSeconds = 20.0;
         private const double LoadDeadlineSeconds = 25.0;
+
+        // 맵을 읽지 못하게 감춘 Addressables 의 길잡이들. 시험이 도중에 떨어져도 TearDown 이 돌려놓는다
+        // (안쪽 코루틴에서 떨어지면 바깥의 finally 는 돌지 않아, 감춘 채 남으면 뒤의 시험이 모두 떨어진다)
+        private List<UnityEngine.AddressableAssets.ResourceLocators.IResourceLocator> _hiddenLocators;
+
+        [TearDown]
+        public void ShowLocators()
+        {
+            if (_hiddenLocators == null) return;
+            foreach (var locator in _hiddenLocators) UnityEngine.AddressableAssets.Addressables.AddResourceLocator(locator);
+            _hiddenLocators = null;
+            LogAssert.ignoreFailingMessages = false;
+        }
 
         [UnityTest]
         [Timeout(300000)]
@@ -290,6 +304,240 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Tap(FoldLeave);
             yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면으로");
             Assert.AreEqual(DeskStage.Joined, Desk.Stage);
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator FoldedGuest_GoingToTheRoomFirst_DoesNotFoldTheOthersResult_AndFollowsIntoTheNextMatch()
+        {
+            // 내 기기에서만 판이 접혔다 (몇 초 멎어 방장이 내 자리를 AI 에 넘겼다). 방 화면으로 먼저 가 있는 나는 결과를 보지 못한 사람이다:
+            // 방장의 결과를 방으로 끌지 않고 (S7c: 예전에는 내 "방으로" 가 결과가 뜨자마자 모두를 방으로 불렀다), 방장이 한 판 더를 고르면 함께 간다.
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+
+            // 1:1 의 나가기 창은 남는 사람을 "상대" 라고 한다 (같은 편에 사람이 있을 때의 글은 RoomPartyTests 가 본다)
+            EventBus bus = Services.Get<EventBus>();
+            bus.Publish(new PauseRequested());
+            yield return null;
+            Assert.IsTrue(IsShown(MenuNote));
+            Assert.IsFalse(IsShown(MenuTeamNote));
+            bus.Publish(new PauseRequested());
+            yield return null;
+            Assert.IsFalse(IsShown(OnlineMenuCard));
+
+            Rig.StepWithoutMe(new RollbackTuning().GraceSeconds + 2.0);
+            yield return PlayUntil(() => Match.Online.IsFolded, "내 경기가 접힘");
+            yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
+            Assert.IsFalse(IsShown(FoldRetry), "방장의 판은 돌고 있다: 다시 할 판이 없다");
+            var notice = Object.FindAnyObjectByType<FoldNotice>();
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            yield return Tap(FoldLeave);
+            yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면으로");
+            Assert.AreEqual(RoomPhase.Match, host.Room.State.Phase, "전제: 방장의 판은 아직 돈다");
+
+            // 방장이 AI 와 끝까지 한다. 방의 결과 단계는 방장이 고를 때까지 그대로다.
+            yield return PlayUntil(() => host.Room.State.Phase == RoomPhase.Result, "방장의 결과");
+            int mySeat = Desk.Room.MySeat;
+            yield return Lobby(() => host.Room.State.Vote(mySeat) == RoomVote.Follow, "따른다는 뜻");
+            yield return LobbyFor(1.0);
+            Assert.AreEqual(RoomPhase.Result, host.Room.State.Phase, "접힌 기기가 남의 결과를 접었다");
+            Assert.IsTrue(IsShown(RoomCard));
+
+            yield return OpenMatchScene(() => Ask(() => Assert.AreEqual(RoomAnswer.Ok, host.Room.AskVote(RoomVote.Again))));
+            Assert.AreEqual(1, Desk.Room.State.Match.Number, "결과를 본 사람이 고른 다음 경기에 함께 들어간다");
+            Assert.AreEqual(RoomVote.None, Desk.Wish, "앞 경기의 뜻은 잊는다");
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator FoldWindow_WhenTheGameEndedWithNoWinnerInTheRoom_OffersToReplayIt()
+        {
+            // 방장 쪽의 판도 이긴 팀 없이 끝났다 (방장의 판이 접혔다: 여기서는 방장의 기기가 그렇게 알린다). 접힘 창에 "다시 하기" 가 선다:
+            // 고른 사람이 모두 누르면 같은 판을 다시 한다. "방으로" 도 그대로 있다.
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            Rig.StepWithoutMe(new RollbackTuning().GraceSeconds + 2.0);
+            yield return PlayUntil(() => Match.Online.IsFolded, "내 경기가 접힘");
+            yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
+            var notice = Object.FindAnyObjectByType<FoldNotice>();
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            Assert.IsFalse(IsShown(FoldRetry));
+            float height = ((RectTransform)Find(FoldCard).transform).rect.height;
+
+            Assert.AreEqual(RoomAnswer.Ok, host.Room.EndMatch(RoomMatch.Voided));
+            yield return Lobby(() => IsShown(FoldRetry), "다시 하기");
+            Assert.AreEqual(Line("result.rematch"), Shown(FoldRetry));
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(FoldLeave));
+            Assert.Greater(((RectTransform)Find(FoldCard).transform).rect.height, height, "단추가 둘이면 카드가 큰다");
+            Assert.IsFalse(notice.IsSettled, "단추의 자리가 바뀌면 다시 굳는다: 누르려던 손이 다른 단추를 누르지 않게");
+            yield return LobbyFor(0.5);
+            Assert.AreEqual(RoomVote.None, host.Room.State.Vote(Desk.Room.MySeat), "다시 할 수 있는 판에서는 스스로 고른다");
+
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            yield return Tap(FoldRetry);
+            int mySeat = Desk.Room.MySeat;
+            yield return Lobby(() => host.Room.State.Vote(mySeat) == RoomVote.Again, "내 다시 하기");
+            yield return null;
+            Assert.AreEqual(Line("online.result.again.waiting"), Shown(FoldRetry), "남은 사람을 기다린다고 말한다");
+            Assert.AreEqual(RoomPhase.Result, host.Room.State.Phase);
+            Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene);
+
+            yield return OpenMatchScene(() => Ask(() => Assert.AreEqual(RoomAnswer.Ok, host.Room.AskVote(RoomVote.Again))));
+            Assert.AreEqual(1, Desk.Room.State.Match.Number);
+            Assert.IsFalse(IsShown(FoldCard), "새 경기에 앞 경기의 창이 남았다");
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator ButtonsPressedWhileTheNextMatchOpens_ReachNeitherTheRoomNorTheNextResult()
+        {
+            // 모두가 한 판 더를 내 방이 다음 경기를 열었다. 이 씬이 내려가기 전의 몇 프레임에 눌린 단추 (방으로, 나가기, 한 판 더) 는 듣지 않는다:
+            // 예전에는 그 "방으로" 가 다음 경기의 결과까지 살아남아 뜨자마자 모두를 방으로 불렀고, "나가기" 는 열리는 경기를 두고 방에서 나갔다 (S7c).
+            RoomPeer friend = Rig.AddPeer();
+            yield return Meet(friend, true);
+            yield return OpenMatchScene(() => StartMatch(friend, true));
+            yield return PlayToResult(friend);
+            yield return Tap(RematchButton);
+            yield return Lobby(() => Desk.Room.State.Vote(Desk.Room.MySeat) == RoomVote.Again, "내 한 판 더");
+
+            EventBus bus = Services.Get<EventBus>();
+            int pressed = 0;
+            System.Action late = () =>
+            {
+                // 씬의 주인이 다음 경기의 표를 올린 바로 뒤다 (먼저 듣는다)
+                pressed++;
+                bus.Publish(new LeaveMatchRequested());
+                bus.Publish(new RematchRequested());
+                bus.Publish(new QuitRoomRequested());
+            };
+            Desk.MatchReady += late;
+            try
+            {
+                yield return OpenMatchScene(() => Ask(() => friend.Room.AskVote(RoomVote.Again)));
+            }
+            finally
+            {
+                Desk.MatchReady -= late;
+            }
+
+            Assert.AreEqual(1, pressed);
+            Assert.AreEqual(DeskStage.Joined, Desk.Stage, "씬이 넘어가는 사이의 나가기가 방에서 나갔다");
+            Assert.AreEqual(RoomVote.None, Desk.Wish, "앞 경기의 단추가 다음 경기에 뜻을 남겼다");
+            Assert.AreEqual(1, Desk.Room.State.Match.Number);
+            yield return PlayToResult(friend);
+            yield return LobbyFor(1.0);
+            Assert.AreEqual(RoomPhase.Result, Desk.Room.State.Phase, "다음 경기의 결과가 뜨자마자 방으로 돌아갔다");
+            Assert.AreEqual(RoomVote.None, Desk.Room.State.Vote(Desk.Room.MySeat));
+            Assert.AreEqual(2, friend.Room.State.PeopleCount);
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator FinishingAlone_WhileTheRoomLives_OffersOnlyTheRoom_AndFollowsTheOthers()
+        {
+            // 방장이 몇 초 멎었다: 내 경기는 방장을 잃고 혼자 끝나고 (3 초), 방은 살아 있다 (10 초). 이 결과는 내 기기만의 것이다 (M2 §3.8):
+            // 한 판 더를 내지 않고 (예전에는 냈다) 까닭과 "방으로" 만 보인다. 방장이 한 판 더를 고르면 함께 간다.
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            host.IsFrozen = true;
+            yield return PlayUntil(() => Match.Online.IsAlone, "방장을 잃고 혼자 하기");
+            host.IsFrozen = false;
+            Assert.IsFalse(Match.Online.IsFolded);
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Result, "혼자 끝낸 결과");
+            yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            Assert.AreEqual(DeskStage.Joined, Desk.Stage, "전제: 방은 살아 있다");
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton), "혼자 끝낸 판에 한 판 더가 있다");
+            Assert.AreEqual(Line("online.result.FinishedAlone"), Shown(ResultNoteLine));
+            Assert.IsFalse(IsShown(QuitButton));
+            Assert.IsFalse(IsShown(ToTitleButton));
+
+            // 방장의 판 (내 자리는 AI 가 이었다) 이 끝난다. 나는 남들을 따른다: 방장의 결과를 막지도 끌지도 않는다.
+            yield return PlayUntil(() => host.Room.State.Phase == RoomPhase.Result, "방장의 결과");
+            int mySeat = Desk.Room.MySeat;
+            yield return Lobby(() => host.Room.State.Vote(mySeat) == RoomVote.Follow, "따른다는 뜻");
+            yield return LobbyFor(1.0);
+            Assert.AreEqual(RoomPhase.Result, host.Room.State.Phase);
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton));
+            yield return OpenMatchScene(() => Ask(() => Assert.AreEqual(RoomAnswer.Ok, host.Room.AskVote(RoomVote.Again))));
+            Assert.AreEqual(1, Desk.Room.State.Match.Number);
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator LeavingMidMatch_ShowsNoFoldWindow_OnTheWayOut()
+        {
+            // 한창인 경기에서 나갔다. 씬이 내려가기까지의 몇 프레임에도 경기는 돈다: 그 사이 "나간" 세션을 접힌 것으로 읽어 접힘 창이 깜빡 뜨지 않는다 (S7c)
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            EventBus bus = Services.Get<EventBus>();
+            int folds = 0;
+            System.Action<MatchFolded> count = folded => folds++;
+            bus.Subscribe(count);
+            try
+            {
+                bus.Publish(new LeaveMatchRequested());
+                Assert.AreEqual(DeskStage.Idle, Desk.Stage, "전제: 한창인 경기에서 나가면 방에서도 나간다");
+
+                // 씬이 내려가기 전에 경기가 이만큼 더 돈다 (방장은 내가 나간 것을 듣고 내 자리를 AI 에 넘긴다)
+                for (int i = 0; i < 240 && Match != null; i++) Rig.Step(StepMatchOnly);
+                Assert.AreEqual(0, folds, "나가는 길에 접힘 창이 떴다");
+                Assert.IsFalse(IsShown(FoldCard));
+                yield return Lobby(() => !Services.Get<ISceneFlow>().IsLoading && Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title, "타이틀");
+                Assert.AreEqual(0, folds);
+            }
+            finally
+            {
+                bus.Unsubscribe(count);
+            }
+        }
+
+        // 내 경기만 한 걸음 (손은 뗀 채): 나간 뒤에도 씬이 내려갈 때까지 MatchRunner 가 감독을 돌리는 것을 흉내 낸다
+        private static void StepMatchOnly()
+        {
+            MatchRunner match = Match;
+            if (match != null && match.Online != null) match.Advance(RoomRig.StepDelta, default);
+        }
+
+        [UnityTest]
+        public IEnumerator Shutdown_WhileInTheRoom_GivesTheScreenSleepBack()
+        {
+            // 방에 있는 채로 방의 주인이 내려간다 (앱이 닫힌다, 에디터의 플레이가 멎는다): 꺼 둔 화면 잠금을 그대로 두고 가지 않는다 (S7c)
+            int sleepBefore = Screen.sleepTimeout;
+            yield return CreateRoom();
+            Assert.AreEqual(SleepTimeout.NeverSleep, Screen.sleepTimeout, "전제: 방에 있는 동안은 화면이 꺼지지 않는다");
+
+            Desk.Shutdown();
+
+            Assert.AreEqual(sleepBefore, Screen.sleepTimeout, "화면 꺼짐을 앞의 값으로 되돌린다");
+            Assert.AreEqual(DeskStage.Idle, Desk.Stage);
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator MapThatCannotBeRead_TakesMeOutOfTheRoomToo()
+        {
+            // 방장이 시작한 경기의 맵을 내 기기가 읽지 못했다. 타이틀로 돌아가 알리는 것은 혼자 하는 경기와 같고, 방에서도 나간다 (S7c):
+            // 방에 남아 있으면 남들이 내가 경기를 열기를 기한까지 기다린다.
+            RoomPeer host = Rig.AddPeer();
+            yield return Meet(host, false);
+            _hiddenLocators = new List<UnityEngine.AddressableAssets.ResourceLocators.IResourceLocator>(UnityEngine.AddressableAssets.Addressables.ResourceLocators);
+            LogAssert.ignoreFailingMessages = true;
+            foreach (var locator in _hiddenLocators) UnityEngine.AddressableAssets.Addressables.RemoveResourceLocator(locator);
+            Assert.AreEqual(RoomStartBlock.None, host.Room.Start());
+            yield return Lobby(() => Desk.Stage == DeskStage.Idle, "방에서 나감");
+            yield return Lobby(() => !Services.Get<ISceneFlow>().IsLoading && Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(StartButton), "타이틀");
+            ShowLocators();
+
+            yield return Lobby(() => host.Room.State.PeopleCount == 1, "방장이 내가 나간 것을 앎");
+            Assert.AreEqual(RoomStatus.Joined, host.Room.Status);
         }
 
         [UnityTest]

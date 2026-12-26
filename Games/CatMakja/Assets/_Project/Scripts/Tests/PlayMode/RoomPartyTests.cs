@@ -57,6 +57,7 @@ namespace CatGames.CatMakja.Tests.PlayMode
             int theirs = 0;
             bool hasRested = false;
             bool hasRun = false;
+            bool hasOtherMap = false;
             for (int game = 0; ; game++)
             {
                 Assert.Less(game, MaxGames, "시리즈가 세 판을 넘었다");
@@ -131,15 +132,33 @@ namespace CatGames.CatMakja.Tests.PlayMode
                 yield return Lobby(() => room.State.Vote(room.MySeat) == RoomVote.Again, "내 다음 판");
                 Assert.AreEqual(Line("online.result.again.waiting"), Shown(RematchButton));
                 MatchRunner before = Match;
-                yield return OpenMatchScene(() => Ask(() =>
+
+                // 다음 판의 맵이 달라도 이 씬이 내려갈 때까지는 지금 그리는 맵을 쥐고 있다 (S7c: 미리 읽느라 놓으면 코스가 사라진다)
+                MapShelf maps = Services.Get<MapShelf>();
+                MapKind map = RoomRig.Kit.Menu.GetCourse(online.Plan.Course).Map;
+                int released = 0;
+                System.Action watch = () => released += maps.IsHolding(map) ? 0 : 1;
+                Desk.MatchReady += watch;
+                try
                 {
-                    friends[1].Room.AskVote(RoomVote.Again);
-                    friends[2].Room.AskVote(RoomVote.Again);
-                }));
+                    yield return OpenMatchScene(() => Ask(() =>
+                    {
+                        friends[1].Room.AskVote(RoomVote.Again);
+                        friends[2].Room.AskVote(RoomVote.Again);
+                    }));
+                }
+                finally
+                {
+                    Desk.MatchReady -= watch;
+                }
+
+                Assert.AreEqual(0, released, "다음 경기를 여는 사이에 그리고 있는 맵을 놓았다");
+                hasOtherMap |= RoomRig.Kit.Menu.GetCourse(Match.Online.Plan.Course).Map != map;
                 Assert.AreNotSame(before, Match);
             }
 
             Assert.IsTrue(hasRested && hasRun, "두 판 안에 한 번은 달리고 한 번은 쉰다");
+            Assert.IsTrue(hasOtherMap, "이 시리즈에서 맵이 바뀌지 않았다: 맵을 쥐고 있는지 보지 못했다 (방의 씨앗이 바뀌었으면 이 시험의 방을 바꾼다)");
 
             // 방으로: 모두가 방 화면으로 돌아오고 모양은 그대로다
             yield return Tap(ToTitleButton);
@@ -190,6 +209,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.IsFalse(IsShown(PickRivalChip), "협동에는 상대의 칩이 없다");
             Assert.IsTrue(IsShown(LineupSeries));
 
+            // 나가기 창의 한 줄: 같은 편에 사람이 있으면 남는 것은 "상대" 가 아니라 "남은 사람들" 이다 (S7c)
+            yield return PlayUntil(() => online.Stage == MatchStage.Run && online.Session.Frame > 30, "달리기");
+            EventBus menuBus = Services.Get<EventBus>();
+            menuBus.Publish(new PauseRequested());
+            yield return null;
+            Assert.IsTrue(IsShown(MenuTeamNote), "같은 편에 사람이 있는데 상대만 남는다고 말한다");
+            Assert.IsFalse(IsShown(MenuNote));
+            Assert.AreEqual(Line("online.menu.note.team"), Shown(MenuTeamNote));
+            menuBus.Publish(new PauseRequested());
+            yield return null;
+            Assert.IsFalse(IsShown(OnlineMenuCard));
+
             yield return PlayPartyToResult(friend);
             int ours = online.PlayerWon ? 1 : 0;
             Assert.AreEqual(Line("online.series.after", ours, 1 - ours, 1), Shown(ResultSeries));
@@ -223,9 +254,18 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return PlayUntil(() => online.Stage == MatchStage.Result, "결과");
             Assert.IsFalse(online.IsFolded, "짝꿍이 나가도 경기는 이어진다 (AI 가 이어 뛴다)");
             yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
-            Assert.AreEqual(Line("online.result.AllyGone"), Shown(ResultNoteLine));
-            Assert.AreNotEqual(Line("online.result.RivalGone"), Shown(ResultNoteLine));
+
+            // 방장인 내가 끝까지 함께한 사람 없이 끝낸 시리즈의 판이다 (S7c): 승수에 세지 않고 화면도 그렇게 말한다
+            Assert.AreEqual(Line("online.result.NotCounted"), Shown(ResultNoteLine));
+            Assert.IsFalse(IsShown(ResultSeries), "세지 않은 판에 승수가 보인다");
             Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton), "방에 나만 남았다: 큰 단추는 방으로 간다");
+            Assert.IsFalse(IsShown(QuitButton));
+
+            // 고를 사람이 없어 방은 곧 고르는 단계로 돌아간다. 읽고 있는 결과 카드는 거두지 않는다: 단추를 눌러야 방으로 간다.
+            yield return Lobby(() => room.State.Phase == RoomPhase.Lobby, "방의 고르는 단계");
+            yield return LobbyFor(0.5);
+            Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene, "혼자 끝낸 결과를 읽기 전에 방으로 끌려갔다");
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton));
             yield return Tap(RematchButton);
             yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면");
             Assert.AreEqual(Line("room.mode.Alone"), Shown(ModeTitle));

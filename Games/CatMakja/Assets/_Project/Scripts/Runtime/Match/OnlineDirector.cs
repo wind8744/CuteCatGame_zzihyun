@@ -107,6 +107,7 @@ namespace CatGames.CatMakja.Match
 
         // 자리를 비운 사람들 (기기 번호의 비트): 방장이 다음 턴을 열 때 부르지 않는다. 알린 사람들 (방의 자리의 비트), 마지막으로 알린 사람의 자리.
         private int _goneMask;
+        private bool _hasLeft;
         private int _noticedMask;
         private int _gonePlace = OnlinePlan.NoPlace;
         private bool _isListening;
@@ -380,8 +381,11 @@ namespace CatGames.CatMakja.Match
         /// </summary>
         public ItemKind RivalItem => _rivalItem;
 
-        // 이모트를 받을 사람이 하나라도 남았는가
-        private bool HasCompany
+        /// <summary>
+        /// 이 경기에 나 말고 사람이 하나라도 남아 있는가 (이모트를 받을 사람, 끝까지 함께한 사람). 혼자 끝내는 중이면 거짓이다.
+        /// 방장은 경기가 끝난 뒤에 이것으로 함께 끝낸 사람이 있었는지 본다: 없으면 그 판은 이 기기만의 것이다.
+        /// </summary>
+        public bool HasCompany
         {
             get
             {
@@ -477,6 +481,7 @@ namespace CatGames.CatMakja.Match
             _next = null;
             _alone = null;
             _isAlone = false;
+            _hasLeft = false;
             _goneMask = 0;
             _noticedMask = 0;
             _gonePlace = OnlinePlan.NoPlace;
@@ -543,6 +548,9 @@ namespace CatGames.CatMakja.Match
         /// <summary>경기에서 나간다. 남은 기기에 알린다 (링크는 닫지 않는다: 방의 것이다).</summary>
         public void Leave()
         {
+            // 나간 뒤에는 세션을 더 돌리지 않는다: 씬이 내려가는 사이의 갱신이 "나간" 세션을 접힌 것으로 읽어 접힘 창을 띄우지 않는다
+            _hasLeft = true;
+
             // 턴이 열리기 전에는 알릴 세션이 없다: 고르기의 줄로 알린다
             if (_isPickMine && _session == null) _link.Picks.Leave();
             _session?.Leave();
@@ -567,7 +575,7 @@ namespace CatGames.CatMakja.Match
             _now = now;
             _stageTime += deltaTime;
             _link.Pump(now);
-            if (!IsFolded)
+            if (!IsFolded && !_hasLeft)
             {
                 if (IsHandsOff) player = default;
                 Drive(player);
@@ -1150,6 +1158,7 @@ namespace CatGames.CatMakja.Match
 
         private void Fold(SessionOutcome reason)
         {
+            if (_hasLeft) return;
             IsFolded = true;
             FoldReason = reason;
             _session?.Leave();
@@ -1206,8 +1215,12 @@ namespace CatGames.CatMakja.Match
         {
             int peer = _others[other];
             if ((_goneMask & (1 << peer)) != 0 || (_noticedMask & (1 << _otherPlaces[other])) != 0) return false;
-            if (!IsHost && _link.Picks.State(peer) == PickState.Gone) return false;
-            return _link.IsConnected(IsHost ? peer : _link.HostId);
+            if (!IsHost) return _link.Picks.State(peer) != PickState.Gone && _link.IsConnected(_link.HostId);
+
+            // 방장은 방 안의 기기만 부른다. 한 번 빠진 번호는 이 경기에서 돌아오지 않는다: 그 번호를 물려받은 새 기기 (방에 받지 않은 채 이어져 있다) 를 부르지 않는다.
+            if (_link.IsPeer(peer)) return true;
+            _goneMask |= 1 << peer;
+            return false;
         }
 
         // 그 팀의 자리들 (방의 자리의 비트)

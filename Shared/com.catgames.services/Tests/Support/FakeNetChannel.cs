@@ -44,6 +44,12 @@ namespace CatGames.Net.TestSupport
             _net.Flush(LocalId);
         }
 
+        public void Disconnect(int peer)
+        {
+            if (_isClosed) return;
+            _net.Disconnect(LocalId, peer);
+        }
+
         public void Close()
         {
             _isClosed = true;

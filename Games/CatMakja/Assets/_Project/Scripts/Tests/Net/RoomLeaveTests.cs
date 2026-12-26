@@ -165,17 +165,17 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.AreEqual(RoomEnd.Dropped, bed.Rooms[1].End);
             CollectionAssert.AreEqual(new[] { RoomEnd.Dropped }, bed.Logs[1].Ends);
 
-            // 그 연결로는 다시 받지 않는다 (다시 들어오려면 코드로 새로 들어온다)
-            bed.Hello(1);
-            bed.Run(0.2);
+            // 그 연결은 방장이 끊었다 (S7c): 다시 들어오려면 코드로 새로 들어온다. 끊겨야 그 번호가 빈다.
+            Assert.AreEqual(1, bed.HostRoom.Stats.Kicked);
+            Assert.IsFalse(bed.Links[RoomBed.Host].IsConnected(1));
+            Assert.AreEqual(NetChannelState.Closed, bed.Channels[1].State);
             Assert.AreEqual(1, bed.HostRoom.State.PeopleCount);
-            Assert.AreEqual(1, bed.HostRoom.Stats.Unwelcome);
         }
 
         [Test]
-        public void GuestDroppedWhileTheLinkToItWasFull_StillLearnsItWasDropped()
+        public void GuestDroppedWhileTheHostKeptChanging_StillLearnsItWasDropped()
         {
-            // 손님이 앱을 떠난 사이 방장이 프레임마다 많이 바꾼다: 내보내는 그때 그 손님에게 가는 줄이 차 있어 까닭을 싣지 못한다. 줄이 비면 다시 싣는다.
+            // 손님이 앱을 떠난 사이 방장이 프레임마다 많이 바꾼다: 그 손님에게 갈 줄은 상태로 차지 않고 (가장 새것 하나), 내보낼 때 까닭이 실린다.
             RoomBed bed = RoomBed.Pair();
             bed.Frozen[1] = true;
             bed.Run(9.5);
@@ -183,14 +183,13 @@ namespace CatGames.CatMakja.Tests.Net
             int fur = 0;
             for (int frame = 0; frame < 120 && bed.HostRoom.State.IsHuman(GuestSeat); frame++)
             {
-                int sent = bed.HostRoom.Stats.StatesSent;
                 for (int i = 0; i < 100; i++)
                 {
                     fur = (fur + 1) % 3;
                     Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskFur(fur));
                 }
 
-                Assert.Less(bed.HostRoom.Stats.StatesSent - sent, 100, "전제: 줄이 넘쳤다");
+                Assert.LessOrEqual(bed.Links[RoomBed.Host].PendingReliable, 1, "상태는 가장 새것 하나만 줄에 선다");
                 bed.Step();
             }
 
@@ -284,6 +283,48 @@ namespace CatGames.CatMakja.Tests.Net
             CollectionAssert.AreEqual(new[] { RoomEnd.Left }, bed.Logs[1].Ends);
             Assert.AreEqual(changes, bed.Logs[1].Changes, "닫힌 뒤에는 알리지 않는다");
             Assert.AreEqual(RoomAnswer.NotJoined, guest.AskReady(true));
+        }
+
+        [Test]
+        public void DeviceTurnedAway_HearsWhy_AndIsThenCutOff()
+        {
+            // 받지 않은 기기를 이어 둔 채 두면 채널의 번호를 차지한다 (S7c): 까닭이 닿을 틈을 준 뒤에 끊는다
+            RoomBed bed = RoomBed.Pair();
+            int raw = bed.AddRaw();
+            bed.Run(0.2);
+            bed.Hello(raw);
+            bed.Run(0.5);
+            Assert.AreEqual(RoomEnd.RoomFull, bed.Raws[raw].LastRefusal, "까닭이 먼저 닿는다");
+            Assert.AreEqual(NetChannelState.Open, bed.Channels[raw].State, "까닭이 줄을 떠난 뒤 KickSeconds 를 기다린다");
+            Assert.AreEqual(0, bed.HostRoom.Stats.Kicked);
+
+            bed.Run(1.0);
+
+            Assert.AreEqual(1, bed.HostRoom.Stats.Kicked);
+            Assert.AreEqual(NetChannelState.Closed, bed.Channels[raw].State);
+            Assert.IsFalse(bed.Links[RoomBed.Host].IsConnected(raw));
+            Assert.AreEqual(2, bed.HostRoom.State.PeopleCount, "방의 사람은 그대로다");
+            Assert.AreEqual(RoomStatus.Joined, bed.Rooms[1].Status);
+            bed.Run(3.0);
+            Assert.AreEqual(1, bed.HostRoom.Stats.Kicked, "한 번만 끊는다");
+        }
+
+        [Test]
+        public void DeviceThatNeverTakesTheRefusal_IsCutAnyway()
+        {
+            // 거절의 까닭이 줄을 떠나지 못한다 (그 기기에게 가는 창이 찼다): KickGiveUpSeconds 뒤에는 기다리지 않고 끊는다
+            RoomBed bed = RoomBed.Pair();
+            int raw = bed.AddRaw();
+            bed.Run(0.2);
+            bed.Hello(raw);
+            bed.Net.ReliableWindow = 0;
+            bed.Run(4.5);
+            Assert.AreEqual(0, bed.HostRoom.Stats.Kicked);
+
+            bed.Run(1.0);
+
+            Assert.AreEqual(1, bed.HostRoom.Stats.Kicked);
+            Assert.IsFalse(bed.Links[RoomBed.Host].IsConnected(raw));
         }
 
         [Test]

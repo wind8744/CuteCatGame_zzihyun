@@ -84,6 +84,32 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void NegativeRoundTrip_EmptiesTheSamples_ButTheClockStaysMeasured()
+        {
+            // 표본을 비우고 다시 재는 동안에도 "잰 적이 있다" 는 그대로다: 방장이 그 틈에 지연을 못 쟀다며 시리즈를 버리지 않는다 (S7c)
+            var a = new PeerClock();
+            var b = new PeerClock();
+            Assert.IsFalse(a.IsMeasured);
+            Exchange(a, b, 0.040, 10, _ => 0.0);
+            Assert.IsTrue(a.IsMeasured);
+            var bytes = new byte[PeerClock.HeaderBytes];
+            var w = new NetWriter(bytes);
+            w.Long((long)((200.0 + Skew + 999.0) * 1e6));
+            w.Long((long)(5000.0 * 1e6));
+            w.Int(0);
+            var r = new NetReader(bytes, w.Length);
+
+            a.ReadHeader(ref r, 200.0);
+
+            Assert.AreEqual(0, a.Samples, "전제: 표본을 비웠다");
+            Assert.IsTrue(a.IsMeasured, "잰 적은 있다: 그동안은 앞의 값을 쓴다");
+            Assert.AreEqual(0.080, a.Rtt, Tolerance);
+
+            a.Reset();
+            Assert.IsFalse(a.IsMeasured, "번호를 물려받은 새 기기의 시계는 처음부터 잰다");
+        }
+
+        [Test]
         public void AbsurdlyLongRoundTrip_IsNotASample()
         {
             var a = new PeerClock();

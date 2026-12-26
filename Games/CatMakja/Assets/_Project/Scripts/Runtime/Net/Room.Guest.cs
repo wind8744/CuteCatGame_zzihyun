@@ -70,7 +70,7 @@ namespace CatGames.CatMakja.Net
             int answer = r.Byte();
 
             // 방장의 말도 검사한다: 읽을 수 없거나, 목록을 벗어나거나, 나나 방장이 없는 상태는 받지 않는다
-            if (!_incoming.TryRead(ref r, _limits) || answer > (int)RoomAnswer.Invalid
+            if (!_incoming.TryRead(ref r, _limits) || (answer > (int)RoomAnswer.Invalid && answer != (int)RoomAnswer.Busy)
                 || _incoming.SeatOf(LocalId) == RoomState.NoSeat || _incoming.SeatOf(_link.HostId) == RoomState.NoSeat)
             {
                 Stats.Broken++;
@@ -126,6 +126,13 @@ namespace CatGames.CatMakja.Net
             if (!_link.IsConnected(host))
             {
                 Close(RoomEnd.HostLeft);
+                return;
+            }
+
+            // 방장에게 갈 신뢰 줄이 찼다: 방장이 내 말을 오래 받지 못했다. 이어져 있어도 잃은 것이다.
+            if (_link.IsClogged(host))
+            {
+                Close(RoomEnd.HostSilent);
                 return;
             }
 

@@ -56,6 +56,11 @@ namespace CatGames.CatMakja.Tests.Net
             Bodies.Add(r.Bytes(r.Left).ToArray());
         }
 
+        public bool IsMember(int peer)
+        {
+            return true;
+        }
+
         public void OnPeerJoined(int peer)
         {
         }

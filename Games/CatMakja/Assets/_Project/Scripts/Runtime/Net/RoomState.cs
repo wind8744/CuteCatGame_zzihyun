@@ -332,7 +332,7 @@ namespace CatGames.CatMakja.Net
                 int flags = r.Byte();
                 if (r.IsBroken || !IsSeat(peer, fur, mate, limits) || (flags & ~FlagsMask) != 0) return false;
                 var vote = (RoomVote)((flags >> VoteShift) & VoteMask);
-                if (vote > RoomVote.Lobby || (peer == RoomWire.Nobody && flags != 0)) return false;
+                if (vote > RoomVote.Follow || (peer == RoomWire.Nobody && flags != 0)) return false;
                 _peer[seat] = peer == RoomWire.Nobody ? NoPeer : peer;
                 _fur[seat] = fur;
                 _mate[seat] = mate == RoomWire.Nobody ? NoMate : mate;

@@ -7,7 +7,7 @@
 ## 약속
 
 1. **번호.** `LocalId`, `HostId`, `NetEvent.Peer` 는 `0` 이상 `NetLimits.MaxPeers` (16) 미만이다. 방장이 정한다.
-   - 방이 사는 동안 한 기기의 번호는 바뀌지 않는다. 나간 기기의 번호는 `PeerLeft` 를 내보낸 뒤에야 다시 쓴다.
+   - 방이 사는 동안 한 기기의 번호는 바뀌지 않는다. 나간 기기의 번호는 `PeerLeft` 를 내보낸 뒤에야 다시 쓴다 (방장이 `Disconnect` 로 끊은 번호도 같다: 약속 8).
    - `State` 가 `Open` 이 되기 전에는 `LocalId` 와 `HostId` 가 −1 이다. 손님은 방장이 알려 준 뒤에야 제 번호를 안다.
    - 전송의 연결 핸들을 번호로 내놓지 않는다. 쓰는 쪽은 번호를 배열 색인으로 쓴다.
 2. **주인은 하나.** 한 채널을 한 주인이 렌더 프레임마다 `Pump` → `Poll` (거짓이 나올 때까지) → `Send` … → `Flush` 의 차례로 부른다.
@@ -23,11 +23,31 @@
    - 꼭 전할 말은 닫기 전에 보내고 `Flush` 한다. 게임 규약은 마지막 말이 사라져도 서지 않아야 한다 (`PeerLeft` 와 침묵으로도 나감을 안다).
 6. **끊김의 까닭.** `PeerLeft` 의 `NetEvent.Reason` 은 `Closed` (스스로 닫음), `TimedOut` (조용해서 끊김), `Failed` (연결을 못 맺었거나 규약이 깨짐), `Unknown` 이다.
 7. **시계는 없다.** 왕복 시간과 두 기기 시계의 차는 쓰는 쪽이 제 묶음에 실은 시각으로 잰다.
+8. **`Disconnect(peer)`.** 방장이 한 상대와의 연결을 끊는다 (받아 주지 않을 손님을 내보낼 때). 손님이 부르거나, 이어지지 않은 번호거나, 제 번호면 아무 일도 없다 (던지지 않는다).
+   - 돌아온 때부터 그 번호로의 `Send` 는 `NotConnected` 이고, 그 상대가 보낸 `Data` 는 더 나오지 않는다. `Pump` 가 이미 줄에 옮겨 둔 것도 버린다:
+     끊은 뒤 그 번호로 나오는 다음 사건은 `PeerLeft` 다 (끊기 전에 줄에 선 그 번호의 `PeerJoined` 는 차례 그대로 그 앞에 나온다).
+   - 채널이 방장의 줄에 그 번호의 `PeerLeft` (까닭 `Closed`) 를 스스로 넣는다. 늦어도 다음 `Pump` 뒤의 `Poll` 에 나온다 (전송 구현은 `Pump` 없이도 곧바로 내고,
+     가짜 채널은 다음 `Pump` 뒤에 낸다. 쓰는 쪽은 어느 쪽에도 기대지 않는다).
+   - 번호는 그 `PeerLeft` 가 줄에 선 뒤에야 새 기기에 준다 (약속 1). 같은 `Pump` 에 새 기기가 그 번호를 받으면 줄에서 `PeerLeft` → `PeerJoined` 차례다.
+     꽉 찬 방에서 죽은 손님의 번호가 전송의 시간 초과 (30 초) 를 기다리지 않고 빈다: 쓰는 쪽이 제 침묵 한도로 죽음을 알고 끊으면 곧바로 새 손님이 그 번호로 들어온다.
+   - 끊긴 쪽은 까닭이 `Closed` 인 `PeerLeft` (방장) 를 받고 닫힌다 (방장이 `Close` 한 때와 같은 모습). 끊는다는 말이 사라지면 침묵으로 안다.
+   - **기다리지 않는다 (`Close` 와 같다).** `Flush` 까지 한 신뢰 메시지도 닿는다는 보장이 없고 (끊은 뒤에는 다시 보내지 않는다), `Flush` 하지 않은 것은 나간다는 보장도 없다.
+     그래서 쓰는 쪽 (게임의 방) 은 거절의 까닭을 보내고 `Flush` 한 뒤 잠깐 (1 초쯤) 채널을 돌리며 기다렸다가 `Disconnect` 를 부른다.
+     게임 규약은 그 말이 사라져도 서지 않아야 한다 (끊긴 쪽은 까닭 없는 `PeerLeft` 로도 방을 나온다).
 
 ## 가짜 채널이 지키는 것과 못 지키는 것
 
 `FakeNet` (`Tests/Support`) 은 2, 4, 5, 6 을 엄하게 지킨다: `Pump` 전에 닿은 것만 `Poll` 로 나오고, `Flush` 하지 않은 것은 나가지 않으며,
 늦게 `Flush` 한 만큼 늦게 닿고, `Close` 는 `Flush` 하지 않은 것을 버린다.
+
+`Disconnect` (약속 8) 는 진짜보다 엄하게 지킨다:
+- 방장이 아직 `Flush` 하지 않은 그 상대행 묶음은 버린다 (진짜 전송은 다음 갱신에 내보내기도 한다). 이미 떠난 것은 닿는다.
+- 끊는다는 알림 (끊긴 쪽이 받는 `PeerLeft` (방장, `Closed`)) 은 링크의 지연 (`Delay` + `DownDelay`. 흔들림은 더하지 않고 난수를 쓰지 않는다) 만큼 뒤에 닿는다.
+  이미 떠났어도 그보다 늦게 닿을 묶음 (흔들림, 다시 보내기, 뒤로 밀림) 은 사라진다: 보내고 곧바로 끊는 쓰는 쪽은 나쁜 링크의 시험에서 까닭을 잃는다.
+  그 방향이 끊겨 (`Block`) 있으면 알림은 풀린 뒤에 닿는다 (`Forever` 면 영영 닿지 않는다).
+- 끊긴 쪽은 그 알림을 `Poll` 한 때부터 닫힌 자리다 (`State` 가 `Closed`, `Send` 는 `NotConnected`). 그 전에는 모르고 보내지만 (`Sent`) 방장에게 올라가지 않는다.
+- 끊긴 쪽이 보내 날아가던 것, 닿았지만 방장이 아직 끌어오지 않은 것은 모두 사라진다. 방장의 `PeerLeft` 는 다음 `Pump` 뒤에 나온다.
+- 번호는 다시 쓰지 않는다 (`AddPeer` 는 늘 새 번호다). 번호를 다시 받는 길은 진짜 전송의 시험 (`TransportChannelTests`) 과 쓰는 쪽의 손 채널로 본다.
 
 다르게 지키는 것은 신뢰 창이다. `FakeNet` 은 받는 쪽이 `Poll` 할 때 창을 비운다. 진짜 전송은 받는 쪽 드라이버가 보낸 ack 로 비운다 (잰 값은 아래):
 받는 앱이 `Pump` 를 부르지 않는 동안에는 비지 않고, `Pump` 만 부르면 `Poll` 하지 않아도 빈다. 주인은 `Pump` 뒤에 늘 `Poll` 을 끝까지 부르니 (약속 2)
@@ -45,6 +65,8 @@
 | `EndSend` 는 아무것도 보내지 않고 줄에 넣기만 한다 | 같은 파일 (`EndSend` 의 주석) |
 | `Disconnect` 뒤에 갱신을 한 번은 돌려야 상대가 안다. 아니면 상대는 시간 초과로 안다. 날아가던 신뢰 메시지의 전달은 약속하지 않는다 | 같은 파일 (`Disconnect` 의 주석) |
 | 내가 `Disconnect` 를 부르면 내 드라이버에는 `Disconnect` 사건이 오지 않는다 | `Documentation~/event-consumption.md` |
+| `Disconnect` 는 연결에 끊는 중이라는 표시만 한다. 끊는다는 메시지는 다음 `ScheduleUpdate` 의 받는 잡이 만들어 그 갱신에 보낸다: `ScheduleFlushSend` 만으로는 나가지 않는다 | `Runtime/NetworkDriver.cs` (`Disconnect`), `Runtime/Layers/SimpleConnectionLayer.cs` (`ProcessDisconnecting`, `EnqueueDeferredMessage`) |
+| 끊기 전에 `EndSend` 로 줄 세운 묶음은 그 갱신에서 끊는다는 메시지보다 먼저 소켓으로 나간다 (보내는 잡은 연결의 상태를 보지 않는다). 끊은 뒤에는 `BeginSend` 가 `NetworkStateMismatch` 이고, 그 연결에서 오는 Data 는 연결 층이 버린다 | `Runtime/Layers/SimpleConnectionLayer.cs` (`SendJob`, `ProcessReceivedMessages`), `Runtime/NetworkDriver.cs` (`BeginSend`) |
 | 끊김의 까닭은 `Disconnect` 사건의 읽개에 든 한 바이트다: `Default` 0, `Timeout` 1, `MaxConnectionAttempts` 2, `ClosedByRemote` 3, `AuthenticationFailure` 6, `ProtocolError` | `Documentation~/faq.md`, `Runtime/NetworkConnection.cs` (`DisconnectReason`) |
 | `NetworkConnection` 은 핸들이다. 방 전체에서 같은 작은 번호가 아니고, 클라이언트는 서버가 자기를 몇 번으로 아는지 모른다 | `Runtime/NetworkConnection.cs` |
 | 신뢰 파이프라인은 연결마다, 파이프라인마다 한 번에 32 묶음까지 날릴 수 있다 (기본. 최대 2040). 차면 `NetworkSendQueueFull` (−5) 이다 | `Documentation~/pipelines-usage.md`, `Documentation~/faq.md`, `Runtime/Pipelines/ReliableUtility.cs` (`k_DefaultWindowSize`) |
@@ -72,6 +94,12 @@
 - **`MaxPayload`.** 두 길 모두 1100 바이트로 정해 두었다. 드라이버의 `maxMessageSize` 는 1232 (IPv6 의 최소 MTU 1280 에서 IP·UDP 머리를 뺀 값) 이고
   경로의 MTU 찾기는 끈다. 파이프라인의 머리를 빼고 1100 이 들어가지 않으면 열지 않는다. 그보다 큰 것을 보내는 상대의 묶음은 버리고 센다.
 - **끊김의 까닭.** `ClosedByRemote` → `Closed`, `Timeout` → `TimedOut`, `Default` → `Unknown`, 그 밖 → `Failed`.
+- **`Disconnect(peer)`.** 드라이버의 `Disconnect` 를 부르고 번호를 곧바로 비운 뒤, 줄에 옮겨 둔 그 번호의 `Data` 를 걷어 내고 `PeerLeft` (`Closed`) 를 줄 끝에 넣는다
+  (전송은 내가 끊은 연결의 사건을 내게 주지 않는다). 그 번호를 받는 새 손님의 `PeerJoined` 는 다음 `Pump` 의 첫 인사에서 줄에 서니 늘 그 뒤다.
+  - 끊는다는 말은 방장의 다음 `Pump` (또는 `Close`) 에 나간다. `Flush` 로는 나가지 않는다 (위 표). 여기서 갱신을 돌리지 않는 까닭: 그때 닿은 사건이 주인의 `Pump` 밖에서 줄에 선다.
+    그래서 끊긴 손님은 한 프레임쯤 뒤에 안다 (까닭 `Closed`. 방장이 `Close` 한 때와 같다).
+  - 끊긴 옛 손님이 모르고 보낸 것은 방장의 드라이버가 버린다. 올라오더라도 채널이 번호를 연결 핸들로 찾으니 새 손님의 번호로는 나오지 않는다 (`Stray` 로 센다).
+  - 거절의 까닭이 먼저 닿는가는 보장하지 않는다 (약속 8). 127.0.0.1 에서의 실제는 `TransportChannelTests` 의 `Reason_FlushedASecondBeforeDisconnect_…` 가 잰다.
 - **시간.** 맺기는 500 ms × 10 번 (전송의 기본은 1 초 × 60 번), 끊김 시간 초과는 30 초 (전송의 기본 그대로: 쓰는 쪽의 침묵 한도가 먼저 안다).
 - **자원.** 드라이버는 네이티브 메모리와 소켓을 쥔다. 살아 있는 채널의 명단을 두고 플레이 모드를 드나들 때와 스크립트를 다시 읽기 직전에 남은 것을 닫는다.
   꾸준한 상태 (`Pump`·`Poll`·`Send`·`Flush`) 의 관리 힙 할당은 0 이다.

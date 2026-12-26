@@ -99,7 +99,14 @@ namespace CatGames.CatMakja.Net
             if (_isHost || _hasSetup || _isSetupBroken || Phase != SessionPhase.Barrier) return;
 
             // 읽을 수 없는 차림이거나 이 기기의 데이터로 차릴 수 없으면 그렇다고 답한다: 방장이 턴을 접는다
-            if (!_setup.Read(ref r) || _setup.Turn != _turn || !Begin()) _isSetupBroken = true;
+            if (!_setup.Read(ref r) || _setup.Turn != _turn)
+            {
+                _isSetupBroken = true;
+                return;
+            }
+
+            _hashEvery = _setup.HashEvery;
+            if (!Begin()) _isSetupBroken = true;
         }
 
         private void OnReady(int from, ref NetReader r)

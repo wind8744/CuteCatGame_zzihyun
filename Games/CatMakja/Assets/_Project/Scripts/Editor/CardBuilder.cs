@@ -59,6 +59,10 @@ namespace CatGames.CatMakja.Editor
         private const float ResultHeight = 1230f;
         private const float NewsAsideX = 235f;
 
+        // 카드의 아래에 매달리는 결과의 한마디 (온라인): 카드의 아랫변에서 내려온 만큼과 크기
+        private const float HungNoteDrop = 70f;
+        private static readonly Vector2 HungNoteSize = new Vector2(860f, 92f);
+
         // 카드가 뜬 뒤 차례로 들어오는 것들 (초). 도장은 크게 왔다가 쿵 내려앉는다.
         private const float SlideFrom = 620f;
         private const float SlideDelay = 0.1f;
@@ -81,9 +85,15 @@ namespace CatGames.CatMakja.Editor
         private static readonly Vector2 ResultChipSize = new Vector2(162f, 156f);
         private static readonly Vector2 ResultQuoteSize = new Vector2(860f, 104f);
 
-        // 대진 카드에서 이 판에 달리는 사람의 얼굴 옆에 서는 깃발
+        // 접힌 경기의 창: 단추가 하나일 때의 키와, "다시 하기" 가 그 위에 설 때 더 크는 만큼 (단추의 키 164 와 틈 36)
+        private const float FoldHeight = 700f;
+        private const float FoldRetryRise = 200f;
+        private const float FoldLeaveY = -196f;
+
+        // 대진 카드에서 이 판에 달리는 사람의 얼굴 옆에 서는 깃발. 팀의 이름 ("우리", "상대") 의 글자 아래에 선다:
+        // 안쪽 사람의 깃발은 팀의 이름 바로 밑에 온다 (S7c 의 배치 단언이 지킨다).
         private const float RunMarkX = 64f;
-        private const float RunMarkY = 96f;
+        private const float RunMarkY = 82f;
         private static readonly Vector2 RunMarkSize = new Vector2(64f, 78f);
         private const float ResultQuoteFont = 42f;
         internal static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
@@ -219,6 +229,14 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_skin", skin.rectTransform);
             SceneKit.SetObject(panel, "_newsPlace", place);
             SceneKit.SetObject(panel, "_news", BuildNews(place));
+
+            // 작은 단추 둘이 한마디의 자리에 서는 결과에서는 한마디가 카드의 아래 가장자리에 매달린다 (S7c). 소식의 첫 줄의 자리다: 온라인에는 소식이 없다.
+            Image hung = SceneKit.CreateImage(place, "HungNote", InnerPanel, Middle, new Vector2(0f, -ResultHeight * 0.5f - HungNoteDrop), HungNoteSize);
+            TextMeshProUGUI hungLabel = Label(
+                hung.transform, "Label", noteKeys[noteKeys.Length - 1], Vector2.zero, HungNoteSize - new Vector2(60f, 16f), BodyFont * 0.9f, UiPalette.SoftInk);
+            hung.gameObject.SetActive(false);
+            SceneKit.SetObject(panel, "_hungNote", hung.gameObject);
+            SceneKit.SetObject(panel, "_hungNoteLabel", hungLabel.GetComponent<LocalizeStringEvent>());
             SceneKit.Find(panel, "_asideX").floatValue = AsideX;
             SceneKit.AddKeyMenu(content, rematch, title, rematch, swap, gentle, quit, title);
             SceneKit.Find(panel, "_secondsKey").stringValue = MakjaStrings.ResultSeconds;
@@ -228,6 +246,7 @@ namespace CatGames.CatMakja.Editor
             SceneKit.Find(panel, "_passedKey").stringValue = MakjaStrings.ResultPassed;
             SceneKit.Find(panel, "_passedUsKey").stringValue = MakjaStrings.ResultPassedUs;
             SceneKit.Find(panel, "_tieKey").stringValue = MakjaStrings.ResultTie;
+            SceneKit.Find(panel, "_onlineTieKey").stringValue = MakjaStrings.ResultTieOnline;
             panel.ApplyModifiedPropertiesWithoutUndo();
             SceneKit.Fit(canvas, card);
             content.gameObject.SetActive(false);
@@ -376,7 +395,15 @@ namespace CatGames.CatMakja.Editor
             screen.GetComponentInChildren<Image>().raycastTarget = true;
             Image card = Card(screen, Vector2.zero, new Vector2(880f, 1000f));
             Label(card.transform, "Title", MakjaStrings.OnlineMenuTitle, new Vector2(0f, 372f), new Vector2(780f, 120f), 84f, UiPalette.Ink);
-            Label(card.transform, "Note", MakjaStrings.OnlineMenuNote, new Vector2(0f, 268f), new Vector2(780f, 68f), SmallFont, UiPalette.SoftInk);
+            var noteAt = new Vector2(0f, 268f);
+            var noteSize = new Vector2(780f, 68f);
+            TextMeshProUGUI note = Label(card.transform, "Note", MakjaStrings.OnlineMenuNote, noteAt, noteSize, SmallFont, UiPalette.SoftInk);
+
+            // 같은 편에 사람이 있는 경기 (2:2, 협동) 에서는 남는 것이 상대만이 아니다 (S7c)
+            TextMeshProUGUI teamNote = Label(card.transform, "TeamNote", MakjaStrings.OnlineMenuNoteTeam, noteAt, noteSize, SmallFont, UiPalette.SoftInk);
+            teamNote.gameObject.SetActive(false);
+            SceneKit.SetObject(panel, "_onlineNote", note.gameObject);
+            SceneKit.SetObject(panel, "_onlineTeamNote", teamNote.gameObject);
             Button resume = PauseButton(card.transform, "ResumeButton", MakjaStrings.PauseResume, Primary, SoundId.UiTap, 112f);
             Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Secondary, SoundId.UiBack, -78f);
             Button mute = PauseButton(card.transform, "MuteButton", MakjaStrings.OnlineMute, Secondary, SoundId.UiTap, -312f);
@@ -397,13 +424,25 @@ namespace CatGames.CatMakja.Editor
         {
             RectTransform screen = Screen(canvas, "Fold");
             screen.GetComponentInChildren<Image>().raycastTarget = true;
-            Image card = Card(screen, Vector2.zero, new Vector2(880f, 700f));
-            Label(card.transform, "Title", MakjaStrings.FoldTitle, new Vector2(0f, 212f), new Vector2(780f, 120f), 78f, UiPalette.Ink);
+            Image card = Card(screen, Vector2.zero, new Vector2(880f, FoldHeight));
+
+            // 글은 카드의 위에, 단추는 아래에 매단다: "다시 하기" 가 설 때 카드가 키만 큰다 (FoldNotice)
+            TextMeshProUGUI title = Label(card.transform, "Title", MakjaStrings.FoldTitle, new Vector2(0f, 212f), new Vector2(780f, 120f), 78f, UiPalette.Ink);
             string[] reasons = MakjaStrings.FoldKeys();
             TextMeshProUGUI reason = Label(card.transform, "Reason", reasons[0], new Vector2(0f, 48f), new Vector2(780f, 150f), BodyFont, UiPalette.SoftInk);
             reason.textWrappingMode = TextWrappingModes.Normal;
-            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Primary, SoundId.UiBack, -196f);
+            Hang(title.rectTransform, 1f);
+            Hang(reason.rectTransform, 1f);
+            Button leave = PauseButton(card.transform, "LeaveButton", MakjaStrings.PauseLeave, Primary, SoundId.UiBack, FoldLeaveY);
             GameObject toRoom = SceneKit.CopyLabel(leave, "RoomLabel", MakjaStrings.ResultToRoom, ButtonFont);
+
+            // 그 판이 방에서도 이긴 팀 없이 끝났으면 (방장 쪽이 접혔다) 같은 판을 다시 할 수 있다 (S7c). 고른 뒤에는 남들을 기다린다는 글이 선다.
+            Button retry = PauseButton(card.transform, "RetryButton", MakjaStrings.ResultRematch, Primary, SoundId.UiStart, FoldLeaveY + FoldRetryRise);
+            GameObject waiting = SceneKit.CopyLabel(retry, "WaitingLabel", MakjaStrings.ResultAgainWaiting, ButtonFont);
+            Hang((RectTransform)leave.transform, 0f);
+            Hang((RectTransform)retry.transform, 0f);
+            waiting.SetActive(false);
+            retry.gameObject.SetActive(false);
             var notice = new SerializedObject(canvas.gameObject.AddComponent<FoldNotice>());
             SceneKit.SetObject(notice, "_leaveLabel", leave.transform.Find("Label").gameObject);
             SceneKit.SetObject(notice, "_roomLabel", toRoom);
@@ -411,8 +450,20 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(notice, "_reason", reason.GetComponent<LocalizeStringEvent>());
             SceneKit.SetStrings(notice, "_reasonKeys", reasons);
             SceneKit.SetObject(notice, "_leaveButton", leave);
+            SceneKit.SetObject(notice, "_retryButton", retry);
+            SceneKit.SetObject(notice, "_retryLabel", retry.transform.Find("Label").gameObject);
+            SceneKit.SetObject(notice, "_waitingLabel", waiting);
+            SceneKit.SetObject(notice, "_card", card.rectTransform);
+            SceneKit.SetObject(notice, "_fitter", canvas.GetComponent<SafeAreaFitter>());
+
+            // 단추가 둘이면 아래의 나가는 단추는 둘째 단추의 모습이다
+            SceneKit.SetObject(notice, "_leaveSkin", leave.GetComponent<Image>());
+            SceneKit.SetObjects(notice, "_onlySkins", new Object[] { ButtonSkin(Primary), ButtonSkin(Primary + SceneKit.PressedSuffix) });
+            SceneKit.SetObjects(notice, "_secondSkins", new Object[] { ButtonSkin(Secondary), ButtonSkin(Secondary + SceneKit.PressedSuffix) });
+            SceneKit.Find(notice, "_height").floatValue = FoldHeight;
+            SceneKit.Find(notice, "_retryHeight").floatValue = FoldHeight + FoldRetryRise;
             notice.ApplyModifiedPropertiesWithoutUndo();
-            SceneKit.AddKeyMenu(screen, leave, null, leave);
+            SceneKit.AddKeyMenu(screen, leave, null, retry, leave);
             screen.gameObject.SetActive(false);
             return card;
         }
@@ -460,6 +511,20 @@ namespace CatGames.CatMakja.Editor
             SceneKit.AddKeyMenu(screen, back, null, restart, leave, back);
             screen.gameObject.SetActive(false);
             return card;
+        }
+
+        private static Sprite ButtonSkin(string name)
+        {
+            return MakjaViewBuilder.LoadSprite("UI", name);
+        }
+
+        // 놓인 자리는 그대로 두고 부모의 위 (1) 나 아래 (0) 가장자리에 매단다: 부모의 키가 바뀌어도 그 가장자리를 따라간다
+        private static void Hang(RectTransform rect, float edge)
+        {
+            float shift = (0.5f - edge) * ((RectTransform)rect.parent).sizeDelta.y;
+            rect.anchorMin = new Vector2(0.5f, edge);
+            rect.anchorMax = new Vector2(0.5f, edge);
+            rect.anchoredPosition += new Vector2(0f, shift);
         }
 
         private static Button PauseButton(Transform parent, string name, string key, string sprite, SoundId sound, float y)

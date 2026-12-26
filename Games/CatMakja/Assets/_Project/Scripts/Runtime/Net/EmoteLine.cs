@@ -78,7 +78,7 @@ namespace CatGames.CatMakja.Net
         {
             for (int peer = 0; peer < MaxPeers; peer++)
             {
-                if (peer == _link.LocalId || peer == except || !_link.IsConnected(peer)) continue;
+                if (peer == _link.LocalId || peer == except || !_link.IsPeer(peer)) continue;
                 Write(peer, sender, emote);
                 if (except != NoOne) _link.Stats.EmotesRelayed++;
             }

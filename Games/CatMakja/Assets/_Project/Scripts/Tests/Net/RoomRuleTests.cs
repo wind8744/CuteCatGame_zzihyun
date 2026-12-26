@@ -373,18 +373,19 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
-        public void Host_ChangingMoreThanTheLinkHolds_StillLandsTheLastState()
+        public void Host_ChangingManyTimesInAFrame_QueuesOnlyTheLatestState_AndLandsIt()
         {
             RoomBed bed = RoomBed.Pair();
-            int sentBefore = bed.HostRoom.Stats.StatesSent;
 
-            // 한 프레임에 링크의 줄 (64) 보다 많이 바꾼다: 싣지 못한 상태는 Tick 이 다시 싣는다 (가장 새것 하나면 된다)
+            // 한 프레임에 링크의 한 상대 몫 (64) 보다 많이 바꾼다: 상태는 통째로 가니 그 손님에게 갈 줄에는 가장 새것 하나만 선다 (S7c).
+            // 줄이 상태로 차면 같은 손님에게 갈 경기의 말이 설 자리가 없다.
             for (int i = 0; i < 150; i++)
             {
                 Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskFur((i + 1) % 3));
             }
 
-            Assert.Less(bed.HostRoom.Stats.StatesSent - sentBefore, 150, "전제: 줄이 넘쳤다");
+            Assert.AreEqual(1, bed.Links[RoomBed.Host].PendingReliable, "못 보낸 옛 상태는 새 상태에 밀려 나간다");
+            Assert.AreEqual(0, bed.Links[RoomBed.Host].Stats.ReliableOverflowed);
             bed.Sync();
 
             Assert.AreEqual(bed.HostRoom.State.Revision, bed.Rooms[1].State.Revision);
@@ -395,7 +396,11 @@ namespace CatGames.CatMakja.Tests.Net
         [Test]
         public void Guest_AskingMoreThanTheLinkHolds_HearsBusy_AndEndsWithNothingPending()
         {
-            RoomBed bed = RoomBed.Pair();
+            // 줄이 넘치는 것만 본다: 방장이 너무 잦은 청을 가리지 않게 둔다 (그것은 Guest_AskingTooOften 이 본다)
+            var bed = new RoomBed(5u);
+            bed.Add(bed.Setup(s => s.AskBurst = 1000));
+            bed.Add();
+            bed.Sync();
             int sent = 0;
             int busy = 0;
             int last = 0;
@@ -424,6 +429,67 @@ namespace CatGames.CatMakja.Tests.Net
             Assert.AreEqual(last, bed.HostRoom.State.Fur(GuestSeat), "나간 청 가운데 마지막 것이 남는다");
             CollectionAssert.AreEqual(new[] { RoomAnswer.Ok }, bed.Logs[1].Answers, "답은 마지막 청의 것 하나다");
             Assert.AreEqual(0, bed.HostRoom.Stats.Broken + bed.HostRoom.Stats.Unknown + bed.HostRoom.Stats.Stale);
+        }
+
+        [Test]
+        public void Guest_AskingTooOften_IsAnsweredBusy_AndTheOthersAreNotFloodedWithStates()
+        {
+            // 답을 기다리지 않고 청을 쏟아내는 손님 (고장 났거나 못된 기기): 받아 주면 청마다 모두에게 상태가 돈다. 한도를 넘는 청은 넣지 않고
+            // 그 손님에게만 Busy 로 답한다 (S7c).
+            RoomBed bed = RoomBed.Crowd(3, 27u);
+            var burst = new RoomSetup(RoomBed.Limits(), default).AskBurst;
+            const int Asks = 60;
+            int applied = bed.Rooms[2].Stats.StatesApplied;
+            for (int i = 0; i < Asks; i++)
+            {
+                bed.Ask(1, 100 + i, RoomAsk.Fur, 1 + (i % 2));
+
+                // 전송의 창 (32) 을 넘지 않게 세 프레임에 나눠 쏟는다
+                if (i % 20 == 19) bed.Step();
+            }
+
+            bed.Run(0.2);
+
+            Assert.GreaterOrEqual(bed.HostRoom.Stats.Throttled, Asks - burst - 2);
+            Assert.LessOrEqual(bed.HostRoom.Stats.Throttled, Asks - burst);
+            Assert.LessOrEqual(bed.Rooms[2].Stats.StatesApplied - applied, burst + 2, "다른 손님이 받은 상태는 받아 준 청만큼이다");
+            Assert.AreEqual(0, bed.HostRoom.Stats.Broken + bed.HostRoom.Stats.Stale);
+
+            // 조금 쉬면 다시 받는다: 사람의 손은 막지 않는다
+            bed.Run(2.0);
+            int furBefore = bed.HostRoom.State.Fur(bed.Rooms[1].MySeat);
+            Assert.AreEqual(RoomAnswer.Sent, bed.Rooms[1].AskFur((furBefore + 1) % 3));
+            bed.Sync();
+            Assert.AreEqual((furBefore + 1) % 3, bed.HostRoom.State.Fur(bed.Rooms[1].MySeat));
+            Assert.AreEqual(RoomAnswer.Ok, bed.Logs[1].Answers[bed.Logs[1].Answers.Count - 1]);
+        }
+
+        [Test]
+        public void OneGuestThatStoppedAcking_DoesNotKeepTheOthersFromHearingTheRoom()
+        {
+            // 넷이 있는 방에서 손님 3 에게 가는 길만 막혔다 (그 손님은 살아 있다: 제 말은 계속 올라온다). 방장이 한참 바꿔도 다른 손님들은
+            // 새 상태를 받는다: 줄을 함께 쓰면 막힌 손님의 몫이 줄을 다 차지해 아무에게도 새 상태가 서지 못한다 (S7c).
+            RoomBed bed = RoomBed.Crowd(4, 23u, opensTeams: true);
+            bed.Net.Block(RoomBed.Host, 3, FakeNet.Forever);
+            int fur = 0;
+            for (int round = 0; round < 60; round++)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    fur = (fur + 1) % 3;
+                    Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskFur(fur));
+                }
+
+                bed.Run(0.05);
+            }
+
+            bed.Run(0.5);
+            Assert.IsTrue(bed.Rooms[1].State.SameAs(bed.HostRoom.State), bed.Describe());
+            Assert.IsTrue(bed.Rooms[2].State.SameAs(bed.HostRoom.State), bed.Describe());
+            Assert.IsFalse(bed.Rooms[3].State.SameAs(bed.HostRoom.State), "전제: 막힌 손님은 받지 못했다");
+            Assert.IsTrue(bed.HostRoom.State.IsHuman(bed.HostRoom.State.SeatOf(3)), "살아 있는 손님을 내보내지는 않는다");
+            Assert.AreEqual(0, bed.Links[RoomBed.Host].Stats.ReliableOverflowed);
+            Assert.LessOrEqual(bed.Links[RoomBed.Host].PendingReliable, 1, "막힌 손님에게 갈 것은 가장 새 상태 하나다");
         }
 
         [Test]

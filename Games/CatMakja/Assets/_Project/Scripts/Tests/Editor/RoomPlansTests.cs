@@ -210,7 +210,8 @@ namespace CatGames.CatMakja.Tests.Editor
 
         private RoomSetup Setup()
         {
-            return new RoomSetup(RoomPlans.LimitsOf(_menu, _furs, ItemKind.Yarn), new RoomIdentity(1u, 2u, 3)) { Seed = 99u };
+            // 마흔 판을 사람보다 훨씬 빠르게 돈다: 너무 잦은 청을 가리는 문은 열어 둔다
+            return new RoomSetup(RoomPlans.LimitsOf(_menu, _furs, ItemKind.Yarn), new RoomIdentity(1u, 2u, 3)) { Seed = 99u, AskBurst = 1000 };
         }
     }
 }

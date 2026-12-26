@@ -25,7 +25,7 @@ namespace CatGames.CatMakja.Net
         /// 방 서비스에 청할 때 주는 앱의 규약 번호 (RoomRequest.Protocol). 링크와 세션의 선 모양이 달라지면 올린다: 번호가 다른 빌드는 채널이 열리기 전에
         /// 갈린다 (RoomFailure.VersionMismatch). 방 규약의 번호와 시뮬의 지문은 그 뒤에 방장이 인사에서 견준다 (RoomEnd.Version).
         /// </summary>
-        public const uint RequestProtocol = 0x4D4B0001u;
+        public const uint RequestProtocol = 0x4D4B0002u;
 
         private const int MaxPeers = NetLimits.MaxPeers;
         private const int NoNumber = -1;
@@ -267,6 +267,12 @@ namespace CatGames.CatMakja.Net
             if (Status == RoomStatus.Closed) return;
             if (IsHost) HostHears(from, kind, ref r);
             else GuestHears(kind, ref r);
+        }
+
+        bool IRoomListener.IsMember(int peer)
+        {
+            if (Status == RoomStatus.Closed || peer < 0 || peer >= MaxPeers) return false;
+            return IsHost ? _member[peer] : peer == _link.HostId;
         }
 
         void IRoomListener.OnPeerJoined(int peer)

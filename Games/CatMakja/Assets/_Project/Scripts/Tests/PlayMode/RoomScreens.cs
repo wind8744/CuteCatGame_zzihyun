@@ -51,6 +51,12 @@ namespace CatGames.CatMakja.Tests.PlayMode
         public const string HoldLeave = HoldCard + "/LeaveButton";
         public const string FoldCard = "UI_Pause/Fold/Card";
         public const string FoldLeave = FoldCard + "/LeaveButton";
+        public const string FoldRetry = FoldCard + "/RetryButton";
+        public const string OnlineMenuCard = "UI_Pause/OnlineMenu/Card";
+        public const string MenuNote = OnlineMenuCard + "/Note";
+        public const string MenuTeamNote = OnlineMenuCard + "/TeamNote";
+        public const string ResultDifference = "UI_Result/Content/Card/Difference";
+        public const string HungNote = "UI_Result/Content/Card/NewsPlace/HungNote";
         public const string Hud = "UI_Hud";
 
         // 사람 여럿의 경기 (M2 S7b)

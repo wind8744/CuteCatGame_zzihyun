@@ -258,6 +258,8 @@ namespace CatGames.CatMakja.Editor
         // 온라인 경기의 사람 일 (M2 S4c): 나가기 창, 접힌 까닭, 기다림, 결과의 한마디, 사람이 모는 고양이의 이름
         public const string OnlineMenuTitle = "online.menu.title";
         public const string OnlineMenuNote = "online.menu.note";
+        public const string OnlineMenuNoteTeam = "online.menu.note.team";
+        public const string ResultTieOnline = "online.result.tie";
         public const string OnlineMute = "online.emote.mute";
         public const string OnlineUnmute = "online.emote.unmute";
         public const string OnlineWaiting = "online.waiting";
@@ -686,6 +688,12 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultToCalendar, "달력으로", "Calendar"),
                 new MakjaLine(OnlineMenuTitle, "멈추지 않는 경기예요", "This match can't pause"),
                 new MakjaLine(OnlineMenuNote, "나가면 상대는 AI와 이어서 해요", "If you leave, an AI takes your spot"),
+
+                // 같은 편에 사람이 있으면 남는 것은 상대만이 아니다 (2:2, 협동. S7c)
+                new MakjaLine(OnlineMenuNoteTeam, "나가면 남은 사람들은 AI와 이어서 해요", "If you leave, an AI takes your spot"),
+
+                // 온라인의 동률은 먼저 달린 편이 이긴다 (관점 없는 규칙, M2 §3.7): "도전자" 는 기기마다 다른 사람이라 쓰지 않는다
+                new MakjaLine(ResultTieOnline, "판정: 먼저 달린 쪽이 조금 더 귀여웠음", "Judges: the first runners were cuter"),
                 new MakjaLine(OnlineMute, "상대 이모트 끄기", "Mute Rival Emotes"),
                 new MakjaLine(OnlineUnmute, "상대 이모트 켜기", "Show Rival Emotes"),
                 new MakjaLine(OnlineWaiting, "상대를 기다리는 중", "Waiting for your rival"),
@@ -699,6 +707,7 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(ResultNotePrefix + ResultNote.FriendLeft, "친구가 방을 나갔어요", "Your friend left the room"),
                 new MakjaLine(ResultNotePrefix + ResultNote.RoomClosed, "방이 닫혔어요", "The room has closed"),
                 new MakjaLine(ResultNotePrefix + ResultNote.AllyGone, "짝꿍이 나가 AI가 이어 뛰었어요", "Partner left: an AI finished the run"),
+                new MakjaLine(ResultNotePrefix + ResultNote.NotCounted, "혼자 끝낸 판이라 세지 않아요", "Finished alone: this game isn't counted"),
 
                 // 친구와 온라인 (M2 S6b). 처음 온 사람이 설명 없이 1분 안에 시작하게: 무엇을 하는지 한 번, 그 뒤로는 단추의 글이 길을 말한다.
                 new MakjaLine(TitleOnline, "친구와 온라인", "Play Online"),

@@ -20,6 +20,13 @@ namespace CatGames.CatMakja.Net
         private readonly double[] _heard = new double[MaxPeers];
         private readonly double[] _quiet = new double[MaxPeers];
 
+        // 손님마다 지금 받을 수 있는 청의 수 (너무 잦은 청을 가린다)
+        private readonly double[] _askBudget = new double[MaxPeers];
+
+        // 받지 않았거나 내보낸 기기를 끊기까지: 까닭이 줄을 떠난 뒤 기다린 시간, 까닭이 줄을 떠나기를 기다린 시간
+        private readonly double[] _kickLinger = new double[MaxPeers];
+        private readonly double[] _kickWait = new double[MaxPeers];
+
         // 여는 기한에 내보낼 손님 (GiveUpOpening 이 고리를 돌기 전에 적어 둔다)
         private readonly bool[] _late = new bool[MaxPeers];
         private int _matches;
@@ -116,6 +123,7 @@ namespace CatGames.CatMakja.Net
             _reply[peer] = RoomAnswer.Ok;
             _heard[peer] = _link.LastHeard(peer);
             _quiet[peer] = 0.0;
+            _askBudget[peer] = _setup.AskBurst;
             State.SetHuman(seat, peer, fur);
 
             // 사람이 늘었다: 먼저 준비한 사람은 새 모양을 보고 다시 준비한다
@@ -125,12 +133,29 @@ namespace CatGames.CatMakja.Net
 
         private void TurnAway(int peer, RoomEnd reason, int build)
         {
-            _refusal[peer] = reason;
+            Refuse(peer, reason);
             Stats.TurnedAway++;
             _turnedAway = true;
             _awayReason = reason;
             _awayBuild = build;
+        }
+
+        // 그 기기에 까닭을 알리고, 조금 뒤에 연결을 끊는다 (TickHost). 이 연결로는 다시 받지 않는다.
+        private void Refuse(int peer, RoomEnd reason)
+        {
+            _refusal[peer] = reason;
+            _kickLinger[peer] = 0.0;
+            _kickWait[peer] = 0.0;
             SendRefusal(peer);
+        }
+
+        // 손님을 내보낸다 (침묵, 못 연 경기): 자리를 비우고, 그 손님에게 가려던 것을 버리고, 까닭만 남긴다 (돌아오면 알 수 있게)
+        private void Drop(int peer, RoomEnd reason)
+        {
+            Stats.Dropped++;
+            Remove(peer);
+            _link.DropPendingFor(peer);
+            Refuse(peer, reason);
         }
 
         private void HearAsk(int from, ref NetReader r)
@@ -163,6 +188,18 @@ namespace CatGames.CatMakja.Net
                 Stats.Stale++;
                 return;
             }
+
+            // 너무 잦은 청은 넣지 않는다 (받아 주면 그때마다 모두에게 상태가 돈다). 답은 그 손님에게만 가고, 줄에는 가장 새 상태 하나만 선다.
+            if (_askBudget[from] < 1.0)
+            {
+                Stats.Throttled++;
+                _seq[from] = seq;
+                _reply[from] = RoomAnswer.Busy;
+                SendState(from);
+                return;
+            }
+
+            _askBudget[from] -= 1.0;
 
             RoomAnswer verdict = _rules.Judge(State, _limits, from, LocalId, (RoomAsk)ask, a, b);
             _seq[from] = seq;
@@ -197,27 +234,39 @@ namespace CatGames.CatMakja.Net
             return true;
         }
 
-        // 결과 뒤의 뜻을 모은다: 하나라도 방으로면 모두 방으로, 모두 한 판 더면 새 경기 (그 모양으로 열 수 없으면 방으로).
-        // 시리즈가 끝나지 않았으면 한 판 더가 그 시리즈의 다음 판이다.
+        // 결과 뒤의 뜻을 모은다: 하나라도 방으로면 모두 방으로, 결과를 본 사람이 모두 한 판 더면 새 경기 (그 모양으로 열 수 없으면 방으로).
+        // 따르는 사람 (그 판이 제 기기에서 접혔거나 혼자 끝냈다) 은 세지 않는다: 막지도 끌지도 않고 남들이 고른 대로 간다.
+        // 모두가 따르면 고를 사람이 없으니 방으로 돌아간다 (아무도 갇히지 않는다). 시리즈가 끝나지 않았으면 한 판 더가 그 시리즈의 다음 판이다.
+        // 뜻이 바뀔 때와 Tick 마다 본다: 지연을 다시 재는 중이면 (한 번도 못 잰 손님) 시리즈를 버리지 않고 다음 Tick 에 다시 본다.
         private void Settle()
         {
             if (State.Phase != RoomPhase.Result) return;
-            bool isEveryoneIn = true;
+            int deciding = 0;
+            int waiting = 0;
             for (int seat = 0; seat < RoomState.SeatCount; seat++)
             {
                 if (!State.IsHuman(seat)) continue;
-                if (State.Vote(seat) == RoomVote.Lobby)
+                RoomVote vote = State.Vote(seat);
+                if (vote == RoomVote.Lobby)
                 {
                     BackToLobby();
                     return;
                 }
 
-                if (State.Vote(seat) != RoomVote.Again) isEveryoneIn = false;
+                if (vote == RoomVote.Follow) continue;
+                deciding++;
+                if (vote != RoomVote.Again) waiting++;
             }
 
-            if (!isEveryoneIn) return;
-            if (_rules.ShapeBlock(State) == RoomStartBlock.None && IsMeasured()) Begin();
-            else BackToLobby();
+            if (deciding == 0)
+            {
+                BackToLobby();
+                return;
+            }
+
+            if (waiting > 0) return;
+            if (_rules.ShapeBlock(State) != RoomStartBlock.None) BackToLobby();
+            else if (IsMeasured()) Begin();
         }
 
         private void BackToLobby()
@@ -342,7 +391,7 @@ namespace CatGames.CatMakja.Net
             for (int seat = 0; seat < RoomState.SeatCount; seat++)
             {
                 int peer = State.Peer(seat);
-                if (peer != RoomState.NoPeer && peer != LocalId && _link.Clock(peer).Samples == 0) return false;
+                if (peer != RoomState.NoPeer && peer != LocalId && !_link.Clock(peer).IsMeasured) return false;
             }
 
             return true;
@@ -380,6 +429,9 @@ namespace CatGames.CatMakja.Net
             _seq[peer] = 0;
             _reply[peer] = RoomAnswer.Ok;
             _quiet[peer] = 0.0;
+            _askBudget[peer] = 0.0;
+            _kickLinger[peer] = 0.0;
+            _kickWait[peer] = 0.0;
         }
 
         private void Commit()
@@ -398,7 +450,9 @@ namespace CatGames.CatMakja.Net
             w.Byte(_seq[peer]);
             w.Byte((int)_reply[peer]);
             State.Write(ref w);
-            _owesState[peer] = !_link.SendRoom(peer, w);
+
+            // 상태는 통째로 간다: 그 손님에게 아직 못 보낸 옛 상태는 버리고 이것 하나만 줄에 둔다
+            _owesState[peer] = !_link.SendRoomLatest(peer, w);
             if (!_owesState[peer]) Stats.StatesSent++;
         }
 
@@ -421,8 +475,14 @@ namespace CatGames.CatMakja.Net
             for (int peer = 0; peer < MaxPeers; peer++)
             {
                 if (_owesRefusal[peer]) SendRefusal(peer);
+                if (_refusal[peer] != RoomEnd.None) TickKick(peer, step);
                 if (!_member[peer]) continue;
                 if (_owesState[peer]) SendState(peer);
+                if (_askBudget[peer] < _setup.AskBurst)
+                {
+                    _askBudget[peer] += step * _setup.AskRefillPerSecond;
+                    if (_askBudget[peer] > _setup.AskBurst) _askBudget[peer] = _setup.AskBurst;
+                }
 
                 // 씬을 읽는 기기는 말이 없다: 아직 열지 못한 손님의 침묵은 여는 기한이 가른다.
                 // 여는 중인지는 손님마다 다시 묻는다: 이 고리가 앞 번호를 내보내면 경기를 거두거나 (모두의 "열었다" 가 지워진다) 새 경기가 열린다.
@@ -445,11 +505,33 @@ namespace CatGames.CatMakja.Net
                 if (_quiet[peer] < _setup.SilenceSeconds) continue;
 
                 // 오래 말이 없다: 자리를 비우고, 돌아오면 알 수 있게 까닭을 남긴다 (이 연결로는 다시 받지 않는다)
-                Stats.Dropped++;
-                Remove(peer);
-                _refusal[peer] = RoomEnd.Dropped;
-                SendRefusal(peer);
+                Drop(peer, RoomEnd.Dropped);
             }
+
+            // 지연을 재느라 미룬 한 판 더를 다시 본다
+            Settle();
+        }
+
+        // 받지 않았거나 내보낸 기기의 연결을 끊는다: 까닭이 줄을 떠나고 KickSeconds 뒤에 (끊으면 가던 말이 닿는다는 보장이 없다).
+        // 끊어야 번호가 빈다: 죽은 기기의 자리가 전송의 끊김 기한까지 남지 않는다. 끊으면 채널이 나감을 알리고 그때 이 기기의 것을 잊는다.
+        private void TickKick(int peer, double step)
+        {
+            if (!_link.IsConnected(peer)) return;
+            if (_owesRefusal[peer] || _link.HasPendingFor(peer))
+            {
+                _kickWait[peer] += step;
+                if (_kickWait[peer] < _setup.KickGiveUpSeconds) return;
+            }
+            else
+            {
+                _kickLinger[peer] += step;
+                if (_kickLinger[peer] < _setup.KickSeconds) return;
+            }
+
+            Stats.Kicked++;
+            _kickLinger[peer] = 0.0;
+            _kickWait[peer] = 0.0;
+            _link.Disconnect(peer);
         }
 
         // 시작한 경기가 아직 흐르지 않는가 (누군가 열고 있다)
@@ -471,10 +553,7 @@ namespace CatGames.CatMakja.Net
             for (int peer = 0; peer < MaxPeers; peer++)
             {
                 if (!_late[peer] || !_member[peer]) continue;
-                Stats.Dropped++;
-                Remove(peer);
-                _refusal[peer] = RoomEnd.SlowLoad;
-                SendRefusal(peer);
+                Drop(peer, RoomEnd.SlowLoad);
             }
 
             if (IsOpening()) CancelMatch();
