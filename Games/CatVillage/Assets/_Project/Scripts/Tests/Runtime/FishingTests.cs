@@ -115,17 +115,20 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_shore, PlayerCell, "전제: 고양이가 물가에 있다");
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "전제: 고른 것이 없다");
 
-            Assert.IsFalse(UseCell(_waterEdge), "고른 것이 없는데 물 칸에 할 일이 있다");
+            // 가방에 낚싯대가 있으면 드는 것까지다 (M10f 고침 1). 드리우는 것은 다음 누름이다.
+            Assert.IsTrue(UseCell(_waterEdge), "낚싯대를 들지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.RodSlot, Bag.SelectedIndex);
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 낚싯대를 고르지 않았는데 드리웠다");
             Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 낚싯대를 고르지 않았는데 찌가 떴다");
+            Bag.ToggleSelection(Bag.SelectedIndex);
             Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "고른 것이 없는데 물 칸에 드리울 수 있다고 한다");
 
             // M11 S6: 호미 대신 씨앗을 든다. 낚싯대가 아닌 것을 들었다는 것은 같다.
             SelectItem(CatnipSeedsItemId);
-            Assert.IsFalse(UseCell(_waterEdge), "씨앗을 들었는데 물 칸에 할 일이 있다");
+            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "씨앗을 들었는데 물 칸에 드리울 수 있다고 한다");
+            Assert.IsTrue(UseCell(_waterEdge), "씨앗을 들고 물을 보는데 낚싯대를 들지 않았다");
             Assert.AreEqual(FishingPhase.Idle, Fishing.Phase, "물가에서 씨앗을 들고 드리웠다");
             Assert.IsFalse(Bobber.activeInHierarchy, "물가에서 씨앗을 들었는데 찌가 떴다");
-            Assert.IsFalse(Fishing.CanCastAt(_waterEdge), "씨앗을 들었는데 물 칸에 드리울 수 있다고 한다");
             Assert.AreEqual(_shore, PlayerCell, "물가에서 물을 보면 걷지 않는다");
         }
 

@@ -41,7 +41,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int ExpectedDialogueCount = 15;
         private const string KeyPattern = @"^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+$";
         private const string FamilyPattern =
-            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+|notice\.atelierNeeds\.[A-Za-z]+)$";
+            @"^(name\.(item|pet|animal|cat|fur)\.[A-Za-z]+|dialogue\.[A-Z][A-Za-z]+(\.gift)?\.\d+|almanac\.tab\.\d+|work\.job\.[A-Za-z]+|notice\.atelierNeeds\.[A-Za-z]+|notice\.line\.[A-Za-z]+)$";
         private const string PlaceholderPattern = @"\{\d+\}";
         private const string RosterFolder = "Packages/com.catgames.cats/Runtime/Roster";
         private const string LatinPattern = "[A-Za-z]";
@@ -56,6 +56,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int LastHangulSyllable = 0xD7A3;
         private const int FinalConsonantCycle = 28;
         private const int MinItemNameLength = 2;
+
+        // 쓰지 않게 됐지만 표에 남은 키. 표에서 지우는 일은 사람이 정한다 (PlaceholderStrings 가 막는다). 지우면 여기서도 뺀다.
+        private static readonly string[] s_retiredKeys = { "guide.goal.gatherItem", "guide.goal.gatherCoins" };
 
         [Test]
         public void Keys_InTable_MatchKeyPattern()
@@ -132,7 +135,7 @@ namespace CatGames.CatVillage.Editor.Tests
             var family = new Regex(FamilyPattern);
             foreach (string key in TestStrings.Texts(TestStrings.EnglishCode).Keys)
             {
-                Assert.IsTrue(constants.Contains(key) || family.IsMatch(key), "TextKeys 에도 알려진 무리에도 없는 키다: " + key);
+                Assert.IsTrue(constants.Contains(key) || family.IsMatch(key) || Array.IndexOf(s_retiredKeys, key) >= 0, "TextKeys 에도 알려진 무리에도 없는 키다: " + key);
             }
         }
 

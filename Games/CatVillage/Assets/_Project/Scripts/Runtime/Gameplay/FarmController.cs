@@ -34,11 +34,15 @@ namespace CatGames.CatVillage.Gameplay
         // 같은 순서 값이면 처음 더해진 순서라, 여러 날의 정산에서 Crops grew 보다 위에 놓일 수 있다.
         private const int OutOfSeasonLineOrder = 5;
 
+        // FindPlantableSeeds 의 비트로 담을 수 있는 칸의 수. 가방은 열두 칸이다.
+        private const int MaxMaskedSlots = 31;
+
         // 계절 안의 날은 1 부터 센다. 깨어서 맞은 이 날의 DayStarted 에서만 밭을 정리한다.
         private const int FirstDayOfSeason = 1;
 
         [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private WorldDefinition _worldDefinition;
+        [SerializeField] private NewGameSettings _newGame;
         [SerializeField] private WorldController _world;
         [SerializeField] private InventoryController _inventory;
         [SerializeField] private TileBase _tilledTile;
@@ -118,7 +122,13 @@ namespace CatGames.CatVillage.Gameplay
             _field = CreateField();
 
             // 등록하는 이 호출 안에서 RestoreState 가 불린다. 그릴 지역은 아직 없다. 그림은 첫 RegionEntered 가 그린다.
-            _saves.Register(this);
+            bool restored = _saves.Register(this);
+
+            // 타이틀에서 온 새 게임의 밭에는 전에 살던 고양이가 남긴 작물이 있다 (M10f S2).
+            if (!restored && Services.IsRegistered<NewGameChoice>())
+            {
+                AddLeftoverCrops();
+            }
         }
 
         private void OnEnable()
@@ -148,6 +158,12 @@ namespace CatGames.CatVillage.Gameplay
             return _field.TryGet(regionId, cell, out plot);
         }
 
+        /// <summary>만들어진 순서로 index 번째 기록 (0 부터 PlotCount 앞까지, 모든 지역). 할당이 없다. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        public FarmPlot GetPlot(int index)
+        {
+            return _field.GetPlot(index);
+        }
+
         /// <summary>작물이 다 자라 수확할 수 있으면 true.</summary>
         public bool IsMature(FarmPlot plot)
         {
@@ -165,6 +181,82 @@ namespace CatGames.CatVillage.Gameplay
         public FarmAction GetAction(Vector2Int cell)
         {
             return GetActionAt(cell, out _, out _);
+        }
+
+        /// <summary>
+        /// 그 칸이 갈린 빈 흙이고, 지금 고른 것으로는 할 일이 없는데 지금 계절에 심을 수 있는 씨앗이 가방에 있으면 true (동작 버튼의 씨앗 고르기, M10f S1).
+        /// 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public bool CanPickSeedAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            return region != null && !_world.IsTransitioning
+                && _field.TryGet(region.Id, cell, out FarmPlot plot) && !plot.HasCrop
+                && GetAction(cell) == FarmAction.None
+                && FindPlantableSeeds(out _, out _) > 0;
+        }
+
+        /// <summary>
+        /// 지금 계절에 심을 수 있는 가방의 씨앗이 몇 종류인지. firstSlot 은 그런 첫 칸 (없으면 Inventory.NoSelection), slotMask 는 그런 칸들의 비트다.
+        /// 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public int FindPlantableSeeds(out int firstSlot, out int slotMask)
+        {
+            firstSlot = Inventory.NoSelection;
+            slotMask = 0;
+            int kinds = 0;
+            Season season = _seasons.GetSeason(_day);
+            int slotCount = Mathf.Min(_inventory.SlotCount, MaxMaskedSlots);
+            for (int i = 0; i < slotCount; i++)
+            {
+                if (!_catalog.TryGetItem(_inventory.GetItemId(i), out ItemDefinition item)
+                    || item.Kind != ItemKind.Seed || item.Crop == null || !_field.CanGrowIn(item.Crop.Id, season))
+                {
+                    continue;
+                }
+
+                if (firstSlot == Inventory.NoSelection)
+                {
+                    firstSlot = i;
+                }
+
+                kinds += HoldsInSlots(slotMask, item.Id) ? 0 : 1;
+                slotMask |= 1 << i;
+            }
+
+            return kinds;
+        }
+
+        /// <summary>
+        /// 씨앗 고르기 한 번 (M10f S1): 심을 수 있는 씨앗이 한 종류면 그 칸을 고르고, 둘 이상이면 고르라고 알린다 (SeedChoiceRequested, 핫바가 판을 펼친다).
+        /// 밭도 가방의 내용도 그대로다. 그런 씨앗이 없으면 false.
+        /// </summary>
+        public bool PickSeed()
+        {
+            int kinds = FindPlantableSeeds(out int firstSlot, out int slotMask);
+            if (kinds == 0)
+            {
+                return false;
+            }
+
+            if (kinds > 1)
+            {
+                _bus.Publish(new SeedChoiceRequested(slotMask));
+            }
+            else if (_inventory.SelectedIndex != firstSlot)
+            {
+                _inventory.ToggleSelection(firstSlot);
+            }
+
+            return true;
+        }
+
+        /// <summary>씨앗 고르기의 버튼 그림이 될 씨앗의 id (심을 수 있는 첫 칸의 것, 없으면 null)와, 누르면 바로 드는지 가방이 펼쳐지는지.</summary>
+        public ActionDetail GetPickSeedDetail(out string itemId)
+        {
+            int kinds = FindPlantableSeeds(out int firstSlot, out _);
+            itemId = kinds > 0 ? _inventory.GetItemId(firstSlot) : null;
+            return kinds > 1 ? ActionDetail.OpensBag : ActionDetail.None;
         }
 
         /// <summary>지금 고른 것을 지금 지역의 그 칸에 쓴다. 거리는 보지 않는다. 밭이 바뀌었으면 true.</summary>
@@ -409,6 +501,27 @@ namespace CatGames.CatVillage.Gameplay
                 _worldDefinition.GetSoilLevel, _expansion.FarmLevelCount, _catalog.GetDaysToGrow, _catalog.CanGrowIn);
         }
 
+        // 새 게임의 남은 작물을 다 자란 보통 밭 기록으로 더한다. 저장은 여느 기록과 같다.
+        // 다 자란 작물은 물을 받지 않으므로 마른 칸이다. 거두면 갈린 마른 흙으로 남아 심기와 물 주기로 이어진다.
+        private void AddLeftoverCrops()
+        {
+            RegionDefinition region = _newGame.CropRegion;
+            CropDefinition crop = _newGame.Crop;
+            if (region == null || crop == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _newGame.CropCellCount; i++)
+            {
+                Vector2Int cell = _newGame.GetCropCell(i);
+                if (!_field.Add(new FarmPlot(region.Id, cell, crop.Id, crop.DaysToGrow, false)))
+                {
+                    CatLog.Warn("[Farm] LeftoverSkipped: 새 게임의 남은 작물을 놓을 수 없는 칸이다: " + region.Id + " " + cell, this);
+                }
+            }
+        }
+
         // 지금 지역의 그 칸에 지금 고른 것으로 할 일을 고른다. 지역이 없거나 전환 중이면 None 이다.
         // 아무것도 바꾸지 않고 할당이 없다. CanUseAt 과 UseAt 이 같은 판정을 쓴다.
         private FarmAction GetActionAt(Vector2Int cell, out Region region, out ItemDefinition held)
@@ -425,6 +538,20 @@ namespace CatGames.CatVillage.Gameplay
             bool isSeedWithCrop = held != null && held.Kind == ItemKind.Seed && held.Crop != null;
             string cropId = isSeedWithCrop ? held.Crop.Id : string.Empty;
             return _field.GetAction(region.Id, cell, kind, cropId);
+        }
+
+        // 비트가 켜진 칸 가운데 그 아이템이 든 칸이 있는가.
+        private bool HoldsInSlots(int slotMask, string itemId)
+        {
+            for (int i = 0; slotMask >> i != 0; i++)
+            {
+                if ((slotMask & (1 << i)) != 0 && _inventory.GetItemId(i) == itemId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 수확물이 가방에 전부 들어갈 때만 거둔다. 안 들어가면 밭도 가방도 그대로 두고 알리기만 한다.

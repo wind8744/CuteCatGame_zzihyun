@@ -134,6 +134,19 @@ namespace CatGames.CatVillage.Data
             return Pick(_forageItems, _forageRegionIds[spotIndex], season, day, slot + PickSlotOffset);
         }
 
+        /// <summary>그 아이템의 채집물이나 물고기 정의 (나는 계절과 지역). 들에서 나지 않는 아이템이면 false. 아무것도 바꾸지 않고 할당이 없다.</summary>
+        public bool TryFindWild(string itemId, out WildItemDefinition wild, out bool isFish)
+        {
+            isFish = false;
+            if (TryFind(_forageItems, itemId, out wild))
+            {
+                return true;
+            }
+
+            isFish = TryFind(_fish, itemId, out wild);
+            return isFish;
+        }
+
         /// <summary>
         /// 그날 그 분에 그 지역에서 던지면 잡히는 물고기. 후보가 없으면 null.
         /// 물 칸을 모른다: 어디서나 나는 물고기는 물이 없는 지역의 id 에도 후보다. 던질 수 있는 곳은 부르는 쪽이 가린다.
@@ -155,6 +168,22 @@ namespace CatGames.CatVillage.Data
             }
 
             return seconds;
+        }
+
+        private static bool TryFind(WildItemDefinition[] candidates, string itemId, out WildItemDefinition found)
+        {
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                WildItemDefinition candidate = candidates[i];
+                if (candidate != null && candidate.Item != null && string.Equals(candidate.Item.Id, itemId, StringComparison.Ordinal))
+                {
+                    found = candidate;
+                    return true;
+                }
+            }
+
+            found = null;
+            return false;
         }
 
         private static int GetFishSlot(int minuteOfDay)

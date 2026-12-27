@@ -66,6 +66,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>오늘 이미 출품했으면 true.</summary>
         public bool HasEnteredToday => _ledger.HasEntered(_day);
 
+        /// <summary>한 번이라도 출품했으면 true.</summary>
+        public bool HasEverEntered => _ledger.EntryDay != FestivalLedger.NoEntryDay;
+
+        /// <summary>오늘이 축제의 전날이고 "내일은 …" 을 이미 알렸으면 true.</summary>
+        public bool HasAnnouncedEve => _eveNoticeDay != NoEveDay && _eveNoticeDay == _day;
+
         private void Awake()
         {
             _bus = Services.Get<EventBus>();

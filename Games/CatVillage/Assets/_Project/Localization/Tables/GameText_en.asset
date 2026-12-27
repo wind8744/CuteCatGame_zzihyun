@@ -1246,6 +1246,258 @@ MonoBehaviour:
     m_Localized: Vibration
     m_Metadata:
       m_Items: []
+  - m_Id: 5256411859640320
+    m_Localized: Pick catnip {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834624
+    m_Localized: Plant seeds {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834625
+    m_Localized: Water crops {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834626
+    m_Localized: Fill the shipping box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834627
+    m_Localized: Sleep in your bed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834628
+    m_Localized: Buy {0} {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834629
+    m_Localized: Say hi to a neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834630
+    m_Localized: See the village board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834631
+    m_Localized: Take it to the board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834632
+    m_Localized: 'Barn: {0} {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834633
+    m_Localized: 'Barn: {0} coins'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834634
+    m_Localized: Visit the ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834635
+    m_Localized: Care for an animal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834636
+    m_Localized: Make room in the bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834637
+    m_Localized: Gather things to sell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834638
+    m_Localized: Enjoy! Ranch gifts tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925007781888
+    m_Localized: Drag the paw to walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976192
+    m_Localized: Face a crop and press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976193
+    m_Localized: Pick seeds, then plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976194
+    m_Localized: Press again on the sprout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976195
+    m_Localized: The box is by your house
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976196
+    m_Localized: Cats may sleep any time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976197
+    m_Localized: The shop is in the village
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976198
+    m_Localized: The map shows neighbors
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976199
+    m_Localized: It is above the seed shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976200
+    m_Localized: Plant and water it daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976201
+    m_Localized: Pick it up in the grass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976202
+    m_Localized: Hold the rod by the water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401155538944
+    m_Localized: Pick what goes in the box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401163927552
+    m_Localized: Press again to sell {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366728679424
+    m_Localized: The map takes you there
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873728
+    m_Localized: Hold and walk to go on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873729
+    m_Localized: Watered crops grow offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873730
+    m_Localized: Say hi daily to get closer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873731
+    m_Localized: You can gift what you hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873732
+    m_Localized: Fix the barn, meet animals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873733
+    m_Localized: Wild finds change every day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873734
+    m_Localized: Press when the ! pops up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873735
+    m_Localized: Feed it to make a friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873736
+    m_Localized: New finds go on the shelf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873737
+    m_Localized: Eating a dish speeds you up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873738
+    m_Localized: Place it inside your home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873739
+    m_Localized: Make furniture from finds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873740
+    m_Localized: Care today, gift tomorrow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873741
+    m_Localized: Close friends help you work
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873742
+    m_Localized: Keep one thing for the fair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873743
+    m_Localized: Rain waters the field
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873744
+    m_Localized: It won't ripen this season
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5320930229215232
+    m_Localized: Guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410331975680
+    m_Localized: Pick a seed to plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169984
+    m_Localized: Not here! Follow the mark
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169985
+    m_Localized: Coins come after you sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895639642112
+    m_Localized: Pick crops {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030720
+    m_Localized: Pick {0} {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030721
+    m_Localized: Catch {0} {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030722
+    m_Localized: Barn {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220567916544
+    m_Localized: Pick a gift, then say hi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305152
+    m_Localized: '{0} shipped, {1} left to give'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305153
+    m_Localized: Kept {0} for the board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305154
+    m_Localized: Quest item! Still sell {0}?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305155
+    m_Localized: Give a neighbor a gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5496183366606848
+    m_Localized: Items first, then coins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5515656035295232
+    m_Localized: Last
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

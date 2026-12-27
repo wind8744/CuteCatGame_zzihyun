@@ -1243,6 +1243,258 @@ MonoBehaviour:
     m_Key: settings.vibration
     m_Metadata:
       m_Items: []
+  - m_Id: 5256411859640320
+    m_Key: guide.goal.harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834624
+    m_Key: guide.goal.plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834625
+    m_Key: guide.goal.water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834626
+    m_Key: guide.goal.ship
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834627
+    m_Key: guide.goal.sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834628
+    m_Key: guide.goal.buySeeds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834629
+    m_Key: guide.goal.greet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834630
+    m_Key: guide.goal.seeBoard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834631
+    m_Key: guide.goal.deliver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834632
+    m_Key: guide.goal.gatherItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834633
+    m_Key: guide.goal.gatherCoins
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834634
+    m_Key: guide.goal.visitRanch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834635
+    m_Key: guide.goal.tendAnimal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834636
+    m_Key: guide.goal.makeRoom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834637
+    m_Key: guide.goal.findGoods
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5256411863834638
+    m_Key: guide.goal.farewell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925007781888
+    m_Key: notice.guide.walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976192
+    m_Key: notice.guide.harvest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976193
+    m_Key: notice.guide.plant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976194
+    m_Key: notice.guide.water
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976195
+    m_Key: notice.guide.box
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976196
+    m_Key: notice.guide.sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976197
+    m_Key: notice.guide.shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976198
+    m_Key: notice.guide.neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976199
+    m_Key: notice.guide.board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976200
+    m_Key: notice.guide.crop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976201
+    m_Key: notice.guide.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5268925011976202
+    m_Key: notice.guide.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401155538944
+    m_Key: notice.shipPick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5282401163927552
+    m_Key: notice.shipConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366728679424
+    m_Key: notice.line.map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873728
+    m_Key: notice.line.repeat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873729
+    m_Key: notice.line.offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873730
+    m_Key: notice.line.neighbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873731
+    m_Key: notice.line.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873732
+    m_Key: notice.line.board
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873733
+    m_Key: notice.line.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873734
+    m_Key: notice.line.fishing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873735
+    m_Key: notice.line.pet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873736
+    m_Key: notice.line.almanac
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873737
+    m_Key: notice.line.kitchen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873738
+    m_Key: notice.line.furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873739
+    m_Key: notice.line.craft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873740
+    m_Key: notice.line.ranch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873741
+    m_Key: notice.line.worker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873742
+    m_Key: notice.line.festival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873743
+    m_Key: notice.line.rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5301366732873744
+    m_Key: notice.line.seasonEnd
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5320930229215232
+    m_Key: settings.guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410331975680
+    m_Key: notice.seedPick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169984
+    m_Key: notice.guide.away
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5341410336169985
+    m_Key: notice.line.sleep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895639642112
+    m_Key: guide.goal.pickCrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030720
+    m_Key: guide.goal.forage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030721
+    m_Key: guide.goal.fish
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5368895648030722
+    m_Key: guide.quest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220567916544
+    m_Key: notice.guide.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305152
+    m_Key: notice.shippedKept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305153
+    m_Key: notice.shipKept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305154
+    m_Key: notice.shipQuest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5433220576305155
+    m_Key: guide.goal.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5496183366606848
+    m_Key: notice.coinsLast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5515656035295232
+    m_Key: quest.coinsLast
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

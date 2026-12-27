@@ -358,8 +358,9 @@ namespace CatGames.CatVillage.Tests
                 Assert.GreaterOrEqual(
                     bodyCorners[BottomLeft].y, hintCorners[TopLeft].y - LayoutTolerance, BodyName + " 가 " + HintName + " 와 겹친다");
 
-                // 납품의 안내 가운데 긴 둘이 안내의 판에 들어간다.
+                // 납품의 안내 가운데 긴 것들이 안내의 판에 들어간다.
                 AssertTextFits(noticeLabel, NothingToDeliverText, NoticeName + "/" + LabelName);
+                AssertTextFits(noticeLabel, CoinsLastText, NoticeName + "/" + LabelName);
                 AssertTextFits(noticeLabel, BarnRestoredText, NoticeName + "/" + LabelName);
             }
             finally

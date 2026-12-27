@@ -93,6 +93,17 @@ namespace CatGames.CatVillage.Gameplay
             return GetItemAt(region, cell);
         }
 
+        /// <summary>
+        /// 그 번호의 채집 자리(WildSettings 의 순서)에 오늘 나 있고 아직 줍지 않은 것. 없으면 null. 떠 있지 않은 지역의 자리도 안다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public ItemDefinition GetItemAtSpot(int spotIndex)
+        {
+            string regionId = _settings.GetForageRegionId(spotIndex);
+            return _ledger.IsPicked(regionId, _settings.GetForageCell(spotIndex), _day)
+                ? null
+                : _settings.GetForageItem(spotIndex, _day, _seasons.GetSeason(_day));
+        }
+
         /// <summary>지금 지역의 그 칸에 주울 것이 있으면 true. 거리는 보지 않는다. 지역 전환 중이면 false.</summary>
         public bool CanPickAt(Vector2Int cell)
         {

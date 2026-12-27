@@ -130,6 +130,48 @@ namespace CatGames.CatVillage.Gameplay
             return true;
         }
 
+        /// <summary>그 번호의 주민이 지금 지역에 나와 있으면 true 이고 그 선 자리 (월드). 실내이거나 다른 지역이면 false. 할당이 없다.</summary>
+        public bool TryGetPosition(int index, out Vector3 position)
+        {
+            Resident resident = _residents[index];
+            position = resident.transform.position;
+            return resident.gameObject.activeInHierarchy;
+        }
+
+        /// <summary>그 번호의 주민. 안내가 그림의 윗변을 잴 때 쓴다 (Region.TargetArea). 범위 밖이면 IndexOutOfRangeException.</summary>
+        public Resident GetResident(int index)
+        {
+            return _residents[index];
+        }
+
+        /// <summary>주민 누구와든 말한 적이 있으면 true. 할당이 없다.</summary>
+        public bool HasTalkedToAnyone()
+        {
+            for (int i = 0; i < _friendship.Count; i++)
+            {
+                if (_friendship.GetLastTalkDay(i) != Friendship.NeverDay)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>주민 누구에게든 선물한 적이 있으면 true. 할당이 없다.</summary>
+        public bool HasGiftedAnyone()
+        {
+            for (int i = 0; i < _friendship.Count; i++)
+            {
+                if (_friendship.GetLastGiftDay(i) != Friendship.NeverDay)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>그 주민의 호감도 점수. 모르는 id 는 0.</summary>
         public int GetPoints(string residentId)
         {

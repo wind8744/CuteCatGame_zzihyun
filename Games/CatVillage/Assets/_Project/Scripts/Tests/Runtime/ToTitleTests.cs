@@ -43,7 +43,6 @@ namespace CatGames.CatVillage.Tests
         private const string NewGameButtonName = "NewGameButton";
         private const string NewGameConfirmName = "UI_NewGameConfirm";
         private const string FarmRegionId = "Farm";
-        private const string StartSpawnId = "Start";
 
         // 새 게임의 첫 날짜와 아침에 깨는 시각 (분). SO_DaySettings_Main 의 값과 같다.
         private const int FirstDay = 1;
@@ -324,15 +323,14 @@ namespace CatGames.CatVillage.Tests
             yield return BindGame();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
 
-            // 첫날 아침, 시작 지점, 빈 지갑이다. 그동안 화면도 뜨지 않는다.
+            // 첫날 아침, 새 게임의 첫 자리, 빈 지갑이다. 그동안 화면도 뜨지 않는다.
             AssertClock(FirstDay, WakeMinute);
             Assert.IsFalse(SummaryPanel.IsOpen, "새 게임에 앞 판의 그동안 화면이 떴다");
             Assert.IsFalse(Cycle.IsBusy, "새 게임이 흐름 중이다");
             Assert.IsTrue(Saver.SaveNow(), "새 판을 저장하지 못했다");
             Assert.AreEqual(Now, SavedAwayAnchor(), "새 게임의 저장에 앞 판이 기다리던 날이 실려 있다");
-            Assert.AreEqual(PlayModeTestHelpers.VillageRegionId, World.CurrentRegion.Id);
-            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(StartSpawnId, out Vector3 start));
-            Assert.AreEqual(World.CurrentRegion.WorldToCell(start), PlayerCell, "새 게임이 앞 판의 자리에서 시작했다");
+            AssertAtNewGameStart();
+            Assert.AreNotEqual(_villageStand, PlayerCell, "새 게임이 앞 판의 자리에서 시작했다");
             Assert.AreNotEqual(SeededCoins, Economy.Coins, "새 게임에 앞 판의 재화가 남았다");
             Assert.IsTrue(Player.enabled, "새 게임의 플레이어가 꺼져 있다");
             CollectionAssert.IsEmpty(_duplicateLogs, "같은 주인이 두 번 등록됐다");

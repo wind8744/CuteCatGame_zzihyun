@@ -72,7 +72,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Bobber_AndAlert_SortBetweenCropsAndAboveCat()
+        public IEnumerator Bobber_AndAlert_SortBelowStandingThingsAndAboveCat()
         {
             yield return LoadWild(
                 true, FarmRegionId, _shore, SeededDay, SeededMinute,
@@ -91,9 +91,9 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(crops.sortingLayerID, alert.sortingLayerID, "느낌표의 정렬 층이 작물 층과 다르다");
             Assert.AreEqual(crops.sortingLayerID, cat.sortingLayerID, "고양이의 정렬 층이 작물 층과 다르다");
 
-            // 찌는 작물의 위, 주민의 아래. 느낌표는 고양이의 위다.
+            // 찌는 바닥에 놓인 것의 층이라 서 있는 것(작물, 주민)의 아래다. 느낌표는 고양이의 위다.
             Assert.AreEqual(WildSortingOrder, bobber.sortingOrder, "찌의 정렬 순서");
-            Assert.Greater(bobber.sortingOrder, crops.sortingOrder, "찌가 작물 층에 가린다");
+            Assert.AreEqual(cat.sortingOrder, crops.sortingOrder, "작물은 고양이와 한 정렬 순서다");
             Assert.Less(bobber.sortingOrder, resident.sortingOrder, "찌가 주민을 가린다");
             Assert.Greater(alert.sortingOrder, cat.sortingOrder, "느낌표가 고양이에 가린다");
 
@@ -128,7 +128,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsNotNull(spot, "채집물의 그림에 SpriteRenderer 가 없다: " + i);
                 Assert.AreEqual(WildSortingOrder, spot.sortingOrder, "채집물의 정렬 순서: " + i);
                 Assert.AreEqual(crops.sortingLayerID, spot.sortingLayerID, "채집물의 정렬 층이 작물 층과 다르다: " + i);
-                Assert.Greater(spot.sortingOrder, crops.sortingOrder, "채집물이 작물 층에 가린다: " + i);
+                Assert.Less(spot.sortingOrder, crops.sortingOrder, "채집물이 아랫줄의 작물을 가린다: " + i);
                 Assert.Less(spot.sortingOrder, resident.sortingOrder, "채집물이 주민을 가린다: " + i);
                 Assert.Less(spot.sortingOrder, cat.sortingOrder, "채집물이 고양이를 가린다: " + i);
                 if (!spot.gameObject.activeInHierarchy)

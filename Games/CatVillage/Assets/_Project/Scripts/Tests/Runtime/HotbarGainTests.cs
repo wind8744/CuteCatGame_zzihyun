@@ -102,6 +102,46 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Collapsed_SelectedSlotRunsOut_ShowsTheBagUntilItFillsAgain()
+        {
+            yield return LoadGameFrozen();
+            TapSlot(SeedSlotIndex);
+            yield return null;
+            Assert.IsFalse(Hotbar.IsBagShown, "전제: 고른 것이 보인다");
+            Sprite seeds = Hotbar.HeldIcon;
+            int filled = FilledSlotCount();
+
+            Assert.IsTrue(Bag.TryRemoveAt(SeedSlotIndex, Bag.GetCount(SeedSlotIndex)));
+            Assert.IsTrue(Hotbar.IsBagShown, "다 심은 뒤에 빈 카드가 남았다");
+            Assert.AreEqual(BagText(filled - 1), Hotbar.BagCountText);
+            Assert.AreEqual(SeedSlotIndex, Hotbar.SelectedIndex, "고른 칸이 바뀌었다");
+
+            string folder = System.Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (!string.IsNullOrEmpty(folder))
+            {
+                PhoneView view = PhoneView.Begin(PhoneView.SmallWidth, PhoneView.SmallHeight);
+                try
+                {
+                    yield return view.Settle(false);
+                    view.Save(System.IO.Path.Combine(folder, "m10f-fix6-bag-empty-slot-1334.png"));
+                }
+                finally
+                {
+                    view.End();
+                }
+            }
+
+            // 가방이 보이는 동안 다른 칸이 비어도 수가 맞는다.
+            int other = SeedSlotIndex + 1;
+            Assert.IsTrue(Bag.TryRemoveAt(other, Bag.GetCount(other)), "전제: 옆 칸이 차 있다");
+            Assert.AreEqual(BagText(filled - 2), Hotbar.BagCountText);
+
+            AddToBag(CatnipSeedsItemId, 1);
+            Assert.IsFalse(Hotbar.IsBagShown, "고른 칸이 다시 찼는데 가방이 남았다");
+            Assert.AreSame(seeds, Hotbar.HeldIcon);
+        }
+
+        [UnityTest]
         public IEnumerator Dialogue_WhileOpen_DimsWorldAndHidesNotice_GiveClearOfBorder()
         {
             yield return LoadGameFrozen();

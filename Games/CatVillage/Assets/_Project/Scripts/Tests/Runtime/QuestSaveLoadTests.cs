@@ -80,6 +80,19 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Relaunch_OldSaveWithCoinsPaidFirst_KeepsTheCoins()
+        {
+            // 재화를 먼저 받던 때의 저장. 형식도 버전도 같고, 다시 써도 낸 재화가 그대로다.
+            string old = PlayModeTestHelpers.QuestJson(SomeCatnip, 0, 0, 0, PlayModeTestHelpers.QuestCoins, 0);
+            yield return LoadQuest(true, PlayModeTestHelpers.StarterBagJson(), TooFewCoins, old);
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(old, PlayModeTestHelpers.ReadSection(SaveDirectory, QuestSectionId));
+            yield return Relaunch(SceneNames.Game);
+            Assert.AreEqual(PlayModeTestHelpers.QuestCoins, Quests.DeliveredCoins);
+            Assert.AreEqual(TooFewCoins, Economy.Coins);
+        }
+
+        [UnityTest]
         public IEnumerator Relaunch_AfterComplete_StaysCompleteAndBoardShowsRestored()
         {
             yield return LoadAlmostDone();

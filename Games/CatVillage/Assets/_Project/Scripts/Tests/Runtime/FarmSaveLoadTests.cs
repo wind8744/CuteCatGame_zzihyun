@@ -20,6 +20,7 @@ namespace CatGames.CatVillage.Tests
     {
         private const string FarmRegionId = "Farm";
         private const string VillageRegionId = "Village";
+        private const string StartSpawnId = "Start";
         private const string UnknownRegionId = "Moon";
         private const string ClockSectionId = "clock";
         private const string WorldSectionId = "world";
@@ -545,7 +546,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Title_NewGameAfterFarming_StartsWithStarterKitAndEmptyFarm()
+        public IEnumerator Title_NewGameAfterFarming_StartsWithStarterKitAndOnlyLeftoverCrops()
         {
             FreezeTime();
 
@@ -574,16 +575,27 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.PickFurAndWaitForGame();
             yield return BindGame();
 
-            // 새 게임은 저장된 밭과 가방을 이어받지 않는다.
-            Assert.AreEqual(0, Farm.PlotCount, "새 게임인데 밭에 기록이 있다");
+            // 새 게임은 저장된 밭과 가방을 이어받지 않는다. 밭에는 새 게임의 남은 작물뿐이다 (M10f S2).
+            var newGame = PlayModeTestHelpers.FindLoadedAsset<NewGameSettings>();
+            Assert.AreEqual(newGame.CropCellCount, Farm.PlotCount, "새 게임의 밭에 남은 작물 말고 다른 기록이 있다");
+            for (int i = 0; i < newGame.CropCellCount; i++)
+            {
+                Assert.IsTrue(
+                    Farm.IsMature(PlotAt(newGame.CropRegion.Id, newGame.GetCropCell(i))), "남은 작물이 다 자라지 않았다: " + newGame.GetCropCell(i));
+            }
+
+            Assert.AreEqual(0, Farm.HarvestedToday, "새 게임인데 앞 판의 수확 수가 남았다");
             AssertStarterKit();
             Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "새 게임인데 고른 칸이 있다");
 
-            // 심어 둔 밭에는 Village 의 기록이 있었다. 새 게임이 시작하는 Village 에 그것이 칠해지지 않는다.
-            Assert.AreEqual(VillageRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Village 에서 시작한다");
+            // 심어 둔 밭에는 Farm 과 Village 의 기록이 있었다. 어느 쪽에도 그것이 칠해지지 않는다.
+            Assert.AreEqual(FarmRegionId, World.CurrentRegion.Id, "전제: 새 게임은 Farm 에서 시작한다");
+            Assert.IsNull(
+                FarmTileNameAt(FarmSoilLayerName, new Vector2Int(SoilCellX, SoilCellY)), "새 게임인데 이전 저장의 밭이 칠해졌다");
+            Assert.IsTrue(World.WarpTo(VillageRegionId, StartSpawnId));
             Assert.IsNull(
                 FarmTileNameAt(FarmSoilLayerName, new Vector2Int(VillageSoilCellX, VillageSoilCellY)),
-                "새 게임인데 이전 저장의 밭이 칠해졌다");
+                "새 게임인데 이전 저장의 밭이 마을에 칠해졌다");
         }
 
         [UnityTest]

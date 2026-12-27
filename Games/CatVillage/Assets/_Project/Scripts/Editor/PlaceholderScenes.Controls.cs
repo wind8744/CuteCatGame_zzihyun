@@ -70,6 +70,10 @@ namespace CatGames.CatVillage.Editor
         private const float ActionButtonHitSize = 254f;
         private const float ActionPressedScale = 0.9f;
 
+        // 첫 누름 전에 안내가 버튼을 튀게 할 때 (M10f S4): 그림의 배율과 두 번 튀는 시간 (실제 시간, 초). 고리(바깥 16)에 닿지 않는다.
+        private const float NudgePopScale = 1.14f;
+        private const float NudgePopSeconds = 0.6f;
+
         // 대상 표시(꺾쇠)의 여백·숨쉬기·튐 (칸, 초).
         private const float MarkPadding = 0.04f;
         private const float MarkPulseDistance = 0.03f;
@@ -106,6 +110,9 @@ namespace CatGames.CatVillage.Editor
         private const float StickHintBounceDistance = 36f;
         private const float StickHintBounceSeconds = 0.35f;
         private const float StickHintInset = 70f;
+
+        // 조이스틱 구역 안의 짧은 누름 (M10f 고침 1). 왼쪽 절반의 작물을 직접 누른 것과 걸으려고 댄 엄지를 가른다.
+        private const float StickTapSeconds = 0.3f;
 
         // 원판이 고양이를 덮을 때 곱하는 비침과, 덮는지 볼 고양이 몸의 가운데 높이 (칸, 발에서) (M10d R3).
         private const float StickCoverAlpha = 0.3f;
@@ -183,6 +190,8 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_softOfferAlpha", SoftOfferAlpha);
             SetFloat(settings, "_actionButtonSize", ActionButtonSize);
             SetFloat(settings, "_actionButtonHitSize", ActionButtonHitSize);
+            SetFloat(settings, "_nudgePopScale", NudgePopScale);
+            SetFloat(settings, "_nudgePopSeconds", NudgePopSeconds);
             SetFloat(settings, "_markPadding", MarkPadding);
             SetFloat(settings, "_markPulseDistance", MarkPulseDistance);
             SetFloat(settings, "_markPulseSeconds", MarkPulseSeconds);
@@ -203,6 +212,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_stickHintBounceDistance", StickHintBounceDistance);
             SetFloat(settings, "_stickHintBounceSeconds", StickHintBounceSeconds);
             SetFloat(settings, "_stickHintInset", StickHintInset);
+            SetFloat(settings, "_stickTapSeconds", StickTapSeconds);
             SetFloat(settings, "_stickCoverAlpha", StickCoverAlpha);
             SetFloat(settings, "_stickCoverHeight", StickCoverHeight);
         }
@@ -320,7 +330,7 @@ namespace CatGames.CatVillage.Editor
             icon.raycastTarget = false;
             Place(icon.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize * ActionIconRatio);
 
-            // 먹일 아이템이나 빈 밥그릇의 딱지. 먹이 주기, 배고픔·삐침이 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
+            // 먹일 아이템이나 빈 밥그릇, 가방의 딱지. 먹이 주기, 배고픔·삐침, 가방을 펼치는 씨앗 고르기가 제안일 때만 켜진다 (그림은 ActionPadButton 이 넣는다).
             Image badge = CreateImage(picture.transform, "ItemBadge", Color.white);
             badge.sprite = UiKit.Load(UiKit.HudDisc);
             badge.raycastTarget = false;
@@ -361,6 +371,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(button, "_itemBadge", badge.gameObject);
             SetObject(button, "_itemIcon", badgeIcon);
             SetObject(button, "_emptyBowlIcon", UiKit.LoadActionIcon(UiKit.ActionBowl));
+            SetObject(button, "_bagIcon", UiKit.Load(UiKit.Bag));
             SetObject(button, "_catalog", LoadRequiredAsset<ItemCatalog>(PlaceholderFarming.CatalogAssetPath));
             SetObject(button, "_controls", settings);
             return button;

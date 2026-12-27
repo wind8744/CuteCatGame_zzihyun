@@ -21,7 +21,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
         private const string WorldAssetPath = "Assets/_Project/Data/SO_World_Main.asset";
         private const string SoilTileAssetPath = "Assets/_Project/Art/Tiles/TILE_Soil.asset";
-        private const string TilesFolder = "Assets/_Project/Art/Tiles/";
+        private const string CropTilesFolder = "Assets/_Project/Art/Painted/Village/";
         private const string AssetExtension = ".asset";
         // Application.dataPath 아래의 폴더. PNG 를 임포트를 거치지 않고 파일로 읽는다.
         private const string TileSpritesFolder = "_Project/Art/Sprites/Tiles";
@@ -40,7 +40,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FarmSoilPath = "Grid/FarmSoil";
         private const string FarmCropsPath = "Grid/FarmCrops";
         private const int FarmSoilSortingOrder = 2;
-        private const int FarmCropsSortingOrder = 3;
+
+        // 고양이·시설과 같은 순서다 (M10f 고침 6). 앞뒤는 타일의 앵커의 y 가 정하고, 칸의 가운데 (고양이의 발) 보다 조금만 아래다.
+        private const int FarmCropsSortingOrder = 9;
+        private const float CropLineLowest = 0.4f;
+        private const float CropLineHighest = 0.49f;
 
         private const string VillageId = "Village";
         private const string FarmId = "Farm";
@@ -273,7 +277,7 @@ namespace CatGames.CatVillage.Editor.Tests
                     TileBase stageTile = crop.GetTileForStage(stage);
                     Assert.IsTrue(stageTile != null, "단계 타일이 비어 있다: " + tileName);
                     Assert.AreEqual(tileName, stageTile.name);
-                    Assert.AreEqual(TilesFolder + tileName + AssetExtension, AssetDatabase.GetAssetPath(stageTile));
+                    Assert.AreEqual(CropTilesFolder + tileName + AssetExtension, AssetDatabase.GetAssetPath(stageTile));
 
                     Assert.IsInstanceOf<Tile>(stageTile, tileName + " 이 Tile 이 아니다");
                     Sprite sprite = ((Tile)stageTile).sprite;
@@ -291,6 +295,19 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.AreEqual(StageTileCount, tiles.Count, "단계 타일이 서로 다른 에셋이 아니다");
             Assert.AreEqual(StageTileCount, sprites.Count, "단계 스프라이트가 서로 다른 에셋이 아니다");
+        }
+
+        [Test]
+        public void CropTiles_OldPlaceholders_AreGone()
+        {
+            // 작물의 단계 타일은 새 그림의 것뿐이다 (M10f). 같은 이름의 임시 타일이 남으면 어느 것이 쓰이는지 알 수 없다.
+            string[] retired = PlaceholderFarming.CreateRetiredCropFiles();
+            Assert.AreEqual(2 * StageTileCount, retired.Length, "지운 임시 작물 파일의 수 (타일과 그림)");
+            foreach (string path in retired)
+            {
+                Assert.IsFalse(File.Exists(path), "안 쓰는 임시 작물 파일이 남았다: " + path);
+                Assert.IsFalse(File.Exists(path + MetaExtension), "안 쓰는 임시 작물 파일의 .meta 가 남았다: " + path);
+            }
         }
 
         [Test]
@@ -549,12 +566,14 @@ namespace CatGames.CatVillage.Editor.Tests
                     Tilemap farmSoil = RequireTilemap(region, FarmSoilPath);
                     Tilemap farmCrops = RequireTilemap(region, FarmCropsPath);
 
-                    // 밭 그림은 장애물 위, 고양이 아래에 그린다. 작물은 흙 위다.
+                    // 흙은 장애물 위, 고양이 아래에 그린다. 작물은 고양이와 한 순서에서 타일마다 앞뒤를 가린다.
                     int obstaclesOrder = RequireRenderer(obstacles, regionId).sortingOrder;
                     int soilOrder = RequireRenderer(farmSoil, regionId).sortingOrder;
                     int cropsOrder = RequireRenderer(farmCrops, regionId).sortingOrder;
                     Assert.AreEqual(FarmSoilSortingOrder, soilOrder, regionId + " 의 " + FarmSoilPath);
                     Assert.AreEqual(FarmCropsSortingOrder, cropsOrder, regionId + " 의 " + FarmCropsPath);
+                    Assert.AreEqual(TilemapRenderer.Mode.Individual, RequireRenderer(farmCrops, regionId).mode, regionId + " 의 작물이 한 덩이로 정렬된다");
+                    Assert.That(farmCrops.tileAnchor.y, Is.InRange(CropLineLowest, CropLineHighest), regionId + " 의 작물의 줄");
                     Assert.Less(obstaclesOrder, soilOrder, regionId + " 의 밭 그림이 장애물 아래에 그려진다");
 
                     // 지역 프리팹은 밭 상태를 갖지 않는다. 타일은 플레이 중에만 칠한다.

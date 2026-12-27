@@ -147,6 +147,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>종의 수.</summary>
         public int PetCount => _roster.Count;
 
+        /// <summary>index 번째 종의 id.</summary>
+        public string GetPetId(int index)
+        {
+            return _roster.GetId(index);
+        }
+
         /// <summary>함께 다니도록 고른 종의 id. 없으면 빈 글자. 시무룩해서 집에 있어도 그 id 다.</summary>
         public string CompanionId =>
             _roster.CompanionIndex == PetRoster.NoPet ? string.Empty : _roster.GetId(_roster.CompanionIndex);
@@ -324,6 +330,14 @@ namespace CatGames.CatVillage.Gameplay
                 && FindPetAt(region, cell, PetRoster.NoPet) >= 0
                 && !region.TryGetPortalAt(cell, out _)
                 && !region.TryGetInteractableAt(cell, out _);
+        }
+
+        /// <summary>지금 지역의 그 칸에 서 있는 것이 아직 친구가 아닌 야생의 것이면 true (안내의 한 줄이 묻는다, M10f S6). 할당이 없다.</summary>
+        public bool IsWildAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            int index = region == null ? PetRoster.NoPet : FindPetAt(region, cell, PetRoster.NoPet);
+            return index != PetRoster.NoPet && _roles[index] == Role.Wild;
         }
 
         /// <summary>

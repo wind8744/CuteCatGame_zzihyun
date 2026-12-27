@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0.1f, 1f)] private float _softOfferAlpha = 0.55f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
+        [Tooltip("How much the action button grows when the guide points it out before the first press.")]
+        [SerializeField, Min(1f)] private float _nudgePopScale = 1.14f;
+        [SerializeField, Min(0.05f)] private float _nudgePopSeconds = 0.6f;
 
         [Header("Target mark (cells)")]
         [SerializeField, Range(0f, 0.5f)] private float _markPadding = 0.04f;
@@ -52,6 +55,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _stickHintBounceDistance = 36f;
         [SerializeField, Min(0.05f)] private float _stickHintBounceSeconds = 0.35f;
         [SerializeField, Min(0f)] private float _stickHintInset = 70f;
+        [Tooltip("A finger that leaves the stick zone sooner than this without pushing the stick was a tap on the world.")]
+        [SerializeField, Min(0.05f)] private float _stickTapSeconds = 0.3f;
 
         [Header("Stick over the cat (M10d R3)")]
         [SerializeField, Range(0f, 1f)] private float _stickCoverAlpha = 0.3f;
@@ -121,6 +126,12 @@ namespace CatGames.CatVillage.Data
         /// 보통의 제안보다 한 단계 옅고, 할 일이 없을 때의 흐린 발바닥보다는 또렷하다.
         /// </summary>
         public float SoftOfferAlpha => _softOfferAlpha;
+
+        /// <summary>안내가 첫 누름을 알릴 때 동작 버튼의 그림이 커졌다 돌아오는 배율 (M10f S4).</summary>
+        public float NudgePopScale => _nudgePopScale;
+
+        /// <summary>위의 튐 (두 번) 이 걸리는 실제 시간 (초).</summary>
+        public float NudgePopSeconds => _nudgePopSeconds;
 
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;
@@ -193,6 +204,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>쉬는 자리 원판의 가장자리가 조이스틱 구역의 아래·바깥 모서리(Safe Area 안)에서 떨어진 거리 (캔버스 단위).</summary>
         public float StickHintInset => _stickHintInset;
+
+        /// <summary>조이스틱 구역에 댄 손가락이 스틱을 밀지 않고 이 시간 (초, 실제 시간) 안에 떨어지면 월드를 누른 것이다.</summary>
+        public float StickTapSeconds => _stickTapSeconds;
 
         /// <summary>
         /// 조이스틱 원판(진짜 원판과 첫 만남의 쉬는 자리 원판)이 고양이를 덮을 때 곱하는 비침 (M10d R3). 쉬는 자리 원판은 그동안 발바닥도 숨긴다.

@@ -13,7 +13,7 @@ using TMPro;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹기 전에 한 번 더 물을 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
+    /// 핫바 위에 잠깐 뜨는 안내. 가방이 가득 차 넣지 못했을 때(수확, 구매), 출하했을 때, 지금 계절에 심을 수 없는 씨앗을 썼을 때, 물고기를 잡았거나 놓쳤을 때, 요리를 만들었을 때, 먹었을 때, 비싼 요리를 먹거나 씨앗·가구를 팔기 전에 한 번 더 물을 때, 가득 찬 가방에서 팔 것을 고르라고 할 때, 일을 맡겼을 때, 받는 상자의 것을 가방에 넣었을 때, 길이 막혀 가구를 놓지 못했을 때, 가구를 샀거나 만들었을 때, 애완동물에게 먹이를 주거나 골랐을 때, 도감의 새 항목을 처음 얻었을 때, 도감의 기념 가구를 받았을 때, 축제 부스가 닫혀 있거나 축제 가게에서 샀거나 표가 모자랄 때, 축제의 전날에, 칸이 다 찬 설비를 들여다봤을 때, 일꾼에 대해 한 번 일러 줄 때 (WorkHint), 막힌 사람에게 어떻게 하는지 알려 줄 때 (GuideHint), 처음 만난 것을 한 줄로 알려 줄 때 (GuideLineGiven) 글자를 보이고, 실제 시간으로 잰 뒤 숨긴다.
     /// 이 컴포넌트는 늘 켜져 버스를 듣고, 글자가 든 판만 켰다 끈다.
     /// 새 항목의 안내와 축제의 전날 안내와 한 번 일러 주는 안내만은 온 자리에서 띄우지 않는다. 기다리게 두었다가 판이 비었을 때 띄운다 (떠 있는 안내를 덮지 않는다).
     /// 한 번 일러 주는 안내 (S18) 는 다시 볼 길이 없어 더 오래 떠 있고 (GameSettings.HintSeconds), HintMinSeconds 를 못 채우고 다른 안내에 덮이면 그 뒤에 다시 뜬다.
@@ -30,12 +30,15 @@ namespace CatGames.CatVillage.UI
         private const int TomorrowNights = 1;
 
         // 한 번 일러 주는 안내들 (더 오래 뜨고, 일찍 덮이면 다시 뜬다).
-        private const Waiting Hints = Waiting.AtelierHire | Waiting.AtelierUses;
+        private const Waiting Hints = Waiting.GuideHint | Waiting.AtelierHire | Waiting.AtelierUses | Waiting.GuideLine;
 
         [SerializeField] private GameObject _plate;
         [SerializeField] private TMP_Text _label;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private FestivalSettings _festival;
+        [SerializeField] private GuideSettings _guide;
+        [Tooltip("While the key hints show, the last input was the keyboard and the line about the stick is skipped.")]
+        [SerializeField] private KeyHints _keyHints;
 
         private EventBus _bus;
         private float _remainingSeconds;
@@ -49,6 +52,13 @@ namespace CatGames.CatVillage.UI
 
         // 기다리는 전날 안내의 계절.
         private Season _waitingEveSeason;
+
+        // 기다리는 (또는 덮여 돌아올) 늦은 힌트의 글자 키.
+        private string _guideHintKey;
+
+        // 맡은 첫 만남의 한 줄의 id. 떠 있는 동안에도 갖고 있다 (일찍 덮이면 다시 뜬다). 읽혔다고 알렸으면 _isLineRead 다.
+        private string _lineId;
+        private bool _isLineRead;
 
         // 떠 있는 안내의 표의 키. 글자 대신 이것으로 어느 안내인지 가른다 (언어가 달라도 같다).
         private string _shownKey;
@@ -65,9 +75,15 @@ namespace CatGames.CatVillage.UI
 
             // 새로 얻은 것의 이름이 먼저고, 그것에 이어지는 말 (일꾼을 맡기는 곳) 이 뒤따른다.
             NewEntry = 1,
-            AtelierHire = 2,
-            AtelierUses = 4,
-            FestivalEve = 8,
+
+            // 막힌 사람에게 주는 말이 한 번 일러 주는 말보다 급하다 (M10f S4).
+            GuideHint = 2,
+            AtelierHire = 4,
+            AtelierUses = 8,
+            FestivalEve = 16,
+
+            // 급하지 않은 말이라 맨 뒤다. 축제의 한 줄이 "내일은 …" 뒤에 오는 것도 이 차례가 맡는다 (M10f S6).
+            GuideLine = 32,
         }
 
         /// <summary>안내가 떠 있으면 true.</summary>
@@ -85,6 +101,10 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Subscribe<InventoryFull>(OnInventoryFull);
             _bus.Subscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Subscribe<ShipConfirmChanged>(OnShipConfirmChanged);
+            _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Subscribe<BagChoiceEnded>(OnBagChoiceEnded);
             _bus.Subscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Subscribe<FishCaught>(OnFishCaught);
             _bus.Subscribe<FishEscaped>(OnFishEscaped);
@@ -104,6 +124,9 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Subscribe<StationBusy>(OnStationBusy);
             _bus.Subscribe<WorkHint>(OnWorkHint);
+            _bus.Subscribe<GuideHint>(OnGuideHint);
+            _bus.Subscribe<GuideLineGiven>(OnGuideLineGiven);
+            _bus.Subscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Subscribe<PetNotice>(OnPetNotice);
             _bus.Subscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -122,6 +145,10 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<InventoryFull>(OnInventoryFull);
             _bus.Unsubscribe<ProduceShipped>(OnProduceShipped);
+            _bus.Unsubscribe<ShipConfirmChanged>(OnShipConfirmChanged);
+            _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
+            _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
+            _bus.Unsubscribe<BagChoiceEnded>(OnBagChoiceEnded);
             _bus.Unsubscribe<SeedOutOfSeason>(OnSeedOutOfSeason);
             _bus.Unsubscribe<FishCaught>(OnFishCaught);
             _bus.Unsubscribe<FishEscaped>(OnFishEscaped);
@@ -141,6 +168,9 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<StationIngredientMissing>(OnStationIngredientMissing);
             _bus.Unsubscribe<StationBusy>(OnStationBusy);
             _bus.Unsubscribe<WorkHint>(OnWorkHint);
+            _bus.Unsubscribe<GuideHint>(OnGuideHint);
+            _bus.Unsubscribe<GuideLineGiven>(OnGuideLineGiven);
+            _bus.Unsubscribe<GuideSwitched>(OnGuideSwitched);
             _bus.Unsubscribe<PetNotice>(OnPetNotice);
             _bus.Unsubscribe<AlmanacItemDiscovered>(OnAlmanacItemDiscovered);
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
@@ -169,6 +199,7 @@ namespace CatGames.CatVillage.UI
                 {
                     _shownSeconds += realSeconds;
                     _remainingSeconds -= realSeconds;
+                    ReportLineRead();
                     if (_remainingSeconds <= 0f)
                     {
                         // 내려간 안내가 다 쓰지 못한 시간은 이어서 뜨는 안내에 흐른다.
@@ -199,6 +230,10 @@ namespace CatGames.CatVillage.UI
                 _waiting &= ~Waiting.NewEntry;
                 ShowNewEntry();
             }
+            else if ((_waiting & Waiting.GuideHint) != 0)
+            {
+                ShowHint(Waiting.GuideHint, _guideHintKey);
+            }
             else if ((_waiting & Waiting.AtelierHire) != 0)
             {
                 ShowHint(Waiting.AtelierHire, TextKeys.NoticeAtelierHire);
@@ -207,11 +242,29 @@ namespace CatGames.CatVillage.UI
             {
                 ShowHint(Waiting.AtelierUses, TextKeys.NoticeAtelierUses);
             }
+            else if ((_waiting & Waiting.FestivalEve) != 0)
+            {
+                // 남은 것은 뒤에 선 한 줄뿐이다.
+                _waiting &= Waiting.GuideLine;
+                StringTable table = GameText.CurrentTable();
+                ShowFormat(TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(_waitingEveSeason)));
+            }
             else
             {
                 _waiting = Waiting.None;
-                StringTable table = GameText.CurrentTable();
-                ShowFormat(TextKeys.NoticeFestivalEve, GameText.Get(table, TextKeys.FestivalTitle(_waitingEveSeason)));
+                ShowHint(Waiting.GuideLine, TextKeys.GuideLine(_lineId));
+                _isLineRead = false;
+                _bus.Publish(new GuideLineShown(_lineId, false));
+            }
+        }
+
+        // 한 줄이 읽을 만큼 떠 있었으면 한 번 알린다.
+        private void ReportLineRead()
+        {
+            if (_shownHint == Waiting.GuideLine && !_isLineRead && _shownSeconds >= _guide.LineReadSeconds)
+            {
+                _isLineRead = true;
+                _bus.Publish(new GuideLineShown(_lineId, true));
             }
         }
 
@@ -222,14 +275,65 @@ namespace CatGames.CatVillage.UI
 
         private void OnProduceShipped(ProduceShipped message)
         {
-            // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
-            if (message.Count > 0)
+            // 옮긴 것이 없으면 수 대신 그 사실을 알린다. 의뢰에 낼 것을 남겼으면 그 말을 함께 한다: 말이 없으면 상자가 덜 가져간 것처럼 보인다.
+            // 출하 한 번마다 오는 이벤트라 글자를 여기서 만든다.
+            string count = message.Count.ToString(CultureInfo.InvariantCulture);
+            string kept = message.Kept.ToString(CultureInfo.InvariantCulture);
+            if (message.Count > 0 && message.Kept > 0)
             {
-                ShowFormat(TextKeys.NoticeShipped, message.Count.ToString(CultureInfo.InvariantCulture));
+                ShowFormat(TextKeys.NoticeShippedKept, count, kept);
+            }
+            else if (message.Count > 0)
+            {
+                ShowFormat(TextKeys.NoticeShipped, count);
+            }
+            else if (message.Kept > 0)
+            {
+                ShowFormat(TextKeys.NoticeShipKept, kept);
             }
             else
             {
                 ShowKey(TextKeys.NoticeNothingToShip);
+            }
+        }
+
+        // 물음은 답할 수 있는 동안 떠 있고, 풀리면 함께 내려간다: 이미 떠난 상자의 "한 번 더" 가 남지 않는다. 그사이 다른 안내가 덮었으면 손대지 않는다.
+        private void OnShipConfirmChanged(ShipConfirmChanged message)
+        {
+            if (message.IsAsked)
+            {
+                ShowFormat(message.IsForQuest ? TextKeys.NoticeShipQuest : TextKeys.NoticeShipConfirm, message.Count.ToString(CultureInfo.InvariantCulture));
+                _remainingSeconds = _settings.ShipConfirmSeconds;
+            }
+            else if (_plate.activeSelf && (_shownKey == TextKeys.NoticeShipConfirm || _shownKey == TextKeys.NoticeShipQuest))
+            {
+                HidePlate();
+            }
+        }
+
+        private void OnShipChoiceRequested(ShipChoiceRequested message)
+        {
+            ShowUntilChosen(TextKeys.NoticeShipPick);
+        }
+
+        private void OnSeedChoiceRequested(SeedChoiceRequested message)
+        {
+            ShowUntilChosen(TextKeys.NoticeSeedPick);
+        }
+
+        // 가방 판만 펼쳐지고 말이 없으면 무엇을 하라는 것인지 모른다. 고르는 동안 내내 떠 있고, 판이 접히면 (골랐거나 그만뒀다) 함께 내려간다.
+        private void ShowUntilChosen(string key)
+        {
+            ShowKey(key);
+            _remainingSeconds = float.PositiveInfinity;
+        }
+
+        // 그사이 다른 안내가 덮었으면 손대지 않는다.
+        private void OnBagChoiceEnded(BagChoiceEnded message)
+        {
+            if (_plate.activeSelf && (_shownKey == TextKeys.NoticeSeedPick || _shownKey == TextKeys.NoticeShipPick))
+            {
+                HidePlate();
             }
         }
 
@@ -248,7 +352,7 @@ namespace CatGames.CatVillage.UI
             ShowKey(TextKeys.NoticeFishEscaped);
         }
 
-        // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을 알린다.
+        // 납품 한 번마다 온다. 아이템도 재화도 나간 것이 없으면 그 사실을, 재화만 들고 왔으면 그 까닭을 알린다.
         private void OnQuestDelivered(QuestDelivered message)
         {
             if (message.IsCompleted)
@@ -261,7 +365,7 @@ namespace CatGames.CatVillage.UI
             }
             else
             {
-                ShowKey(TextKeys.NoticeNothingToDeliver);
+                ShowKey(message.AreCoinsEarly ? TextKeys.NoticeCoinsLast : TextKeys.NoticeNothingToDeliver);
             }
         }
 
@@ -380,6 +484,59 @@ namespace CatGames.CatVillage.UI
             }
         }
 
+        // 떠 있는 결과나 거절을 덮지 않고 줄을 선다. 거두면 아직 못 뜬 것을 빼고, 떠 있는 것은 두되 덮여도 돌아오지 않는다 (이미 풀린 일이다).
+        // 키보드로 하는 사람에게는 스틱을 밀라고 하지 않는다.
+        private void OnGuideHint(GuideHint message)
+        {
+            bool isWalkByKeys = message.Key == TextKeys.NoticeGuideWalk && _keyHints != null && _keyHints.IsShown;
+            if (message.IsGiven && message.Key != null && !isWalkByKeys)
+            {
+                _guideHintKey = message.Key;
+                _waiting |= Waiting.GuideHint;
+                return;
+            }
+
+            _waiting &= ~Waiting.GuideHint;
+            if (_shownHint == Waiting.GuideHint)
+            {
+                _shownHint = Waiting.None;
+            }
+        }
+
+        // 맡은 줄은 다른 안내가 다 지나간 뒤에 뜬다. 거두면 기다리던 것은 빠지고 떠 있던 것은 바로 내려간다.
+        private void OnGuideLineGiven(GuideLineGiven message)
+        {
+            if (message.Id != null)
+            {
+                _lineId = message.Id;
+                _waiting |= Waiting.GuideLine;
+                return;
+            }
+
+            _waiting &= ~Waiting.GuideLine;
+            if (_shownHint == Waiting.GuideLine && _plate.activeSelf)
+            {
+                _shownHint = Waiting.None;
+                HidePlate();
+            }
+        }
+
+        // 안내를 껐으면 떠 있는 안내의 글도 바로 내린다. 이미 읽혔거나 일이 풀려 주인이 더 거두지 않는 글도 판에는 남아 있을 수 있다 (힌트는 그때 종류를 잃으므로 키로 가린다).
+        private void OnGuideSwitched(GuideSwitched message)
+        {
+            if (message.IsOn)
+            {
+                return;
+            }
+
+            _waiting &= ~(Waiting.GuideHint | Waiting.GuideLine);
+            if (_plate.activeSelf && (_shownHint == Waiting.GuideLine || (_shownKey != null && _shownKey == _guideHintKey)))
+            {
+                _shownHint = Waiting.None;
+                HidePlate();
+            }
+        }
+
         // 동작 한 번마다 온다. 수가 든 글자는 여기서 만든다 (프레임마다가 아니다). 모르는 종류는 아무것도 띄우지 않는다.
         private void OnPetNotice(PetNotice message)
         {
@@ -475,6 +632,11 @@ namespace CatGames.CatVillage.UI
         private void OnLocaleChanged(Locale locale)
         {
             RequeueCoveredHint();
+            HidePlate();
+        }
+
+        private void HidePlate()
+        {
             _plate.SetActive(false);
             _remainingSeconds = 0f;
             _shownKey = null;
@@ -551,10 +713,11 @@ namespace CatGames.CatVillage.UI
             _remainingSeconds = _settings.HintSeconds;
         }
 
-        // 떠 있는 것이 한 번 일러 주는 안내인데 읽을 시간을 못 채웠으면 다시 줄에 넣는다 (덮는 안내가 내려간 뒤에 다시 뜬다).
+        // 떠 있는 것이 한 번 일러 주는 안내인데 읽을 시간을 못 채웠으면 다시 줄에 넣는다 (덮는 안내가 내려간 뒤에 다시 뜬다). 첫 만남의 한 줄만 그 시간이 더 길다.
         private void RequeueCoveredHint()
         {
-            if (_plate.activeSelf && (_shownHint & Hints) != 0 && _shownSeconds < _settings.HintMinSeconds)
+            float readSeconds = _shownHint == Waiting.GuideLine ? _guide.LineReadSeconds : _settings.HintMinSeconds;
+            if (_plate.activeSelf && (_shownHint & Hints) != 0 && _shownSeconds < readSeconds)
             {
                 _waiting |= _shownHint;
             }

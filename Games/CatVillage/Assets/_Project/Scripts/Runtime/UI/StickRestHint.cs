@@ -7,6 +7,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using CatGames.UI;
 
 namespace CatGames.CatVillage.UI
@@ -14,6 +15,9 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 첫 만남의 조이스틱 안내 (M10d R2): 처음 한 번 걸을 때까지 조이스틱 구역의 쉬는 자리(아래 바깥 모서리, Safe Area 안)에 흐린 원판과 발바닥을 보인다.
     /// 그동안 조이스틱 구역 밖의 빈 월드(어느 UI 도 받지 않는 자리)를 누르면 그 원판이 한 번 튀어 "여기를 대고 끌어라"를 알린다.
+    /// 월드를 누르면 (구역 밖은 누른 순간, 구역 안은 밀지 않고 짧게 뗀 순간) 버스에 알린다 (WorldTapped). 아직 버튼을 누른 적이 없고 할 일이 떠 있으면 안내가
+    /// 동작 버튼을 튀게 하고 (GuideNudge Press), 그때 원판은 튀지 않는다 (M10f): 작물을 직접 누른 사람에게 스틱이 답하지 않는다. 걸은 뒤에도 이것은 계속 알린다.
+    /// 안내가 걸을 때라고 알려도 (GuideNudge, 걷는 법의 GuideHint. M10f S4) 같은 원판이 튄다.
     /// 걷기(Move 액션이 0 이 아님: 화면 조이스틱, 키보드, 게임패드)가 한 번 되면 이 판에서는 다시 보이지 않는다. 저장하지 않는다 (판마다 첫 걸음 전 잠깐이다).
     /// 조이스틱을 쥔 동안(진짜 원판이 보임)과 조작이 잠긴 동안(창·대사·지도)은 숨는다. 게임플레이를 모른다: 입력 액션과 버스만 본다.
     /// 고양이가 원판 밑에 오면 원판을 더 흐리게 하고 발바닥을 숨긴다 (M10d R3: 좌우 반전 구석에서 고양이가 깔렸다).
@@ -42,7 +46,11 @@ namespace CatGames.CatVillage.UI
         private PointerEventData _pointer;
         private List<RaycastResult> _hits;
         private bool _isDismissed;
+
+        // 방금 알린 누름에 안내가 동작 버튼으로 답했다.
+        private bool _isButtonNudged;
         private bool _isLocked;
+        private DeviceSettings _device;
         private float _bounceStart = float.NegativeInfinity;
 
         /// <summary>안내 원판이 보이면 true.</summary>
@@ -69,22 +77,29 @@ namespace CatGames.CatVillage.UI
             _move = _moveAction.action.Clone();
             _press = _pressAction.action.Clone();
             _hits = new List<RaycastResult>();
+            Services.TryGet(out _device);
         }
 
         private void OnEnable()
         {
+            _stick.Tapped += OnStickTapped;
             _press.performed += OnPressPerformed;
             _press.Enable();
             _move.Enable();
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<GuideNudge>(OnGuideNudge);
+            _bus.Subscribe<GuideHint>(OnGuideHint);
         }
 
         private void OnDisable()
         {
+            _stick.Tapped -= OnStickTapped;
             _press.performed -= OnPressPerformed;
             _press.Disable();
             _move.Disable();
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<GuideNudge>(OnGuideNudge);
+            _bus.Unsubscribe<GuideHint>(OnGuideHint);
         }
 
         private void OnDestroy()
@@ -148,10 +163,10 @@ namespace CatGames.CatVillage.UI
             return new Vector2(x, y);
         }
 
-        // 누른 순간: 안내가 보이는 동안 조이스틱 구역 밖이고 어느 UI 도 받지 않는 자리면 원판이 튄다.
+        // 누른 순간: 조이스틱 구역 밖이고 어느 UI 도 받지 않는 자리면 월드를 누른 것이다. 동작 버튼이 답하지 않으면 원판이 튄다 (안내가 보이는 동안만).
         private void OnPressPerformed(InputAction.CallbackContext context)
         {
-            if (_isDismissed || _isLocked || !TryGetPressPosition(context, out Vector2 screenPosition))
+            if (_isLocked || !TryGetPressPosition(context, out Vector2 screenPosition))
             {
                 return;
             }
@@ -162,7 +177,27 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            Bounce();
+            if (!TellWorldTapped())
+            {
+                Bounce();
+            }
+        }
+
+        // 구역 안에서는 손가락 밑에 진짜 원판이 떠 있었다. 안내 원판까지 튀지 않는다.
+        private void OnStickTapped()
+        {
+            if (!_isLocked)
+            {
+                TellWorldTapped();
+            }
+        }
+
+        // 월드를 눌렀다고 알린다. 안내가 같은 호출 안에서 동작 버튼을 튀게 했으면 true.
+        private bool TellWorldTapped()
+        {
+            _isButtonNudged = false;
+            _bus.Publish(new WorldTapped());
+            return _isButtonNudged;
         }
 
         private bool IsOverUi(Vector2 screenPosition)
@@ -203,6 +238,33 @@ namespace CatGames.CatVillage.UI
             }
 
             return false;
+        }
+
+        // 안내가 알린다 (M10f S4): 걸어가야 하는데 아직 한 번도 걷지 않았다. 스스로 튀는 것이라 흔들림을 줄이는 설정이면 가만히 있는다.
+        private void OnGuideNudge(GuideNudge nudge)
+        {
+            _isButtonNudged |= nudge.Kind == GuideNudgeKind.Press;
+            if (nudge.Kind == GuideNudgeKind.Walk)
+            {
+                BounceUnasked();
+            }
+        }
+
+        // "발바닥 원을 밀면" 이 뜰 때 그 원이 함께 튀어 어느 것인지 보인다.
+        private void OnGuideHint(GuideHint hint)
+        {
+            if (hint.IsGiven && hint.Key == TextKeys.NoticeGuideWalk)
+            {
+                BounceUnasked();
+            }
+        }
+
+        private void BounceUnasked()
+        {
+            if (_device == null || !_device.IsReduceShakeOn)
+            {
+                Bounce();
+            }
         }
 
         private void OnControlsLockChanged(ControlsLockChanged changed)
