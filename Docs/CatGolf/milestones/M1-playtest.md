@@ -46,7 +46,7 @@
 
 그림은 Finder 에서 연다. 고르기 전까지는 굵은 글씨의 것으로 간다.
 
-- [ ] 15. **이름:** **「홀인냥」 / Paw in One** · 「톡냥」 / Putt & Pounce · 「솜방망이 골프」 / Cotton Paw Golf
+- [x] 15. **이름 (「홀인냥」 으로 확정, 2026-12-27):** **「홀인냥」 / Paw in One** · 「톡냥」 / Putt & Pounce · 「솜방망이 골프」 / Cotton Paw Golf
 - [ ] 16. **로고:** `Art/Pipeline/golf/logo/` 의 `Logo_Ko_A`, **`Logo_Ko_B`**, `Logo_En_A`, **`Logo_En_B`**. 지금 타이틀에 있는 것은 B 다. (로고는 「홀인냥」 으로만 그려 두었다. 다른 이름을 고르면 새로 그린다.)
 - [ ] 17. **앱 아이콘:** `Art/Pipeline/golf/icon/` 의 `Icon_A` 컵 속에서 올려다본 고양이, **`Icon_B`** 방울을 덮은 앞발, `Icon_C` 깃발 대신 꽂힌 꼬리. 보기를 아주 작게 줄여서도 본다
 
