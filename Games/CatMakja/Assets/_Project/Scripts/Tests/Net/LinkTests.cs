@@ -363,6 +363,68 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void MatchMessage_ThatCannotBeQueuedForAnyReason_CutsThatPeer()
+        {
+            // 빠지면 안 되는 말을 싣지 못한 까닭이 그 상대의 몫이 아니어도 (줄 전체가 찼다: 버퍼가 손님 수보다 적게 잡혔다) 같다 (S7d):
+            // 예전에는 그 상대의 몫이 찼을 때만 끊어, 이 길에서는 말이 조용히 사라지고 그 상대의 판이 영영 섰다.
+            const int Capacity = 4;
+            const int Other = 2;
+            var channel = new StubChannel(0, 0);
+            var link = new NetLink(channel, new LinkTuning { OutboxCapacity = Capacity, OutboxPeers = 1 });
+            channel.Arrive(NetEventKind.PeerJoined, Guest);
+            channel.Arrive(NetEventKind.PeerJoined, Other);
+            link.Pump(1.0);
+            channel.ReliableResult = NetSendResult.Busy;
+            for (int i = 0; i < Capacity - 1; i++) Assert.IsTrue(link.SendRoom(Guest, link.BeginRoom(1)));
+            Assert.IsTrue(link.SendMatch(Other, link.BeginMatch((int)MessageKind.TurnStart, Turn)));
+            link.Flush();
+            link.Pump(1.1);
+            Assert.IsEmpty(channel.Disconnected);
+
+            Assert.IsFalse(link.SendMatch(Other, link.BeginMatch((int)MessageKind.TurnResult, Turn)), "줄 전체가 찼다 (그 상대의 몫은 남았다)");
+            link.Pump(1.2);
+
+            CollectionAssert.AreEqual(new[] { Other }, channel.Disconnected, "싣지 못한 말의 상대를 끊는다");
+            Assert.AreEqual(1, link.Stats.Clogged);
+            Assert.IsFalse(link.HasPendingFor(Other));
+            Assert.IsTrue(link.HasPendingFor(Guest), "다른 상대의 것은 그대로다");
+        }
+
+        [Test]
+        public void MatchMessages_FromADeviceOutsideTheRoom_AreNeitherHeardNorHeld()
+        {
+            // 방에 받지 않은 기기 (인사 전, 거절한 뒤) 도 방장의 채널에 잠깐 이어져 있다. 그 기기가 보낸 경기의 말은 세션에 넘기지 않고 들고 있지도 않는다 (S7d):
+            // 예전에는 다음 턴의 것인 양 보낸 말이 든 자리 (HoldCapacity) 를 채워 방 사람의 말을 밀어냈다.
+            const int Outsider = 2;
+            const int Capacity = 4;
+            var channel = new StubChannel(0, 0);
+            var link = new NetLink(channel, new LinkTuning { HoldCapacity = Capacity });
+            link.Room = new BedRoom { Outsiders = 1 << Outsider };
+            channel.Arrive(NetEventKind.PeerJoined, Guest);
+            channel.Arrive(NetEventKind.PeerJoined, Outsider);
+            var match = new StubMatch(Turn) { Link = link };
+            link.Attach(match);
+            link.Pump(1.0);
+
+            channel.Arrive(Guest, NetDelivery.Reliable, Match(MessageKind.Ready, Turn + 1, 7));
+            for (int i = 0; i < Capacity * 2; i++) channel.Arrive(Outsider, NetDelivery.Reliable, Match(MessageKind.Ready, Turn + 1, 100 + i));
+            channel.Arrive(Outsider, NetDelivery.Reliable, Match(MessageKind.Leave, Turn, 9));
+            channel.Arrive(Outsider, NetDelivery.Unreliable, Timed(MessageKind.Input, Turn, 9, 0.9));
+            link.Pump(1.1);
+
+            Assert.IsEmpty(match.Messages, "방 밖의 기기가 보낸 이 턴의 말을 세션에 넘겼다");
+            Assert.AreEqual(1, link.Stats.Held, "방 사람의 말만 든다");
+            Assert.AreEqual(0, link.Stats.HeldEvicted, "방 밖의 기기가 방 사람의 말을 밀어냈다");
+            Assert.AreEqual((Capacity * 2) + 2, link.Stats.Stray);
+
+            var next = new StubMatch(Turn + 1) { Link = link };
+            link.Attach(next);
+            link.Pump(1.2);
+            Assert.AreEqual(1, next.Messages.Count);
+            CollectionAssert.AreEqual(new[] { Guest, (int)MessageKind.Ready, 7 }, next.Messages[0]);
+        }
+
+        [Test]
         public void MatchMessage_ThatDoesNotFitOnAGuest_CountsTheHostAsLost()
         {
             // 손님에게는 방장뿐이다: 방장이 내 말을 오래 받지 못하면 세션은 방장을 잃은 것으로 보고 (혼자 끝낸다), 방은 IsClogged 를 보고 닫는다

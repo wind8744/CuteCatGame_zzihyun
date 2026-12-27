@@ -2966,6 +2966,14 @@ MonoBehaviour:
     m_Localized: 'Finished alone: this game isn''t counted'
     m_Metadata:
       m_Items: []
+  - m_Id: 3911430339289088
+    m_Localized: Waiting for your friend to choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3911430347677696
+    m_Localized: Play Again! Friend's Ready
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

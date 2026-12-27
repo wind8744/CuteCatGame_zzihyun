@@ -108,6 +108,9 @@ namespace CatGames.CatMakja.Match
         // 자리를 비운 사람들 (기기 번호의 비트): 방장이 다음 턴을 열 때 부르지 않는다. 알린 사람들 (방의 자리의 비트), 마지막으로 알린 사람의 자리.
         private int _goneMask;
         private bool _hasLeft;
+
+        // 마지막 턴이 끝난 순간 나 말고 사람이 남아 있었는가
+        private bool _endedTogether;
         private int _noticedMask;
         private int _gonePlace = OnlinePlan.NoPlace;
         private bool _isListening;
@@ -382,8 +385,7 @@ namespace CatGames.CatMakja.Match
         public ItemKind RivalItem => _rivalItem;
 
         /// <summary>
-        /// 이 경기에 나 말고 사람이 하나라도 남아 있는가 (이모트를 받을 사람, 끝까지 함께한 사람). 혼자 끝내는 중이면 거짓이다.
-        /// 방장은 경기가 끝난 뒤에 이것으로 함께 끝낸 사람이 있었는지 본다: 없으면 그 판은 이 기기만의 것이다.
+        /// 이 경기에 나 말고 사람이 지금 하나라도 남아 있는가 (이모트를 받을 사람). 혼자 끝내는 중이면 거짓이다. 읽기만 한다.
         /// </summary>
         public bool HasCompany
         {
@@ -398,6 +400,12 @@ namespace CatGames.CatMakja.Match
                 return false;
             }
         }
+
+        /// <summary>
+        /// 마지막 턴이 끝난 순간 나 말고 사람이 하나라도 남아 있었는가 (끝까지 함께한 사람). 그때 굳는다: 그 뒤 결과 카드가 뜨기 전에 (끝난 순간, 다시 보기)
+        /// 나간 사람도 끝까지 함께한 사람이다. 방장은 이것으로 그 판을 세는지 정한다: 없었으면 그 판은 이 기기만의 것이다.
+        /// </summary>
+        public bool EndedTogether => _endedTogether;
 
         private bool IsHost => _link.IsHost;
         private bool IsWalking => _stage == MatchStage.Prep || _stage == MatchStage.Run;
@@ -482,6 +490,7 @@ namespace CatGames.CatMakja.Match
             _alone = null;
             _isAlone = false;
             _hasLeft = false;
+            _endedTogether = false;
             _goneMask = 0;
             _noticedMask = 0;
             _gonePlace = OnlinePlan.NoPlace;
@@ -575,6 +584,7 @@ namespace CatGames.CatMakja.Match
             _now = now;
             _stageTime += deltaTime;
             _link.Pump(now);
+            if (IsHost) NoteGone();
             if (!IsFolded && !_hasLeft)
             {
                 if (IsHandsOff) player = default;
@@ -1111,6 +1121,7 @@ namespace CatGames.CatMakja.Match
             {
                 _second = record;
                 _hasSecond = true;
+                _endedTogether = HasCompany;
                 bool firstWins = MatchRules.FirstTeamWinsOnline(_first, _second);
                 _playerWon = firstWins == PlayerRunsFirst;
             }
@@ -1211,16 +1222,24 @@ namespace CatGames.CatMakja.Match
         }
 
         // 그 사람 (_others 의 번호) 이 아직 이 경기에 있는가. 손님은 남의 전송을 모른다: 방장과 이어져 있는 동안은 나갔다고 들은 사람만 뺀다.
+        // 방장은 방 안의 기기만 부른다. 읽기만 한다: 빠진 번호는 NoteGone 이 적는다.
         private bool IsHere(int other)
         {
             int peer = _others[other];
             if ((_goneMask & (1 << peer)) != 0 || (_noticedMask & (1 << _otherPlaces[other])) != 0) return false;
             if (!IsHost) return _link.Picks.State(peer) != PickState.Gone && _link.IsConnected(_link.HostId);
+            return _link.IsPeer(peer);
+        }
 
-            // 방장은 방 안의 기기만 부른다. 한 번 빠진 번호는 이 경기에서 돌아오지 않는다: 그 번호를 물려받은 새 기기 (방에 받지 않은 채 이어져 있다) 를 부르지 않는다.
-            if (_link.IsPeer(peer)) return true;
-            _goneMask |= 1 << peer;
-            return false;
+        // 방장이 프레임마다 (링크가 받은 것을 넘긴 바로 뒤에): 방에서 빠진 번호를 적는다. 한 번 빠진 번호는 이 경기에서 돌아오지 않는다:
+        // 그 번호를 물려받은 새 기기 (방에 받지 않은 채 이어져 있다) 를 부르지 않는다.
+        private void NoteGone()
+        {
+            for (int i = 0; i < _otherCount; i++)
+            {
+                int peer = _others[i];
+                if (!_link.IsPeer(peer)) _goneMask |= 1 << peer;
+            }
         }
 
         // 그 팀의 자리들 (방의 자리의 비트)

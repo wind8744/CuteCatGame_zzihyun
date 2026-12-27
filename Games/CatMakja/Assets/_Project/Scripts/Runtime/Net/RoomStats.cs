@@ -30,5 +30,8 @@ namespace CatGames.CatMakja.Net
         /// <summary>너무 잦아 넣지 않은 청, 끊은 연결 (받지 않았거나 내보낸 기기).</summary>
         public int Throttled { get; internal set; }
         public int Kicked { get; internal set; }
+
+        /// <summary>인사 없이 (또는 읽을 수 없는 인사만 보내고) 이어져 있다가 기한이 지나 끊은 연결.</summary>
+        public int Unmet { get; internal set; }
     }
 }

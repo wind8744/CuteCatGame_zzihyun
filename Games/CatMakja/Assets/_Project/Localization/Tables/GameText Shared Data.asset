@@ -2915,6 +2915,14 @@ MonoBehaviour:
     m_Key: online.result.NotCounted
     m_Metadata:
       m_Items: []
+  - m_Id: 3911430339289088
+    m_Key: room.status.choosing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3911430347677696
+    m_Key: online.result.retry.friend
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

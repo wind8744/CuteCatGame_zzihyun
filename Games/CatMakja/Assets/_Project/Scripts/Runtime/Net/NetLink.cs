@@ -124,7 +124,7 @@ namespace CatGames.CatMakja.Net
 
         /// <summary>
         /// 그 기기가 이 링크의 말 상대인가: 이어져 있고, 방이 있으면 방 안의 기기다. 방장의 채널에는 방에 받지 않은 기기 (인사 전, 거절한 뒤) 도 잠깐 이어져 있다:
-        /// 그런 기기의 이모트와 소품 고르기는 듣지도 넘기지도 않고, 방의 것을 그 기기에 보내지도 않는다.
+        /// 그런 기기의 이모트와 소품 고르기와 경기의 말은 듣지도 넘기지도 않고, 방의 것을 그 기기에 보내지도 않는다.
         /// </summary>
         public bool IsPeer(int peer)
         {
@@ -342,8 +342,9 @@ namespace CatGames.CatMakja.Net
             if (_isClosed || to < 0 || to >= MaxPeers || to == LocalId) return false;
             if (_outbox.Add(to, message, tag)) return true;
 
-            // 그 상대의 몫이 찼다: 앞의 말을 오래 받지 못한 상대다. 빠지면 안 되는 말을 버리고 이어 가지 않는다 (다음 Pump 에서 잃은 것으로 다룬다).
-            if (isVital && _connected[to] && _outbox.IsFullFor(to) && !_clogged[to])
+            // 빠지면 안 되는 말을 싣지 못했다 (그 상대의 몫이 찼다: 앞의 말을 오래 받지 못했다. 줄 전체가 찼거나 너무 큰 말이어도 같다).
+            // 버리고 이어 가지 않는다: 까닭이 무엇이든 그 상대의 판은 이 말 없이 서지 못한다 (다음 Pump 에서 잃은 것으로 다룬다).
+            if (isVital && _connected[to] && !_clogged[to])
             {
                 _clogged[to] = true;
                 _hasClog = true;
@@ -416,7 +417,9 @@ namespace CatGames.CatMakja.Net
                     else Picks.OnMessage(from, ref r);
                     break;
                 case Wire.MatchLayer:
-                    OnMatchData(from, kind, length, delivery, ref r);
+                    // 방에 받지 않은 기기 (인사 전, 거절한 뒤) 의 경기 말은 듣지도 들고 있지도 않는다: 든 자리를 채워 방 사람의 말을 밀어내지 못한다
+                    if (!IsPeer(from)) Stats.Stray++;
+                    else OnMatchData(from, kind, length, delivery, ref r);
                     break;
                 case Wire.RoomLayer:
                     if (Room == null) Stats.RoomDropped++;

@@ -77,6 +77,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _friendWaitingKey;
         [SerializeField] private string _friendNextKey;
 
+        // 방장이 세지 않은 판을 다시 하려는데 (S7d) 친구가 먼저 눌렀을 때의 글
+        [SerializeField] private string _friendRetryKey;
+
         // 순한 맛 단추가 옆에 서면 나가는 단추가 비켜선다
         [SerializeField] private float _asideX = 210f;
 
@@ -291,10 +294,10 @@ namespace CatGames.CatMakja.UI
             else SeriesText.Write(_series, ready.OurWins > ready.TheirWins ? _seriesWonKey : _seriesLostKey, ready.OurWins, ready.TheirWins);
         }
 
-        // 모두가 눌러야 열리는 큰 단추인가: 한 판 더, 시리즈의 다음 판
+        // 모두가 눌러야 열리는 큰 단추인가: 한 판 더, 시리즈의 다음 판, 세지 않은 판을 다시
         private static bool IsVote(ResultNext next)
         {
-            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext;
+            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext || next == ResultNext.OnlineRetry;
         }
 
         private void OnMatchEnded(MatchEnded message)
@@ -380,7 +383,7 @@ namespace CatGames.CatMakja.UI
         private void ShowRoomButtons(ResultNext next, ResultNote note, bool isWaiting, bool isFriendWaiting)
         {
             bool canAgain = IsVote(next);
-            string friendKey = next == ResultNext.OnlineNext ? _friendNextKey : _friendWaitingKey;
+            string friendKey = next == ResultNext.OnlineNext ? _friendNextKey : (next == ResultNext.OnlineRetry ? _friendRetryKey : _friendWaitingKey);
             _rematchLabel.SetEntry(isWaiting && canAgain ? _waitingKey : (isFriendWaiting && canAgain ? friendKey : _nextKeys[(int)next]));
             _gentleButton.gameObject.SetActive(false);
             _titleButton.gameObject.SetActive(canAgain);

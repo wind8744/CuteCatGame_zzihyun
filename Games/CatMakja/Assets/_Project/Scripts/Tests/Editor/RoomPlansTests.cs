@@ -86,6 +86,15 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void LinkOutbox_HasAShareForEveryGuestTheDoorLetsIn()
+        {
+            // 방장의 신뢰 줄은 손님마다의 몫을 미리 잡는다 (LinkTuning.OutboxPeers). 문이 받는 사람 수가 늘면 함께 늘려야 한다 (S7d):
+            // 모자라면 한 손님이 막혔을 때 줄 전체가 차, 멀쩡한 손님에게 갈 경기의 말을 싣지 못하고 그 손님까지 끊는다.
+            Assert.AreEqual(RoomPlans.MaxPeople - 1, new LinkTuning().OutboxPeers);
+            Assert.AreEqual(RoomPlans.OpenRules().MaxPeople - 1, new LinkTuning().OutboxPeers);
+        }
+
+        [Test]
         public void Limits_CarryTheGentleLevel_ForCoop()
         {
             RoomLimits limits = RoomPlans.LimitsOf(_menu, _furs, ItemKind.Yarn);

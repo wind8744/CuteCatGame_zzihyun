@@ -26,5 +26,8 @@ namespace CatGames.CatMakja.Core
 
         /// <summary>방에서 하는 시리즈의 도중: 다음 판 (모두가 누르면 열린다). 작은 단추 둘은 한 판 더와 같다.</summary>
         OnlineNext,
+
+        /// <summary>방장이 함께 끝낸 사람 없이 끝내 세지 않은 시리즈의 판: 같은 판을 다시 한다 (모두가 누르면 열린다). 작은 단추 둘은 한 판 더와 같다.</summary>
+        OnlineRetry,
     }
 }

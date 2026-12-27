@@ -10,6 +10,7 @@ using CatGames.CatMakja.Sim;
 using CatGames.CatMakja.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Scenes;
 using static CatGames.CatMakja.Tests.PlayMode.RoomScreens;
 
 namespace CatGames.CatMakja.Tests.PlayMode
@@ -246,6 +247,46 @@ namespace CatGames.CatMakja.Tests.PlayMode
             // 방장인 내가 함께 끝낸 사람 없이 끝낸 시리즈의 판: 세지 않는다고 말한다 (S7c)
             Assert.AreEqual(Line("online.result.NotCounted"), Shown(ResultNoteLine));
             yield return Fits("party_result_not_counted", ResultCanvas, HudCanvas);
+        }
+
+        [UnityTest]
+        [Timeout(900000)]
+        public IEnumerator UncountedGame_WithTheFriendStillInTheRoom_OnEveryDevice_OffersToPlayItAgain()
+        {
+            // 방장인 내가 함께 끝낸 사람 없이 끝낸 시리즈의 판인데 친구는 방에 남아 있다 (친구의 판만 접혔다. S7d):
+            // 큰 단추가 "다시 하기", 작은 단추 둘이 방으로와 나가기, 세지 않는다는 한마디는 카드의 아래에 매달린다.
+            RoomPeer friend = Rig.AddPeer();
+            yield return Gather(friend);
+            Room room = Desk.Room;
+            yield return Tap(MoveButton);
+            yield return Lobby(() => room.State.IsCoop && friend.Room.State.IsCoop, "같은 편");
+            yield return AllReady(friend);
+            yield return OpenMatchScene(() => Tap(MainButton));
+            OnlineDirector online = Match.Online;
+            yield return PlayUntil(() => online.Stage == MatchStage.Run && online.Session.Frame > 90, "달리기");
+            friend.IsFrozen = true;
+            double thaw = Rig.Now + new RollbackTuning().GraceSeconds + 1.5;
+            yield return PlayUntil(() => Rig.Now >= thaw, "친구가 멎은 동안");
+            friend.IsFrozen = false;
+            yield return PlayUntil(() => friend.Match != null && friend.Match.IsFolded, "친구의 판이 접힘");
+            yield return PlayUntil(() => online.Stage == MatchStage.Result, "결과");
+            yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            Assert.AreEqual(Line("result.rematch"), Shown(RematchButton));
+            Assert.IsTrue(IsShown(QuitButton));
+            Assert.AreEqual(Line("online.result.NotCounted"), Shown(HungNote));
+            yield return Fits("party_result_retry", ResultCanvas, HudCanvas);
+
+            // 친구가 접힘 창에서 먼저 "다시 하기" 를 눌렀다
+            Assert.AreEqual(RoomAnswer.Sent, friend.Room.AskVote(RoomVote.Again));
+            yield return ShowsSoon(RematchButton, "online.result.retry.friend");
+            yield return Fits("party_result_retry_friend", ResultCanvas, HudCanvas);
+
+            // 작은 "방으로" 는 방을 고르는 단계로 돌린다 (방장은 따르지 않고 고른다): 친구도 방에 그대로 있다
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(ToTitleButton));
+            yield return Tap(ToTitleButton);
+            yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면");
+            Assert.AreEqual(RoomPhase.Lobby, room.State.Phase);
+            Assert.AreEqual(2, room.State.PeopleCount);
         }
 
         [UnityTest]

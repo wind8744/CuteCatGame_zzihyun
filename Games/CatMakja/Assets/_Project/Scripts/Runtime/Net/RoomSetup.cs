@@ -54,7 +54,17 @@ namespace CatGames.CatMakja.Net
         /// <summary>거절의 까닭이 이만큼 (초) 줄을 떠나지 못하면 (그 기기가 받지 않는다) 기다리지 않고 끊는다.</summary>
         public double KickGiveUpSeconds { get; set; } = 5.0;
 
-        /// <summary>한 손님의 청을 한꺼번에 이만큼까지 받고, 그 뒤로는 AskRefillPerSecond 로 다시 찬다. 넘는 청은 넣지 않고 그 손님에게만 Busy 로 답한다.</summary>
+        /// <summary>
+        /// 방장이 이어진 기기의 인사를 이만큼 (초) 기다린다. 그때까지 방에 받지도 거절하지도 못한 연결 (인사가 없다, 읽을 수 없는 인사만 왔다) 은 끊는다:
+        /// 말 없는 연결이 번호를 쥐고 있지 않는다. 손님이 인사의 답을 기다리는 시간 (GreetSeconds) 의 두 배쯤이라 느린 망의 손님이 인사 전에 끊기지 않고,
+        /// 전송의 끊김 기한 (30 초) 보다 짧다. 0 이하면 끊지 않는다.
+        /// </summary>
+        public double HelloSeconds { get; set; } = 15.0;
+
+        /// <summary>
+        /// 한 손님의 청을 한꺼번에 이만큼까지 받고, 그 뒤로는 AskRefillPerSecond 로 다시 찬다. 넘는 청은 넣지 않고 그 손님에게만 Busy 로 답한다.
+        /// 경기를 열었다는 말 (Loaded) 과 결과 뒤의 첫 뜻 (Vote) 은 이 몫을 쓰지 않는다.
+        /// </summary>
         public int AskBurst { get; set; } = 12;
 
         /// <summary>한 손님이 꾸준히 낼 수 있는 청의 수 (초마다). 사람의 손보다 넉넉하다: 넘는 것은 고장 났거나 못된 기기다.</summary>

@@ -151,6 +151,32 @@ namespace CatGames.CatMakja.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
+        public IEnumerator RoomWhileTheOthersPlayAndChoose_OnEveryDevice_Fits()
+        {
+            // 접힌 판에서 방 화면으로 먼저 와 있다: 방장의 판이 도는 동안과, 끝난 뒤 방장이 고르는 동안 (S7d) 의 맨 아래 한 줄
+            RoomPeer host = Rig.AddPeer();
+            yield return JoinRoom(host);
+            yield return Tap(MainButton);
+            yield return Lobby(() => host.Room.StartBlock == RoomStartBlock.None, "내 준비");
+            yield return OpenMatchScene(() => StartMatch(host, false));
+            yield return PlayUntil(() => Match.Online.Stage == MatchStage.Run && Match.Online.Session.Frame > 90, "전반의 달리기");
+            Rig.StepWithoutMe(new RollbackTuning().GraceSeconds + 2.0);
+            yield return PlayUntil(() => Match.Online.IsFolded, "내 경기가 접힘");
+            yield return WaitUntil(() => IsShown(FoldCard), "접힌 까닭의 창");
+            var notice = Object.FindAnyObjectByType<FoldNotice>();
+            yield return WaitUntil(() => notice.IsSettled, "창이 자리 잡기");
+            yield return Tap(FoldLeave);
+            yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면으로");
+            yield return ShowsSoon(StatusLine, "room.status.busy");
+            yield return Fits("room_busy", RoomCanvas, TitleCanvas);
+
+            Assert.AreEqual(RoomAnswer.Ok, host.Room.EndMatch(0));
+            yield return ShowsSoon(StatusLine, "room.status.choosing");
+            yield return Fits("room_choosing", RoomCanvas, TitleCanvas);
+        }
+
+        [UnityTest]
+        [Timeout(600000)]
         public IEnumerator GuestRoom_AndTheResult_OnEveryDevice_EveryStateFits()
         {
             RoomPeer host = Rig.AddPeer();

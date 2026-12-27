@@ -465,6 +465,84 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void GuestOutOfAsks_StillGetsLoadedAndItsFirstVoteThrough()
+        {
+            // 청의 몫을 다 쓴 손님 (고르는 동안 단추를 마구 눌렀다) 의 "경기를 열었다" 와 결과 뒤의 첫 뜻은 몫과 상관없이 받는다 (S7d):
+            // 예전에는 Busy 로 답하고 말아, 다시 보내지 않는 손님은 여는 기한에 방에서 내보내졌다. 몫은 다시 차지 않게 둔다 (시간에 기대지 않는다).
+            var bed = new RoomBed(31u);
+            bed.Add(bed.Setup(s => s.AskRefillPerSecond = 0.0));
+            bed.Add();
+            bed.Sync();
+            RoomMoves.Open(bed);
+            Room guest = bed.Rooms[1];
+            int burst = new RoomSetup(RoomBed.Limits(), default).AskBurst;
+            for (int i = 0; i < burst + 8; i++) bed.Ask(1, 100 + i, RoomAsk.Fur, 1 + (i % 2));
+            bed.Run(0.2);
+            int throttled = bed.HostRoom.Stats.Throttled;
+            Assert.GreaterOrEqual(throttled, 8, "전제: 몫을 다 썼다");
+
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.AskLoaded());
+            Assert.AreEqual(RoomAnswer.Sent, guest.AskLoaded());
+            bed.Sync();
+
+            Assert.IsTrue(bed.HostRoom.State.IsLive, "몫이 없다고 열었다는 말을 받지 않았다\n" + bed.Describe());
+            Assert.AreEqual(RoomAnswer.Ok, bed.Logs[1].Answers[bed.Logs[1].Answers.Count - 1]);
+            Assert.AreEqual(throttled, bed.HostRoom.Stats.Throttled);
+
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
+            bed.Sync();
+            Assert.AreEqual(RoomAnswer.Sent, guest.AskVote(RoomVote.Again));
+            bed.Sync();
+
+            Assert.AreEqual(RoomVote.Again, bed.HostRoom.State.Vote(guest.MySeat), "몫이 없다고 결과 뒤의 첫 뜻을 받지 않았다");
+            Assert.AreEqual(throttled, bed.HostRoom.Stats.Throttled);
+
+            // 뜻을 바꾸는 것은 몫을 쓴다: 몫이 없으면 Busy 다 (손님의 방 주인이 다시 낸다)
+            Assert.AreEqual(RoomAnswer.Sent, guest.AskVote(RoomVote.Follow));
+            bed.Sync();
+            Assert.AreEqual(RoomVote.Again, bed.HostRoom.State.Vote(guest.MySeat));
+            Assert.AreEqual(RoomAnswer.Busy, bed.Logs[1].Answers[bed.Logs[1].Answers.Count - 1]);
+            Assert.AreEqual(throttled + 1, bed.HostRoom.Stats.Throttled);
+        }
+
+        [Test]
+        public void GuestFloodingLoadedAndVotes_DoesNotFloodTheOthersWithStates()
+        {
+            // 몫을 쓰지 않는 청을 쏟아 내는 못된 기기 (S7d): 열었다는 말은 한 경기에 한 번만 상태를 바꾸고 (되풀이는 그 기기에게만 답한다),
+            // 뜻을 번갈아 바꾸는 것은 첫 뜻만 몫 밖이라 몫만큼만 퍼진다.
+            RoomBed bed = RoomBed.Crowd(3, 33u, null, true);
+            RoomMoves.Open(bed);
+            int burst = new RoomSetup(RoomBed.Limits(), default).AskBurst;
+            int number = bed.HostRoom.State.Match.Number;
+            int applied = bed.Rooms[2].Stats.StatesApplied;
+            const int Asks = 60;
+            for (int i = 0; i < Asks; i++)
+            {
+                bed.Ask(1, 100 + i, RoomAsk.Loaded, number);
+                if (i % 20 == 19) bed.Step();
+            }
+
+            bed.Run(0.2);
+            Assert.AreEqual(1, bed.Rooms[2].Stats.StatesApplied - applied, "되풀이한 열었다는 말이 다른 손님에게 퍼졌다");
+            Assert.AreEqual(0, bed.HostRoom.Stats.Throttled, "열었다는 말은 몫을 쓰지 않는다");
+
+            RoomMoves.Load(bed);
+            Assert.AreEqual(RoomAnswer.Ok, bed.HostRoom.EndMatch(0));
+            bed.Sync();
+            applied = bed.Rooms[2].Stats.StatesApplied;
+            for (int i = 0; i < Asks; i++)
+            {
+                bed.Ask(1, 10 + i, RoomAsk.Vote, i % 2 == 0 ? (int)RoomVote.Again : (int)RoomVote.Follow);
+                if (i % 20 == 19) bed.Step();
+            }
+
+            bed.Run(0.2);
+            Assert.AreEqual(RoomPhase.Result, bed.HostRoom.State.Phase);
+            Assert.LessOrEqual(bed.Rooms[2].Stats.StatesApplied - applied, burst + 3, "번갈아 바꾼 뜻이 몫을 넘어 퍼졌다");
+            Assert.GreaterOrEqual(bed.HostRoom.Stats.Throttled, Asks - burst - 3);
+        }
+
+        [Test]
         public void OneGuestThatStoppedAcking_DoesNotKeepTheOthersFromHearingTheRoom()
         {
             // 넷이 있는 방에서 손님 3 에게 가는 길만 막혔다 (그 손님은 살아 있다: 제 말은 계속 올라온다). 방장이 한참 바꿔도 다른 손님들은

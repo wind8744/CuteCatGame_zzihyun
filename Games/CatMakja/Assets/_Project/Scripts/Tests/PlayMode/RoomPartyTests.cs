@@ -261,14 +261,105 @@ namespace CatGames.CatMakja.Tests.PlayMode
             Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton), "방에 나만 남았다: 큰 단추는 방으로 간다");
             Assert.IsFalse(IsShown(QuitButton));
 
-            // 고를 사람이 없어 방은 곧 고르는 단계로 돌아간다. 읽고 있는 결과 카드는 거두지 않는다: 단추를 눌러야 방으로 간다.
-            yield return Lobby(() => room.State.Phase == RoomPhase.Lobby, "방의 고르는 단계");
-            yield return LobbyFor(0.5);
-            Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene, "혼자 끝낸 결과를 읽기 전에 방으로 끌려갔다");
+            // 방장은 따르는 사람이 아니라 고르는 사람이다 (S7d): 방은 내가 고를 때까지 결과 단계에 있고, 큰 단추가 방을 고르는 단계로 돌린다.
+            yield return LobbyFor(1.0);
+            Assert.AreEqual(RoomPhase.Result, room.State.Phase, "방장이 고르기도 전에 방이 고르는 단계로 돌아갔다");
+            Assert.AreEqual(RoomVote.None, room.State.Vote(room.MySeat));
+            Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene);
             Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton));
             yield return Tap(RematchButton);
             yield return Lobby(() => Services.Get<ISceneFlow>().CurrentScene == SceneNames.Title && IsShown(RoomCard), "방 화면");
+            Assert.AreEqual(RoomPhase.Lobby, room.State.Phase);
             Assert.AreEqual(Line("room.mode.Alone"), Shown(ModeTitle));
+        }
+
+        [UnityTest]
+        [Timeout(1200000)]
+        public IEnumerator HostFinishingASeriesGameWithNoOneLeft_Chooses_AndReplaysItWithTheFriendStillInTheRoom()
+        {
+            // 협동의 시리즈. 친구의 기기가 몇 초 멎어 친구의 판은 접혔고 (내 판은 그 자리를 AI 에 넘겼다) 친구는 방에 남아 있다.
+            // 방장인 나는 함께 끝낸 사람 없이 끝냈다: 그 판은 세지 않는다. 방장은 따르는 사람이 아니라 고르는 사람이다 (S7d):
+            // 예전에는 방장도 따른다고 내, 친구까지 따르면 고를 사람이 없어 방이 곧바로 고르는 단계로 돌아가고 시리즈가 사라졌다.
+            RoomPeer friend = Rig.AddPeer();
+            yield return Gather(friend);
+            Room room = Desk.Room;
+            yield return Tap(MoveButton);
+            yield return Lobby(() => room.State.IsCoop && friend.Room.State.IsCoop, "같은 편");
+            yield return AllReady(friend);
+            yield return OpenMatchScene(() => Tap(MainButton));
+            OnlineDirector online = Match.Online;
+            Assert.AreEqual(RoomMatch.SeriesGames, room.State.Match.Games);
+            int game = room.State.Match.Game;
+            yield return PlayUntil(() => online.Stage == MatchStage.Run && online.Session.Frame > 90, "달리기");
+            friend.IsFrozen = true;
+            double thaw = Rig.Now + new RollbackTuning().GraceSeconds + 1.5;
+            yield return PlayUntil(() => Rig.Now >= thaw, "친구가 멎은 동안");
+            friend.IsFrozen = false;
+            yield return PlayUntil(() => friend.Match != null && friend.Match.IsFolded, "친구의 판이 접힘");
+            Assert.AreEqual(2, room.State.PeopleCount, "전제: 친구는 방에 남아 있다");
+
+            yield return PlayUntil(() => online.Stage == MatchStage.Result, "결과");
+            Assert.IsFalse(online.IsFolded);
+            Assert.IsFalse(online.EndedTogether, "전제: 끝까지 함께한 사람이 없다");
+            yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            Assert.AreEqual(RoomMatch.Voided, room.State.Match.Winner, "함께 끝낸 사람이 없는 판은 세지 않는다");
+            Assert.AreEqual(Line("result.rematch"), Shown(RematchButton), "방에 친구가 있다: 같은 판을 다시 할 수 있다");
+            Assert.IsTrue(IsShown(ToTitleButton));
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(ToTitleButton));
+            Assert.IsTrue(IsShown(QuitButton));
+            Assert.IsTrue(IsShown(HungNote), "세지 않는다는 한마디가 단추에 밀려 사라졌다");
+            Assert.AreEqual(Line("online.result.NotCounted"), Shown(HungNote));
+            Assert.IsFalse(IsShown(ResultSeries), "세지 않은 판에 승수가 보인다");
+
+            // 친구는 따른다 (접힌 판에서 방 화면으로 먼저 갔다). 방장이 고를 때까지 방은 결과 단계다.
+            Assert.AreEqual(RoomAnswer.Sent, friend.Room.AskVote(RoomVote.Follow));
+            int friendSeat = friend.Room.MySeat;
+            yield return Lobby(() => room.State.Vote(friendSeat) == RoomVote.Follow, "친구의 따른다는 뜻");
+            yield return LobbyFor(1.0);
+            Assert.AreEqual(RoomPhase.Result, room.State.Phase, "방장이 고르기도 전에 방이 고르는 단계로 돌아갔다 (시리즈가 사라진다)");
+            Assert.AreEqual(RoomVote.None, room.State.Vote(room.MySeat), "방장은 따르지 않고 고른다");
+            Assert.AreEqual(SceneNames.Game, Services.Get<ISceneFlow>().CurrentScene);
+
+            // 다시 하기: 같은 판 번호로 다시 한다. 승수는 그대로고 시리즈는 이어진다.
+            yield return OpenMatchScene(() => Tap(RematchButton));
+            Assert.AreEqual(1, room.State.Match.Number);
+            Assert.AreEqual(game, room.State.Match.Game, "세지 않은 판은 같은 번호로 다시 한다");
+            Assert.AreEqual(0, room.State.Match.Wins(0) + room.State.Match.Wins(1));
+            Assert.AreEqual(RoomMatch.SeriesGames, room.State.Match.Games);
+            yield return Lobby(() => friend.Plans.Count == 2, "친구도 다시 하는 판의 차림을 받는다");
+        }
+
+        [UnityTest]
+        [Timeout(1200000)]
+        public IEnumerator FriendLeavingAfterTheLastTurn_BeforeTheResultCard_StillFinishedTheGameTogether()
+        {
+            // 마지막 턴이 끝나고 (끝난 순간, 다시 보기) 결과 카드가 뜨기 전에 친구가 나갔다. 끝까지 함께한 판이다: 방장은 그 판을 센다 (S7d).
+            // 예전에는 카드가 뜰 때 사람이 남아 있는지를 봐서, 그 몇 초에 나가면 끝까지 한 판이 세지 않은 판이 됐다.
+            RoomPeer friend = Rig.AddPeer();
+            yield return Gather(friend);
+            Room room = Desk.Room;
+            yield return Tap(MoveButton);
+            yield return Lobby(() => room.State.IsCoop && friend.Room.State.IsCoop, "같은 편");
+            yield return AllReady(friend);
+            yield return OpenMatchScene(() => Tap(MainButton));
+            OnlineDirector online = Match.Online;
+            Assert.AreEqual(RoomMatch.SeriesGames, room.State.Match.Games);
+            yield return PlayUntil(() => online.Half == 1 && online.Stage == MatchStage.MatchEnd, "마지막 턴의 끝");
+            Assert.IsTrue(online.EndedTogether);
+            friend.Leave();
+            yield return PlayUntil(() => room.State.PeopleCount == 1, "친구가 방에서 나감");
+            Assert.AreNotEqual(MatchStage.Result, online.Stage, "전제: 결과 카드는 아직 뜨지 않았다");
+            Assert.IsFalse(online.HasCompany, "전제: 지금은 아무도 없다");
+
+            yield return PlayUntil(() => online.Stage == MatchStage.Result, "결과");
+            yield return Lobby(() => IsShown(ResultButtons) && Find(ResultButtons).GetComponent<CanvasGroup>().interactable, "결과 단추");
+            Assert.AreEqual(online.WinnerTeam, room.State.Match.Winner, "끝까지 함께한 판을 세지 않았다");
+            Assert.AreEqual(1, room.State.Match.Wins(0) + room.State.Match.Wins(1));
+            int ours = online.PlayerWon ? 1 : 0;
+            Assert.IsTrue(IsShown(ResultSeries), "센 판의 승수가 보이지 않는다");
+            Assert.AreEqual(Line("online.series.after", ours, 1 - ours, 1), Shown(ResultSeries));
+            Assert.AreEqual(Line("online.result.FriendLeft"), Shown(ResultNoteLine));
+            Assert.AreEqual(Line("online.result.toRoom"), Shown(RematchButton));
         }
 
         [UnityTest]

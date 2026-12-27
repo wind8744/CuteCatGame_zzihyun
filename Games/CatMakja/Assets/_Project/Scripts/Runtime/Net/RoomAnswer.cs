@@ -1,7 +1,8 @@
 namespace CatGames.CatMakja.Net
 {
     /// <summary>
-    /// 방의 일을 청한 결과. Ok 부터 Invalid 까지는 방장이 손님에게 답하는 값이라 번호를 바꾸지 않는다. Sent 와 Busy 는 이 기기 안에서만 쓴다.
+    /// 방의 일을 청한 결과. Ok 부터 Invalid 까지와 Busy 는 방장이 손님에게 답하는 값이라 (선으로 나간다) 번호를 바꾸지 않는다.
+    /// Sent 는 이 기기 안에서만 쓴다.
     /// </summary>
     public enum RoomAnswer : byte
     {
@@ -38,7 +39,10 @@ namespace CatGames.CatMakja.Net
         /// <summary>방장에게 보냈다. 답은 Room.Answered 와 방의 상태로 온다.</summary>
         Sent = 10,
 
-        /// <summary>보내는 줄이 찼다. 조금 뒤에 다시 한다.</summary>
+        /// <summary>
+        /// 지금은 못 받는다. 조금 뒤에 다시 한다. 이 기기의 보내는 줄이 찼을 때 (보내지 못했다) 와, 방장이 너무 잦은 청을 넣지 않았을 때 (S7c 부터
+        /// 방장의 답으로 선을 건너온다) 둘 다 이 값이다.
+        /// </summary>
         Busy = 11,
     }
 }

@@ -328,6 +328,55 @@ namespace CatGames.CatMakja.Tests.Net
         }
 
         [Test]
+        public void DeviceThatNeverSaysHello_IsCutAfterTheHelloLimit_NotBefore([Values(false, true)] bool sendsBrokenHellos)
+        {
+            // 이어지기만 하고 인사하지 않는 기기 (또는 읽을 수 없는 인사만 보내는 기기) 는 방에 받지도 거절하지도 못한다: 예전에는 전송이 끊을 때까지
+            // 번호를 쥐고 있었다. 기한 (HelloSeconds) 뒤에 방장이 끊는다 (S7d). 기한은 손님이 답을 기다리는 시간보다 넉넉히 길다.
+            RoomBed bed = RoomBed.Pair();
+            var setup = new RoomSetup(RoomBed.Limits(), default);
+            Assert.Greater(setup.HelloSeconds, setup.GreetSeconds * 1.5, "느린 망의 손님이 스스로 그만두기 전에 끊는다");
+            int raw = bed.AddRaw();
+            double limit = setup.HelloSeconds;
+            for (double t = 0.0; t < limit - 1.0; t += 1.0)
+            {
+                // 깨진 인사: 규약 번호와 빌드 번호뿐이다 (뒤가 없다)
+                if (sendsBrokenHellos) bed.SendRaw(raw, RoomBed.Host, RoomWire.Hello, RoomWire.Version, 0, 0, 0, RoomBed.Build);
+                bed.Run(1.0);
+            }
+
+            Assert.AreEqual(0, bed.HostRoom.Stats.Unmet, "기한 전에 끊었다");
+            Assert.AreEqual(NetChannelState.Open, bed.Channels[raw].State);
+            if (sendsBrokenHellos) Assert.Greater(bed.HostRoom.Stats.Broken, 0, "전제: 깨진 인사였다");
+
+            bed.Run(1.5);
+
+            Assert.AreEqual(1, bed.HostRoom.Stats.Unmet);
+            Assert.AreEqual(0, bed.HostRoom.Stats.Kicked + bed.HostRoom.Stats.TurnedAway, "거절한 것이 아니다");
+            Assert.AreEqual(NetChannelState.Closed, bed.Channels[raw].State);
+            Assert.IsFalse(bed.Links[RoomBed.Host].IsConnected(raw));
+            Assert.AreEqual(2, bed.HostRoom.State.PeopleCount, "방의 사람은 그대로다");
+            Assert.AreEqual(RoomStatus.Joined, bed.Rooms[1].Status);
+            bed.Run(setup.HelloSeconds + 2.0);
+            Assert.AreEqual(1, bed.HostRoom.Stats.Unmet, "한 번만 끊는다");
+            Assert.AreEqual(RoomStatus.Joined, bed.Rooms[1].Status, "방 안의 손님은 인사의 기한과 상관없다");
+        }
+
+        [Test]
+        public void GuestOnASlowLink_IsAdmitted_LongBeforeTheHelloLimit()
+        {
+            // 인사가 몇 초 걸려 닿는 느린 망의 정상 손님은 끊기지 않는다: 받은 뒤로는 인사의 기한을 세지 않는다
+            var bed = new RoomBed(9u) { Profile = FakeLinkProfile.Lossy(2.5, 0.2, 0.2) };
+            bed.Add();
+            int guest = bed.Add();
+            Assert.IsTrue(bed.RunUntil(() => bed.Rooms[guest].Status == RoomStatus.Joined, 8.0), bed.Describe());
+            bed.Run(new RoomSetup(RoomBed.Limits(), default).HelloSeconds + 5.0);
+
+            Assert.AreEqual(0, bed.HostRoom.Stats.Unmet);
+            Assert.AreEqual(RoomStatus.Joined, bed.Rooms[guest].Status);
+            Assert.AreEqual(2, bed.HostRoom.State.PeopleCount);
+        }
+
+        [Test]
         public void RoomService_KillingTheRoomWhileEveryoneIsAway_ClosesBothSides()
         {
             // 방장이 코드를 보내러 다른 앱에 간 사이 서비스가 방을 닫았다 (M2 검토 6.1): 돌아오면 입장도 방도 까닭을 말한다

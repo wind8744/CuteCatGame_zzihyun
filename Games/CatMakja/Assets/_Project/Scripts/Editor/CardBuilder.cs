@@ -193,14 +193,15 @@ namespace CatGames.CatMakja.Editor
             SceneKit.SetObject(panel, "_seriesOverPlate", seriesOver.gameObject);
             SceneKit.SetKeys(
                 panel, ("_seriesKey", MakjaStrings.CardSeries), ("_roomSeriesKey", MakjaStrings.OnlineSeriesAfter), ("_seriesWonKey", MakjaStrings.OnlineSeriesWon),
-                ("_seriesLostKey", MakjaStrings.OnlineSeriesLost), ("_friendNextKey", MakjaStrings.ResultNextFriend));
+                ("_seriesLostKey", MakjaStrings.OnlineSeriesLost), ("_friendNextKey", MakjaStrings.ResultNextFriend),
+                ("_friendRetryKey", MakjaStrings.ResultRetryFriend));
             SceneKit.SetObject(panel, "_rematchLabel", rematch.GetComponentInChildren<LocalizeStringEvent>());
 
-            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로다: 나가기, 방으로, 한 판 더, 시리즈의 다음 판.
+            // ResultNext 의 순서. 온라인 경기의 큰 단추는 하는 일 그대로다: 나가기, 방으로, 한 판 더, 시리즈의 다음 판, 세지 않은 판을 다시.
             SceneKit.SetStrings(panel, "_nextKeys", new[]
             {
                 MakjaStrings.ResultRematch, MakjaStrings.ResultNextGame, MakjaStrings.ResultNext, MakjaStrings.ResultEnding, MakjaStrings.PauseLeave,
-                MakjaStrings.ResultToRoom, MakjaStrings.ResultAgainOnline, MakjaStrings.ResultNextOnline,
+                MakjaStrings.ResultToRoom, MakjaStrings.ResultAgainOnline, MakjaStrings.ResultNextOnline, MakjaStrings.ResultRematch,
             });
 
             // 방에서 한 경기 (M2 S6b): 작은 단추 둘이 방으로 (나가기 단추가 글을 바꾼다) 와 나가기다. 순한 맛의 자리에 선다 (둘이 함께 뜨지 않는다).

@@ -406,10 +406,12 @@ namespace CatGames.CatMakja.Match
             RoomState state = room.State;
             if (_isTicketCurrent && state.Phase == RoomPhase.Match)
             {
+                // 판을 다 차렸다는 말은 방의 상태에 적힐 때까지 빚이다 (S7d): 보내는 줄이 찼거나 방장이 받지 않았으면 (Busy) 답이 온 뒤에 다시 낸다.
+                // 한 번에 하나만 내고 (IsPending), 방장은 이 말에 청의 몫을 쓰지 않는다.
                 if (_owesLoaded && _ticket.IsBuilt)
                 {
-                    RoomAnswer answer = room.AskLoaded();
-                    _owesLoaded = answer == RoomAnswer.Busy;
+                    if (state.IsLoaded(room.MySeat)) _owesLoaded = false;
+                    else if (!room.IsPending) room.AskLoaded();
                 }
 
                 if (_ticket.IsHeld && state.IsLive)

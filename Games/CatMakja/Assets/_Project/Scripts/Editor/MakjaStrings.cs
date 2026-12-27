@@ -319,6 +319,7 @@ namespace CatGames.CatMakja.Editor
         public const string RoomWaitHost = "room.status.waitHost";
         public const string RoomOpening = "room.status.opening";
         public const string RoomBusy = "room.status.busy";
+        public const string RoomChoosing = "room.status.choosing";
         public const string RoomLocked = "room.status.locked";
         public const string RoomBlockPrefix = "room.block.";
         public const string RoomNoticePrefix = "room.notice.";
@@ -340,6 +341,7 @@ namespace CatGames.CatMakja.Editor
         public const string OnlineSeriesLost = "online.series.lost";
         public const string ResultNextOnline = "online.result.next";
         public const string ResultNextFriend = "online.result.next.friend";
+        public const string ResultRetryFriend = "online.result.retry.friend";
         public const string CardTurnPrefix = "card.turn.";
         public const string CardNextRest = "card.nextRest";
         public const string HudRest = "hud.rest";
@@ -778,6 +780,9 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(RoomWaitHost, "방장이 시작하기를 기다려요", "Waiting for the host to start"),
                 new MakjaLine(RoomOpening, "경기를 여는 중", "Opening the match"),
                 new MakjaLine(RoomBusy, "앞 경기가 끝나기를 기다려요", "Waiting for the last match to wrap up"),
+
+                // 앞 경기는 끝났고 결과를 본 친구가 한 판 더와 방으로 가운데 고르는 중이다 (S7d)
+                new MakjaLine(RoomChoosing, "친구가 고르기를 기다려요", "Waiting for your friend to choose"),
                 new MakjaLine(RoomLocked, "준비를 풀어야 바꿀 수 있어요", "Undo ready to change this"),
                 new MakjaLine(RoomBlockPrefix + RoomStartBlock.None, "모두 준비됐어요. 시작해 볼까요?", "Everyone's ready. Start when you like"),
                 new MakjaLine(RoomBlockPrefix + RoomStartBlock.NotHost, "방장만 시작할 수 있어요", "Only the host can start"),
@@ -823,6 +828,9 @@ namespace CatGames.CatMakja.Editor
                 new MakjaLine(OnlineSeriesLost, "시리즈는 내줬다. 우리 {0} : {1} 상대", "Series lost. Us {0} : {1} Them"),
                 new MakjaLine(ResultNextOnline, "다음 판", "Next Game"),
                 new MakjaLine(ResultNextFriend, "다음 판! 친구가 기다려요", "Next Game! Friend's Ready"),
+
+                // 방장이 혼자 끝내 세지 않은 판을 다시 하려는데 친구가 먼저 눌렀다 (S7d). 큰 단추의 글은 혼자 하는 경기의 "다시 하기" 그대로다.
+                new MakjaLine(ResultRetryFriend, "다시 하기! 친구가 기다려요", "Play Again! Friend's Ready"),
 
                 // 같은 편에 사람이 또 있다: 이 판에 누가 달리는가, 쉬는 턴
                 new MakjaLine(CardTurnPrefix + "meFirst", "이번 판은 내가 달려요. 우리가 먼저!", "You run this game. We go first!"),

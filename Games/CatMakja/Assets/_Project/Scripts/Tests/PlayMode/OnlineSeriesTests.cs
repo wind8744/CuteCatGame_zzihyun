@@ -187,6 +187,70 @@ namespace CatGames.CatMakja.Tests.PlayMode
         }
 
         [Test]
+        public void GuestWhoseLineIsClogged_IsCutWhenTheNextTurnCannotReachIt_AndTheRestPlayOn()
+        {
+            // 막힌 손님 하나의 온 길을 한 번에 본다 (S7d): 그 손님에게 가는 신뢰 줄이 찼다 → 빠지면 안 되는 말 (후반의 차림) 을 싣지 못한다 →
+            // 방장의 링크가 그 손님을 끊는다 → 세션이 그 자리를 AI 에 넘긴다 → 방이 그 자리를 비운다 → 남은 셋이 같은 판을 끝내고 시리즈를 잇는다.
+            // 말이 없어서 내보내는 길 (방의 SilenceSeconds, 세션의 GraceSeconds) 보다 먼저, 차림을 보내는 바로 그때 끊는다.
+            const int FillerKind = 63;
+            Meet(Shape.TwoOnTwo, 77u, false);
+            StartFirst();
+            OnlinePlan plan = Host.Plans[0];
+            int place = PlaceOf(plan, Role.Runner, 1);
+            if (plan.Owner(place) == 0) place = PlaceOf(plan, Role.Blocker, 1);
+            int device = plan.Owner(place);
+            Assert.AreNotEqual(0, device);
+            int seat = Host.Room.State.SeatOf(device);
+            RunUntil(() => Host.IsPlaying && Host.Match.Half == 0 && Host.Match.Stage == MatchStage.Swap, GameSeconds, "방장의 교대 카드");
+
+            // 그 손님의 망이 멎었다 (앱은 살아 있다: 전송은 끊김을 한참 뒤에야 안다). 방장의 줄에 그 손님 몫의 말이 쌓여 찬다.
+            long blockedAt = _frames;
+            _service.NetOf(Host.Entry.Code).BlockBoth(device, FakeNet.Forever);
+            _peers[device].IsFrozen = true;
+            _gone[device] = true;
+            int filler = 0;
+            for (int round = 0; round < 8; round++)
+            {
+                while (filler < 1000 && Host.Link.SendRoom(device, Host.Link.BeginRoom(FillerKind))) filler++;
+                StepOnce();
+            }
+
+            Assert.GreaterOrEqual(filler, new LinkTuning().OutboxCapacity, "전제: 그 손님의 몫을 다 채웠다");
+            Assert.IsFalse(Host.Link.SendRoom(device, Host.Link.BeginRoom(FillerKind)), "전제: 줄이 찼다");
+            Assert.IsTrue(Host.Link.IsConnected(device), "전제: 방의 말이 밀린 것만으로는 끊지 않는다");
+            Assert.AreEqual(0, Host.Link.Stats.Clogged);
+            Assert.AreEqual(4, Host.Room.State.PeopleCount);
+            Assert.AreEqual(MatchStage.Swap, Host.Match.Stage, "전제: 후반의 차림은 아직 보내지 않았다");
+
+            RunUntil(() => !Host.Link.IsConnected(device), RoomSeconds, "막힌 손님을 끊기");
+            Assert.AreEqual(1, Host.Link.Stats.Clogged, "차림을 싣지 못해서가 아니라 다른 까닭으로 끊겼다\n" + Describe());
+            double took = (_frames - blockedAt) * StepSeconds;
+            Assert.Less(took, RoomRig.Kit.Feel.SwapSeconds + 0.5, "차림을 보내는 그때 끊지 않았다");
+            RunUntil(() => Host.Room.State.PeopleCount == 3, 1.0, "방이 그 자리를 비우기");
+            Assert.IsFalse(Host.Room.State.IsHuman(seat));
+            Assert.AreEqual(1, Host.Room.Stats.Departed, "채널이 알린 나감으로 다룬다");
+            Assert.AreEqual(0, Host.Room.Stats.Dropped, "방의 기한으로 내보낸 것이 아니다");
+
+            // 후반은 그 자리를 AI 가 맡아 남은 셋이 같은 판을 본다. 다른 손님은 끊기지 않았다.
+            PlayGame("막힌 판");
+            AssertSameGame("막힌 판");
+            Assert.AreEqual(1, Host.Link.Stats.Clogged, "멀쩡한 손님까지 끊었다");
+            foreach (RoomPeer peer in Live())
+            {
+                Assert.IsTrue(peer.Match.IsAnyoneGone, "끊긴 사람의 자리를 AI 가 이었다고 알리지 않았다\n" + Describe());
+                Assert.IsFalse(peer.Match.IsAlone);
+            }
+
+            RoomMatch series = Host.Room.State.Match;
+            Assert.AreEqual(RoomMatch.SeriesGames, series.Games);
+            Assert.AreEqual(1, series.Wins(0) + series.Wins(1), "끝까지 함께한 판은 센다");
+            Again("다음 판");
+            Assert.AreEqual(1, series.Game);
+            PlayGame("다음 판");
+            AssertSameGame("다음 판");
+        }
+
+        [Test]
         public void SomeoneWhoNeverOpensTheNextGame_IsLetGo_AndTheRestStartANewSeries()
         {
             Meet(Shape.TwoOnTwo, 31u, false);

@@ -75,6 +75,9 @@ namespace CatGames.CatMakja.UI
         [SerializeField] private string _waitHostKey;
         [SerializeField] private string _openingKey;
         [SerializeField] private string _busyKey;
+
+        // 앞 경기는 끝났고 결과를 본 사람이 고르는 중이다 (따르는 사람이 방 화면에서 기다릴 때. S7d)
+        [SerializeField] private string _choosingKey;
         [SerializeField] private string _lockedKey;
 
         // 공유 창에 건네는 초대 문장 ({0} 이 코드). 받은 사람이 통째로 붙여 넣어도 코드가 찾아진다 (RoomCodeShape.Find)
@@ -252,6 +255,7 @@ namespace CatGames.CatMakja.UI
             if (_noticeLeft > 0f) return _isLockedShown ? _lockedKey : _noticeKeys[(int)_notice];
             RoomState state = room.State;
             if (_desk.HasPendingMatch) return _openingKey;
+            if (state.Phase == RoomPhase.Result) return _choosingKey;
             if (state.Phase != RoomPhase.Lobby) return _busyKey;
             RoomStartBlock block = room.StartBlock;
             if (room.IsHost || block == RoomStartBlock.ModeClosed) return _blockKeys[(int)block];

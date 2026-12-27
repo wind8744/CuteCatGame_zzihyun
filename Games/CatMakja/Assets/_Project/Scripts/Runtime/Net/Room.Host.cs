@@ -27,6 +27,9 @@ namespace CatGames.CatMakja.Net
         private readonly double[] _kickLinger = new double[MaxPeers];
         private readonly double[] _kickWait = new double[MaxPeers];
 
+        // 이어져 있는데 방에 받지도 거절하지도 않은 기기가 그렇게 있은 시간 (인사를 하지 않았거나 읽을 수 없는 인사를 보냈다)
+        private readonly double[] _unmet = new double[MaxPeers];
+
         // 여는 기한에 내보낼 손님 (GiveUpOpening 이 고리를 돌기 전에 적어 둔다)
         private readonly bool[] _late = new bool[MaxPeers];
         private int _matches;
@@ -190,16 +193,21 @@ namespace CatGames.CatMakja.Net
             }
 
             // 너무 잦은 청은 넣지 않는다 (받아 주면 그때마다 모두에게 상태가 돈다). 답은 그 손님에게만 가고, 줄에는 가장 새 상태 하나만 선다.
-            if (_askBudget[from] < 1.0)
+            // 몫을 쓰지 않는 청이 둘 있다 (S7d): 경기를 열었다는 말과 결과 뒤의 첫 뜻. 막히면 경기가 서거나 남들이 기다리는데, 한 경기에 한 번만
+            // 상태를 바꾸는 말이라 쏟아 내도 퍼질 것이 없다 (되풀이는 그 손님에게만 답한다). 뜻을 바꾸는 것은 몫을 쓴다: 번갈아 바꾸며 쏟아 내도 몫만큼만 퍼진다.
+            if (!IsFreeAsk(from, (RoomAsk)ask))
             {
-                Stats.Throttled++;
-                _seq[from] = seq;
-                _reply[from] = RoomAnswer.Busy;
-                SendState(from);
-                return;
-            }
+                if (_askBudget[from] < 1.0)
+                {
+                    Stats.Throttled++;
+                    _seq[from] = seq;
+                    _reply[from] = RoomAnswer.Busy;
+                    SendState(from);
+                    return;
+                }
 
-            _askBudget[from] -= 1.0;
+                _askBudget[from] -= 1.0;
+            }
 
             RoomAnswer verdict = _rules.Judge(State, _limits, from, LocalId, (RoomAsk)ask, a, b);
             _seq[from] = seq;
@@ -213,6 +221,13 @@ namespace CatGames.CatMakja.Net
 
             // 바뀐 것이 없으면 (같은 값을 다시 골랐다) 청한 손님에게만 답한다
             if (!Take(from, (RoomAsk)ask, a, b)) SendState(from);
+        }
+
+        // 청의 몫을 쓰지 않는 청인가: 경기를 열었다는 말, 결과 단계에서 아직 뜻을 내지 않은 손님의 첫 뜻
+        private bool IsFreeAsk(int from, RoomAsk ask)
+        {
+            if (ask == RoomAsk.Loaded) return true;
+            return ask == RoomAsk.Vote && State.Phase == RoomPhase.Result && State.Vote(State.SeatOf(from)) == RoomVote.None;
         }
 
         // 검사를 지난 일을 넣는다 (방장의 제 일도 여기로 온다). 상태가 바뀌었으면 모두에게 돌리고 참이다.
@@ -432,6 +447,7 @@ namespace CatGames.CatMakja.Net
             _askBudget[peer] = 0.0;
             _kickLinger[peer] = 0.0;
             _kickWait[peer] = 0.0;
+            _unmet[peer] = 0.0;
         }
 
         private void Commit()
@@ -476,7 +492,12 @@ namespace CatGames.CatMakja.Net
             {
                 if (_owesRefusal[peer]) SendRefusal(peer);
                 if (_refusal[peer] != RoomEnd.None) TickKick(peer, step);
-                if (!_member[peer]) continue;
+                if (!_member[peer])
+                {
+                    if (_refusal[peer] == RoomEnd.None) TickStranger(peer, step);
+                    continue;
+                }
+
                 if (_owesState[peer]) SendState(peer);
                 if (_askBudget[peer] < _setup.AskBurst)
                 {
@@ -531,6 +552,23 @@ namespace CatGames.CatMakja.Net
             Stats.Kicked++;
             _kickLinger[peer] = 0.0;
             _kickWait[peer] = 0.0;
+            _link.Disconnect(peer);
+        }
+
+        // 이어져 있는데 인사를 하지 않은 (또는 읽을 수 없는 인사만 보낸) 기기를 기한 뒤에 끊는다 (S7d): 방에 받지도 거절하지도 않은 연결이
+        // 번호를 쥔 채 남지 않는다. 기한은 손님이 스스로 인사의 답을 기다리는 시간 (GreetSeconds) 보다 길다: 느린 망의 손님은 제 쪽에서 먼저 그만둔다.
+        private void TickStranger(int peer, double step)
+        {
+            if (peer == LocalId || _setup.HelloSeconds <= 0.0 || !_link.IsConnected(peer))
+            {
+                _unmet[peer] = 0.0;
+                return;
+            }
+
+            _unmet[peer] += step;
+            if (_unmet[peer] < _setup.HelloSeconds) return;
+            Stats.Unmet++;
+            _unmet[peer] = 0.0;
             _link.Disconnect(peer);
         }
 

@@ -135,7 +135,8 @@ namespace CatGames.CatMakja.Editor
                 ("_readyTagKey", MakjaStrings.RoomTagReady), ("_pickingTagKey", MakjaStrings.RoomTagPicking), ("_aiTagKey", MakjaStrings.RoomTagAi),
                 ("_startKey", MakjaStrings.RoomStart), ("_readyKey", MakjaStrings.RoomReady), ("_unreadyKey", MakjaStrings.RoomUnready),
                 ("_pressReadyKey", MakjaStrings.RoomPressReady), ("_waitHostKey", MakjaStrings.RoomWaitHost), ("_openingKey", MakjaStrings.RoomOpening),
-                ("_busyKey", MakjaStrings.RoomBusy), ("_lockedKey", MakjaStrings.RoomLocked), ("_shareTextKey", MakjaStrings.RoomShareText),
+                ("_busyKey", MakjaStrings.RoomBusy), ("_choosingKey", MakjaStrings.RoomChoosing), ("_lockedKey", MakjaStrings.RoomLocked),
+                ("_shareTextKey", MakjaStrings.RoomShareText),
                 ("_normalLevelKey", MakjaStrings.RoomLevelNormal), ("_gentleLevelKey", MakjaStrings.RoomLevelGentle));
             SceneKit.SetStrings(page, "_modeKeys", modes);
             SceneKit.SetStrings(page, "_modeHintKeys", modeHints);

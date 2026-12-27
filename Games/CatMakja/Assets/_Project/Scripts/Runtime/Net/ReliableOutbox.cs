@@ -44,12 +44,6 @@ namespace CatGames.CatMakja.Net
 
         public int Count => _count;
 
-        /// <summary>그 상대의 몫이 찼는가: 더 넣지 못한다 (그 상대는 오래 받지 못했다).</summary>
-        public bool IsFullFor(int peer)
-        {
-            return _perPeer[peer] >= _limit;
-        }
-
         /// <summary>
         /// 줄에 넣는다. 그 상대의 몫이나 줄 전체가 찼거나 너무 크면 넣지 않고 거짓이다 (던지지 않는다: 남의 링크 사정으로 갱신이 죽지 않는다).
         /// tag 가 NoTag 가 아니면 그 상대에게 가려던 같은 표의 옛것을 버리고 맨 뒤에 넣는다: 통째로 보내는 상태는 가장 새것 하나만 간다.

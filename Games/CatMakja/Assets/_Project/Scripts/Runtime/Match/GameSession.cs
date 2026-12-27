@@ -81,10 +81,11 @@ namespace CatGames.CatMakja.Match
         private bool _foldIsWaiting;
         private bool _isFoldShown;
 
-        // 이 판의 결과를 남들과 함께 보지 못했다 (방장을 잃고 혼자 끝냈다, 방장인데 끝까지 함께한 사람이 없었다): 한 판 더를 고르지 않고 남들을 따른다
+        // 이 판의 결과를 남들과 함께 보지 못했다 (손님이 방장을 잃고 혼자 끝냈다): 한 판 더를 고르지 않고 남들을 따른다
         private bool _isUnseen;
 
-        // 방장이 혼자 끝낸 시리즈의 판: 승수에 세지 않았다
+        // 방장이 끝까지 함께한 사람 없이 끝낸 시리즈의 판: 승수에 세지 않았다. 방장은 따르는 사람이 아니라 고르는 사람이다 (S7d):
+        // 방에 친구가 남아 있으면 같은 판을 다시 하거나 방으로 돌아간다 (방장까지 따르면 방을 되돌릴 사람이 없다).
         private bool _isNotCounted;
 
         private bool IsOnline => _ticket != null;
@@ -334,10 +335,11 @@ namespace CatGames.CatMakja.Match
             if (IsOnline)
             {
                 // 방이 살아 있는데 혼자 끝낸 판 (M2 §3.8, S7c): 이 결과는 이 기기만의 것이다. 방장이면 시리즈의 승수에 세지 않고 (이긴 팀 없이 끝난 판)
-                // 같은 판을 다시 할 수 있게 둔다. 어느 쪽이든 한 판 더를 고르지 않고 남들을 따른다.
+                // 같은 판을 다시 할 수 있게 둔다. 함께한 사람이 있었는지는 마지막 턴이 끝난 순간의 것이다 (S7d): 그 뒤 카드가 뜨기 전에 나간 사람은 함께 끝낸 사람이다.
+                // 방장을 잃고 혼자 끝낸 손님은 한 판 더를 고르지 않고 남들을 따른다.
                 OnlineDirector online = _match.Online;
-                _isNotCounted = IsRoomOpen && _desk.IsHost && _roomGames > RoomMatch.SingleGame && !online.HasCompany;
-                _isUnseen = IsRoomOpen && (online.IsAlone || _isNotCounted);
+                _isNotCounted = IsRoomOpen && _desk.IsHost && _roomGames > RoomMatch.SingleGame && !online.EndedTogether;
+                _isUnseen = IsRoomOpen && online.IsAlone;
                 _desk?.EndMatch(_ticket, _isNotCounted ? RoomMatch.Voided : online.WinnerTeam);
                 if (_isUnseen) _desk.Vote(_ticket, RoomVote.Follow);
                 SettleSeries();
@@ -365,7 +367,17 @@ namespace CatGames.CatMakja.Match
         private void OnAdvanced()
         {
             ApplySettings();
+            if (_desk != null) FollowWhileAlone();
             _bus.Publish(MatchReadout.Frame(_match));
+        }
+
+        // 방장을 잃고 혼자 끝내는 중인데 방은 벌써 결과 단계다 (방장의 판이 먼저 끝났다): 내 결과를 기다리지 않고 곧바로 남들을 따른다고 낸다 (S7d).
+        // 내지 않으면 남들의 한 판 더가 내 혼자 하는 판이 끝날 때까지 서 있다. 남들이 다음 판을 열면 이 판을 끊고 함께 들어간다 (OnNextMatchReady).
+        // 프레임마다 보지만 할당하지 않는다 (뜻이 같으면 방의 주인이 아무것도 하지 않는다).
+        private void FollowWhileAlone()
+        {
+            if (_isResultShown || _isLeaving || !IsRoomOpen || !_match.Online.IsAlone || IsFolded) return;
+            if (_desk.Room.State.Phase == RoomPhase.Result) _desk.Vote(_ticket, RoomVote.Follow);
         }
 
         private void OnPausePressed()
@@ -632,6 +644,9 @@ namespace CatGames.CatMakja.Match
 
         private bool IsFolded => _match.Online != null && _match.Online.IsFolded;
 
+        // 방장을 잃고 혼자 끝내는 판이 아직 돌고 있는가
+        private bool IsPlayingAlone => _hasBegun && !_isResultShown && !IsFolded && _match.Online != null && _match.Online.IsAlone;
+
         private void QuitRoom()
         {
             // 경기에서 나간다는 말이 먼저 가고 (감독), 방의 주인이 채널을 잠깐 더 돌린 뒤 닫는다
@@ -648,13 +663,16 @@ namespace CatGames.CatMakja.Match
 
             // 혼자 끝낸 판에는 한 판 더가 없다: 방으로 가서 남들을 따른다
             if (_isUnseen || !_desk.HasFriend) return ResultNext.Room;
+
+            // 방장이 세지 않은 판: 방에 남은 친구와 같은 판을 다시 한다
+            if (_isNotCounted) return ResultNext.OnlineRetry;
             return _roomGames > RoomMatch.SingleGame && !_isSeriesOver ? ResultNext.OnlineNext : ResultNext.OnlineAgain;
         }
 
-        // 모두가 눌러야 열리는 일인가 (한 판 더, 다음 판): 방에 뜻을 낸다
+        // 모두가 눌러야 열리는 일인가 (한 판 더, 다음 판, 세지 않은 판을 다시): 방에 뜻을 낸다
         private static bool IsVote(ResultNext next)
         {
-            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext;
+            return next == ResultNext.OnlineAgain || next == ResultNext.OnlineNext || next == ResultNext.OnlineRetry;
         }
 
         // 방에서 온 경기가 시리즈의 몇째 판인가. 대진 카드가 뜰 때의 방을 적어 둔다: 결과 카드는 여기에 이 판의 승패를 더해 보인다
@@ -682,7 +700,7 @@ namespace CatGames.CatMakja.Match
         private void SettleSeries()
         {
             if (_roomGames <= RoomMatch.SingleGame) return;
-            if (!IsRoomOpen || _isUnseen || _match.Online.IsAlone)
+            if (!IsRoomOpen || _isUnseen || _isNotCounted || _match.Online.IsAlone)
             {
                 _roomGames = 0;
                 return;
@@ -743,6 +761,9 @@ namespace CatGames.CatMakja.Match
                     PublishRoomResult();
                     return;
                 }
+
+                // 혼자 끝내는 중인 판도 끊지 않는다 (S7d): 남들은 방으로 갔다. 끝까지 하면 결과의 큰 단추가 방으로 간다.
+                if (IsPlayingAlone) return;
 
                 _flow.Page = TitlePage.Room;
                 Leave();
