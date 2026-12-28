@@ -7,6 +7,7 @@ FOODS 는 달걀·우유, 공방의 가공품 셋, 요리 여덟이고, BASICS �
 CatVillage decisions §9 187). 생성 원본 (Art/Icons/icon_*.png, spec 의 village.items.icon_*) 은 이제 읽지 않는다.
 GATHERED 는 마지막까지 16 px 임시 그림이던 열하나다: 양배추·토마토 씨앗 봉투, 호박, 토마토, 빙어·잉어·메기, 민들레·산딸기·도토리·솔방울
 (같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 열여섯과 트로피 여덟은 아직 16 px).
+WEATHER 는 HUD 의 날씨 그림 셋이다 (M10g: 맑음, 비, 눈. 같은 상자와 겉선).
 땅에 놓이는 달걀·우유와 채집물 여섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
@@ -1179,6 +1180,60 @@ GATHERED = {
 }
 
 
+# ---------- 날씨 (M10g): HUD 의 날씨 판에 늘 떠 있다 ----------
+# 판 위에서 30 px 쯤으로 보이므로 큰 덩어리 둘로만 가른다: 해는 둥근 원과 짧은 살, 비는 잿빛 구름과 기운 물방울 셋, 눈은 흰 구름과 눈송이 셋.
+# 얼굴은 그리지 않는다. 구름의 색도 달라 (비는 잿빛, 눈은 흰빛) 물방울과 눈송이가 뭉개져도 갈린다.
+
+SUN = (255, 208, 88)
+SUN_LIGHT = (255, 232, 144)
+SUN_RAY = (250, 176, 70)
+RAIN_CLOUD = (176, 192, 214)
+RAIN_CLOUD_LINE = (142, 160, 188)
+SNOW_CLOUD = (244, 248, 252)
+SNOW_CLOUD_LINE = (206, 220, 236)
+DROP = (112, 176, 236)
+FLAKE = (255, 255, 255)
+
+
+def weather_clear():
+    """맑음: 노란 원과 짧은 살 여덟."""
+    def rays(p):
+        for i in range(8):
+            a = i * math.pi / 4
+            c, s = math.cos(a), math.sin(a)
+            p.shape(at.stick(64 + 42 * c, 64 + 42 * s, 64 + 49 * c, 64 + 49 * s, 10), SUN_RAY)
+    return food(rays, lambda p: p.shape(at.oval(64, 64, 29, 29), SUN, lambda d: at.dot(d, 64, 64, 20, SUN_LIGHT)))
+
+
+def _cloud(p, cy, color, line_color):
+    """뭉게구름 하나: 봉우리 셋과 평평한 밑. (64, cy) 가 밑변의 가운데다."""
+    lumps = at.both(at.rect(18, cy - 30, 110, cy, 15), at.oval(48, cy - 34, 22, 20), at.oval(78, cy - 30, 19, 17), at.oval(30, cy - 18, 15, 14))
+    p.shape(lumps, color, lambda d: at.line(d, [(40, cy - 9), (88, cy - 9)], line_color, 2.6))
+
+
+def weather_rain():
+    """비: 잿빛 구름 아래로 비스듬한 물방울 셋."""
+    def drops(p):
+        for x, y in ((38, 86), (64, 96), (90, 86)):
+            pts = [(x + 7, y - 13)] + [(x + 7.4 * math.cos(a) - 1, y + 4 + 7.4 * math.sin(a)) for a in np.linspace(-0.5, math.pi + 0.9, 20)]
+            p.shape(at.poly(*pts), DROP)
+    return food(drops, lambda p: _cloud(p, 70, RAIN_CLOUD, RAIN_CLOUD_LINE))
+
+
+def weather_snow():
+    """눈: 흰 구름 아래로 눈송이 셋 (여섯 갈래)."""
+    def flakes(p):
+        for x, y in ((38, 90), (64, 102), (90, 90)):
+            arms = [at.stick(x - 9 * math.cos(a), y - 9 * math.sin(a), x + 9 * math.cos(a), y + 9 * math.sin(a), 4.6)
+                    for a in (math.pi / 2, math.pi / 6, -math.pi / 6)]
+            p.shape(at.both(*arms), FLAKE)
+    return food(flakes, lambda p: _cloud(p, 70, SNOW_CLOUD, SNOW_CLOUD_LINE))
+
+
+# 게임 이름 → 그리는 함수. 스프라이트의 이름이 임시 그림 (PlaceholderSeasons 의 SPR_Icon_Weather*) 과 같다.
+WEATHER = {"WeatherClear": weather_clear, "WeatherRain": weather_rain, "WeatherSnow": weather_snow}
+
+
 # 게임 이름 → 그리는 함수 (전부 코드로 그린다)
 FOODS = {
     "Egg": egg, "Milk": milk, "Cheese": cheese, "PickledEgg": pickled_egg, "AgedCheese": aged_cheese,
@@ -1188,14 +1243,14 @@ FOODS = {
 
 
 def drawing(name):
-    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS 가운데 하나)."""
-    return {**BASICS, **GATHERED, **FOODS}[name]
+    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS, WEATHER 가운데 하나)."""
+    return {**BASICS, **GATHERED, **FOODS, **WEATHER}[name]
 
 
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     made = {}
-    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()):
+    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()) + list(WEATHER.items()):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(icon(draw()), p)
         made[name] = p

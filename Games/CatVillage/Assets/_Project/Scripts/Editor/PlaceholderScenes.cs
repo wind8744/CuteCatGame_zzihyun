@@ -827,9 +827,9 @@ namespace CatGames.CatVillage.Editor
                 treeTiles.Add(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)));
             }
 
-            Sprite clearIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Clear));
-            Sprite rainIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Rain));
-            Sprite snowIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Snow));
+            Sprite clearIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Clear);
+            Sprite rainIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Rain);
+            Sprite snowIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Snow);
             Texture2D rainOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Rain));
             Texture2D snowOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Snow));
             FriendshipSettings friendshipSettings =

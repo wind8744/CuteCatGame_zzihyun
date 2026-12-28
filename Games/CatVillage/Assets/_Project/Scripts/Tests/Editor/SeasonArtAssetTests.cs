@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
         private const string WeatherSpriteFilesFolder = "_Project/Art/Sprites/Weather";
 
+        // HUD 가 쓰는 새 날씨 그림의 폴더 (M10g S2). 이름은 임시 그림과 같다.
+        private const string PaintedIconFilesFolder = "_Project/Art/Painted/Icons";
+
         private const string TileNamePrefix = "TILE_";
         private const string TileSpriteNamePrefix = "SPR_Tile_";
         private const string GrassName = "Grass";
@@ -119,6 +122,17 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.Greater(
                 CountPixels(WeatherSpriteFile(ClearIconName), IsYellow), 0, "맑음의 그림에 노란 픽셀이 없다");
             Assert.Greater(CountPixels(WeatherSpriteFile(RainIconName), IsBlue), 0, "비의 그림에 파란 픽셀이 없다");
+
+            // HUD 에 실제로 보이는 새 그림도 서로 다르고 뜻의 색을 갖는다.
+            var paintedFiles = new List<string>();
+            foreach (string name in iconNames)
+            {
+                paintedFiles.Add(PaintedIconFilesFolder + "/" + name + PngExtension);
+            }
+
+            AssertFilesDiffer(paintedFiles);
+            Assert.Greater(CountPixels(paintedFiles[0], IsYellow), 0, "새 맑음의 그림에 노란 픽셀이 없다");
+            Assert.Greater(CountPixels(paintedFiles[1], IsBlue), 0, "새 비의 그림에 파란 픽셀이 없다");
 
             string[] overlayNames = { RainOverlayName, SnowOverlayName };
             var overlayFiles = new List<string>();

@@ -36,6 +36,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private readonly Vector2Int[] _houseAnchors = { new Vector2Int(5, 18), new Vector2Int(31, 18) };
         private readonly Vector2Int[] _belowPortal = { new Vector2Int(39, 9), new Vector2Int(39, 8) };
 
+        // 농장의 집: 3 × 2 덩어리 (21..23, 3..4) 의 아래 줄 가운데가 문이다.
+        private readonly RectInt _homeBlock = new RectInt(21, 3, 3, 2);
+        private readonly Vector2Int _homeDoor = new Vector2Int(22, 3);
+
         [Test]
         public void OutdoorRegions_PaintedLayers_DrawInsteadOfTerrainLayers([ValueSource(nameof(s_outdoorPrefabs))] string prefabName)
         {
@@ -63,6 +67,71 @@ namespace CatGames.CatVillage.Editor.Tests
                     Assert.IsTrue(painted.HasTile(cell), prefabName + " 의 그림 바닥이 빈 칸: " + cell);
                 }
             }
+        }
+
+        [Test]
+        public void PaintedRegions_VisibleLayers_DrawOnlyPaintedArt([ValueSource(nameof(s_outdoorPrefabs))] string prefabName)
+        {
+            // M10g §2 의 1: 16 px 임시 타일은 칸의 뜻으로만 남고 보이는 층에는 없다. 계절과 밭의 상태로 바뀔 그림은 그림 표가 갖는다.
+            Region region = LoadPrefab(prefabName);
+            int drawn = 0;
+            foreach (TilemapRenderer renderer in region.GetComponentsInChildren<TilemapRenderer>(true))
+            {
+                if (!renderer.enabled)
+                {
+                    continue;
+                }
+
+                var tilemap = renderer.GetComponent<Tilemap>();
+                tilemap.CompressBounds();
+                foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
+                {
+                    Sprite sprite = tilemap.GetSprite(cell);
+                    if (sprite == null)
+                    {
+                        Assert.IsFalse(tilemap.HasTile(cell), prefabName + "/" + renderer.name + " 의 타일에 그림이 없다 " + cell);
+                        continue;
+                    }
+
+                    drawn++;
+                    StringAssert.StartsWith(
+                        PaintedArtBuilder.PaintedFolder + "/", AssetDatabase.GetAssetPath(sprite), prefabName + "/" + renderer.name + " 의 그림 " + cell);
+                }
+            }
+
+            Assert.Greater(drawn, 0, prefabName + " 에 그리는 타일이 없다");
+        }
+
+        [Test]
+        public void Farm_Home_IsOnePictureStandingOnTheDoorLine()
+        {
+            Region region = LoadPrefab("P_Region_Farm");
+            Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
+            var anchor = new Vector2Int(_homeBlock.xMin, _homeBlock.yMax - 1);
+            foreach (Vector2Int cell in _homeBlock.allPositionsWithin)
+            {
+                TileBase tile = tall.GetTile(ToCell(cell));
+                if (cell == anchor)
+                {
+                    Assert.AreEqual("TILE_House_Home", tile != null ? tile.name : null, "집 " + cell);
+                }
+                else
+                {
+                    Assert.IsNull(tile, "집의 칸에 다른 그림이 서 있다 " + cell);
+                }
+            }
+
+            // 발은 문 칸의 아랫변의 가로 가운데다: 문 앞의 고양이는 앞, 문 칸에 든 고양이는 뒤다.
+            Vector3 feet = new Vector3(anchor.x + 0.5f, anchor.y + 0.5f, 0f) + (Vector3)tall.GetTransformMatrix(ToCell(anchor)).GetColumn(3);
+            Assert.AreEqual(_homeDoor.x + 0.5f, feet.x, 0.001f, "집의 발 x");
+            Assert.AreEqual(_homeDoor.y, feet.y, 0.001f, "집의 발 y");
+
+            // 문 칸의 바닥은 풀과 아래에서 온 길의 끝이고, 칸의 뜻(문)은 숨긴 층에 그대로다.
+            Assert.AreEqual(
+                PaintedRegions.GrassTile(Season.Spring, PaintedRegions.VariantIndex(_homeDoor.x, _homeDoor.y)),
+                Layer(region, PaintedRegions.GroundLayerName).GetTile(ToCell(_homeDoor)));
+            Assert.AreEqual("TILE_PathEdge_016", Layer(region, PaintedRegions.EdgesLayerName).GetTile(ToCell(_homeDoor)).name);
+            Assert.AreEqual("TILE_Door", Layer(region, "Ground").GetTile(ToCell(_homeDoor)).name);
         }
 
         [Test]
@@ -246,7 +315,9 @@ namespace CatGames.CatVillage.Editor.Tests
             {
                 var gate = new Vector2Int(29, 8);
                 Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
-                Assert.IsNotNull(tall.GetTile(ToCell(gate)), "닫힌 문이 그림 층에 없다");
+                TileBase closed = tall.GetTile(ToCell(gate));
+                Assert.AreEqual("TILE_Gate_Closed", closed != null ? closed.name : null, "닫힌 문의 그림");
+                Assert.AreEqual(PaintedRegions.GateFeetDrop, tall.GetTransformMatrix(ToCell(gate)).GetColumn(3).y, 0.001f, "닫힌 문의 발 (발자국을 덮는다)");
 
                 Assert.IsTrue(region.OpenPortalTo("Ranch"));
                 Assert.IsNull(tall.GetTile(ToCell(gate)), "연 문이 그림 층에 남아 있다");

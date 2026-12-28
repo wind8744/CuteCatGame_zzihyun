@@ -16,7 +16,7 @@ namespace CatGames.CatVillage.Editor
     /// 보이지 않게 두고, 그 위에 새 그림의 층 넷을 칠한다:
     /// 바닥(풀의 변형 셋, 흙), 가장자리(길·물의 blob 47 조각), 표시(출입구의 발자국, 밭의 일군 흙, 들꽃),
     /// 키 큰 것(나무·덤불·집·울타리·좌판·꽃 덤불·돌·가로등·벤치, 고양이와 같은 순서).
-    /// 배치 규칙은 Art/Pipeline/make_village.py 의 compose_village 와 같다. 새 그림이 아직 없는 칸(농장의 3×2 집과 문, 막힌 길)은 임시 타일을 그대로 그림 층에 둔다.
+    /// 배치 규칙은 Art/Pipeline/make_village.py 의 compose_village 와 같다. 임시 타일은 그림 층에 두지 않는다 (M10g S2): 그림이 없는 모양의 지도면 멈춘다.
     /// 그림은 먼저 Build Painted Art 로 들여와 있어야 한다. 같은 지도면 같은 층이 나온다.
     /// </summary>
     internal static class PaintedRegions
@@ -74,9 +74,20 @@ namespace CatGames.CatVillage.Editor
         /// </summary>
         internal const float HouseSortLift = 0.02f;
 
-        // 집 한 채의 그림(SPR_House_Pink)이 덮는 덩어리: 4×2 칸. 발은 아래 줄의 가로 가운데다.
+        // 이웃집의 그림(SPR_House_Pink)이 덮는 덩어리: 4×2 칸. 발은 아래 줄의 가로 가운데다.
+        private const string NeighborHouseSprite = "SPR_House_Pink";
         private const int HouseWidthCells = 4;
         private const int HouseHeightCells = 2;
+
+        // 농장의 내 집(SPR_House_Home)이 덮는 덩어리: 3×2 칸이고 아래 줄의 가운데가 문이다 (M10g §5.2).
+        // 발은 이웃집과 달리 덩어리의 아랫변(문 칸의 아랫변)이다: 문 앞에 선 고양이는 집의 앞이고, 문 칸에 드는 순간 집의 뒤가 되어 어두운 문 안으로 사라진다.
+        private const string HomeHouseSprite = "SPR_House_Home";
+        private const int HomeWidthCells = 3;
+        private const int HomeHeightCells = 2;
+        private const float HomeFeetDrop = -0.5f;
+
+        // 닫힌 나무 문의 발은 칸의 가운데보다 이만큼 아래다: 가운데에 세우면 문 칸의 발자국이 문살 밑으로 반쯤 비어져 나온다.
+        internal const float GateFeetDrop = -0.25f;
 
         // 지형 글자 (PlaceholderRegions.TryGetTerrain 과 같다).
         private const char GrassSymbol = 'g';
@@ -168,8 +179,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderRegions.RegionSpec spec,
             Region region,
             Transform grid,
-            Tilemap[] hiddenLayers,
-            PlaceholderArt.TileSet tiles)
+            Tilemap[] hiddenLayers)
         {
             var terrain = LoadRequiredAsset<PaintedTerrain>(TerrainPath);
             Tilemap ground = CreateLayer(grid, GroundLayerName, GroundOrder, false);
@@ -188,7 +198,7 @@ namespace CatGames.CatVillage.Editor
                     PlaceholderRegions.MarkerSpec marker = PlaceholderRegions.FindMarker(spec, symbol);
                     char floor = marker != null ? marker.Ground : symbol;
 
-                    ground.SetTile(cell, FloorFor(spec, floor, x, y, tiles));
+                    ground.SetTile(cell, FloorFor(spec, floor, x, y));
                     if (IsPathLike(floor))
                     {
                         edges.SetTile(cell, EdgeTile("PathEdge", Mask(spec, x, y, IsPathLike)));
@@ -208,15 +218,19 @@ namespace CatGames.CatVillage.Editor
                         marks.SetTile(cell, VillageTile(FlowerPatchSprite + Season.Spring));
                     }
 
-                    TileBase standing = marker != null ? MarkerTile(spec, marker, tiles) : TerrainTile(spec, symbol, x, y);
+                    TileBase standing = marker != null ? MarkerTile(spec, marker) : TerrainTile(spec, symbol, x, y);
                     if (standing != null)
                     {
                         tall.SetTile(cell, standing);
+                        if (marker != null && marker.Kind == PlaceholderRegions.MarkerKind.Gate)
+                        {
+                            tall.SetTransformMatrix(cell, Matrix4x4.Translate(new Vector3(0f, GateFeetDrop, 0f)));
+                        }
                     }
                 }
             }
 
-            PlaceHouses(spec, tall, tiles);
+            PlaceHouses(spec, tall);
             DressOutside(spec, ground, edges, tall);
 
             foreach (Tilemap hidden in hiddenLayers)
@@ -294,15 +308,12 @@ namespace CatGames.CatVillage.Editor
             return floor == WaterSymbol;
         }
 
-        private static TileBase FloorFor(PlaceholderRegions.RegionSpec spec, char floor, int x, int y, PlaceholderArt.TileSet tiles)
+        private static TileBase FloorFor(PlaceholderRegions.RegionSpec spec, char floor, int x, int y)
         {
             switch (floor)
             {
                 case SoilSymbol:
                     return VillageTile("SPR_Tile_Soil");
-                case DoorSymbol:
-                    // 농장 집의 문은 아직 새 그림이 없다. 임시 타일을 그대로 그린다.
-                    return tiles.Door;
                 case GrassSymbol:
                 case PathSymbol:
                 case WaterSymbol:
@@ -310,12 +321,13 @@ namespace CatGames.CatVillage.Editor
                 case WallSymbol:
                 case FenceSymbol:
                 case PortalSymbol:
+                case DoorSymbol:
                 case PlaceholderRegions.FlowerBushSymbol:
                 case PlaceholderRegions.RockSymbol:
                 case PlaceholderRegions.LampSymbol:
                 case PlaceholderRegions.BenchSymbol:
                 case PlaceholderRegions.FlowerPatchSymbol:
-                    // 길·물의 가장자리 조각은 테두리가 투명해 아래의 풀이 비친다.
+                    // 길·물의 가장자리 조각은 테두리가 투명해 아래의 풀이 비친다. 문 칸에는 길의 끝 조각이 깔리고 집의 그림이 덮는다.
                     return GrassTile(Season.Spring, VariantIndex(x, y));
                 default:
                     throw new InvalidOperationException(spec.Id + " 지역: 바깥 그림이 없는 지형 글자다: '" + floor + "'");
@@ -323,7 +335,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 마커 칸에 서는 것. 스폰과 출입구는 서는 것이 없다.
-        private static TileBase MarkerTile(PlaceholderRegions.RegionSpec spec, PlaceholderRegions.MarkerSpec marker, PlaceholderArt.TileSet tiles)
+        private static TileBase MarkerTile(PlaceholderRegions.RegionSpec spec, PlaceholderRegions.MarkerSpec marker)
         {
             switch (marker.Kind)
             {
@@ -341,8 +353,8 @@ namespace CatGames.CatVillage.Editor
                 case PlaceholderRegions.MarkerKind.ShippingBin:
                     return VillageTile("SPR_ShippingBin_Closed");
                 case PlaceholderRegions.MarkerKind.Gate:
-                    // 막힌 길은 아직 새 그림이 없다. 열면 지역이 이 층의 타일도 치운다 (Region.OpenPortalTo).
-                    return tiles.GateClosed;
+                    // 닫힌 나무 문. 열면 지역이 이 층의 타일도 치운다 (Region.OpenPortalTo).
+                    return VillageTile("SPR_Gate_Closed");
                 default:
                     throw new InvalidOperationException(spec.Id + " 지역: 바깥 그림이 없는 마커다: " + marker.Kind);
             }
@@ -451,15 +463,13 @@ namespace CatGames.CatVillage.Editor
             return TryGetSymbol(spec, x, y, out char symbol) && symbol == FenceSymbol;
         }
 
-        // 벽(H)의 덩어리(4-이웃)마다: 4×2 이고 안의 칸이 벽이나 막는 마커뿐이면 집 그림 한 장, 아니면 칸마다 임시 벽 타일.
-        // 집 그림은 덩어리의 왼쪽 위 칸에 두고 칸의 변환으로 발을 아래 줄의 가로 가운데로 옮긴다. 위 칸에 두는 것은
-        // 개별 정렬이 칸의 자리로 앞뒤를 정해서다: 아래 줄의 게시판·좌판(같은 덩어리 안)이 집보다 앞에 그려진다.
-        private static void PlaceHouses(PlaceholderRegions.RegionSpec spec, Tilemap tall, PlaceholderArt.TileSet tiles)
+        // 벽(H)의 덩어리(4-이웃)마다 집 그림 한 장: 4×2 이고 안의 칸이 벽이나 막는 마커뿐이면 이웃집, 3×2 이고 아래 줄의 가운데가 문이면 내 집이다.
+        // 다른 모양이면 그릴 그림이 없으니 멈춘다 (임시 벽 타일로 물러서지 않는다).
+        private static void PlaceHouses(PlaceholderRegions.RegionSpec spec, Tilemap tall)
         {
             int width = spec.Rows[0].Length;
             int height = spec.Rows.Length;
             var visited = new bool[width, height];
-            TileBase house = VillageTile("SPR_House_Pink");
             for (int y = 0; y < height; y++)
             {
                 for (int x = 0; x < width; x++)
@@ -469,24 +479,32 @@ namespace CatGames.CatVillage.Editor
                         continue;
                     }
 
-                    List<Vector2Int> block = CollectWalls(spec, x, y, visited);
-                    if (TryGetHouseRect(spec, block, out RectInt rect))
+                    RectInt rect = BoundsOf(CollectWalls(spec, x, y, visited));
+                    if (IsNeighborHouse(spec, rect))
                     {
-                        var anchor = new Vector3Int(rect.xMin, rect.yMax - 1, 0);
-                        tall.SetTile(anchor, house);
-
-                        // 칸 (xMin, yMax-1) 의 가운데에서 덩어리 아래 줄 가로 가운데로.
-                        var offset = new Vector3(HouseWidthCells * 0.5f - 0.5f, -(HouseHeightCells - 1) + HouseSortLift, 0f);
-                        tall.SetTransformMatrix(anchor, Matrix4x4.Translate(offset));
-                        continue;
+                        PlaceHouse(tall, rect, NeighborHouseSprite, HouseSortLift);
                     }
-
-                    foreach (Vector2Int cell in block)
+                    else if (IsHomeHouse(spec, rect))
                     {
-                        tall.SetTile(new Vector3Int(cell.x, cell.y, 0), tiles.Wall);
+                        PlaceHouse(tall, rect, HomeHouseSprite, HomeFeetDrop);
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(
+                            spec.Id + " 지역: 집 그림이 없는 벽 덩어리다: (" + rect.xMin + ", " + rect.yMin + ") 의 " + rect.width + "×" + rect.height);
                     }
                 }
             }
+        }
+
+        // 집 그림은 덩어리의 왼쪽 위 칸에 두고 칸의 변환으로 발을 아래 줄의 가로 가운데(에서 feetLift 만큼 위)로 옮긴다. 위 칸에 두는 것은
+        // 아래 줄의 칸을 같은 덩어리 안의 게시판·좌판이 쓰기 때문이다. 앞뒤는 옮긴 발의 자리로 가린다.
+        private static void PlaceHouse(Tilemap tall, RectInt rect, string spriteName, float feetLift)
+        {
+            var anchor = new Vector3Int(rect.xMin, rect.yMax - 1, 0);
+            tall.SetTile(anchor, VillageTile(spriteName));
+            var offset = new Vector3(rect.width * 0.5f - 0.5f, -(rect.height - 1) + feetLift, 0f);
+            tall.SetTransformMatrix(anchor, Matrix4x4.Translate(offset));
         }
 
         private static List<Vector2Int> CollectWalls(PlaceholderRegions.RegionSpec spec, int startX, int startY, bool[,] visited)
@@ -514,7 +532,7 @@ namespace CatGames.CatVillage.Editor
             return block;
         }
 
-        private static bool TryGetHouseRect(PlaceholderRegions.RegionSpec spec, List<Vector2Int> block, out RectInt rect)
+        private static RectInt BoundsOf(List<Vector2Int> block)
         {
             int minX = int.MaxValue;
             int minY = int.MaxValue;
@@ -528,7 +546,37 @@ namespace CatGames.CatVillage.Editor
                 maxY = Math.Max(maxY, cell.y);
             }
 
-            rect = new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
+            return new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
+        }
+
+        // 벽 다섯 칸과 아래 줄 가운데의 문.
+        private static bool IsHomeHouse(PlaceholderRegions.RegionSpec spec, RectInt rect)
+        {
+            if (rect.width != HomeWidthCells || rect.height != HomeHeightCells)
+            {
+                return false;
+            }
+
+            var door = new Vector2Int(rect.xMin + HomeWidthCells / 2, rect.yMin);
+            for (int y = rect.yMin; y < rect.yMax; y++)
+            {
+                for (int x = rect.xMin; x < rect.xMax; x++)
+                {
+                    char symbol = SymbolAt(spec, x, y);
+                    PlaceholderRegions.MarkerSpec marker = PlaceholderRegions.FindMarker(spec, symbol);
+                    bool isDoor = marker != null && marker.Kind == PlaceholderRegions.MarkerKind.Portal && marker.Ground == DoorSymbol;
+                    if (new Vector2Int(x, y) == door ? !isDoor : symbol != WallSymbol)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static bool IsNeighborHouse(PlaceholderRegions.RegionSpec spec, RectInt rect)
+        {
             if (rect.width != HouseWidthCells || rect.height != HouseHeightCells
                 || SymbolAt(spec, rect.xMin, rect.yMax - 1) != WallSymbol)
             {

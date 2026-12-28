@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.U2D;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
@@ -277,6 +278,20 @@ namespace CatGames.CatVillage.Editor.Tests
                 string[] dependencies = AssetDatabase.GetDependencies(scene, false);
                 CollectionAssert.Contains(dependencies, gearPath, scene + " 이 새 톱니를 쓰지 않는다");
                 CollectionAssert.DoesNotContain(dependencies, PlaceholderIconsFolder + "SPR_Icon_Gear.png", scene + " 에 임시 톱니가 남았다");
+            }
+        }
+
+        [Test]
+        public void Weather_GameScene_UsesPaintedIcons()
+        {
+            // HUD 의 날씨 그림 셋 (M10g S2). 어느 날씨에 어느 그림인지는 WeatherHudTests 가 이름으로 본다 (임시 그림과 이름이 같다).
+            string[] dependencies = AssetDatabase.GetDependencies(GameScenePath, false);
+            foreach (Weather weather in Enum.GetValues(typeof(Weather)))
+            {
+                string path = PaintedIcons.SpritePath("Weather" + weather);
+                Assert.IsTrue(PaintedIcons.IsPainted("Weather" + weather), "화풍 그림의 목록에 없다: " + weather);
+                CollectionAssert.Contains(dependencies, path, "Game 씬이 새 날씨 그림을 쓰지 않는다");
+                CollectionAssert.DoesNotContain(dependencies, PlaceholderSeasons.GetWeatherIconPath(weather), "Game 씬에 임시 날씨 그림이 남았다");
             }
         }
 

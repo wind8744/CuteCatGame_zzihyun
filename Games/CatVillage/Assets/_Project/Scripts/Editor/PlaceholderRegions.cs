@@ -693,7 +693,7 @@ namespace CatGames.CatVillage.Editor
             // 바깥 지역은 새 그림의 층으로 그린다. 지형의 세 층은 칸의 뜻과 이름을 갖고 보이지 않는다.
             if (!spec.IsIndoor)
             {
-                PaintedRegions.Dress(spec, region, gridObject.transform, new[] { ground, obstacles, farmSoil }, tiles);
+                PaintedRegions.Dress(spec, region, gridObject.transform, new[] { ground, obstacles, farmSoil });
             }
 
             SetString(region, "_id", spec.Id);

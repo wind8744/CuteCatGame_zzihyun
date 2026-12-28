@@ -274,31 +274,37 @@ def aging_shelf():
 
 # ---------- 오두막 (추천안 B) ----------
 
-def _wall(p, x0, y0, x1, base):
+WALL_FOOT = (232, 212, 180)
+
+
+def _wall(p, x0, y0, x1, base, color=WALL, line_color=WALL_LINE, foot_color=WALL_FOOT):
+    """널판 벽과 아랫단의 띠. 색을 주지 않으면 오두막의 색이다 (집은 make_home 이 제 색으로 부른다)."""
     def planks(d):
         x = x0 + 24
         while x < x1 - 6:
-            line(d, [(x, y0), (x, base)], WALL_LINE)
+            line(d, [(x, y0), (x, base)], line_color)
             x += 24
-        band(d, x0, base - 11, x1, base, (232, 212, 180))
-    p.shape(rect(x0, y0, x1, base), WALL, planks)
+        band(d, x0, base - 11, x1, base, foot_color)
+    p.shape(rect(x0, y0, x1, base), color, planks)
 
 
-def _roof(p, ex0, ex1, eave, rx0, rx1, ridge):
-    """앞에서 본 지붕: 처마(ex0..ex1, eave)에서 용마루(rx0..rx1, ridge)까지의 사다리꼴, 비늘 두 줄."""
+def _roof(p, ex0, ex1, eave, rx0, rx1, ridge, color=ROOF, line_color=ROOF_LINE, rows=(0.36, 0.66)):
+    """앞에서 본 지붕: 처마(ex0..ex1, eave)에서 용마루(rx0..rx1, ridge)까지의 사다리꼴, 비늘 줄 (rows 는 용마루에서 처마까지의 비율).
+    색을 주지 않으면 오두막의 치즈색이다."""
     def tiles(d):
-        band(d, 0, eave - 11, p.w, eave, ROOF_LINE)
-        for row, y in enumerate((ridge + (eave - ridge) * 0.36, ridge + (eave - ridge) * 0.66)):
+        band(d, 0, eave - 11, p.w, eave, line_color)
+        for row, t in enumerate(rows):
+            y = ridge + (eave - ridge) * t
             x = ex0 - 10 + (row * 17)
             while x < ex1:
-                d.arc(S(x, y - 9, x + 34, y + 9), 0, 180, fill=ROOF_LINE, width=int(round(2.0 * SS)))
+                d.arc(S(x, y - 9, x + 34, y + 9), 0, 180, fill=line_color, width=int(round(2.0 * SS)))
                 x += 34
-    p.shape(poly((ex0, eave), (rx0, ridge), (rx1, ridge), (ex1, eave)), ROOF, tiles)
+    p.shape(poly((ex0, eave), (rx0, ridge), (rx1, ridge), (ex1, eave)), color, tiles)
 
 
-def _ridge(p, x0, x1, y):
+def _ridge(p, x0, x1, y, color=ROOF_LINE):
     """용마루: 지붕 꼭대기에 얹은 둥근 기와 한 줄."""
-    p.shape(rect(x0 - 7, y - 5, x1 + 7, y + 6, 5), ROOF_LINE)
+    p.shape(rect(x0 - 7, y - 5, x1 + 7, y + 6, 5), color)
 
 
 def _flower_box(p, cx, y, w):
