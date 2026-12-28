@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using UnityEngine.UI;
@@ -98,8 +99,21 @@ namespace CatGames.CatVillage.Tests
         private const float PinAside = 0.05f;
         private const float PinAboveMat = 0.2f;
 
-        // 목표 판의 시간을 흘리는 걸음 (초).
+        // 목표 판의 시간을 흘리는 걸음 (초) 과, 할당을 재는 한 프레임 (초).
         private const float PlateStep = 0.25f;
+        private const float PlateFrame = 0.01f;
+
+        // 글을 보이는 시간의 앞뒤로 두는 여유 (초): 시험이 세는 시간과 판이 센 시간이 몇 프레임 어긋나도 된다.
+        private const float PlateSlack = 1f;
+
+        // 창을 닫은 뒤, 접힌 판이 튀지 않는지 지켜보는 프레임. 접힌 판의 폭이 달라져도 되는 양 (단위).
+        private const int CloseWatchFrames = 40;
+        private const float FoldedWidthSlack = 0.5f;
+        private const float FoldedShare = 0.7f;
+
+        // 책장의 앞 (판 밑), 화덕의 앞 (오른손의 처음 집에서는 판 밖).
+        private static readonly Vector2Int s_belowBookshelf = new Vector2Int(3, 5);
+        private static readonly Vector2Int s_belowStove = new Vector2Int(6, 5);
 
         // 고양이의 몸 (발에서 좌우, 위로. 칸). GuidePointer 가 고양이를 피할 때 쓰는 크기와 같다.
         private const float CatHalfWidth = 0.32f;
@@ -881,7 +895,7 @@ namespace CatGames.CatVillage.Tests
 
         [UnityTest]
         public IEnumerator GoalPlate_FoldedInTheHome_CoversNoStationOrMark_WithTheWidestWords(
-            [ValueSource(nameof(Phones))] Vector3Int screen,
+            [ValueSource(nameof(Screens))] Vector3Int screen,
             [Values(false, true)] bool isMirrored,
             [Values(BaseLevel, ExpandedLevel)] int level,
             [Values(KoreanCode, EnglishCode)] string locale)
@@ -893,14 +907,11 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             CameraFollow follow = FindFollow();
             Camera camera = follow.GetComponent<Camera>();
-            ControlSettings controls = Controls();
             GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
             GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
             var plateRect = (RectTransform)Hud().Find(GoalPlatePath);
             Assert.IsNotNull(plateRect, "목표 판이 없다");
             ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
-            Sprite cornerSprite = mark.GetComponentInChildren<SpriteRenderer>(true).sprite;
-            float reach = cornerSprite.pivot.x / cornerSprite.pixelsPerUnit + controls.MarkPulseDistance;
             string where = Label(screen, isMirrored, level) + " " + locale;
 
             StandFacing(_middle, Vector2Int.down);
@@ -938,9 +949,8 @@ namespace CatGames.CatVillage.Tests
                 follow.SnapToTarget();
                 Canvas.ForceUpdateCanvases();
                 Rect now = WorldRectOf(camera, plateRect);
-                Rect outline = mark.Outline;
-                Rect strokes = Rect.MinMaxRect(outline.xMin - reach, outline.yMin - reach, outline.xMax + reach, outline.yMax + reach);
-                Assert.IsTrue(plate.IsFolded, where + " " + name + ": 시설을 겨누는데 판이 펴졌다");
+                Rect strokes = mark.Strokes;
+                Assert.IsTrue(plate.IsFolded, where + " " + name + ": 글을 보일 시간이 다했는데 판이 펴졌다");
                 Assert.AreEqual(folded.width, now.width, Exact, where + " " + name + ": 겨누는 동안 접힌 판의 폭이 달라졌다");
                 Assert.IsFalse(now.Overlaps(strokes), where + " " + name + ": 접힌 판 " + Describe(now) + " 이 꺾쇠의 획 " + Describe(strokes) + " 을 덮는다");
                 Assert.IsFalse(now.Overlaps(mark.Area), where + " " + name + ": 접힌 판 " + Describe(now) + " 이 대상의 그림 " + Describe(mark.Area) + " 을 덮는다");
@@ -956,6 +966,342 @@ namespace CatGames.CatVillage.Tests
             {
                 Assert.Greater(openCovers, 0, where + ": 전제: 오른손의 처음 집에서 펴진 가장 넓은 판은 시설이나 꺾쇠를 덮는다 (그래서 접는다)");
             }
+        }
+
+        // ------------------------------------------------------------------ M10g 의 재리뷰 뒤에 고친 것: 목표 판은 겨눈 것을 덮을 때만 접힌다
+
+        [UnityTest]
+        public IEnumerator GoalPlate_InTheHome_FoldsForAnAim_OnlyWhenItsWordsWouldCoverIt(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(BaseLevel, ExpandedLevel)] int level)
+        {
+            // 동작 버튼이 할 일을 낸다고 접지 않는다: 펴진 판 (가장 넓은 글) 이 그 꺾쇠의 획을 실제로 덮을 때만 접는다.
+            // 왼손의 처음 집처럼 방이 판의 반대쪽에 붙으면 어느 시설을 겨눠도 펴진 채다. 침대의 꺾쇠는 판 밑이 아니다 (깨어난 자리에서 글이 접히지 않는다).
+            yield return LoadFramedHome(screen, isMirrored, level, true);
+            SelectLocale(EnglishCode);
+            yield return null;
+            CameraFollow follow = FindFollow();
+            Camera camera = follow.GetComponent<Camera>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            var plateRect = (RectTransform)Hud().Find(GoalPlatePath);
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            string where = Label(screen, isMirrored, level);
+
+            yield return StandClear(mark, where);
+            follow.SnapToTarget();
+            KoreanLayoutTests.ShowWidestGuideGoal(out _);
+            Canvas.ForceUpdateCanvases();
+            Rect open = WorldRectOf(camera, plateRect);
+            Vector3 openFrom = camera.transform.position;
+            var covered = new StringBuilder();
+            int folds = 0;
+            bool isBedCovered = false;
+            foreach ((string name, Vector2Int stand, Vector2Int facing) in s_aims)
+            {
+                // 글을 보일 시간을 다시 채운다 (아침). 겨누는 것이 없으니 펴진다.
+                yield return StandClear(mark, where + " " + name);
+                ShowMorning();
+                Assert.IsFalse(plate.IsFolded, where + " " + name + ": 전제: 겨누는 것이 없는 아침에 판이 펴져 있다");
+
+                StandFacing(stand, facing);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(mark.IsVisible, where + " " + name + ": 전제: 꺾쇠가 떴다");
+                follow.SnapToTarget();
+                Vector3 moved = camera.transform.position - openFrom;
+                var openNow = new Rect(open.x + moved.x, open.y + moved.y, open.width, open.height);
+                bool isCovered = openNow.Overlaps(mark.Strokes);
+                PassPlate(plate, PlateStep * 2f);
+                Assert.AreEqual(
+                    isCovered, plate.IsFolded,
+                    where + " " + name + ": 펴진 판 " + Describe(openNow) + " 과 꺾쇠의 획 " + Describe(mark.Strokes) + " 이 "
+                    + (isCovered ? "겹치는데 판이 펴져 있다" : "겹치지 않는데 판이 접혔다"));
+                if (isCovered)
+                {
+                    folds++;
+                    covered.Append(' ').Append(name);
+                    isBedCovered |= name.StartsWith("bed", StringComparison.Ordinal);
+                }
+            }
+
+            Debug.Log(LogPrefix + where + " open goal plate " + Describe(open) + " folds for " + folds + "/" + s_aims.Length + " aims:" + covered);
+            Assert.IsFalse(isBedCovered, where + ": 펴진 판이 침대의 꺾쇠를 덮는다 (깨어난 자리에서 아침의 글이 접힌다)");
+            if (screen.x != TabletWidth && level == BaseLevel)
+            {
+                if (isMirrored)
+                {
+                    Assert.AreEqual(0, folds, where + ": 왼손의 처음 집에서는 펴진 판이 어느 꺾쇠도 덮지 않는데 접혔다");
+                }
+                else
+                {
+                    Assert.Greater(folds, 0, where + ": 전제: 오른손의 처음 집에서는 판 밑의 시설이 있다");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_CoveringAnAim_OpensWhenPressed_AndDoesNotBlinkBetweenSteps()
+        {
+            // 오른손 16:9 의 처음 집: 책장은 펴진 판 밑이다.
+            var screen = new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0);
+            yield return LoadFramedHome(screen, false, BaseLevel, true);
+            CameraFollow follow = FindFollow();
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            var plateRect = (RectTransform)Hud().Find(GoalPlatePath);
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            yield return StandClear(mark, "가운데");
+            follow.SnapToTarget();
+            KoreanLayoutTests.ShowWidestGuideGoal(out float widest);
+            string words = plate.Text;
+
+            yield return Aim(s_belowBookshelf, mark, follow);
+            PassPlate(plate, PlateStep + guide.GoalFoldSeconds);
+            Assert.IsTrue(plate.IsFolded, "전제: 책장을 겨누면 그것을 덮는 판이 접힌다");
+            Assert.AreNotEqual(words, plate.ShownText, "접힌 판에 글이 그대로다");
+
+            // 겨누는 채로 오래 있어도 글을 보일 시간은 닳지 않는다. 그 채로 판을 누르면 글이 펴지고, 그 시간만큼 보인 뒤 다시 접힌다.
+            PassPlate(plate, guide.RoomGoalSeconds * 2f);
+            Assert.IsTrue(ExecuteEvents.ExecuteHierarchy(
+                plateRect.Find(GoalTapName).gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerClickHandler) != null, "판의 누르는 자리가 누름을 받지 않았다");
+            Assert.IsTrue(mark.IsVisible, "전제: 누른 뒤에도 책장을 겨누고 있다");
+            Assert.IsFalse(plate.IsFolded, "겨누는 중에 판을 눌렀는데 글이 펴지지 않았다");
+            Assert.AreEqual(words, plate.ShownText);
+            Assert.AreEqual(widest, plateRect.rect.width, PixelSlack, "눌러 편 판의 폭이 펴진 폭이 아니다");
+            PassPlate(plate, guide.RoomGoalSeconds - 2f * PlateStep);
+            Assert.IsFalse(plate.IsFolded, "눌러 편 글이 그 시간을 채우기 전에 접혔다");
+            PassPlate(plate, 3f * PlateStep + guide.GoalFoldSeconds);
+            Assert.IsTrue(plate.IsFolded, "눌러 편 글이 그 시간이 지났는데 접히지 않았다");
+
+            // 물러서서 다시 채운다 (아침). 책장으로 돌아가 접힌 뒤: 한두 걸음 떨어졌다 돌아오는 사이에는 펴지지 않는다 (깜박이지 않는다).
+            yield return StandClear(mark, "가운데");
+            ShowMorning();
+            Assert.IsFalse(plate.IsFolded, "전제: 아침에 펴진다");
+            yield return Aim(s_belowBookshelf, mark, follow);
+            PassPlate(plate, PlateStep + guide.GoalFoldSeconds);
+            Assert.IsTrue(plate.IsFolded, "전제: 다시 접혔다");
+            // 판은 제 Update 로도 시간을 센다 (서고 겨누는 네 프레임). 프레임의 길이를 정해 두고 그만큼을 뺀다.
+            Time.captureDeltaTime = PlateFrame;
+            float shortWhile = guide.GoalUnfoldSeconds - 10f * PlateFrame;
+            Assert.Greater(shortWhile, guide.GoalUnfoldSeconds * 0.5f, "전제: 다시 펴기까지 기다리는 시간이 있다");
+            for (int i = 0; i < 3; i++)
+            {
+                yield return StandClear(mark, "걸음 " + i);
+                for (float passed = 0f; passed < shortWhile; passed += PlateFrame)
+                {
+                    plate.Advance(PlateFrame);
+                    Assert.IsTrue(plate.IsFolded, "걸음 " + i + ": 꺾쇠가 잠깐 사라진 사이 (" + Format(passed) + " 초) 에 판이 펴졌다");
+                }
+
+                yield return Aim(s_belowBookshelf, mark, follow);
+                plate.Advance(PlateFrame);
+                Assert.IsTrue(plate.IsFolded, "걸음 " + i + ": 돌아와 겨눴는데 판이 펴져 있다");
+            }
+
+            // 접혀 있는 동안에는 글을 보일 시간이 닳지 않는다: 책장을 오래 겨누다 떠나도 남은 시간만큼 글이 보인다.
+            PassPlate(plate, guide.RoomGoalSeconds * 2f);
+            Assert.IsTrue(plate.IsFolded, "전제: 책장을 겨누는 동안 접혀 있다");
+
+            // 화덕은 판 밖이다: 책장에서 화덕으로 가면 기다린 뒤에 펴지고, 남은 시간이 지나면 접힌다.
+            yield return Aim(s_belowStove, mark, follow);
+            PassPlate(plate, guide.GoalUnfoldSeconds + PlateFrame);
+            Assert.IsFalse(plate.IsFolded, "판 밖의 화덕을 겨누는데 판이 접혀 있다");
+            Assert.AreEqual(words, plate.ShownText);
+            PassPlate(plate, guide.RoomGoalSeconds + guide.GoalFoldSeconds + PlateStep);
+            Assert.IsTrue(plate.IsFolded, "글을 보일 시간이 다했는데 접히지 않았다");
+            yield return StandClear(mark, "가운데");
+            PassPlate(plate, guide.GoalUnfoldSeconds * 4f);
+            Assert.IsTrue(plate.IsFolded, "시간이 다한 판이 물러서자 다시 펴졌다");
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_WakingByTheBed_ShowsItsWordsForTheWholeTime(
+            [ValueSource(nameof(Phones))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+        {
+            // 고양이는 늘 침대의 이웃 칸에서 깬다: 동작 버튼이 잠자기를 내고 침대에 꺾쇠가 뜬다. 그래도 아침의 글은 제 시간만큼 보인다.
+            yield return LoadFramedHome(screen, isMirrored, BaseLevel, false);
+            Time.captureDeltaTime = FrameSeconds;
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            string where = Label(screen, isMirrored, BaseLevel);
+            Services.Get<EventBus>().Publish(new GuideGoalChanged(GuideGoalKind.Harvest, string.Empty, 2, 4, ActionKind.Harvest, false));
+            string words = plate.Text;
+            PassPlate(plate, guide.RoomGoalSeconds + guide.GoalFoldSeconds + PlateStep);
+            Assert.IsTrue(plate.IsFolded, where + ": 전제: 자기 전에 글을 보일 시간이 다해 접혀 있다");
+
+            yield return Sleep();
+            Assert.IsFalse(plate.IsFolded, where + ": 아침에 판이 접힌 채다");
+            yield return WatchPlateStayOpen(plate, mark, guide, ActionKind.Sleep, words, where);
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_ContinuingByTheBed_ShowsItsWordsForTheWholeTime(
+            [ValueSource(nameof(Phones))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+        {
+            // 이어하기의 첫 화면: 침대 곁 (깨어난 자리) 에서 불러온다. 안내가 켜진 저장이라 목표가 뜬다.
+            yield return LoadFramedHome(screen, isMirrored, BaseLevel, true);
+            Assert.IsTrue(World.PlaceAtWakeSpot(), "전제: 깨어나는 자리로 옮겼다");
+            Vector2Int wake = PlayerCell;
+            _view.End();
+            _view = null;
+            Time.timeScale = 1f;
+            yield return LoadHome(
+                false, wake, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(BaseLevel), GuideSectionId, FirstDayGuideJson);
+            Time.captureDeltaTime = FrameSeconds;
+            yield return BeginView(screen, isMirrored);
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            string where = Label(screen, isMirrored, BaseLevel);
+            yield return PlayModeTestHelpers.WaitUntil(() => plate.IsVisible, where + ": 첫날의 목표가 뜸");
+            Assert.IsFalse(plate.IsFolded, where + ": 이어하기의 첫 화면에서 판이 접힌 채다");
+            yield return WatchPlateStayOpen(plate, mark, guide, ActionKind.Sleep, plate.Text, where);
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_WithACompanionOrADishInHand_DoesNotFoldWhenTheCatStops()
+        {
+            // 함께 다니는 친구는 집에 따라와 고양이가 멈추면 곧 동작 버튼에 뜬다 (옅은 제안). 요리를 들면 먹기가 뜬다 (대상이 없다).
+            // 어느 것도 판 밑의 것을 겨눈 것이 아니다: 설 때마다 접히지 않는다.
+            var screen = new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0);
+            string pets = PlayModeTestHelpers.PetsJson(
+                PlayModeTestHelpers.SparrowPetId, PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, FriendBond, FirstDay));
+            string dish = PlayModeTestHelpers.InventoryJson(Inventory.NoSelection, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.FishSkewerItemId, 1));
+            yield return LoadPets(
+                false, PlayModeTestHelpers.HomeRegionId, _middle, SecondDay, dish, pets,
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(BaseLevel));
+            Time.captureDeltaTime = FrameSeconds;
+            yield return BeginView(screen, false);
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            PetController petController = UnityEngine.Object.FindAnyObjectByType<PetController>();
+            Assert.IsTrue(petController.IsFollowing, "전제: 친구가 따라다닌다");
+            Services.Get<EventBus>().Publish(new GuideGoalChanged(GuideGoalKind.Harvest, string.Empty, 2, 4, ActionKind.Harvest, false));
+            string words = plate.Text;
+
+            StandFacing(_middle, Vector2Int.down);
+            yield return WatchPlateStayOpen(plate, mark, guide, ActionKind.Pet, words, "곁의 친구");
+
+            // 요리를 든다: 먹기가 뜨고 꺾쇠는 없다.
+            ShowMorning();
+            Assert.IsFalse(plate.IsFolded, "전제: 다시 채우면 펴진다");
+            SelectItem(PlayModeTestHelpers.FishSkewerItemId);
+            yield return PlayModeTestHelpers.WaitUntil(() => Player.Offer.Kind == ActionKind.Eat, "요리를 들어 먹기가 뜸");
+            yield return null;
+            Assert.IsFalse(mark.IsVisible, "전제: 먹기에는 꺾쇠가 없다");
+            PassPlate(plate, guide.RoomGoalSeconds - PlateSlack);
+            Assert.AreEqual(ActionKind.Eat, Player.Offer.Kind, "전제: 아직 요리를 들고 있다");
+            Assert.IsFalse(plate.IsFolded, "요리를 들고 섰다고 판이 접혔다");
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_FoldedOverAStation_StaysFoldedWhenItsWindowCloses()
+        {
+            // 책장 앞에서 도감을 열었다 닫는다. 창이 떠 있는 동안에는 꺾쇠가 없고, 닫는 프레임에 조작이 먼저 풀린다:
+            // 그 사이에 판이 한 프레임 펴졌다 접히며 튀지 않는다. 창이 떠 있는 동안 수가 올라도 같다.
+            var screen = new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0);
+            yield return LoadFramedHome(screen, false, BaseLevel, false);
+            Time.captureDeltaTime = FrameSeconds;
+            EventBus bus = Services.Get<EventBus>();
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            var plateRect = (RectTransform)Hud().Find(GoalPlatePath);
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            bus.Publish(new GuideGoalChanged(GuideGoalKind.Harvest, string.Empty, 2, 4, ActionKind.Harvest, false, 4, 5));
+            float openWidth = plateRect.rect.width;
+            StandFacing(s_belowBookshelf, Vector2Int.up);
+            yield return PlayModeTestHelpers.WaitUntil(() => plate.IsFolded, "책장을 겨눠 그것을 덮는 판이 접힘");
+            yield return WaitSeconds(guide.GoalFoldSeconds * 2f);
+            Assert.IsTrue(mark.IsVisible, "전제: 책장에 꺾쇠가 떠 있다");
+            float foldedWidth = plateRect.rect.width;
+            Assert.Less(foldedWidth, openWidth * FoldedShare, "전제: 접힌 판이 좁다");
+
+            yield return OpenAlmanac();
+            yield return null;
+            Assert.IsFalse(mark.IsVisible, "전제: 창이 떠 있는 동안에는 꺾쇠가 없다");
+            bus.Publish(new GuideGoalChanged(GuideGoalKind.Harvest, string.Empty, 3, 4, ActionKind.Harvest, false, 4, 5));
+            Assert.IsTrue(plate.IsFolded, "창이 떠 있는 동안 수가 오르자 접힌 판이 펴졌다");
+            PlayModeTestHelpers.Click(AlmanacWindow, CloseButtonName);
+            int seen = 0;
+            for (int frame = 0; frame < CloseWatchFrames; frame++)
+            {
+                Assert.IsTrue(plate.IsFolded, "창을 닫은 뒤 " + frame + " 번째 프레임에 판이 펴졌다 (꺾쇠 " + (mark.IsVisible ? "있음" : "없음") + ")");
+                Assert.LessOrEqual(plateRect.rect.width, foldedWidth + FoldedWidthSlack, "창을 닫은 뒤 " + frame + " 번째 프레임에 판의 폭이 튀었다");
+                seen += mark.IsVisible ? 1 : 0;
+                yield return null;
+            }
+
+            Assert.IsFalse(AlmanacWindow.IsOpen, "전제: 창이 닫혔다");
+            Assert.Greater(seen, 0, "전제: 창을 닫자 책장의 꺾쇠가 돌아왔다");
+            Assert.AreEqual("3/4", plate.ShownText, "접힌 판의 수가 오르지 않았다");
+
+            // 글을 보일 시간은 남아 있었다: 물러서면 다시 펴진다 (시간이 다해 접혀 있던 것이 아니다).
+            StandFacing(_middle, Vector2Int.down);
+            yield return PlayModeTestHelpers.WaitUntil(() => !plate.IsFolded, "책장에서 물러서 판이 다시 펴짐");
+        }
+
+        [UnityTest]
+        public IEnumerator HomeGoalPlateAndPin_EveryFrame_AllocateNothing()
+        {
+            // 실내의 판: 펴진 채 (꺾쇠가 떠 있어 덮는지 잰다), 접히기 시작하는 프레임, 접히는 중, 접힌 뒤, 다시 펴기를 기다리는 동안. 실내의 핀: 문을 가리키는 동안.
+            var screen = new Vector3Int(PhoneView.WideWidth, PhoneView.WideHeight, 1);
+            yield return LoadFramedHome(screen, false, BaseLevel, true);
+            CameraFollow follow = FindFollow();
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            GuidePointer pointer = UnityEngine.Object.FindAnyObjectByType<GuidePointer>();
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            yield return StandClear(mark, "가운데");
+            follow.SnapToTarget();
+            KoreanLayoutTests.ShowWidestGuideGoal(out _);
+            Region home = World.CurrentRegion;
+            RegionPortal door = home.GetComponentInChildren<RegionPortal>(true);
+            Rect mat = home.CellArea(home.WorldToCell(door.transform.position));
+            Services.Get<EventBus>().Publish(new GuidePointerChanged(true, mat.center, mat.yMax, true, false, 0));
+            for (int i = 0; i < PinTicks; i++)
+            {
+                pointer.Advance(PinStep);
+            }
+
+            Assert.IsTrue(pointer.IsShown, "전제: 문을 가리키는 핀이 보인다");
+            Action pinLateUpdate = PrivateAction(pointer, "LateUpdate");
+            pinLateUpdate();
+            Assert.That(() => pinLateUpdate(), Is.Not.AllocatingGCMemory(), "실내의 핀의 LateUpdate");
+            Assert.That(() => pointer.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "실내의 핀이 흐르는 프레임");
+
+            // 꺾쇠는 시험이 알린다 (진짜 꺾쇠는 방의 가운데라 없다): 판의 제 Update 가 먼저 접지 않게, 알린 그 자리에서 잰다.
+            EventBus bus = Services.Get<EventBus>();
+            Camera camera = follow.GetComponent<Camera>();
+            Rect open = WorldRectOf(camera, (RectTransform)Hud().Find(GoalPlatePath));
+            Rect floor = home.CellArea(_middle);
+            bus.Publish(new ActionMarkChanged(true, floor));
+            plate.Advance(PlateFrame);
+            Assert.IsFalse(plate.IsFolded, "전제: 판 밖의 것을 겨누면 펴진 채다");
+            Assert.That(() => plate.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "펴진 판 (꺾쇠를 덮는지 잰다)");
+
+            // 한 번 접었다 펴 둔다 (글자 칸을 처음 켜고 끌 때의 등록은 한 번뿐이다).
+            bus.Publish(new ActionMarkChanged(true, open));
+            PassPlate(plate, guide.GoalFoldSeconds + PlateStep);
+            Assert.IsTrue(plate.IsFolded, "전제: 판 밑의 것을 겨눠 접혔다");
+            bus.Publish(new ActionMarkChanged(true, floor));
+            PassPlate(plate, guide.GoalUnfoldSeconds + PlateStep);
+            Assert.IsFalse(plate.IsFolded, "전제: 다시 펴졌다");
+
+            bus.Publish(new ActionMarkChanged(true, open));
+            Assert.IsFalse(plate.IsFolded, "전제: 아직 접히기 전이다");
+            Assert.That(() => plate.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "판이 접히기 시작하는 프레임");
+            Assert.IsTrue(plate.IsFolded, "전제: 판 밑의 것을 겨눠 접히기 시작했다");
+            Assert.That(() => plate.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "판이 접히는 중");
+            PassPlate(plate, guide.GoalFoldSeconds + PlateStep);
+            Assert.That(() => plate.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "접힌 판");
+
+            bus.Publish(new ActionMarkChanged(false, default));
+            Assert.That(() => plate.Advance(PlateFrame), Is.Not.AllocatingGCMemory(), "접힌 판이 다시 펴기를 기다리는 프레임");
+            Assert.IsTrue(plate.IsFolded, "전제: 아직 기다리는 중이다");
+            Action plateUpdate = PrivateAction(plate, "Update");
+            plateUpdate();
+            Assert.That(() => plateUpdate(), Is.Not.AllocatingGCMemory(), "판의 Update");
         }
 
         [UnityTest]
@@ -1094,6 +1440,73 @@ namespace CatGames.CatVillage.Tests
             }
 
             Debug.Log(LogPrefix + where + " outdoors, cells where the camera lowers less than with the whole cluster:" + summary);
+        }
+
+        // 겨누는 것이 없는 방의 가운데에 선다 (꺾쇠가 사라진 것이 판에 닿도록 두 프레임을 넘긴다).
+        private IEnumerator StandClear(ActionTargetMark mark, string where)
+        {
+            StandFacing(_middle, Vector2Int.down);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(mark.IsVisible, where + ": 전제: 방의 가운데에서는 겨누는 것이 없다");
+        }
+
+        // 그 칸에서 북쪽의 시설을 겨눈다 (꺾쇠가 뜬 것이 판에 닿도록 두 프레임을 넘기고, [정지] 의 카메라를 맞춘다).
+        private IEnumerator Aim(Vector2Int stand, ActionTargetMark mark, CameraFollow follow)
+        {
+            StandFacing(stand, Vector2Int.up);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(mark.IsVisible, "전제: " + stand + " 에서 시설을 겨눴다");
+            follow.SnapToTarget();
+        }
+
+        // 아침이 왔다고 알린다 (정산이 닫혔다): 실내의 판이 글을 보일 시간을 다시 채운다.
+        private static void ShowMorning()
+        {
+            Services.Get<EventBus>().Publish(new DayShown(DayShownKind.Slept, SecondDay, MorningMinute));
+        }
+
+        private static void PassPlate(GuideGoalPlate plate, float seconds)
+        {
+            for (float passed = 0f; passed < seconds; passed += PlateStep)
+            {
+                plate.Advance(Mathf.Min(PlateStep, seconds - passed));
+            }
+        }
+
+        private static IEnumerator WaitSeconds(float seconds)
+        {
+            for (float passed = 0f; passed < seconds; passed += Time.unscaledDeltaTime)
+            {
+                yield return null;
+            }
+        }
+
+        // 프레임을 흘리며 본다: 동작 버튼이 offered 를 내고 꺾쇠가 뜬 채로도, 판은 글을 보일 시간 (앞뒤 여유를 뺀) 내내 펴져 있고 그 뒤에 접힌다.
+        // 시험이 세는 시간은 판이 세는 것과 같은 셈이다 (긴 프레임은 자른다).
+        private IEnumerator WatchPlateStayOpen(
+            GuideGoalPlate plate, ActionTargetMark mark, GuideSettings guide, ActionKind offered, string words, string where)
+        {
+            float shown = 0f;
+            int aimedFrames = 0;
+            int frames = 0;
+            while (shown < guide.RoomGoalSeconds - PlateSlack)
+            {
+                Assert.IsFalse(
+                    plate.IsFolded,
+                    where + ": 글이 " + Format(shown) + " 초 보이고 접혔다 (제안 " + Player.Offer.Kind + ", 꺾쇠 " + (mark.IsVisible ? "있음" : "없음") + ")");
+                Assert.AreEqual(words, plate.ShownText, where + ": 판에 글이 보이지 않는다");
+                aimedFrames += Player.Offer.Kind == offered && mark.IsVisible ? 1 : 0;
+                frames++;
+                yield return null;
+                shown += Mathf.Min(Time.unscaledDeltaTime, guide.LongFrameSeconds);
+            }
+
+            Debug.Log(LogPrefix + where + " plate stayed open for " + Format(shown) + " s over " + frames + " frames, " + aimedFrames + " of them with " + offered + " offered and marked");
+            Assert.Greater(aimedFrames, frames / 2, where + ": 전제: 그동안 대부분 " + offered + " 이 제안되고 꺾쇠가 떠 있었다");
+            yield return WaitSeconds(PlateSlack * 2f + guide.GoalFoldSeconds);
+            Assert.IsTrue(plate.IsFolded, where + ": 글을 보일 시간이 지났는데 접히지 않았다");
         }
 
         private static Action PrivateAction(object target, string methodName)

@@ -25,6 +25,7 @@ namespace CatGames.CatVillage.Core
         {
         }
 
+        /// <summary>뭉치의 사각형, Safe Area, 조각의 수 (MaxPieces 까지) 와 그 사각형들. 쓰지 않는 조각은 default 로 둔다. 수가 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public HudCornerChanged(Rect viewport, Rect safeArea, int pieceCount, Rect first, Rect second, Rect third, Rect fourth)
         {
             if (pieceCount < 0 || pieceCount > MaxPieces)

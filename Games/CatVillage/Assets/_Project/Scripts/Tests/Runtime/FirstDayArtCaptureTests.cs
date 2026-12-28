@@ -73,6 +73,9 @@ namespace CatGames.CatVillage.Tests
         // 북쪽 벽에 붙어 서는 줄과 그 열 둘 (책장의 앞, 창의 앞), 넓힌 집에서 동쪽 벽을 보는 자리.
         private const int WallFrontRow = 5;
         private const float CellCenter = 0.5f;
+
+        // 목표 판이 접히기 시작하게 흘리는 한 박자 (초).
+        private const float FoldStartSeconds = 0.05f;
         private const int BaseLevel = 0;
         private const int FirstSlot = 0;
         private const int OnePiece = 1;
@@ -225,8 +228,10 @@ namespace CatGames.CatVillage.Tests
                 view.Save(PathOf(directory, "frame-first-goal-open-ko" + hand, screen));
                 StandFacing(_belowBookshelf, Vector2Int.up);
                 yield return WaitFrames();
+                // 펴진 판이 꺾쇠를 덮을 때만 접힌다: 오른손의 집에서는 접히고, 방이 오른쪽에 붙는 왼손의 처음 집에서는 펴진 채다.
+                plate.Advance(FoldStartSeconds);
                 plate.Advance(guide.GoalFoldSeconds);
-                Assert.IsTrue(plate.IsFolded, "책장을 겨눴는데 목표의 판이 접히지 않았다");
+                Assert.IsTrue(isMirrored || plate.IsFolded, "책장을 겨눴는데 그것을 덮는 목표의 판이 접히지 않았다");
                 view.Save(PathOf(directory, "frame-first-goal-ko" + hand, screen));
                 SelectLocale(EnglishCode);
                 StandFacing(_homeMiddle, Vector2Int.down);
@@ -236,8 +241,9 @@ namespace CatGames.CatVillage.Tests
                 view.Save(PathOf(directory, "frame-first-goal-open-en" + hand, screen));
                 StandFacing(_belowTable, Vector2Int.up);
                 yield return WaitFrames();
+                plate.Advance(FoldStartSeconds);
                 plate.Advance(guide.GoalFoldSeconds);
-                Assert.IsTrue(plate.IsFolded, "작업대를 겨눴는데 목표의 판이 접히지 않았다");
+                Assert.IsTrue(isMirrored || plate.IsFolded, "작업대를 겨눴는데 그것을 덮는 목표의 판이 접히지 않았다");
                 view.Save(PathOf(directory, "frame-first-goal-en" + hand, screen));
 
                 // 다른 지역의 일을 가리키는 핀 (M10g 고침): 문의 깔개 바로 위에 떠서 아래를 가리킨다.

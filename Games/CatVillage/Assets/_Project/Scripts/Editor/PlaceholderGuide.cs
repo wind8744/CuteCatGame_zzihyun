@@ -80,6 +80,7 @@ namespace CatGames.CatVillage.Editor
         // 읽는 데 드는 몇 초만 펴고 그 뒤에는 그림과 수만 남긴다.
         private const float RoomGoalSeconds = 4f;
         private const float GoalFoldSeconds = 0.2f;
+        private const float GoalUnfoldSeconds = 0.5f;
 
         /// <summary>목표 표. 위에서부터 보일 차례다. id 는 저장에 남으므로 내보낸 뒤에는 바꾸지 않는다. 호출마다 새 배열이다.</summary>
         internal static GuideGoal[] CreateGoals()
@@ -272,6 +273,7 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_steadyGoals", SteadyGoals);
             SetFloat(settings, "_roomGoalSeconds", RoomGoalSeconds);
             SetFloat(settings, "_goalFoldSeconds", GoalFoldSeconds);
+            SetFloat(settings, "_goalUnfoldSeconds", GoalUnfoldSeconds);
             SetFloat(settings, "_pointerSeconds", PointerSeconds);
             SetFloat(settings, "_pointerFadeSeconds", PointerFadeSeconds);
             SetFloat(settings, "_pointerGap", PointerGap);

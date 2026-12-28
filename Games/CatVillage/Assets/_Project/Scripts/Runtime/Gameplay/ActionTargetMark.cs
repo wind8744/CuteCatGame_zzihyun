@@ -1,6 +1,8 @@
 using UnityEngine;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
+using CatGames.Core;
+using CatGames.Core.Events;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -12,6 +14,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 고양이 대상(주민, 애완동물, 목장 동물)은 실루엣 경계에서 MarkPicturePadding 만큼 떨어져 귀·꼬리를 자르지 않는다.
     /// 숨 쉬고 통통 튀는 동물은 쉬는 자세의 범위를 감싼다 (그림의 틀에서 잰다. M11c S21): 꺾쇠가 몸을 따라 흔들리지 않는다.
     /// 옅은 제안 (ActionOffer.IsSoft: 멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기, 오늘 손길을 받은 목장 동물) 은 꺾쇠가 ControlSettings.SoftOfferAlpha 만큼 옅다 (S18).
+    /// 꺾쇠가 뜨거나 사라지거나 옮겨 가면 그 획이 닿는 사각형을 버스에 알린다 (ActionMarkChanged, M10g 재리뷰): 목표 판이 겨눈 것을 덮는지 안다.
     /// 꺾쇠는 살짝 숨쉬듯 벌어졌다 오므라들고, 대상이 바뀌거나 동작 버튼이 일을 하면(누른 채 반복의 칸마다도) 한 번 튄다. 플레이어의 Update 뒤(LateUpdate)에 그 프레임의 제안을 그린다. 할당이 없다.
     /// </summary>
     public sealed class ActionTargetMark : MonoBehaviour
@@ -33,6 +36,9 @@ namespace CatGames.CatVillage.Gameplay
         // 꺾쇠의 팔이 감싼 사각형 바깥으로 나가는 만큼 (칸, 굵기의 반과 숨쉬기). 발이 이보다 아래인 고양이만 위 꺾쇠와 겹친다.
         private const float ArmReach = 0.1f;
 
+        // 알린 사각형이 이보다 덜 바뀌면 같은 것으로 본다 (칸).
+        private const float ReportEpsilon = 0.001f;
+
         [SerializeField] private PlayerController _player;
         [SerializeField] private WorldController _world;
         [SerializeField] private PetController _pets;
@@ -47,6 +53,12 @@ namespace CatGames.CatVillage.Gameplay
         private int _shownRepeatCount;
         private float _popStartTime = float.NegativeInfinity;
         private bool _isVisible = true;
+
+        // 버스에 알린 것과, 꺾쇠의 획이 놓인 사각형 밖으로 나가는 가장 먼 거리 (그림의 굵기, 숨쉬기, 튐).
+        private EventBus _bus;
+        private float _strokeReach;
+        private bool _isReported;
+        private Rect _reported;
 
         // 꺾쇠의 제 색 (빌더가 넣은 것) 과, 지금 옅게 그렸는가.
         private Color _color;
@@ -64,9 +76,15 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>꺾쇠가 놓인 월드 사각형 (여백을 더하고 가장 짧은 변을 지킨 것, 튐·숨쉬기는 뺀 것). 카메라가 이것을 위 HUD 띠 밖에 둔다. 보이지 않으면 뜻이 없다.</summary>
         public Rect Outline { get; private set; }
 
+        /// <summary>꺾쇠의 획이 닿는 월드 사각형 (Outline 에 그림의 굵기와 숨쉬고 튀는 거리를 더한 것). 보이지 않으면 뜻이 없다.</summary>
+        public Rect Strokes { get; private set; }
+
         private void Start()
         {
             _color = _corners[0].color;
+            _bus = Services.Get<EventBus>();
+            Sprite corner = _corners[0].sprite;
+            _strokeReach = corner.pivot.x / corner.pixelsPerUnit + _settings.MarkPulseDistance + _settings.MarkPopDistance;
             for (int i = 0; i < CornerCount; i++)
             {
                 _corners[i].flipX = (i & RightBit) != 0;
@@ -84,6 +102,7 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _shown = ActionOffer.None;
                 SetVisible(false);
+                Report(false, default);
                 return;
             }
 
@@ -104,6 +123,26 @@ namespace CatGames.CatVillage.Gameplay
             Place(Outline);
             SetSoft(offer.IsSoft);
             SetVisible(true);
+            Rect outline = Outline;
+            Strokes = Rect.MinMaxRect(
+                outline.xMin - _strokeReach, outline.yMin - _strokeReach, outline.xMax + _strokeReach, outline.yMax + _strokeReach);
+            Report(true, Strokes);
+        }
+
+        // 달라졌을 때만 알린다. 가만히 선 대상을 겨누는 동안에는 한 번이다.
+        private void Report(bool isVisible, Rect strokes)
+        {
+            if (isVisible == _isReported
+                && (!isVisible
+                    || (Mathf.Abs(strokes.xMin - _reported.xMin) < ReportEpsilon && Mathf.Abs(strokes.yMin - _reported.yMin) < ReportEpsilon
+                        && Mathf.Abs(strokes.xMax - _reported.xMax) < ReportEpsilon && Mathf.Abs(strokes.yMax - _reported.yMax) < ReportEpsilon)))
+            {
+                return;
+            }
+
+            _isReported = isVisible;
+            _reported = strokes;
+            _bus.Publish(new ActionMarkChanged(isVisible, strokes));
         }
 
         // 제안이 감쌀 월드 사각형: 대상은 그 그림, 애완동물은 그 그림, 나머지(흙, 물, 채집물, 가구 자리)는 칸. feet 은 감싼 것이 선 y 이고, 칸이면 NaN 이다.

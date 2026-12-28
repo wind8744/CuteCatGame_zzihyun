@@ -70,12 +70,14 @@ namespace CatGames.CatVillage.Tests
 
         // 집의 가운데와 책장의 아래 칸. 집과 농장의 스폰.
         private static readonly Vector2Int s_homeMiddle = new Vector2Int(4, 3);
-        private static readonly Vector2Int s_belowBookshelf = new Vector2Int(3, 5);
         private const string FromFarmSpawnId = "FromFarm";
         private const string FromVillageSpawnId = "FromVillage";
 
         // 접힌 판의 폭이 펴진 폭에서 차지해도 되는 몫과, 누르는 자리의 오른쪽 끝에서 안으로 들어온 누름의 자리 (캔버스 단위).
         private const float FoldedShare = 0.7f;
+
+        // 화면을 다 덮는 꺾쇠의 반지름 (칸).
+        private const float FarAway = 50f;
         private const float TapEdge = 12f;
         private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
         private static readonly Vector2Int s_water = new Vector2Int(19, 11);
@@ -268,37 +270,6 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Plate_InTheHome_FoldsWhileSomethingIsAimedAt_AndThatTimeIsNotSpent()
-        {
-            yield return LoadHome(true, s_homeMiddle, null);
-            GuideGoalPlate plate = Plate;
-            GuideSettings settings = Settings;
-            PlayerController player = Object.FindAnyObjectByType<PlayerController>();
-            ShowGoal(GuideGoalKind.Harvest, 2, 4, false);
-            PassPlate(Step);
-            Assert.IsFalse(plate.IsFolded, "전제: 방금 온 목표는 펴져 있다");
-
-            // 책장 앞에 서서 올려다본다: 동작 버튼이 할 일을 내고 꺾쇠가 뜬다. 판이 그 위에 있으므로 접는다.
-            StandFacing(s_belowBookshelf, Vector2Int.up);
-            yield return null;
-            yield return null;
-            Assert.AreNotEqual(ActionKind.None, player.Offer.Kind, "전제: 책장을 겨눴다");
-            PassPlate(Step);
-            Assert.IsTrue(plate.IsFolded, "시설을 겨눴는데 판이 펴져 있다");
-
-            // 겨누는 동안에는 글을 펴 둘 시간이 닳지 않는다: 오래 겨누다 물러서도 남은 시간만큼 다시 편다.
-            PassPlate(settings.RoomGoalSeconds * 2f);
-            StandFacing(s_homeMiddle, Vector2Int.down);
-            yield return null;
-            yield return null;
-            Assert.AreEqual(ActionKind.None, player.Offer.Kind, "전제: 겨누는 것이 없다");
-            PassPlate(Step);
-            Assert.IsFalse(plate.IsFolded, "물러섰는데 남은 시간 동안 다시 펴지 않았다");
-            PassPlate(settings.RoomGoalSeconds + settings.GoalFoldSeconds);
-            Assert.IsTrue(plate.IsFolded, "물러선 뒤 남은 시간이 지났는데 접히지 않았다");
-        }
-
-        [UnityTest]
         public IEnumerator Plate_StampAndFarewellStayOpen_AndOutdoorsNeverFolds()
         {
             yield return LoadHome(true, s_homeMiddle, null);
@@ -320,23 +291,26 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(GuideGoalKind.Plant, plate.Goal);
             Assert.IsFalse(plate.IsFolded, "도장 뒤의 새 목표가 접힌 채 왔다");
 
-            // 끝의 인사는 떠 있는 내내 펴져 있다 (겨누고 있어도).
+            // 끝의 인사는 떠 있는 내내 펴져 있다 (판이 겨눈 것을 덮고 있어도. 꺾쇠가 화면을 다 덮었다고 알린다).
+            Vector3 view = Camera.main.transform.position;
+            var everywhere = new ActionMarkChanged(true, new Rect(view.x - FarAway, view.y - FarAway, FarAway * 2f, FarAway * 2f));
             ShowGoal(GuideGoalKind.Farewell, 0, 0, false);
-            bus.Publish(new ActionOfferChanged(ActionKind.Sleep));
+            bus.Publish(everywhere);
             PassPlate(Mathf.Min(longWhile, settings.FarewellSeconds - Step));
             Assert.AreEqual(GuideGoalKind.Farewell, plate.Goal, "전제: 끝의 인사가 아직 떠 있다");
             Assert.IsFalse(plate.IsFolded, "끝의 인사가 접혔다");
-            bus.Publish(new ActionOfferChanged(ActionKind.None));
+            bus.Publish(new ActionMarkChanged(false, default));
 
-            // 바깥에서는 시간이 지나도, 무엇을 겨눠도 접지 않는다.
+            // 바깥에서는 시간이 지나도, 판이 겨눈 것을 덮어도 접지 않는다.
             Assert.IsTrue(World.WarpTo(FarmId, FromVillageSpawnId), "농장으로 옮기지 못했다");
             ShowGoal(GuideGoalKind.Harvest, 1, 4, false);
             PassPlate(longWhile * 2f);
             Assert.IsFalse(plate.IsFolded, "바깥에서 판이 접혔다");
-            bus.Publish(new ActionOfferChanged(ActionKind.Harvest));
+            view = Camera.main.transform.position;
+            bus.Publish(new ActionMarkChanged(true, new Rect(view.x - FarAway, view.y - FarAway, FarAway * 2f, FarAway * 2f)));
             PassPlate(Step);
-            Assert.IsFalse(plate.IsFolded, "바깥에서 겨누자 판이 접혔다");
-            bus.Publish(new ActionOfferChanged(ActionKind.None));
+            Assert.IsFalse(plate.IsFolded, "바깥에서 판이 겨눈 것을 덮자 접혔다");
+            bus.Publish(new ActionMarkChanged(false, default));
 
             // 집에 들어서면 글을 잠깐 펴 보이고 접는다.
             Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");

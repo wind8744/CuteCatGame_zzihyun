@@ -200,6 +200,7 @@ MonoBehaviour:
   _roomTargetFrame: {x: 40, y: 0, z: 112}
   _roomGoalSeconds: 4
   _goalFoldSeconds: 0.2
+  _goalUnfoldSeconds: 0.5
   _hopHeight: 12
   _hopSeconds: 0.32
   _hopPeriod: 1.3

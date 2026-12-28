@@ -50,6 +50,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _roomGoalSeconds = 4f;
         [Tooltip("How long the goal plate takes to fold to the picture and back.")]
         [SerializeField, Min(0.01f)] private float _goalFoldSeconds = 0.2f;
+        [Tooltip("How long the folded goal plate waits after it stopped covering the aimed thing before it opens again.")]
+        [SerializeField, Min(0f)] private float _goalUnfoldSeconds = 0.5f;
         [SerializeField, Min(0f)] private float _hopHeight = 12f;
         [SerializeField, Min(0.01f)] private float _hopSeconds = 0.32f;
         [SerializeField, Min(0.01f)] private float _hopPeriod = 1.3f;
@@ -133,6 +135,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>목표 판이 접히고 펴지는 시간.</summary>
         public float GoalFoldSeconds => _goalFoldSeconds;
+
+        /// <summary>겨눈 것을 덮어 접힌 목표 판이, 더는 덮지 않게 된 뒤 다시 펴기까지 기다리는 시간 (M10g 재리뷰). 걸음마다 접혔다 펴지며 깜박이지 않게 한다.</summary>
+        public float GoalUnfoldSeconds => _goalUnfoldSeconds;
 
         /// <summary>가리킴이 통 튀는 높이.</summary>
         public float HopHeight => _hopHeight;

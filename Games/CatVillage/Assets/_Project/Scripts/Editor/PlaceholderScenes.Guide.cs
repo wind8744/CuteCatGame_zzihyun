@@ -23,6 +23,9 @@ namespace CatGames.CatVillage.Editor
         /// <summary>목표 판의 누르는 자리 (판의 자식이라 판의 폭을 따르고 판과 함께 꺼진다).</summary>
         internal const string GuideGoalTapName = "Tap";
 
+        /// <summary>목표 판이 접혔을 때 남는 수 ("0/4").</summary>
+        internal const string GuideGoalCountName = "Count";
+
         /// <summary>목표 판의 꼬리: 의뢰에서 끝난 줄의 수.</summary>
         internal const string GuideGoalQuestName = "Quest";
 
@@ -55,7 +58,18 @@ namespace CatGames.CatVillage.Editor
         private const float GuidePinIconSize = 58f;
 
         // 판은 글의 폭에 맞춰 줄어든다 (GuideGoalPlate). 여기의 폭은 가장 넓을 때다. 왼쪽 위에 붙어 있어 오른쪽 끝만 움직인다.
-        private static GuideGoalPlate CreateGuideGoal(Transform parent, GuideSettings settings)
+        // 글자 칸을 보이고 숨기는 묶음. 누름은 받지 않는다.
+        private static CanvasGroup AddTextGroup(TextMeshProUGUI text, float alpha)
+        {
+            var group = text.gameObject.AddComponent<CanvasGroup>();
+            group.alpha = alpha;
+            group.interactable = false;
+            group.blocksRaycasts = false;
+            return group;
+        }
+
+        // 접히면 글 대신 수만 남는다. 수는 글과 같은 자리에서 시작하는 따로 둔 글자 칸이다 (판이 표에서 온 글을 필드에 담아 두지 않는다).
+        private static GuideGoalPlate CreateGuideGoal(Transform parent, GuideSettings settings, Camera worldCamera)
         {
             var root = new GameObject(GuideGoalName, typeof(RectTransform));
             root.transform.SetParent(parent, false);
@@ -85,6 +99,13 @@ namespace CatGames.CatVillage.Editor
             label.rectTransform.offsetMax = new Vector2(-GuideGoalLabelRight, -GuideGoalTextDrop);
             label.alignment = TextAlignmentOptions.Left;
 
+            TextMeshProUGUI count = CreateText(
+                plate.transform, GuideGoalCountName, GuideGoalSample, GuideGoalFontSize, UiStyle.Current.Text, Vector2.zero, Vector2.zero);
+            Stretch(count.rectTransform);
+            count.rectTransform.offsetMin = label.rectTransform.offsetMin;
+            count.rectTransform.offsetMax = label.rectTransform.offsetMax;
+            count.alignment = TextAlignmentOptions.Left;
+
             TextMeshProUGUI quest = CreateText(
                 plate.transform, GuideGoalQuestName, GuideGoalSample, GuideGoalQuestFontSize, UiStyle.Current.AccentText, Vector2.zero, Vector2.zero);
             RectTransform questRect = quest.rectTransform;
@@ -110,7 +131,12 @@ namespace CatGames.CatVillage.Editor
             SetObject(goal, "_plate", plate.gameObject);
             SetObject(goal, "_icon", icon);
             SetObject(goal, "_label", label);
+            SetObject(goal, "_countLabel", count);
+            SetObject(goal, "_labelGroup", AddTextGroup(label, 1f));
+            SetObject(goal, "_countGroup", AddTextGroup(count, 0f));
+            SetObject(goal, "_questGroup", AddTextGroup(quest, 1f));
             SetObject(goal, "_questLabel", quest);
+            SetObject(goal, "_worldCamera", worldCamera);
             SetFloat(goal, "_questGap", GuideGoalQuestGap);
             SetFloat(goal, "_maxWidth", GuideGoalWidth);
             SetObject(goal, "_tap", tap.rectTransform);

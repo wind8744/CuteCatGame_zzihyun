@@ -1057,7 +1057,7 @@ namespace CatGames.CatVillage.Editor
             CreateSettingsGear(hud.transform, gearSprite, true);
 
             // 안내의 목표 판과 가리킴 (M10f S4). 조작 뭉치와 창이 그 위에 그려진다.
-            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings);
+            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings, camera);
             CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera, player.transform);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
