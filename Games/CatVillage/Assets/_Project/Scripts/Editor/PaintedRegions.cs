@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.Editor
     /// 보이지 않게 두고, 그 위에 새 그림의 층 넷을 칠한다:
     /// 바닥(풀의 변형 셋, 흙), 가장자리(길·물의 blob 47 조각), 표시(출입구의 발자국, 밭의 일군 흙, 들꽃),
     /// 키 큰 것(나무·덤불·집·울타리·좌판·꽃 덤불·돌·가로등·벤치, 고양이와 같은 순서).
+    /// 밭이 있는 지역은 열린 흙의 둥근 테두리 층을 밭의 단계마다 하나씩 더 갖는다 (M10g S3, PaintSoilRims).
     /// 배치 규칙은 Art/Pipeline/make_village.py 의 compose_village 와 같다. 임시 타일은 그림 층에 두지 않는다 (M10g S2): 그림이 없는 모양의 지도면 멈춘다.
     /// 그림은 먼저 Build Painted Art 로 들여와 있어야 한다. 같은 지도면 같은 층이 나온다.
     /// </summary>
@@ -33,11 +34,19 @@ namespace CatGames.CatVillage.Editor
         internal const string MarksLayerName = "PaintedMarks";
         internal const string TallLayerName = "PaintedTall";
 
-        // 그림 층의 정렬 순서. 바닥(0) < 길·물 가장자리(1) < 표시(2, 밭의 흙 층과 같다) < 작물(3) < 꾸미기·채집물(4) < 키 큰 것(9, 고양이와 같다).
-        // 물은 키 큰 층과 따로 두어 낚시 찌(4)가 물 위에 뜬다.
+        /// <summary>밭의 테두리 층의 이름 앞머리. 뒤에 밭의 단계가 붙는다 (PaintedSoilRim0 이 처음의 밭). 테스트가 SoilRimLayerName 으로 찾는다.</summary>
+        internal const string SoilRimLayerPrefix = "PaintedSoilRim";
+
+        // 그림 층의 정렬 순서. 바닥(0) < 길·물 가장자리(1) < 표시(2, 밭의 흙 층과 같다) < 밭의 테두리(3) < 꾸미기·채집물·덮개(4)
+        // < 키 큰 것(9, 고양이·작물과 같다). 물은 키 큰 층과 따로 두어 낚시 찌(4)가 물 위에 뜬다.
         private const int GroundOrder = 0;
         private const int EdgesOrder = 1;
         private const int MarksOrder = 2;
+
+        /// <summary>
+        /// 밭의 테두리 층의 정렬 순서 (M10g §5.1). 갈린 흙·젖은 흙의 덧그림(2) 위라 맨흙과 함께 한 번에 깎이고, 잠긴 칸의 덮개(4)와 작물(9)의 아래다.
+        /// </summary>
+        internal const int SoilRimOrder = 3;
 
         // 풀의 변형 셋과 그 이름 뒤에 붙는 글자 (SPR_Tile_Grass<계절>, _B, _C). 칸마다 VariantIndex 로 고른다.
         private static readonly string[] s_grassVariantSuffixes = { string.Empty, "_B", "_C" };
@@ -51,6 +60,25 @@ namespace CatGames.CatVillage.Editor
         private const int SouthWest = 32;
         private const int West = 64;
         private const int NorthWest = 128;
+
+        // 이웃 여덟이 모두 같은 땅인 칸 (안쪽 칸).
+        private const int FullMask = North | NorthEast | East | SouthEast | South | SouthWest | West | NorthWest;
+
+        // 밭의 테두리 조각 (M10g §5.1): 풀색의 띠와 둥근 모서리를 열린 흙의 바깥 줄 위에 덧그린다. 흙·갈린 흙·젖은 흙의 타일은 그대로다.
+        // 그림은 사각형 밭에 필요한 여덟뿐이다 (바깥 모서리 넷, 변 넷. Art/Pipeline/spec.json 의 village.soil_rim.masks).
+        // 이름은 길의 가장자리처럼 "열린 흙인 이웃" 의 마스크다. 이 순서로 풀의 그림 줄에 실려 계절마다 짝지어 바뀐다 (BuildTerrain).
+        private const string SoilRimFamily = "SoilRim";
+        private static readonly int[] s_soilRimMasks =
+        {
+            East | SouthEast | South,
+            East | SouthEast | South | SouthWest | West,
+            South | SouthWest | West,
+            North | NorthEast | East | SouthEast | South,
+            North | South | SouthWest | West | NorthWest,
+            North | NorthEast | East,
+            North | NorthEast | East | West | NorthWest,
+            North | West | NorthWest,
+        };
 
         // 변형을 고르는 해시 (make_village.py 의 grass_variant 와 같은 식).
         private const long VariantHashX = 73856093L;
@@ -118,14 +146,21 @@ namespace CatGames.CatVillage.Editor
             var treeSet = new List<TileBase[]>();
             foreach (Season season in Seasons())
             {
-                // 풀의 짝: 변형 셋과 그 위에 깔린 들꽃 (S4h). 들꽃은 표시 층에 있지만 짝지어 바꾸기는 모든 그림 층을 본다.
-                var grass = new TileBase[s_grassVariantSuffixes.Length + 1];
+                // 풀의 짝: 변형 셋과 그 위에 깔린 들꽃 (S4h), 밭의 테두리 여덟 (M10g: 그 계절 풀의 바탕색이라 풀과 한 번에 바뀌어야 한다).
+                // 들꽃은 표시 층, 테두리는 제 층들에 있지만 짝지어 바꾸기는 모든 그림 층을 본다 (보이지 않는 단계의 테두리 층도).
+                int flowerIndex = s_grassVariantSuffixes.Length;
+                var grass = new TileBase[flowerIndex + 1 + s_soilRimMasks.Length];
                 for (int i = 0; i < s_grassVariantSuffixes.Length; i++)
                 {
                     grass[i] = GrassTile(season, i);
                 }
 
-                grass[s_grassVariantSuffixes.Length] = VillageTile(FlowerPatchSprite + season);
+                grass[flowerIndex] = VillageTile(FlowerPatchSprite + season);
+                for (int i = 0; i < s_soilRimMasks.Length; i++)
+                {
+                    grass[flowerIndex + 1 + i] = SoilRimTile(season, s_soilRimMasks[i]);
+                }
+
                 rows.Add(Row(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetGrassTilePath(season)), grass));
                 grassSet.Add(grass);
 
@@ -172,8 +207,8 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 지역 프리팹(조립 중)에 그림 층 넷을 만들어 칠하고, 지형의 세 층(바닥, 장애물, 밭의 흙)은 보이지 않게 한다.
-        /// 지역의 그림 필드(_paintedTerrain, _paintedLayers, _paintedObstacles, _paintedFarmSoil)도 채운다.
+        /// 지역 프리팹(조립 중)에 그림 층 넷과 밭의 테두리 층들을 만들어 칠하고, 지형의 세 층(바닥, 장애물, 밭의 흙)은 보이지 않게 한다.
+        /// 지역의 그림 필드(_paintedTerrain, _paintedLayers, _paintedObstacles, _paintedFarmSoil, _paintedSoilRims)도 채운다.
         /// </summary>
         internal static void Dress(
             PlaceholderRegions.RegionSpec spec,
@@ -232,16 +267,100 @@ namespace CatGames.CatVillage.Editor
 
             PlaceHouses(spec, tall);
             DressOutside(spec, ground, edges, tall);
+            List<Tilemap> soilRims = PaintSoilRims(spec, grid);
 
             foreach (Tilemap hidden in hiddenLayers)
             {
                 hidden.GetComponent<TilemapRenderer>().enabled = false;
             }
 
+            // 테두리 층도 그림 층이다: 계절의 짝지어 바꾸기가 보이지 않는 단계의 층까지 닿아야 넓힌 순간에 그 계절의 테두리가 나온다.
+            var layers = new List<Object> { ground, edges, marks, tall };
+            var rimRenderers = new List<Object>();
+            foreach (Tilemap rim in soilRims)
+            {
+                layers.Add(rim);
+                rimRenderers.Add(rim.GetComponent<TilemapRenderer>());
+            }
+
             SetObject(region, "_paintedTerrain", terrain);
-            SetObjectArray(region, "_paintedLayers", new List<Object> { ground, edges, marks, tall });
+            SetObjectArray(region, "_paintedLayers", layers);
             SetObject(region, "_paintedObstacles", tall);
             SetObject(region, "_paintedFarmSoil", marks);
+            SetObjectArray(region, "_paintedSoilRims", rimRenderers);
+        }
+
+        /// <summary>밭이 그 단계일 때의 테두리 층의 이름 (Grid 아래).</summary>
+        internal static string SoilRimLayerName(int level)
+        {
+            return SoilRimLayerPrefix + level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// 밭이 그 단계일 때 열린 흙의 바깥 줄의 칸과, 그 칸에 얹는 테두리 조각의 마스크 (열린 흙인 이웃의 비트). 안쪽 칸은 들어 있지 않다.
+        /// 흙이 없는 지역이면 빈 표다. 조각이 여덟뿐이라 열린 흙이 두 칸 이상 폭의 사각형이 아니면 멈춘다 (한 칸 폭, ㄱ 자, 맞붙은 두 밭):
+        /// 다른 모양의 밭을 두려면 조각을 먼저 그린다 (Art/Pipeline 의 soil_rim).
+        /// </summary>
+        internal static Dictionary<Vector2Int, int> FindSoilRim(PlaceholderRegions.RegionSpec spec, int level)
+        {
+            List<Vector2Int> cells = PlaceholderRegions.FindSoilCells(spec);
+            RectInt[] stages = spec.ExpansionSoil;
+            for (int i = 0; i < level && i < stages.Length; i++)
+            {
+                foreach (Vector2Int cell in stages[i].allPositionsWithin)
+                {
+                    cells.Add(cell);
+                }
+            }
+
+            var open = new HashSet<Vector2Int>(cells);
+            var rim = new Dictionary<Vector2Int, int>();
+            foreach (Vector2Int cell in cells)
+            {
+                int mask = Mask((x, y) => open.Contains(new Vector2Int(x, y)), cell.x, cell.y);
+                if (mask == FullMask)
+                {
+                    continue;
+                }
+
+                if (Array.IndexOf(s_soilRimMasks, mask) < 0)
+                {
+                    throw new InvalidOperationException(
+                        spec.Id + " 지역: 밭의 " + level + " 단계에서 열린 흙이 두 칸 이상 폭의 사각형이 아니다. 칸 (" + cell.x + ", " + cell.y
+                        + ") 에 얹을 테두리 조각이 없다 (마스크 " + mask + ")");
+                }
+
+                rim[cell] = mask;
+            }
+
+            return rim;
+        }
+
+        // 밭의 테두리 층: 단계마다 한 층이고 (0 번이 처음의 밭, 끝이 다 넓힌 밭) 그 단계에 열린 흙의 바깥 줄에 봄의 조각을 칠한다.
+        // 프리팹은 넓히면 열릴 칸까지 흙으로 그려 두고 잠긴 칸을 덮개로 가리므로, 열린 흙의 둘레는 단계마다 다르다.
+        // 처음 단계의 층만 그리게 두고, 지금 단계의 층은 지역이 고른다 (Region.ShowSoilRim. 덮개를 입히는 FarmExpansionScenery 가 부른다).
+        // 런타임에 조각 표로 칠하는 길보다 이쪽인 까닭: 조각을 고르는 규칙과 모양의 검사가 빌더 한 곳에 있고, 테두리가 풀과 같은 호출로 계절을 바꾼다.
+        private static List<Tilemap> PaintSoilRims(PlaceholderRegions.RegionSpec spec, Transform grid)
+        {
+            var layers = new List<Tilemap>();
+            if (PlaceholderRegions.FindAllSoilCells(spec).Count == 0)
+            {
+                return layers;
+            }
+
+            for (int level = 0; level <= spec.ExpansionSoil.Length; level++)
+            {
+                Tilemap layer = CreateLayer(grid, SoilRimLayerName(level), SoilRimOrder, false);
+                foreach (KeyValuePair<Vector2Int, int> piece in FindSoilRim(spec, level))
+                {
+                    layer.SetTile(new Vector3Int(piece.Key.x, piece.Key.y, 0), SoilRimTile(Season.Spring, piece.Value));
+                }
+
+                layer.GetComponent<TilemapRenderer>().enabled = level == 0;
+                layers.Add(layer);
+            }
+
+            return layers;
         }
 
         /// <summary>칸의 풀 변형 번호 (0..변형 수-1). 결정적이라 같은 칸은 늘 같은 변형이다. 지역 바깥(음수 칸)도 0 이상이다.</summary>
@@ -604,15 +723,21 @@ namespace CatGames.CatVillage.Editor
         // 이웃 여덟 칸 가운데 같은 땅인 칸의 비트. 지도 밖은 가장 가까운 안쪽 칸과 같다고 본다 (가장자리로 나가는 길이 둥글게 끝나지 않게).
         private static int Mask(PlaceholderRegions.RegionSpec spec, int x, int y, Func<char, bool> isSame)
         {
+            return Mask((nextX, nextY) => SameAt(spec, nextX, nextY, isSame), x, y);
+        }
+
+        // 위와 같되 같은 땅인지를 칸으로 묻는다 (밭의 테두리는 지도의 글자가 아니라 그 단계에 열린 칸의 모음으로 센다).
+        private static int Mask(Func<int, int, bool> isSameAt, int x, int y)
+        {
             int mask = 0;
-            mask |= SameAt(spec, x, y + 1, isSame) ? North : 0;
-            mask |= SameAt(spec, x + 1, y + 1, isSame) ? NorthEast : 0;
-            mask |= SameAt(spec, x + 1, y, isSame) ? East : 0;
-            mask |= SameAt(spec, x + 1, y - 1, isSame) ? SouthEast : 0;
-            mask |= SameAt(spec, x, y - 1, isSame) ? South : 0;
-            mask |= SameAt(spec, x - 1, y - 1, isSame) ? SouthWest : 0;
-            mask |= SameAt(spec, x - 1, y, isSame) ? West : 0;
-            mask |= SameAt(spec, x - 1, y + 1, isSame) ? NorthWest : 0;
+            mask |= isSameAt(x, y + 1) ? North : 0;
+            mask |= isSameAt(x + 1, y + 1) ? NorthEast : 0;
+            mask |= isSameAt(x + 1, y) ? East : 0;
+            mask |= isSameAt(x + 1, y - 1) ? SouthEast : 0;
+            mask |= isSameAt(x, y - 1) ? South : 0;
+            mask |= isSameAt(x - 1, y - 1) ? SouthWest : 0;
+            mask |= isSameAt(x - 1, y) ? West : 0;
+            mask |= isSameAt(x - 1, y + 1) ? NorthWest : 0;
 
             int result = mask;
             result &= HasBoth(mask, North, East) ? ~0 : ~NorthEast;
@@ -717,7 +842,13 @@ namespace CatGames.CatVillage.Editor
             return LoadRequiredAsset<TileBase>(PaintedArtBuilder.TilePath(VillageFolder + "/" + spriteName + ".png"));
         }
 
-        // 가장자리 조각 SPR_Tile_<땅>Edge_<마스크 세 자리> 의 TILE_.
+        /// <summary>그 계절의 밭 테두리 조각 (SPR_Tile_SoilRim&lt;계절&gt;_&lt;마스크 세 자리&gt; 의 TILE_).</summary>
+        internal static TileBase SoilRimTile(Season season, int mask)
+        {
+            return EdgeTile(SoilRimFamily + season, mask);
+        }
+
+        // 가장자리 조각 SPR_Tile_<땅>_<마스크 세 자리> 의 TILE_ (땅은 PathEdge, WaterEdge, SoilRim<계절>).
         private static TileBase EdgeTile(string family, int mask)
         {
             string name = "SPR_Tile_" + family + "_" + mask.ToString("000", System.Globalization.CultureInfo.InvariantCulture);

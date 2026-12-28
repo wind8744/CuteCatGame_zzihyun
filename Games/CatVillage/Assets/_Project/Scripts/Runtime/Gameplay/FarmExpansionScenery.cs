@@ -12,6 +12,8 @@ namespace CatGames.CatVillage.Gameplay
     /// 아직 잠긴 칸에 그 계절의 잡초 덮개를 꾸미기 층에 놓고 (걸을 수 있다), 넓힐 단계가 남은 동안 사는 곳인 표지판을 그 자리에 세운다.
     /// 지역에 들어올 때, 밭이 넓어진 때, 날짜가 바뀐 때에만 일하고 상태를 저장하지 않는다. 단계는 FarmController 에게 묻는다.
     /// 꾸미기 층은 계절 그림 바꾸기(SeasonScenery)가 닿지 않는 층이라 여기서 그 날의 계절의 타일을 고른다 (구독 순서에 기대지 않는다).
+    /// 열린 흙의 둥근 테두리도 단계를 따른다 (M10g): 지역에 들어올 때와 밭이 넓어진 때에 지역에게 지금 단계를 알린다 (Region.ShowSoilRim).
+    /// 테두리의 계절은 여기서 고르지 않는다. 풀과 같은 그림 줄이라 SeasonScenery 가 풀을 바꾸는 호출에 함께 바뀐다.
     /// 밭이 넓어진 순간에는 방금 걷은 덮개의 그림을 ExpansionCues 에 넘겨 표지판에서 가까운 칸부터 걷히게 한다 (M11 S8, R1. 보여 주기만 한다):
     /// 바탕은 제자리에서 흙으로 바뀌고 풀만 떠오른다. 고양이가 넓어진 쪽을 보고 기뻐하고, 반짝임 몇이 여운으로 뒤따르고, 다 넓혔으면 표지판이 줄어들며 퇴장한다.
     /// </summary>
@@ -66,10 +68,11 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<ExpansionLevelRaised>(OnExpansionLevelRaised);
         }
 
-        // 새 지역 인스턴스에는 덮개도 표지판도 없다. 지금 단계의 모습을 처음부터 입힌다.
+        // 새 지역 인스턴스에는 덮개도 표지판도 없고 테두리는 처음의 밭의 것이다. 지금 단계의 모습을 처음부터 입힌다.
         private void OnRegionEntered(RegionEntered message)
         {
             PaintCovers();
+            ShowSoilRim();
             PlaceSign();
         }
 
@@ -95,6 +98,7 @@ namespace CatGames.CatVillage.Gameplay
 
             LiftOpenedCovers(message.Level);
             PaintCovers();
+            ShowSoilRim();
             if (_cues != null && _sign.isActiveAndEnabled && _farm.Level >= _farm.MaxLevel)
             {
                 _cues.Retire(_sign.Picture, _sign.Badge);
@@ -192,6 +196,17 @@ namespace CatGames.CatVillage.Gameplay
                 Vector2Int cell = definition.GetSoilCell(i);
                 TileBase cover = i < open ? null : _weedTiles[season * variants + CoverVariant(cell, variants)];
                 region.SetDecorTile(cell, cover, false);
+            }
+        }
+
+        // 열린 흙의 둥근 테두리를 지금 단계의 것으로. 덮개를 걷는 것과 같은 호출이라 넓힌 프레임에 새 둘레가 선다.
+        // 넓어지지 않는 밭 (마을) 과 밭이 없는 지역은 지역이 알아서 답한다 (끝 단계의 층, 아무 일 없음).
+        private void ShowSoilRim()
+        {
+            Region region = _world.CurrentRegion;
+            if (region != null)
+            {
+                region.ShowSoilRim(_farm.Level);
             }
         }
 

@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 씬에서 온 방문자(주민)는 알려 준 동안만 찾아 준다.
     /// 바깥 지역은 그림 층(새 그림, M10b S4)을 따로 갖는다: 바닥·장애물·밭의 흙 층은 칸의 뜻과 이름만 갖고 보이지 않으며,
     /// 이 지역이 그 층의 타일을 바꾸면 그림 층의 같은 자리도 PaintedTerrain 의 표대로 함께 바뀐다.
+    /// 밭의 둥근 테두리는 밭의 단계마다 한 층씩 칠해져 있고 받은 단계의 층만 그린다 (M10g). 지금 단계가 몇인지는 갖지 않는다.
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
@@ -44,6 +45,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Tilemap _paintedObstacles;
         [Tooltip("Painted layer drawing the farm soil state.")]
         [SerializeField] private Tilemap _paintedFarmSoil;
+        [Tooltip("Rounded rims around the open farm soil, one layer per field level (index = level). Only one draws at a time. Empty where there is no field.")]
+        [SerializeField] private TilemapRenderer[] _paintedSoilRims = new TilemapRenderer[0];
 
         // 이 지역에 와 있는, 프리팹의 것이 아닌 대상들. 알린 순서 그대로다. 저장하지 않는다.
         private readonly List<Interactable> _visitors = new List<Interactable>();
@@ -377,6 +380,20 @@ namespace CatGames.CatVillage.Gameplay
             if (_paintedFarmSoil != null)
             {
                 _paintedFarmSoil.SetTile(position, _paintedTerrain != null ? _paintedTerrain.GetPaintedOrSelf(soil) : soil);
+            }
+        }
+
+        /// <summary>
+        /// 열린 흙의 둥근 테두리를 밭의 그 단계의 것으로 그린다 (M10g). 테두리는 프리팹에 단계마다 한 층씩 칠해져 있고 (0 이 처음의 밭)
+        /// 그 가운데 하나만 보인다. 이 지역의 끝 단계보다 높은 단계를 받으면 끝 단계의 층이다 (넓어지지 않는 마을의 밭은 늘 하나뿐인 층이다).
+        /// 밭이 없는 지역에서는 아무 일도 없다. 그림일 뿐이고 이 인스턴스에만 일어난다. 할당이 없다.
+        /// </summary>
+        public void ShowSoilRim(int level)
+        {
+            int shown = Mathf.Clamp(level, 0, _paintedSoilRims.Length - 1);
+            for (int i = 0; i < _paintedSoilRims.Length; i++)
+            {
+                _paintedSoilRims[i].enabled = i == shown;
             }
         }
 

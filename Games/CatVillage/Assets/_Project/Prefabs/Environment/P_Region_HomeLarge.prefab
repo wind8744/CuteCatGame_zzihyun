@@ -2525,6 +2525,7 @@ MonoBehaviour:
   _paintedLayers: []
   _paintedObstacles: {fileID: 0}
   _paintedFarmSoil: {fileID: 0}
+  _paintedSoilRims: []
 --- !u!1 &9002870848809448265
 GameObject:
   m_ObjectHideFlags: 0

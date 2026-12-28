@@ -139,6 +139,7 @@ namespace CatGames.CatVillage.Editor
                 ValidateBlockingMarkers(specs[i]);
                 ValidateSoil(specs[i]);
                 ValidateExpansionSoil(specs[i]);
+                ValidateSoilRim(specs[i]);
                 ValidateMovedSoil(specs[i]);
             }
 
@@ -1211,6 +1212,21 @@ namespace CatGames.CatVillage.Editor
                         }
                     }
                 }
+            }
+        }
+
+        // 열린 흙의 둘레에 얹는 둥근 테두리의 조각은 사각형 밭의 여덟뿐이다 (M10g, PaintedRegions.FindSoilRim).
+        // 어느 단계에서든 조각이 없는 모양이면 프리팹을 만들기 전에 여기서 멈춘다. 실내에는 밭이 없다 (ValidateSoil).
+        private static void ValidateSoilRim(RegionSpec spec)
+        {
+            if (spec.IsIndoor)
+            {
+                return;
+            }
+
+            for (int level = BaseSoilLevel; level <= BaseSoilLevel + spec.ExpansionSoil.Length; level++)
+            {
+                PaintedRegions.FindSoilRim(spec, level);
             }
         }
 
