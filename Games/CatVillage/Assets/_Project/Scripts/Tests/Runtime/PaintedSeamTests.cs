@@ -45,8 +45,9 @@ namespace CatGames.CatVillage.Tests
         // 방에서 층이 만나는 곳들 (칸의 좌표. x 가 음수면 동쪽 끝에서 센다): 북서 구석, 문턱, 북동 구석, 남동 구석.
         private static readonly Vector2[] RoomSpots = { new Vector2(1.2f, 6.4f), new Vector2(4.5f, 1.6f), new Vector2(-1.2f, 6.4f), new Vector2(-1.2f, 1.6f) };
 
-        // 가로로 든 iPhone 에서 카메라가 세로 11칸을 보일 때 한 칸의 픽셀 수 (750–1290 px). 100 은 그림과 1:1 이다.
-        private static readonly float[] PixelsPerUnit = { 68f, 100f, 117f };
+        // 한 칸의 픽셀 수. 지금 카메라는 세로 7.5칸을 보인다 (M10d): SE 가로 750 px 은 100 (그림과 1:1), 1170 px 은 156, 1290 px 은 172, 4:3 의 1536 px 은 205 다.
+        // 68 과 117 은 세로 11칸을 보이던 때의 값이다 (750–1290 px). 줄여 그리는 쪽의 이음은 그 둘이 본다 (지금 기기에는 없는 배율이다).
+        private static readonly float[] PixelsPerUnit = { 68f, 100f, 117f, 156f, 172f, 205f };
 
         // 카메라가 픽셀 격자에 맞지 않게 놓이는 경우 (따라가는 카메라는 아무 데나 선다).
         private static readonly Vector2[] CameraOffsets = { Vector2.zero, new Vector2(0.13f, 0.29f), new Vector2(0.37f, 0.071f) };

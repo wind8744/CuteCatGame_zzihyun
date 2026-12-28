@@ -5,10 +5,12 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -64,6 +66,9 @@ namespace CatGames.CatVillage.Tests
         private readonly Vector2Int _rugPiece = new Vector2Int(4, 3);
         private readonly Vector2Int _placeStand = new Vector2Int(5, 3);
         private readonly Vector2Int _besideFriends = new Vector2Int(5, 2);
+
+        // 왼손 조작이면 친구들이 서쪽에 앉는다 (M10g 고침). 그 곁의 자리.
+        private readonly Vector2Int _besideFriendsLeft = new Vector2Int(3, 2);
 
         // 북쪽 벽에 붙어 서는 줄과 그 열 둘 (책장의 앞, 창의 앞), 넓힌 집에서 동쪽 벽을 보는 자리.
         private const int WallFrontRow = 5;
@@ -176,7 +181,8 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator Capture_HomeFrame_OnEveryScreenAndHand(
             [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored)
         {
-            // S5: 방을 위 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인 화면. 처음 집과 넓힌 집에서 긴 목표의 판, 핀, 말풍선, 가구 놓기, 뭉치 쪽 구석을 본다.
+            // S5: 방을 위 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인 화면. 처음 집과 넓힌 집에서 가장 넓은 목표의 판 (펴짐과 접힘), 핀 (침대, 문), 말풍선, 가구 놓기,
+            // 뭉치 쪽 구석을 본다. 집의 친구는 조작 손을 따라 앉는다 (왼손이면 서쪽부터).
             string directory = RequireDirectory();
             string hand = isMirrored ? "-left" : "-right";
             string pets = PlayModeTestHelpers.PetsJson(
@@ -195,6 +201,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.RugItemId, _rugPiece.x, _rugPiece.y),
             };
 
+            Services.Get<DeviceSettings>().SetLeftHanded(isMirrored);
             yield return LoadPets(
                 false, PlayModeTestHelpers.HomeRegionId, _homeMiddle, SecondDay, bag, pets,
                 PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(BaseLevel, furniture));
@@ -206,17 +213,43 @@ namespace CatGames.CatVillage.Tests
                 Mirror(isMirrored);
                 Region home = World.CurrentRegion;
 
-                // 긴 목표의 판 (가장 긴 글: 가방 비우기) 과 책장의 꺾쇠.
+                // 목표의 판 (M10g 고침): 실제로 뜨는 가장 넓은 글 (의뢰의 꼬리까지). 들어선 뒤의 몇 초는 펴져 있고 (방의 가운데에 서 있다),
+                // 시설을 겨누면 그림과 수만 남게 접힌다 (책장과 작업대의 꺾쇠).
+                GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+                GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
                 SelectLocale(KoreanCode);
-                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
+                StandFacing(_homeMiddle, Vector2Int.down);
+                yield return WaitFrames();
+                KoreanLayoutTests.ShowWidestGuideGoal(out _);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-goal-open-ko" + hand, screen));
                 StandFacing(_belowBookshelf, Vector2Int.up);
                 yield return WaitFrames();
+                plate.Advance(guide.GoalFoldSeconds);
+                Assert.IsTrue(plate.IsFolded, "책장을 겨눴는데 목표의 판이 접히지 않았다");
                 view.Save(PathOf(directory, "frame-first-goal-ko" + hand, screen));
                 SelectLocale(EnglishCode);
-                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
+                StandFacing(_homeMiddle, Vector2Int.down);
+                yield return WaitFrames();
+                KoreanLayoutTests.ShowWidestGuideGoal(out _);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-goal-open-en" + hand, screen));
                 StandFacing(_belowTable, Vector2Int.up);
                 yield return WaitFrames();
+                plate.Advance(guide.GoalFoldSeconds);
+                Assert.IsTrue(plate.IsFolded, "작업대를 겨눴는데 목표의 판이 접히지 않았다");
                 view.Save(PathOf(directory, "frame-first-goal-en" + hand, screen));
+
+                // 다른 지역의 일을 가리키는 핀 (M10g 고침): 문의 깔개 바로 위에 떠서 아래를 가리킨다.
+                SelectLocale(KoreanCode);
+                StandFacing(_homeMiddle, Vector2Int.down);
+                bus.Publish(new GuideGoalChanged(GuideGoalKind.Harvest, string.Empty, 0, 4, ActionKind.Harvest, false));
+                RegionPortal door = home.GetComponentInChildren<RegionPortal>(true);
+                Assert.IsNotNull(door, "집에 문이 없다");
+                bus.Publish(new GuidePointerChanged(true, door.transform.position, home.CellArea(home.WorldToCell(door.transform.position)).yMax, true, false, 0));
+                yield return PlayModeTestHelpers.WaitForRealSeconds(PinSeconds);
+                view.Save(PathOf(directory, "frame-first-door-pin" + hand, screen));
+                bus.Publish(new GuidePointerChanged(false, Vector3.zero, 0f, false, false, 0));
 
                 // 첫날 밤의 화면: 침대에서 자기와 침대의 핀.
                 SelectLocale(KoreanCode);
@@ -231,7 +264,7 @@ namespace CatGames.CatVillage.Tests
                 // 집의 친구 셋과 먹이 말풍선 (도토리는 다람쥐가 먹는다), 가구 놓기의 꺾쇠.
                 PetFoodBubble bubble = UnityEngine.Object.FindAnyObjectByType<PetFoodBubble>();
                 SelectItem(PlayModeTestHelpers.AcornItemId);
-                StandFacing(_besideFriends, Vector2Int.down);
+                StandFacing(isMirrored ? _besideFriendsLeft : _besideFriends, Vector2Int.down);
                 yield return PlayModeTestHelpers.WaitUntil(() => bubble.IsVisible, "다람쥐의 말풍선이 뜸");
                 yield return WaitFrames();
                 view.Save(PathOf(directory, "frame-first-bubble" + hand, screen));
@@ -261,8 +294,9 @@ namespace CatGames.CatVillage.Tests
                 Mirror(isMirrored);
                 Region home = World.CurrentRegion;
                 SelectLocale(EnglishCode);
-                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
                 StandFacing(_homeMiddle, Vector2Int.down);
+                yield return WaitFrames();
+                KoreanLayoutTests.ShowWidestGuideGoal(out _);
                 yield return WaitFrames();
                 view.Save(PathOf(directory, "frame-large" + hand, screen));
                 StandFacing(_largeEastStand, Vector2Int.up);

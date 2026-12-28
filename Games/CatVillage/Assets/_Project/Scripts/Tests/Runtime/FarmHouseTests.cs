@@ -31,7 +31,7 @@ namespace CatGames.CatVillage.Tests
 
         // 뒷벽에 붙어 지날 때 두 눈이 다 숨어도 되는 폭 (칸): 굴뚝 하나보다 좁다.
         private const float BlindStep = 0.05f;
-        private const float MaxBlindWidth = 0.3f;
+        private const float MaxBlindWidth = 0.25f;
 
         // 문 칸에 든 고양이는 적어도 이만큼 가려진다. 문턱 아래의 고양이는 하나도 가리지 않는다.
         private const float MinHiddenInside = 0.95f;

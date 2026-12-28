@@ -54,6 +54,8 @@ STOVE_LIGHT = (168, 170, 184)
 EMBER = (74, 60, 64)
 FIRE = (250, 146, 62)
 FIRE_LIGHT = (255, 214, 96)
+FIRE_ROWS = (50, 56.5)  # 아궁이 문의 불빛 창 (캔버스의 줄). 앞에 선 고양이의 귀 끝 (줄 56) 보다 위, 두 귀 사이 (줄 64) 와는 문의 어두운 면으로 떨어져 있다
+STEAM_LINE = (170, 176, 196)
 POT = (142, 196, 232)
 POT_LINE = (104, 160, 204)
 SHEET = (255, 253, 246)
@@ -62,15 +64,38 @@ BLANKET = (246, 170, 186)
 BLANKET_LIGHT = (255, 214, 222)
 BLANKET_LINE = (228, 140, 160)
 BOOKS = ((238, 112, 100), (142, 196, 232), (250, 204, 92), (134, 202, 112), (204, 180, 238), (250, 168, 150))
-CAT_FACE = (255, 250, 238)
-BLUSH = (250, 190, 196)
-NOSE = (240, 140, 150)
+SIGN = (255, 250, 238)
+SIGN_PAW = (240, 140, 150)
 LEAF = (134, 202, 112)
 LEAF_DARK = (96, 170, 88)
 
 
+INDOOR_LIGHT = (1.0, 0.94, 0.84)   # 집 안의 빛 (게임의 SO_DaySettings_Main._indoorLight)
+FUR_CHEESE = (254, 223, 185)        # 기본 털 (치즈 태비) 의 몸 색: SPR_CatHero_CheeseTabby_Stand 의 가장 넓은 털 색
+FLOOR_FUR_MIN = 15                  # 마루와 기본 털의 색차 (화면값의 ΔE CIE76) 의 아래 한도. 10 이던 처음 마루에서는 고양이가 바닥에 묻혔다
+
+
 def home_spec():
     return mv.load_spec()["village"]["home"]
+
+
+def screen(color, light=INDOOR_LIGHT):
+    """집 안에서 화면에 보이는 색 (sRGB 0–255). 게임은 Linear 색 공간이라 빛을 선형 값에 곱한다: sRGB 값에 그대로 곱하면 어긋남이 두 배로 나온다."""
+    c = np.asarray(color, np.float64) / 255
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) * np.asarray(light, np.float64)
+    return np.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - 0.055) * 255
+
+
+def delta_e(a, b):
+    """두 sRGB 색의 색차 (CIE76, D65)."""
+    def lab(color):
+        c = np.asarray(color, np.float64) / 255
+        lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        xyz = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]]) @ lin
+        f = xyz / np.array([0.95047, 1.0, 1.08883])
+        f = np.where(f > 0.008856, np.cbrt(f), 7.787 * f + 16 / 116)
+        return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+    return float(np.linalg.norm(lab(a) - lab(b)))
 
 
 def _c(v):
@@ -89,22 +114,15 @@ def _square_window(p, cx, cy, w, h):
     p.shape(at.rect(cx - w / 2 + 6, cy - h / 2 + 6, cx + w / 2 - 6, cy + h / 2 - 6, 3), at.GLASS, cross)
 
 
-def _cat_head(cx, cy, rx, ry):
-    """고양이 머리 꼴 (둥근 얼굴과 두 귀)."""
-    ear = lambda s: at.poly((cx + s * rx * 0.96, cy - ry * 0.1), (cx + s * rx * 0.86, cy - ry * 1.62), (cx + s * rx * 0.1, cy - ry * 0.86))
-    return at.both(at.oval(cx, cy, rx, ry), ear(-1), ear(1))
-
-
-def _cat_face(d, cx, cy, rx, ry, line):
-    """머리 꼴 위의 얼굴: 두 눈, 분홍 코, 볼."""
-    for s in (-1, 1):
-        at.dot(d, cx + s * rx * 0.42, cy - ry * 0.02, rx * 0.13, line)
-        at.dot(d, cx + s * rx * 0.66, cy + ry * 0.36, rx * 0.15, BLUSH)
-    d.polygon([(x * at.SS, y * at.SS) for x, y in ((cx - rx * 0.12, cy + ry * 0.2), (cx + rx * 0.12, cy + ry * 0.2), (cx, cy + ry * 0.4))], fill=NOSE)
+def _paw(d, cx, cy, r, color):
+    """발바닥 무늬: 큰 볼록살 하나와 발가락 넷. (cx, cy) 는 큰 볼록살의 윗변 가운데이고 r 는 그 가로 반지름이다."""
+    d.ellipse(at.S(cx - r, cy + r * 0.02, cx + r, cy + r * 1.5), fill=color)
+    for dx, dy, k in ((-1.36, 0.1, 0.4), (-0.5, -0.7, 0.44), (0.5, -0.7, 0.44), (1.36, 0.1, 0.4)):
+        at.dot(d, cx + dx * r, cy + dy * r, r * k, color)
 
 
 def house(roof):
-    """농장의 내 집: 큰 지붕 (키의 반 이상), 가운데의 열린 문, 양옆의 창과 꽃 상자, 문 위의 고양이 표식. 312 × 288.
+    """농장의 내 집: 큰 지붕 (키의 반 이상), 가운데의 열린 문, 양옆의 창과 꽃 상자, 문 위의 발바닥 무늬 판. 312 × 288.
     발은 세 칸 덩어리의 아랫변이고 문은 가운데 칸의 아래다 (문 안은 어둡다: 고양이가 문턱을 넘으면 집의 뒤가 되어 그 안으로 사라진다).
     마루의 겉선은 발에서 260 px 를 넘지 않는다. 굴뚝만 더 올라간다."""
     W, H = HOUSE_W, 288
@@ -127,9 +145,9 @@ def house(roof):
         at._flower_box(p, cx + s * 84, 240, 56)
     at._roof(p, 6, W - 6, eave, 72, W - 72, ridge, color, line_color, rows=(0.3, 0.54, 0.78))
     at._ridge(p, 72, W - 72, ridge, line_color)
-    # 문 위의 표식: 고양이 얼굴의 판 (누구의 집인지)
-    fx, fy, rx, ry = cx, 160, 25, 20
-    p.shape(_cat_head(fx, fy, rx, ry), CAT_FACE, lambda d: _cat_face(d, fx, fy, rx, ry, p.line))
+    # 문 위의 판: 발바닥 무늬의 둥근 네모 판. 얼굴은 그리지 않는다 (흰 고양이 얼굴은 모찌로 읽혔다: 누구의 집인지는 무늬가 말한다).
+    fx, fy, rx, ry = cx, 160, 24, 19
+    p.shape(at.rect(fx - rx, fy - ry, fx + rx, fy + ry, 11), SIGN, lambda d: _paw(d, fx, fy - 4.5, 9.4, SIGN_PAW))
     return p.finish()
 
 
@@ -237,29 +255,48 @@ def work_board():
     return p.finish()
 
 
+def _wisp(x, y0, y1, sway, width):
+    """김 한 가닥: (x, y0) 에서 y1 까지 오르며 좌우로 sway 만큼 흔들리는 줄 (끝이 둥글다)."""
+    n = 16
+    pts = [(x + sway * math.sin(i / n * math.pi * 2), y0 + (y1 - y0) * i / n) for i in range(n + 1)]
+
+    def mask(d):
+        d.line([(a * at.SS, b * at.SS) for a, b in pts], fill=255, width=int(round(width * at.SS)), joint="curve")
+        for a, b in (pts[0], pts[-1]):
+            d.ellipse(at.S(a - width / 2, b - width / 2, a + width / 2, b + width / 2), fill=255)
+    return mask
+
+
 def stove():
-    """화덕: 쇠 몸통의 둥근 불구멍과 불, 위로 솟은 연통, 상판의 파란 냄비."""
+    """화덕: 쇠 몸통, 위로 솟은 연통, 상판의 파란 두 귀 냄비와 김 두 가닥. 무엇인지는 위쪽에서 읽힌다.
+    불은 아궁이 문 위쪽의 작은 둥근 창으로만 비친다 (불꽃의 모양이 없다). 앞 칸에 선 고양이는 화덕의 발에서 귀 끝이 20 px, 두 귀 사이가 12 px 까지
+    올라온다: 창은 그 위에 있고 머리와는 문의 어두운 면 8 px 로 떨어져 있다. 가운데에 크게 뚫린 불구멍과 솟은 불꽃은 두 귀 사이로 이어져
+    머리에 불이 붙은 것처럼 보였다 (M10g 리뷰). 김은 겉선 없는 가는 줄이다 (겉선을 두르면 12 px 안에서 덩어리가 된다)."""
     p = at.Painter(*STATION)
     b = p.base
-    p.shape(at.rect(63, 5, 77, 32, 2), at.METAL, lambda d: at.band(d, 0, 12, 100, 17, at.METAL_LINE))
-    p.shape(at.rect(21, 17, 49, 31, 5), POT, lambda d: at.band(d, 0, 26, 100, 31, POT_LINE))
-    p.shape(at.rect(18, 14, 52, 20, 3), POT_LINE)
-    p.shape(at.oval(35, 12, 4, 3), POT_LINE)
+    p.shape(at.rect(64, 5, 78, 35, 2), at.METAL, lambda d: at.band(d, 0, 12, 100, 17, at.METAL_LINE))
+    for x, y1 in ((29, 4.5), (42, 6)):                                            # 김
+        p.shape(_wisp(x, 12.5, y1, 2.0, 3.0), STEAM_LINE, outline=False)
+    for x in (20, 52):                                                          # 냄비의 두 귀
+        p.shape(at.oval(x, 26.5, 4.2, 3), POT_LINE)
+    p.shape(at.rect(22, 20.5, 50, 37, 5), POT, lambda d: at.band(d, 0, 29.5, 100, 37, POT_LINE))
+    p.shape(at.rect(19, 17.5, 53, 22.5, 2.5), POT_LINE)
 
     def body(d):
         at.band(d, 0, b - 9, 100, b, STOVE_DARK)
-        for x in (20, 80):
-            at.dot(d, x, 42, 2, STOVE_LIGHT)
-    p.shape(at.rect(13, 31, 87, b, 5), STOVE, body)
-    p.shape(at.rect(9, 28, 91, 36, 3), STOVE_LIGHT)
+        for x in (21, 79):
+            at.dot(d, x, 46, 2, STOVE_LIGHT)
+    p.shape(at.rect(13, 36, 87, b, 5), STOVE, body)
+    p.shape(at.rect(9, 33, 91, 41, 3), STOVE_LIGHT)
 
-    def fire(d):
-        pts = [(37, b - 7), (35, b - 16), (41, b - 13), (45, b - 24), (50, b - 15), (55, b - 22), (60, b - 12), (65, b - 16), (63, b - 7)]
-        d.polygon([(x * at.SS, y * at.SS) for x, y in pts], fill=FIRE)
-        pts = [(43, b - 7), (45, b - 15), (50, b - 10), (55, b - 15), (57, b - 7)]
-        d.polygon([(x * at.SS, y * at.SS) for x, y in pts], fill=FIRE_LIGHT)
-    p.shape(lambda d: d.rounded_rectangle(at.S(31, b - 31, 69, b - 6), radius=15 * at.SS, fill=255, corners=(True, True, False, False)),
-            EMBER, fire)
+    def door(d):
+        x0, y0, x1, y1 = 41, FIRE_ROWS[0], 59, FIRE_ROWS[1]                       # 불빛이 비치는 둥근 창
+        d.rounded_rectangle(at.S(x0 - 1.4, y0 - 1.4, x1 + 1.4, y1 + 1.4), radius=7.4 * at.SS, fill=EMBER, corners=(True, True, False, False))
+        d.rounded_rectangle(at.S(x0, y0, x1, y1), radius=6 * at.SS, fill=FIRE, corners=(True, True, False, False))
+        d.rounded_rectangle(at.S(x0 + 4, y0 + 3, x1 - 4, y1), radius=4 * at.SS, fill=FIRE_LIGHT, corners=(True, True, False, False))
+        at.line(d, [(43, 63), (57, 63)], STOVE_LIGHT, 2.6)                        # 손잡이
+    p.shape(lambda d: d.rounded_rectangle(at.S(33, 45.5, 67, b - 3), radius=11 * at.SS, fill=255, corners=(True, True, False, False)),
+            STOVE_DARK, door)
     return p.finish()
 
 
@@ -542,6 +579,9 @@ def pieces(interior=None, roof=None):
     """{이름: (RGBA, 종류)}. interior·roof 를 주지 않으면 spec 에서 고른 것이다. 규격을 벗어나면 멈춘다."""
     h = home_spec()
     c = h["interiors"][interior or h["interior"]]
+    apart = delta_e(screen(c["floor"]), screen(FUR_CHEESE))
+    if (interior or h["interior"]) == h["interior"] and apart < FLOOR_FUR_MIN:    # 시안의 색 (--interior) 은 막지 않는다
+        raise ValueError(f"마루 {c['floor']} 가 기본 털과 너무 가깝다: ΔE {apart:.1f} < {FLOOR_FUR_MIN}")
     r = h["roofs"][roof or h["roof"]]
     out = {"SPR_House_Home": (house(r), "TallProp"), "SPR_Gate_Closed": (gate(), "TallProp")}
     for name, (draw, limit) in STATIONS.items():

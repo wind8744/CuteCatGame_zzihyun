@@ -1189,8 +1189,8 @@ SUN_LIGHT = (255, 232, 144)
 SUN_RAY = (250, 176, 70)
 RAIN_CLOUD = (176, 192, 214)
 RAIN_CLOUD_LINE = (142, 160, 188)
-SNOW_CLOUD = (244, 248, 252)
-SNOW_CLOUD_LINE = (206, 220, 236)
+SNOW_CLOUD = (218, 232, 250)
+SNOW_CLOUD_LINE = (180, 204, 236)
 DROP = (112, 176, 236)
 FLAKE = (255, 255, 255)
 
@@ -1221,10 +1221,11 @@ def weather_rain():
 
 
 def weather_snow():
-    """눈: 흰 구름 아래로 눈송이 셋 (여섯 갈래)."""
+    """눈: 옅은 하늘빛 구름 아래로 큰 눈송이 둘 (여섯 갈래). 30 px 에서도 갈래가 보이게 수를 줄여 키웠다 (셋이던 때는 서로 붙어 뭉개졌다).
+    구름은 크림 판 위에서 떠 보이게 판보다 푸르고, 비의 잿빛 구름보다는 밝다."""
     def flakes(p):
-        for x, y in ((38, 90), (64, 102), (90, 90)):
-            arms = [at.stick(x - 9 * math.cos(a), y - 9 * math.sin(a), x + 9 * math.cos(a), y + 9 * math.sin(a), 4.6)
+        for x, y in ((42, 96), (86, 96)):
+            arms = [at.stick(x - 13 * math.cos(a), y - 13 * math.sin(a), x + 13 * math.cos(a), y + 13 * math.sin(a), 7)
                     for a in (math.pi / 2, math.pi / 6, -math.pi / 6)]
             p.shape(at.both(*arms), FLAKE)
     return food(flakes, lambda p: _cloud(p, 70, SNOW_CLOUD, SNOW_CLOUD_LINE))

@@ -59,6 +59,9 @@ namespace CatGames.CatVillage.Editor
         private const int FoodCount = 5;
         private const int HomeSpotCount = 12;
 
+        // 앞의 이만큼은 어느 둘도 위아래로 붙지 않는다 (CreateHomeSpots).
+        private const int StackFreeSpotCount = 6;
+
         // 야생의 칸의 줄. 그 아래는 핫바의 판에 가린다 (채집 자리와 같은 규칙).
         private const int MinWildCellY = 2;
 
@@ -119,6 +122,20 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
+        /// <summary>
+        /// 왼손 조작일 때의 차례 (M10g 고침). 같은 열두 칸이고 서쪽 칸이 먼저다: 왼손 조작의 방은 화면의 오른쪽으로 붙고 스틱을 쥐는 엄지가 그 동쪽 위에 온다.
+        /// 처음 집에서만 쓴다 (넓힌 집은 화면을 채워 서쪽 아래가 버튼 밑이라 오른손의 차례 그대로다). 오른손의 차례에서 동쪽과 서쪽의 짝을 맞바꿨다. 끝의 둘 (7, 4) (6, 3) 은 서쪽에 짝이 없어 (침대 앞) 그대로다. 앞의 여섯은 오른손과 같은 여섯이다.
+        /// </summary>
+        internal static Vector2Int[] CreateHomeSpotsLeft()
+        {
+            return new[]
+            {
+                new Vector2Int(1, 1), new Vector2Int(2, 1), new Vector2Int(1, 3), new Vector2Int(7, 1),
+                new Vector2Int(6, 1), new Vector2Int(7, 3), new Vector2Int(1, 2), new Vector2Int(2, 2),
+                new Vector2Int(6, 2), new Vector2Int(7, 2), new Vector2Int(7, 4), new Vector2Int(6, 3),
+            };
+        }
+
         internal static string GetPetAssetPath(string petId)
         {
             return PlaceholderWorldBuilder.DataFolder + PetAssetPrefix + petId + AssetExtension;
@@ -147,6 +164,8 @@ namespace CatGames.CatVillage.Editor
             ValidateFoodPrices(specs, items);
             ValidateVisits(specs, Seed);
             ValidateHomeSpots(CreateHomeSpots(), regions);
+            ValidateHomeSpots(CreateHomeSpotsLeft(), regions);
+            ValidateSameSpots(CreateHomeSpots(), CreateHomeSpotsLeft());
             ValidateArt(specs);
         }
 
@@ -264,6 +283,10 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_missCap", MissCap);
             SetFloat(settings, "_followSpeed", FollowSpeed);
             SetVector2IntArray(settings, "_homeSpots", new List<Vector2Int>(CreateHomeSpots()));
+            SetVector2IntArray(settings, "_homeSpotsLeft", new List<Vector2Int>(CreateHomeSpotsLeft()));
+
+            // 왼손의 차례는 처음 집 (이 지도의 폭) 에서만 쓴다. 넓힌 집은 화면을 채워 서쪽 아래가 버튼 밑이다.
+            SetInt(settings, "_homeSpotsLeftWidth", home.Rows[0].Length);
 
             // 가구를 놓지 않고 비워 두는 칸과 같다: 문, 스폰, 시설 앞.
             SetVector2IntArray(settings, "_homeAvoidCells", PlaceholderRegions.FindKeepClearCells(home));
@@ -582,6 +605,30 @@ namespace CatGames.CatVillage.Editor
                 if (spot == doorSpawn + Vector2Int.left || spot == doorSpawn + Vector2Int.right)
                 {
                     throw Invalid("집의 후보 칸이 문 바로 안의 스폰 " + doorSpawn + " 의 옆이다: " + spot);
+                }
+            }
+        }
+
+        // 8b. 왼손의 차례는 오른손과 같은 칸들이고, 위아래로 붙지 않는 앞의 여섯도 같은 여섯이다 (차례만 다르다).
+        private static void ValidateSameSpots(Vector2Int[] spots, Vector2Int[] leftSpots)
+        {
+            var all = new HashSet<Vector2Int>(spots);
+            var front = new HashSet<Vector2Int>();
+            for (int i = 0; i < StackFreeSpotCount && i < spots.Length; i++)
+            {
+                front.Add(spots[i]);
+            }
+
+            for (int i = 0; i < leftSpots.Length; i++)
+            {
+                if (!all.Contains(leftSpots[i]))
+                {
+                    throw Invalid("왼손의 후보 칸이 오른손의 후보에 없다: " + leftSpots[i]);
+                }
+
+                if (i < StackFreeSpotCount && !front.Contains(leftSpots[i]))
+                {
+                    throw Invalid("왼손의 앞 " + StackFreeSpotCount + "칸이 오른손의 앞 칸이 아니다: " + leftSpots[i]);
                 }
             }
         }

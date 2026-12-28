@@ -113,6 +113,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(goal, "_questLabel", quest);
             SetFloat(goal, "_questGap", GuideGoalQuestGap);
             SetFloat(goal, "_maxWidth", GuideGoalWidth);
+            SetObject(goal, "_tap", tap.rectTransform);
             SetObjectArray(goal, "_kindIcons", icons);
             SetObject(goal, "_stamp", icon.sprite);
             SetObject(goal, "_settings", settings);

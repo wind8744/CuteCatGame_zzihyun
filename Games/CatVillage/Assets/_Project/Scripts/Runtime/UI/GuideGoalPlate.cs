@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.UI
     /// 이루면 수가 다 차고 그림이 발바닥 도장으로 바뀌며 튄 뒤, 잠시 있다가 다음 목표가 온다. 건너뛰었거나 할 수 없게 된 목표는 도장 없이 바뀐다.
     /// 끝의 인사는 스스로 내리고, 다 떠 있었으면 알린다 (GuideFarewellSeen). 조작이 잠긴 동안 (창, 대사, 정산) 에는 시간이 흐르지 않는다: 가려진 사이에 지나가지 않는다.
     /// 판을 누르면 사라진 가리킴이 다시 보인다 (GuideGoalPressed). 누르는 자리는 위로 키운 빈 판이다. 게임플레이를 모른다: 버스의 값만 듣는다.
+    /// 실내에서는 글을 잠깐만 편다 (M10g): 들어선 뒤, 아침, 목표가 바뀐 뒤, 판을 누른 뒤의 몇 초 (GuideSettings.RoomGoalSeconds) 가 지나면 그림과 수만 남게 접힌다.
+    /// 방의 틀에서는 판의 자리가 북쪽 줄의 시설 위라, 펴진 글이 작업대·책장·게시판과 꺾쇠를 덮는다. 동작 버튼이 할 일을 내는 동안 (시설을 겨눈다) 에는 접혀 있고 그 시간은 닳지 않는다.
+    /// 도장과 끝의 인사는 펴서 보인다. 누르는 자리는 접혀도 펴진 폭 그대로다. 바깥 지역은 늘 펴져 있다.
     /// 이 컴포넌트는 늘 켜져 있고 판만 켰다 끈다. 안내가 꺼진 저장과 게임 씬을 바로 연 때에는 사건이 오지 않아 끝까지 보이지 않는다.
     /// </summary>
     public sealed class GuideGoalPlate : MonoBehaviour, IPointerClickHandler
@@ -32,6 +35,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField, Min(0f)] private float _questGap = 20f;
         [Tooltip("The widest the plate gets. It shrinks to the text so that it covers no more of the world than it needs.")]
         [SerializeField, Min(1f)] private float _maxWidth = 480f;
+        [Tooltip("The invisible press area inside the plate. It keeps the unfolded width while the plate is folded.")]
+        [SerializeField] private RectTransform _tap;
         [Tooltip("The same icons as the action button, indexed by the ActionKind value.")]
         [SerializeField] private Sprite[] _kindIcons = new Sprite[0];
         [SerializeField] private Sprite _stamp;
@@ -42,6 +47,25 @@ namespace CatGames.CatVillage.UI
         private RectTransform _plateRect;
         private GuideGoalChanged _shown;
         private float _labelRight;
+
+        // 판의 글 (펴졌을 때) 과 꼬리, 접혔을 때의 수 ("0/4". 수를 세지 않는 목표면 빈 문자열이라 그림만 남는다).
+        private string _fullText = string.Empty;
+        private string _questText = string.Empty;
+        private string _count = string.Empty;
+
+        // 실내인가, 동작 버튼이 할 일을 내고 있는가, 실내에서 글을 펴 둘 남은 시간.
+        private bool _isRoom;
+        private bool _isAiming;
+        private float _roomRemaining;
+
+        // 접혔는가와 판의 폭: 펴진 폭, 지금 폭, 접히는 중이면 떠난 폭과 흐른 시간 (접힐 때만 미끄러진다. 펼 때는 바로다: 글이 좁은 판 밖으로 삐져나오지 않는다).
+        private bool _isFolded;
+        private float _fullWidth;
+        private float _width;
+        private float _foldFrom;
+        private float _foldTo;
+        private float _foldElapsed;
+        private bool _isFolding;
 
         // 도장이 찍혀 있는 동안 온 것. 도장이 끝나면 보인다.
         private GuideGoalChanged _next;
@@ -65,11 +89,17 @@ namespace CatGames.CatVillage.UI
         /// <summary>판의 그림 (도장이면 발바닥).</summary>
         public Sprite Picture => _icon.sprite;
 
-        /// <summary>판의 글자.</summary>
-        public string Text => _label.text;
+        /// <summary>판의 글자 (펴졌을 때의 글. 접혀 있어도 같다).</summary>
+        public string Text => _fullText;
 
-        /// <summary>판의 꼬리의 글자. 꼬리가 없으면 빈 문자열이다.</summary>
-        public string QuestText => _questLabel.gameObject.activeSelf ? _questLabel.text : string.Empty;
+        /// <summary>판의 꼬리의 글자. 꼬리가 없으면 빈 문자열이다 (접혀 있어도 같다).</summary>
+        public string QuestText => _questText;
+
+        /// <summary>실내에서 글을 접어 그림과 수만 보이면 true (접히는 중도 든다).</summary>
+        public bool IsFolded => _isFolded;
+
+        /// <summary>지금 판에 그려진 글자: 펴졌으면 Text, 접혔으면 수 (없으면 빈 문자열).</summary>
+        public string ShownText => _label.text;
 
         /// <summary>새 목표가 판에 오른 횟수. 가리킴이 이것이 늘 때마다 잠깐 보인다.</summary>
         public int GoalCount { get; private set; }
@@ -87,6 +117,8 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<GuideGoalChanged>(OnGuideGoalChanged);
             _bus.Subscribe<DayShown>(OnDayShown);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<RegionEntered>(OnRegionEntered);
+            _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -104,6 +136,8 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<GuideGoalChanged>(OnGuideGoalChanged);
             _bus.Unsubscribe<DayShown>(OnDayShown);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
+            _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
@@ -120,11 +154,12 @@ namespace CatGames.CatVillage.UI
                 StartPop(_settings.CountScale);
             }
 
+            Unfold();
             _bus.Publish(new GuideGoalPressed());
             _bus.Publish(new ButtonPressed(ButtonKind.Tap));
         }
 
-        /// <summary>실제 시간을 흘린다: 도장, 끝의 인사, 그림의 튐. 조작이 잠긴 동안에는 흐르지 않는다. Update 와 같은 경로이고 시험이 시간을 넘길 때도 쓴다. 판이 바뀌는 때 말고는 할당이 없다.</summary>
+        /// <summary>실제 시간을 흘린다: 도장, 끝의 인사, 그림의 튐, 실내에서 글을 펴 두는 시간과 접힘. 조작이 잠긴 동안에는 흐르지 않는다. Update 와 같은 경로이고 시험이 시간을 넘길 때도 쓴다. 판이 바뀌는 때 말고는 할당이 없다.</summary>
         public void Advance(float realSeconds)
         {
             if (_isLocked)
@@ -133,6 +168,7 @@ namespace CatGames.CatVillage.UI
             }
 
             Pop(realSeconds);
+            Fold(realSeconds);
             if (_stampRemaining > 0f)
             {
                 _stampRemaining -= realSeconds;
@@ -182,12 +218,28 @@ namespace CatGames.CatVillage.UI
         }
 
         // 자리를 비웠다 돌아왔다. 하던 일이 무엇이었는지 눈이 가게 그림이 한 번 튄다. 가리킴도 이때 다시 보인다.
+        // 아침과 돌아온 때에는 실내의 판도 글을 다시 편다 (침대 곁에서 깨면 무엇을 할 날인지 읽는다).
         private void OnDayShown(DayShown message)
         {
             if (message.Kind == DayShownKind.Away && _plate.activeSelf && !IsStamping)
             {
                 StartPop(_settings.CountScale);
             }
+
+            Unfold();
+        }
+
+        // 실내에 들어서면 글을 잠깐 펴고, 바깥이면 늘 펴 둔다.
+        private void OnRegionEntered(RegionEntered message)
+        {
+            _isRoom = message.IsIndoor;
+            Unfold();
+        }
+
+        // 동작 버튼이 할 일을 내면 고양이가 무언가를 겨눈 것이다. 실내에서 그것은 북쪽 줄의 시설이거나 그 곁이다: 판이 꺾쇠를 덮지 않게 접는다.
+        private void OnActionOfferChanged(ActionOfferChanged message)
+        {
+            _isAiming = message.Kind != ActionKind.None;
         }
 
         private void OnControlsLockChanged(ControlsLockChanged message)
@@ -223,6 +275,8 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            // 새 목표는 실내에서도 글을 펴서 보인다.
+            _roomRemaining = isNew ? _settings.RoomGoalSeconds : _roomRemaining;
             _icon.sprite = PictureOf(message);
             Write(message, message.Count);
             if (isNew)
@@ -243,28 +297,57 @@ namespace CatGames.CatVillage.UI
             string key = TextKeys.GuideGoal(goal.Goal);
             if (goal.Total < 1)
             {
-                _label.text = GameText.Get(table, key);
+                _count = string.Empty;
+                _fullText = GameText.Get(table, key);
             }
             else
             {
-                string amount = count.ToString(CultureInfo.InvariantCulture) + "/" + goal.Total.ToString(CultureInfo.InvariantCulture);
-                _label.text = string.IsNullOrEmpty(goal.ItemId)
-                    ? GameText.Format(table, key, amount)
-                    : GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(goal.ItemId)), amount);
+                _count = count.ToString(CultureInfo.InvariantCulture) + "/" + goal.Total.ToString(CultureInfo.InvariantCulture);
+                _fullText = string.IsNullOrEmpty(goal.ItemId)
+                    ? GameText.Format(table, key, _count)
+                    : GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(goal.ItemId)), _count);
             }
 
-            _questLabel.gameObject.SetActive(goal.QuestTotal > 0);
-            if (goal.QuestTotal > 0)
-            {
-                _questLabel.text = GameText.Format(
+            _questText = goal.QuestTotal > 0
+                ? GameText.Format(
                     table, TextKeys.GuideQuest,
-                    goal.QuestDone.ToString(CultureInfo.InvariantCulture) + "/" + goal.QuestTotal.ToString(CultureInfo.InvariantCulture));
+                    goal.QuestDone.ToString(CultureInfo.InvariantCulture) + "/" + goal.QuestTotal.ToString(CultureInfo.InvariantCulture))
+                : string.Empty;
+
+            // 글이 바뀌면 접힘을 다시 정하고 그 자리에서 맞춘다 (도장은 펴서 찍는다).
+            _isFolded = WantsFold();
+            _isFolding = false;
+            LayOut();
+        }
+
+        // 판의 글과 꼬리를 지금 모양 (펴짐, 접힘) 으로 놓는다. 펴진 폭은 언제나 먼저 잰다: 누르는 자리가 그 폭을 지킨다.
+        // 접히면 그림과 수만 남는다. 수를 세지 않는 목표면 그림만 남고 좌우 여백이 같다.
+        private void LayOut()
+        {
+            _label.text = _fullText;
+            _questLabel.gameObject.SetActive(_questText.Length > 0);
+            if (_questText.Length > 0)
+            {
+                _questLabel.text = _questText;
             }
 
             FitWidth();
+            if (!_isFolded)
+            {
+                return;
+            }
+
+            _questLabel.gameObject.SetActive(false);
+            _label.text = _count;
+            RectTransform label = _label.rectTransform;
+            label.offsetMax = new Vector2(_labelRight, label.offsetMax.y);
+            _width = _count.Length > 0
+                ? label.offsetMin.x - _labelRight + Mathf.Ceil(_label.preferredWidth)
+                : _icon.rectTransform.anchoredPosition.x * 2f;
+            ApplyWidth();
         }
 
-        // 판을 글의 폭에 맞춘다. 글자 칸의 좌우 여백은 빌더가 정한 그대로고, 꼬리가 있으면 그만큼 오른쪽을 비운다.
+        // 판을 글의 폭에 맞춘다 (펴진 모양). 글자 칸의 좌우 여백은 빌더가 정한 그대로고, 꼬리가 있으면 그만큼 오른쪽을 비운다.
         private void FitWidth()
         {
             float tail = 0f;
@@ -278,7 +361,83 @@ namespace CatGames.CatVillage.UI
             RectTransform label = _label.rectTransform;
             label.offsetMax = new Vector2(_labelRight - tail, label.offsetMax.y);
             float width = label.offsetMin.x - label.offsetMax.x + Mathf.Ceil(_label.preferredWidth);
-            _plateRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Min(width, _maxWidth));
+            _fullWidth = Mathf.Min(width, _maxWidth);
+            _width = _fullWidth;
+            ApplyWidth();
+        }
+
+        // 판을 지금 폭으로 놓는다. 누르는 자리는 판의 자식이라 판을 따라 줄어든다: 접힌 만큼 오른쪽으로 다시 늘려 펴진 폭을 지킨다.
+        private void ApplyWidth()
+        {
+            _plateRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, _width);
+            if (_tap != null)
+            {
+                _tap.offsetMax = new Vector2(Mathf.Max(0f, _fullWidth - _width), _tap.offsetMax.y);
+            }
+        }
+
+        // 실내에서 글을 펴 둘 시간이 다했거나 무언가를 겨누고 있으면 접는다. 도장과 끝의 인사는 펴서 보인다.
+        private bool WantsFold()
+        {
+            return _isRoom && !IsStamping && _shown.Goal != GuideGoalKind.Farewell && (_isAiming || _roomRemaining <= 0f);
+        }
+
+        // 글을 펴 둘 시간을 다시 채우고, 펴도 되면 그 자리에서 편다 (목표가 바뀌었다, 판을 눌렀다, 지역에 들어섰다, 아침이다).
+        private void Unfold()
+        {
+            _roomRemaining = _settings.RoomGoalSeconds;
+            if (_plate.activeSelf && _isFolded && !WantsFold())
+            {
+                SetFolded(false);
+            }
+        }
+
+        // 접을 때는 폭이 지금 폭에서 접힌 폭으로 미끄러지고, 펼 때는 바로 편다 (글이 좁은 판 밖으로 삐져나오지 않는다).
+        private void SetFolded(bool isFolded)
+        {
+            float from = _width;
+            _isFolded = isFolded;
+            LayOut();
+            _isFolding = isFolded && _width < from;
+            if (_isFolding)
+            {
+                _foldFrom = from;
+                _foldTo = _width;
+                _foldElapsed = 0f;
+                _width = from;
+                ApplyWidth();
+            }
+        }
+
+        // 실내에서 글을 펴 둔 시간을 흘리고 (겨누는 동안과 도장이 찍힌 동안에는 닳지 않는다) 접힘을 맞춘다. 접힐 때만 폭이 미끄러진다.
+        private void Fold(float realSeconds)
+        {
+            if (_isRoom && !_isAiming && !IsStamping)
+            {
+                _roomRemaining = Mathf.Max(0f, _roomRemaining - realSeconds);
+            }
+
+            bool wantsFold = WantsFold();
+            if (wantsFold != _isFolded)
+            {
+                // 겨누다가 물러섰고 시간이 남았다. 판이 다시 펴질 때 그림이 한 번 튄다 (어디가 바뀌었는지 눈이 간다).
+                SetFolded(wantsFold);
+                if (!wantsFold && !IsStamping)
+                {
+                    StartPop(_settings.CountScale);
+                }
+            }
+
+            if (!_isFolding)
+            {
+                return;
+            }
+
+            _foldElapsed += realSeconds;
+            float progress = Mathf.Clamp01(_foldElapsed / _settings.GoalFoldSeconds);
+            _width = Mathf.Lerp(_foldFrom, _foldTo, Mathf.SmoothStep(0f, 1f, progress));
+            _isFolding = progress < 1f;
+            ApplyWidth();
         }
 
         // 언제나 그 일의 그림이다: 버튼에 뜰 그림과 같아야 찾는다. 무엇을 줍고 살지는 글이 말한다. 끝의 인사처럼 그림이 없으면 발바닥이다.

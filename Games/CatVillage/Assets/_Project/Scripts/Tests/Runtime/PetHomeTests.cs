@@ -2,7 +2,11 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
@@ -12,6 +16,7 @@ namespace CatGames.CatVillage.Tests
     /// 집에 있는 친구의 자리를 Game 씬에서 확인한다: 정해진 후보 칸 가운데 빈 첫 칸에 번호 순서로 앉고, 집 밖에서는 꺼져 있고,
     /// 조각이 놓인 칸(밟는 가구여도)을 피하고, 앉은 칸에 가구가 놓이면 다음 Advance 에서 그 친구만 다른 빈 칸으로 옮긴다.
     /// 가구에 둘러싸여 걸어서 닿지 않는 칸에는 앉지 않고, 바닥이 조각으로 다 덮여 숨었던 친구는 칸이 비면 돌아온다.
+    /// 왼손 조작이면 서쪽 (버튼 쪽) 후보부터 앉는다 (M10g 고침): 스틱을 쥐는 엄지 밑에 오지 않는다. 집 안에서 손을 바꿔도 앉은 친구는 그대로다.
     /// 길을 막지 않고 Interactable 이 아니다 (동작은 PetController 가 칸으로 받는다). 프레임마다의 자리 확인은 할당이 없다.
     /// 저장: 날 3, 친구 셋 (각 친밀도 4, 어제 먹였다), 동반은 빈 글자.
     /// </summary>
@@ -73,6 +78,58 @@ namespace CatGames.CatVillage.Tests
         {
             yield return LoadThreeFriends(true, _center, null, null);
 
+            AssertEmptyHomeSeats();
+        }
+
+        [UnityTest]
+        public IEnumerator Home_LeftHanded_FriendsSitOnTheButtonSideFirst()
+        {
+            // 왼손 조작의 방은 화면의 오른쪽으로 붙고 스틱을 쥐는 엄지가 그 동쪽 위에 온다. 서쪽의 셋 (오른손의 넷째–여섯째 후보) 부터 앉는다.
+            Services.Get<DeviceSettings>().SetLeftHanded(true);
+            yield return LoadThreeFriends(true, _center, null, null);
+
+            AssertSeats(_fourthSpot, _fifthSpot, _sixthSpot);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_LeftHandedInTheLargeHome_KeepsTheRightHandOrder()
+        {
+            // 넓힌 집은 화면을 채워 서쪽 아래가 버튼 (왼손이면 왼쪽 아래) 밑이다. 어느 손이든 방의 가운데쯤인 오른손의 차례로 앉는다.
+            Services.Get<DeviceSettings>().SetLeftHanded(true);
+            yield return LoadThreeFriends(true, _center, null, PlayModeTestHelpers.DecorJson(ExpandedLevel));
+            Assert.AreEqual(PlayModeTestHelpers.HomeLargeWidth, World.CurrentRegion.WalkGrid.Width, "전제: 넓힌 집이다");
+
+            AssertEmptyHomeSeats();
+        }
+
+        [UnityTest]
+        public IEnumerator Home_HandSwitchedInside_SeatedFriendsStay_AndTheNextVisitUsesTheNewOrder()
+        {
+            yield return LoadThreeFriends(true, _center, null, null);
+            AssertEmptyHomeSeats();
+
+            // 집 안에서 손을 바꾼다 (설정 창). 앉아 있던 친구가 눈앞에서 옮겨 앉지 않는다: 시간이 흘러도, 날이 바뀌어 다시 놓여도 그대로다.
+            DeviceSettings device = Services.Get<DeviceSettings>();
+            device.SetLeftHanded(true);
+            Services.Get<EventBus>().Publish(new HandednessChanged(true));
+            yield return null;
+            Pets.Advance(MeasuredFrameSeconds);
+            AssertEmptyHomeSeats();
+
+            // 나갔다가 다시 들면 새 손의 차례로 앉는다.
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.FarmRegionId, FromVillageSpawnId), "Farm 으로 옮기지 못했다");
+            AssertAllHidden("Farm");
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");
+            AssertSeats(_fourthSpot, _fifthSpot, _sixthSpot);
+
+            // 오른손으로 되돌려도 같다: 앉은 자리는 그대로고 다음에 들 때 오른손의 차례다.
+            device.SetLeftHanded(false);
+            Services.Get<EventBus>().Publish(new HandednessChanged(false));
+            yield return null;
+            Pets.Advance(MeasuredFrameSeconds);
+            AssertSeats(_fourthSpot, _fifthSpot, _sixthSpot);
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.FarmRegionId, FromVillageSpawnId), "Farm 으로 옮기지 못했다");
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");
             AssertEmptyHomeSeats();
         }
 

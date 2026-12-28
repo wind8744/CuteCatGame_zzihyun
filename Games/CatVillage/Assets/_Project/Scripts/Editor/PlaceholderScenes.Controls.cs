@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Editor
         internal const string StickZoneName = "UI_Stick";
         internal const string ActionButtonName = "UI_ActionButton";
 
+        /// <summary>동작 버튼의 원판이 쉬고 있을 때의 자리 (그림이 없는 빈 자리. 눌려도 크기가 그대로다).</summary>
+        internal const string ActionFootprintName = "Footprint";
+
         /// <summary>첫 만남의 쉬는 자리 원판 (조이스틱 구역의 자식).</summary>
         internal const string StickRestHintName = "RestHint";
 
@@ -339,6 +342,11 @@ namespace CatGames.CatVillage.Editor
             picture.raycastTarget = false;
             Place(picture.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize);
 
+            // 원판이 쉬고 있을 때의 자리. 그림이 없고 크기가 바뀌지 않는다 (HudCornerReporter 가 잰다).
+            var footprint = new GameObject(ActionFootprintName, typeof(RectTransform));
+            footprint.transform.SetParent(hit.transform, false);
+            Place((RectTransform)footprint.transform, Vector2.zero, Vector2.one * settings.ActionButtonSize);
+
             Image icon = CreateImage(picture.transform, "Icon", Color.white);
             icon.sprite = UiKit.LoadActionIcon(UiKit.ActionPawEmpty);
             icon.preserveAspect = true;
@@ -455,13 +463,15 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(keyHints, "_hints", hints);
         }
 
-        // 조작 뭉치(동작 버튼의 누르는 영역, 든 것 칸과 귀, 지도)가 차지한 사각형을 카메라에 알리는 것 (HudCornerReporter).
+        // 조작 뭉치(동작 버튼의 그림, 든 것 칸과 귀, 지도)가 차지한 사각형을 카메라에 알리는 것 (HudCornerReporter).
+        // 동작 버튼은 누르는 영역이 아니라 보이는 원판의 자리다 (M10g 고침): 고양이를 가리는 것은 그림이고, 누르는 영역으로 재면 구석에서 0.16 칸을 더 내렸다.
+        // 원판 그림 자체는 눌리면 줄어들어 잴 때마다 달라진다. 같은 크기의 움직이지 않는 빈 자리 (ActionFootprintName) 를 잰다.
         private static void AddHudCornerReporter(GameObject hud, ActionPadButton action, HotbarHud hotbar, Button map)
         {
             var reporter = hud.AddComponent<HudCornerReporter>();
             SetObjectArray(reporter, "_pieces", new List<Object>
             {
-                action.transform, hotbar.transform.Find("Toggle"), map.transform,
+                action.transform.Find(ActionFootprintName), hotbar.transform.Find("Toggle"), map.transform,
             });
         }
 

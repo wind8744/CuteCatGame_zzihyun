@@ -8,9 +8,14 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
+using UnityEngine.UI;
+using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
+using CatGames.Core.Settings;
 using NUnit.Framework;
 using Is = UnityEngine.TestTools.Constraints.Is;
 
@@ -25,6 +30,9 @@ namespace CatGames.CatVillage.Tests
     /// - 집의 친구의 첫 세 자리가 버튼에 가리지 않는다.
     /// - 집에서 불러온 첫 프레임, 문으로 든 첫 프레임, 왼손으로 바꾼 순간, 화면이 바뀐 뒤에 미끄러지지 않고 맞는다. 바깥 지역은 전처럼 따라간다.
     /// - 스위치 (ControlSettings.IsRoomFramed) 를 끄면 가운데다. 가구로 동쪽 열을 막아도 틀이 같다.
+    /// 리뷰 뒤에 고친 것 (M10g): 문을 가리키는 핀이 깔개의 바로 위에 뜬다 (홈 막대의 여백이 있는 폰도). 실내의 핀은 버튼을 덮지 않는다.
+    /// 접힌 목표 판은 시설의 그림과 꺾쇠를 덮지 않는다 (두 언어의 가장 넓은 글로). 조작 뭉치를 버튼마다 재어 덜 내려가고, 뭉치가 바뀐 순간에는 틀이 잡는 축만 맞춘다.
+    /// 바깥은 전보다 더 내려가는 칸이 없고 고양이가 버튼에 가리지 않는다.
     /// 모든 파일은 이 테스트의 임시 폴더에만 쓴다 (걸음의 기록은 CATVILLAGE_CAPTURE_DIR 이 있을 때만 그 폴더에).
     /// </summary>
     public sealed class HomeFrameTests : SceneTestBase
@@ -38,6 +46,14 @@ namespace CatGames.CatVillage.Tests
         private const string LogPrefix = "[HomeFrame] ";
         private const string TraceFilePrefix = "m10g-s5-walk-";
         private const string TraceExtension = ".csv";
+        private const string GuideSectionId = "guide";
+        private const string FirstDayGuideJson = "{\"_isOn\":true,\"_goalIds\":[],\"_lineIds\":[]}";
+        private const string GoalPlatePath = "GuideGoal/Plate";
+        private const string GoalTapName = "Tap";
+        private const string PinDiscPath = "GuidePointer/Disc";
+        private const string PinTailName = "Tail";
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
 
         private const int TabletWidth = 2048;
         private const int TabletHeight = 1536;
@@ -68,8 +84,31 @@ namespace CatGames.CatVillage.Tests
         // 구석 규칙이 내린 것으로 치는 가장 작은 양 (칸).
         private const float LoweredAtLeast = 0.02f;
 
-        // 폰의 처음 집에서 벽에 붙은 구석 자리 (칸의 가운데보다 몸의 반지름만큼 더 구석) 의 한도. 설계의 계산은 16:9 에서 0.21 이다.
-        private const float WallCornerLimit = 0.25f;
+        // 폰의 처음 집에서 벽에 붙은 구석 자리 (칸의 가운데보다 몸의 반지름만큼 더 구석) 의 한도. 뭉치를 사각형 하나로 재던 때에는 16:9 에서 0.21 칸
+        // 내려갔다 (지도 버튼의 곁인데 동작 버튼의 높이로 쟀다). 버튼마다 재면 0 이다 (M10g 고침): 걸어서 닿는 끝이 어느 버튼의 곁도 아니다.
+        private const float WallCornerLimit = 0.001f;
+
+        // 넓힌 집의 문 안의 칸 (문의 열) 에 섰을 때 카메라가 내려가도 되는 양 (칸). 실측: 왼손 16:9 0.24, 19.5:9 0.23 (지도 버튼의 번짐), 오른손 0.
+        private const float DoorColumnLimit = 0.25f;
+
+        // 핀: 한 번 흘리는 시간과 횟수, 아래를 가리키는 각도, 문의 열에서 벗어나도 되는 폭과 깔개의 윗변에서 끝까지의 한도 (칸. 틈 10 + 튐 12 단위 = 0.17 칸).
+        private const float PinStep = 0.25f;
+        private const int PinTicks = 4;
+        private const float PinDown = 270f;
+        private const float PinAside = 0.05f;
+        private const float PinAboveMat = 0.2f;
+
+        // 목표 판의 시간을 흘리는 걸음 (초).
+        private const float PlateStep = 0.25f;
+
+        // 고양이의 몸 (발에서 좌우, 위로. 칸). GuidePointer 가 고양이를 피할 때 쓰는 크기와 같다.
+        private const float CatHalfWidth = 0.32f;
+        private const float CatHeight = 0.76f;
+
+        // 집의 친구가 스틱을 쥐는 엄지의 쉬는 자리 (원판) 에 가려도 되는 몫 (셋의 합). 4:3 의 왼손 넓힌 집만 0.42 가 남는다: 방이 화면을 채워
+        // 서쪽은 버튼 밑이고 가운데쯤의 자리가 원판의 끝에 걸친다.
+        private const float ThumbCoverLimit = 0.01f;
+        private const float TabletLeftLargeThumbCover = 0.45f;
 
         // 집의 친구의 몸이 버튼에 가려도 되는 몫 (설계 §2 의 3). 몸은 그림의 그물을 감싸는 사각형이다.
         private const float FriendCoverLimit = 0.1f;
@@ -113,6 +152,7 @@ namespace CatGames.CatVillage.Tests
 
         private readonly Vector2Int _middle = new Vector2Int(4, 3);
         private readonly Vector2Int _entry = new Vector2Int(4, 1);
+        private readonly Vector2Int _largeEastCorner = new Vector2Int(11, 1);
         private readonly Vector2Int _farmDoorFront = new Vector2Int(22, 2);
         private readonly List<Vector3> _frames = new List<Vector3>();
         private readonly List<CameraFollow> _frameCameras = new List<CameraFollow>();
@@ -412,6 +452,8 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator HomeFriends_FirstThreeSpots_AreNotCoveredByTheButtons(
             [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(BaseLevel, ExpandedLevel)] int level)
         {
+            // 앉는 차례는 조작 손을 따른다 (M10g 고침): 왼손 조작의 처음 집에서는 서쪽 (버튼 쪽) 부터 앉아 스틱을 쥐는 엄지 밑에 오지 않는다.
+            Services.Get<DeviceSettings>().SetLeftHanded(isMirrored);
             string pets = PlayModeTestHelpers.PetsJson(
                 null,
                 PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, FriendBond, FirstDay),
@@ -440,8 +482,8 @@ namespace CatGames.CatVillage.Tests
                 buttons.Add(WorldRectOf(camera, picture));
             }
 
-            // 스틱을 쥐는 엄지의 쉬는 자리 (첫 걸음 전에만 보이는 흐린 원판의 자리). 가려도 되는 몫을 정하지 않았다: 왼손 조작에서 첫 자리들이 엄지 아래에
-            // 오는 것을 숫자로 남긴다 (친구의 자리는 거울이 아니다).
+            // 스틱을 쥐는 엄지의 쉬는 자리 (첫 걸음 전에만 보이는 흐린 원판의 자리). 전에는 왼손 조작의 처음 집에서 첫 자리들이 엄지 아래였다
+            // (셋 가운데 16:9 2.0, 19.5:9 2.8, 4:3 1.4). 이제 처음 집의 자리는 손을 따라 거울이다.
             Transform restHint = Hud().Find(StickZoneName + "/" + StickRestHintName);
             Assert.IsNotNull(restHint, "스틱의 쉬는 자리 원판이 없다");
             Rect stick = WorldRectOf(camera, (RectTransform)restHint);
@@ -475,6 +517,9 @@ namespace CatGames.CatVillage.Tests
             Debug.Log(
                 LogPrefix + where + " friends covered by at most " + Format(worst * 100f) + " %, under the resting thumb " + Format(underStick) + " of 3");
             Assert.AreEqual(FriendCount, shown, where + ": 전제: 집의 친구 셋이 보인다");
+            bool isTabletLeftLarge = screen.x == TabletWidth && isMirrored && level == ExpandedLevel;
+            Assert.LessOrEqual(
+                underStick, isTabletLeftLarge ? TabletLeftLargeThumbCover : ThumbCoverLimit, where + ": 집의 친구가 스틱을 쥐는 엄지의 쉬는 자리 밑에 앉았다");
         }
 
         [UnityTest]
@@ -732,6 +777,325 @@ namespace CatGames.CatVillage.Tests
             Assert.That(() => cameraLateUpdate(), Is.Not.AllocatingGCMemory(), "구석에서 내려간 카메라의 LateUpdate");
         }
 
+        // ------------------------------------------------------------------ M10g 의 리뷰 뒤에 고친 것
+
+        [UnityTest]
+        public IEnumerator GuidePin_AtTheHomeDoor_FloatsRightAboveTheMat(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(BaseLevel, ExpandedLevel)] int level)
+        {
+            // 첫날의 아침: 안내가 켜져 있고 아직 한 걸음도 걷지 않았다 (쉬는 스틱의 원판이 떠 있다). 할 일은 농장에 있어 안내는 집의 문을 가리킨다.
+            // 문 칸은 방의 틀에서 화면 아랫변에 걸친다 (가운데가 0.15 칸 위). 노치 폰에서는 그 가운데가 홈 막대의 여백 안이다.
+            yield return LoadHome(
+                true, _middle, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(level), GuideSectionId, FirstDayGuideJson);
+            yield return BeginView(screen, isMirrored);
+            GuideController guide = UnityEngine.Object.FindAnyObjectByType<GuideController>();
+            yield return PlayModeTestHelpers.WaitUntil(() => guide.IsPointingElsewhere, "안내가 집의 문을 가리킴");
+            GuidePointer pointer = UnityEngine.Object.FindAnyObjectByType<GuidePointer>();
+            CameraFollow follow = FindFollow();
+            Camera camera = follow.GetComponent<Camera>();
+            follow.SnapToTarget();
+            for (int i = 0; i < PinTicks; i++)
+            {
+                pointer.Advance(PinStep);
+            }
+
+            string where = Label(screen, isMirrored, level);
+            Transform restHint = Hud().Find(StickZoneName + "/" + StickRestHintName);
+            Assert.IsNotNull(restHint, "스틱의 쉬는 자리 원판이 없다");
+            Assert.IsTrue(restHint.GetComponentInParent<StickRestHint>().IsShown, where + ": 전제: 쉬는 스틱의 원판이 떠 있다");
+            Assert.IsTrue(pointer.IsShown, where + ": 문을 가리키는 핀이 보이지 않는다");
+            Assert.IsTrue(pointer.IsInside, where + ": 보이는 문을 화면 밖의 대상으로 쳤다 (핀이 화면 가장자리의 틀에 선다)");
+
+            Region home = World.CurrentRegion;
+            RegionPortal door = home.GetComponentInChildren<RegionPortal>(true);
+            Assert.IsNotNull(door, where + ": 전제: 집에 문이 있다");
+            Rect mat = home.CellArea(home.WorldToCell(door.transform.position));
+            Rect pixels = PinPixels(pointer, out float angle);
+            Rect pin = WorldRectOfPixels(camera, pixels);
+            float pixel = camera.orthographicSize * 2f / screen.y * PixelSlack;
+            Debug.Log(LogPrefix + where + " door pin " + Describe(pin) + " tip above the mat by " + Format(pin.yMin - mat.yMax) + " (mat top " + Format(mat.yMax) + ")");
+            Assert.AreEqual(PinDown, angle, 1f, where + ": 핀이 아래를 가리키지 않는다");
+            Assert.AreEqual(mat.center.x, pin.center.x, PinAside, where + ": 핀이 문의 열에 있지 않다");
+            Assert.GreaterOrEqual(pin.yMin, mat.yMax - pixel, where + ": 핀의 끝이 깔개를 덮는다");
+            Assert.LessOrEqual(pin.yMin - mat.yMax, PinAboveMat, where + ": 핀이 깔개의 바로 위가 아니다 (바닥 한가운데에 떠 있다)");
+
+            // 핀은 Safe Area 안이고 조작 뭉치와 쉬는 스틱을 덮지 않는다.
+            AssertInside(pixels, _view.SafeArea, where + ": 문의 핀");
+            foreach (RectTransform picture in ClusterPictures())
+            {
+                Assert.IsFalse(pixels.Overlaps(_view.RectOf(picture)), where + ": 문의 핀이 " + picture.name + " 을 덮는다");
+            }
+
+            Assert.IsFalse(pixels.Overlaps(_view.RectOf((RectTransform)restHint)), where + ": 문의 핀이 쉬는 스틱을 덮는다");
+        }
+
+        [UnityTest]
+        public IEnumerator GuidePin_OverAnyHomeFloorCell_StaysOffTheButtonsAndInsideTheSafeArea(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(BaseLevel, ExpandedLevel)] int level)
+        {
+            // 실내의 핀은 화면 아래까지 내려온다 (문을 가리키려고). 그 높이에 있는 조작 뭉치는 스스로 비킨다: 바닥 어느 칸을 가리켜도 버튼을 덮지 않는다.
+            yield return LoadFramedHome(screen, isMirrored, level, true);
+            EventBus bus = Services.Get<EventBus>();
+            GuidePointer pointer = UnityEngine.Object.FindAnyObjectByType<GuidePointer>();
+            Region home = World.CurrentRegion;
+            string where = Label(screen, isMirrored, level);
+            StandAt(_middle);
+            FindFollow().SnapToTarget();
+            bus.Publish(new GuideGoalChanged(GuideGoalKind.Ship, string.Empty, 0, 0, ActionKind.Ship, false));
+
+            var buttons = new List<Rect>();
+            RectTransform[] pictures = ClusterPictures();
+            foreach (RectTransform picture in pictures)
+            {
+                buttons.Add(_view.RectOf(picture));
+            }
+
+            var cells = new List<Vector2Int>(FloorCells(home));
+            RegionPortal door = home.GetComponentInChildren<RegionPortal>(true);
+            cells.Add(home.WorldToCell(door.transform.position));
+            int shown = 0;
+            int step = 0;
+            foreach (Vector2Int cell in cells)
+            {
+                Rect area = home.CellArea(cell);
+                bus.Publish(new GuidePointerChanged(true, new Vector3(area.center.x, area.center.y, 0f), area.yMax, false, false, ++step));
+                pointer.Advance(PinStep);
+                pointer.Advance(PinStep);
+                if (!pointer.IsShown)
+                {
+                    // 고양이의 바로 곁이라 설 자리가 없다 (꺾쇠에 맡긴다).
+                    continue;
+                }
+
+                shown++;
+                Rect pin = PinPixels(pointer, out _);
+                AssertInside(pin, _view.SafeArea, where + ": 칸 " + cell + " 의 핀");
+                for (int b = 0; b < buttons.Count; b++)
+                {
+                    Assert.IsFalse(pin.Overlaps(buttons[b]), where + ": 칸 " + cell + " 의 핀 " + pin + " 이 " + pictures[b].name + " " + buttons[b] + " 을 덮는다");
+                }
+            }
+
+            Assert.Greater(shown, cells.Count / 2, where + ": 전제: 대부분의 칸에서 핀이 보인다");
+        }
+
+        [UnityTest]
+        public IEnumerator GoalPlate_FoldedInTheHome_CoversNoStationOrMark_WithTheWidestWords(
+            [ValueSource(nameof(Phones))] Vector3Int screen,
+            [Values(false, true)] bool isMirrored,
+            [Values(BaseLevel, ExpandedLevel)] int level,
+            [Values(KoreanCode, EnglishCode)] string locale)
+        {
+            // 방의 틀에서는 목표 판의 자리가 북쪽 줄의 시설 위다. 실제로 뜨는 가장 넓은 글 (꼬리 "축사 4/5" 까지) 로 본다:
+            // 펴진 판은 시설과 꺾쇠를 덮지만 (들어선 뒤의 몇 초만 펴져 있다), 접힌 판 (그림과 수) 은 어느 시설의 그림도 숨 쉬는 꺾쇠의 획도 덮지 않는다.
+            yield return LoadFramedHome(screen, isMirrored, level, true);
+            SelectLocale(locale);
+            yield return null;
+            CameraFollow follow = FindFollow();
+            Camera camera = follow.GetComponent<Camera>();
+            ControlSettings controls = Controls();
+            GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
+            GuideGoalPlate plate = UnityEngine.Object.FindAnyObjectByType<GuideGoalPlate>();
+            var plateRect = (RectTransform)Hud().Find(GoalPlatePath);
+            Assert.IsNotNull(plateRect, "목표 판이 없다");
+            ActionTargetMark mark = UnityEngine.Object.FindAnyObjectByType<ActionTargetMark>(FindObjectsInactive.Include);
+            Sprite cornerSprite = mark.GetComponentInChildren<SpriteRenderer>(true).sprite;
+            float reach = cornerSprite.pivot.x / cornerSprite.pixelsPerUnit + controls.MarkPulseDistance;
+            string where = Label(screen, isMirrored, level) + " " + locale;
+
+            StandFacing(_middle, Vector2Int.down);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(mark.IsVisible, where + ": 전제: 방의 가운데에서는 겨누는 것이 없다");
+            follow.SnapToTarget();
+            KoreanLayoutTests.ShowWidestGuideGoal(out float widest);
+            Assert.IsFalse(plate.IsFolded, where + ": 전제: 새 목표는 실내에서도 펴서 보인다");
+            Canvas.ForceUpdateCanvases();
+            Rect open = WorldRectOf(camera, plateRect);
+            Rect openTap = _view.HitRectOf(plateRect.Find(GoalTapName).GetComponent<Graphic>());
+
+            // 글을 펴 두는 시간이 다하면 접힌다 (접히는 미끄러짐까지 넘긴다).
+            for (float passed = 0f; passed < guide.RoomGoalSeconds + guide.GoalFoldSeconds + PlateStep; passed += PlateStep)
+            {
+                plate.Advance(PlateStep);
+            }
+
+            Assert.IsTrue(plate.IsFolded, where + ": 글을 펴 두는 시간이 지났는데 판이 접히지 않았다");
+            Canvas.ForceUpdateCanvases();
+            Rect folded = WorldRectOf(camera, plateRect);
+            Rect foldedTap = _view.HitRectOf(plateRect.Find(GoalTapName).GetComponent<Graphic>());
+            Assert.Less(folded.width, open.width - Exact, where + ": 접힌 판이 펴진 판보다 좁지 않다");
+            Assert.AreEqual(openTap.width, foldedTap.width, PixelSlack, where + ": 접히자 누르는 자리가 줄었다");
+            Assert.AreEqual(openTap.xMin, foldedTap.xMin, PixelSlack, where + ": 접히자 누르는 자리가 옮겨 갔다");
+
+            int openCovers = 0;
+            foreach ((string name, Vector2Int stand, Vector2Int facing) in s_aims)
+            {
+                StandFacing(stand, facing);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(mark.IsVisible, where + " " + name + ": 전제: 꺾쇠가 떴다");
+                follow.SnapToTarget();
+                Canvas.ForceUpdateCanvases();
+                Rect now = WorldRectOf(camera, plateRect);
+                Rect outline = mark.Outline;
+                Rect strokes = Rect.MinMaxRect(outline.xMin - reach, outline.yMin - reach, outline.xMax + reach, outline.yMax + reach);
+                Assert.IsTrue(plate.IsFolded, where + " " + name + ": 시설을 겨누는데 판이 펴졌다");
+                Assert.AreEqual(folded.width, now.width, Exact, where + " " + name + ": 겨누는 동안 접힌 판의 폭이 달라졌다");
+                Assert.IsFalse(now.Overlaps(strokes), where + " " + name + ": 접힌 판 " + Describe(now) + " 이 꺾쇠의 획 " + Describe(strokes) + " 을 덮는다");
+                Assert.IsFalse(now.Overlaps(mark.Area), where + " " + name + ": 접힌 판 " + Describe(now) + " 이 대상의 그림 " + Describe(mark.Area) + " 을 덮는다");
+                if (open.Overlaps(strokes) || open.Overlaps(mark.Area))
+                {
+                    openCovers++;
+                }
+            }
+
+            Debug.Log(LogPrefix + where + " widest goal plate " + Format(widest) + " units: open " + Describe(open) + " covers " + openCovers + "/" + s_aims.Length
+                + " aims, folded " + Describe(folded));
+            if (!isMirrored && level == BaseLevel)
+            {
+                Assert.Greater(openCovers, 0, where + ": 전제: 오른손의 처음 집에서 펴진 가장 넓은 판은 시설이나 꺾쇠를 덮는다 (그래서 접는다)");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LargeHome_OnPhones_WalkingOutTheDoor_LowersTheCameraLittle(
+            [ValueSource(nameof(Phones))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+        {
+            // 왼손의 넓힌 집에서는 문의 열이 조작 뭉치 (지도 버튼) 의 곁이다. 뭉치를 사각형 하나로 재던 때에는 동작 버튼의 높이만큼 내렸다.
+            yield return LoadFramedHome(screen, isMirrored, ExpandedLevel, true);
+            CameraFollow follow = FindFollow();
+            string where = Label(screen, isMirrored, ExpandedLevel);
+            StandAt(_middle);
+            follow.SnapToTarget();
+            Vector3 rest = follow.transform.position;
+            RegionPortal door = World.CurrentRegion.GetComponentInChildren<RegionPortal>(true);
+            Vector3 doorAt = door.transform.position;
+
+            float inside = LoweredAt(follow, rest, World.CurrentRegion.CellToWorld(_entry));
+            float atDoor = LoweredAt(follow, rest, doorAt);
+
+            // 전의 규칙 (뭉치 전체가 사각형 하나) 으로 같은 자리를 잰다.
+            Services.Get<EventBus>().Publish(new HudCornerChanged(WholeCluster(), Reporter().ReportedSafeArea));
+            float insideBefore = LoweredAt(follow, rest, World.CurrentRegion.CellToWorld(_entry));
+            float atDoorBefore = LoweredAt(follow, rest, doorAt);
+            PhoneView.ReportHudCorner();
+            Debug.Log(LogPrefix + where + " door column lowers by " + Format(inside) + " (whole cluster " + Format(insideBefore) + "), on the door cell "
+                + Format(atDoor) + " (whole cluster " + Format(atDoorBefore) + ")");
+            Assert.LessOrEqual(inside, DoorColumnLimit, where + ": 문 안의 칸에서 카메라가 한도보다 내려간다");
+            Assert.LessOrEqual(inside, insideBefore + Exact, where + ": 문 안의 칸에서 전보다 더 내려간다");
+            Assert.LessOrEqual(atDoor, atDoorBefore + Exact, where + ": 문 칸에서 전보다 더 내려간다");
+            if (isMirrored)
+            {
+                Assert.Less(inside, insideBefore - LoweredAtLeast, where + ": 왼손의 문의 열이 전보다 덜 내려가지 않는다 (버튼마다 재지 않는다)");
+            }
+            else
+            {
+                Assert.LessOrEqual(inside, Exact, where + ": 오른손에서는 문의 열이 뭉치에서 멀다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WideRoom_ClusterMoved_SnapsOnlyTheAxisTheFrameHolds()
+        {
+            // 4:3 의 넓힌 집: 방이 화면보다 넓어 가로로는 고양이를 따라가고 (틀이 잡지 않는다) 세로만 틀이 잡는다.
+            var screen = new Vector3Int(TabletWidth, TabletHeight, 0);
+            yield return LoadFramedHome(screen, true, ExpandedLevel, true);
+            CameraFollow follow = FindFollow();
+            HudMirror mirror = Hud().GetComponent<HudMirror>();
+            StandAt(_middle);
+            follow.SnapToTarget();
+            Vector3 before = follow.transform.position;
+
+            // 고양이가 동쪽 아래 구석으로 옮겨 갔고 카메라는 아직 따라가지 않았다 (한 프레임도 지나지 않았다). 이때 뭉치가 그 구석으로 온다 (오른손으로 바꿨다).
+            Vector3 corner = World.CurrentRegion.CellToWorld(_largeEastCorner);
+            Player.transform.position = new Vector3(corner.x, corner.y, Player.transform.position.z);
+            Assert.LessOrEqual(Vector2.Distance(follow.transform.position, before), Exact, "전제: 고양이를 옮겨도 카메라는 아직 그 자리다");
+            mirror.SetMirrored(false);
+            Canvas.ForceUpdateCanvases();
+            PhoneView.ReportHudCorner();
+            Vector3 after = follow.transform.position;
+            follow.SnapToTarget();
+            Vector3 settled = follow.transform.position;
+            Debug.Log(LogPrefix + "cluster moved in the wide room: before " + Format(before.x) + ", " + Format(before.y) + " at once " + Format(after.x) + ", " + Format(after.y)
+                + " settled " + Format(settled.x) + ", " + Format(settled.y));
+            Assert.Greater(Mathf.Abs(settled.x - before.x), MovedAtLeast, "전제: 가로로 갈 자리가 달라졌다");
+            Assert.Greater(before.y - settled.y, LoweredAtLeast, "전제: 구석 규칙이 세로로 내린다");
+            Assert.AreEqual(before.x, after.x, Exact, "틀이 잡지 않는 가로를 뭉치가 바뀐 순간에 바로 맞췄다 (화면이 가로로 튄다)");
+            Assert.AreEqual(settled.y, after.y, Exact, "틀이 잡는 세로를 그 자리에서 맞추지 않았다 (방이 미끄러진다)");
+        }
+
+        [UnityTest]
+        public IEnumerator Outdoors_ButtonByButton_NeverLowersMoreThanTheWholeCluster_AndTheCatStaysOffTheButtons(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+        {
+            // 바깥 지역: 뭉치를 버튼마다 재면 (M10g 고침) 사각형 하나로 재던 때보다 덜 내려갈 뿐 더 내려가는 칸은 없고, 어느 칸에 서도 고양이의 몸이 버튼의 그림에 가리지 않는다.
+            yield return LoadGameFrozen();
+            yield return BeginView(screen, isMirrored);
+            CameraFollow follow = FindFollow();
+            EventBus bus = Services.Get<EventBus>();
+            WorldDefinition world = PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
+            string where = Label(screen, isMirrored, BaseLevel);
+            RectTransform[] pictures = ClusterPictures();
+            Rect whole = WholeCluster();
+            Rect safeArea = Reporter().ReportedSafeArea;
+            var summary = new StringBuilder();
+            for (int r = 0; r < world.RegionCount; r++)
+            {
+                RegionDefinition definition = world.GetRegion(r);
+                if (definition.IsIndoor)
+                {
+                    continue;
+                }
+
+                SpawnPoint[] spawns = definition.Prefab.GetComponentsInChildren<SpawnPoint>(true);
+                Assert.Greater(spawns.Length, 0, definition.Id + " 에 스폰이 없다");
+                Assert.IsTrue(World.WarpTo(definition.Id, spawns[0].Id), definition.Id + " 로 옮기지 못했다");
+                yield return null;
+                Region region = World.CurrentRegion;
+                WalkGrid grid = region.WalkGrid;
+                int cells = 0;
+                int changed = 0;
+                float most = 0f;
+                for (int i = 0; i < grid.CellCount; i++)
+                {
+                    Vector2Int cell = grid.FromIndex(i);
+                    if (!grid.IsWalkable(cell) || region.TryGetPortalAt(cell, out _))
+                    {
+                        continue;
+                    }
+
+                    StandAt(cell);
+                    bus.Publish(new HudCornerChanged(whole, safeArea));
+                    follow.SnapToTarget();
+                    Vector3 before = follow.transform.position;
+                    PhoneView.ReportHudCorner();
+                    follow.SnapToTarget();
+                    Vector3 now = follow.transform.position;
+                    cells++;
+                    Assert.AreEqual(before.x, now.x, Exact, where + " " + definition.Id + cell + ": 버튼마다 재자 카메라가 가로로 달라졌다");
+                    Assert.GreaterOrEqual(now.y, before.y - Exact, where + " " + definition.Id + cell + ": 버튼마다 재자 전보다 더 내려갔다");
+                    if (now.y - before.y > LoweredAtLeast)
+                    {
+                        changed++;
+                        most = Mathf.Max(most, now.y - before.y);
+                    }
+
+                    Rect cat = CatPixels();
+                    for (int p = 0; p < pictures.Length; p++)
+                    {
+                        Rect button = _view.RectOf(pictures[p]);
+                        Assert.IsFalse(cat.Overlaps(button), where + " " + definition.Id + cell + ": 고양이의 몸 " + cat + " 이 " + pictures[p].name + " " + button + " 에 가린다");
+                    }
+                }
+
+                Assert.Greater(cells, 0, definition.Id + ": 본 칸이 없다");
+                summary.Append(' ').Append(definition.Id).Append(' ').Append(changed).Append('/').Append(cells).Append(" up to ").Append(Format(most));
+            }
+
+            Debug.Log(LogPrefix + where + " outdoors, cells where the camera lowers less than with the whole cluster:" + summary);
+        }
+
         private static Action PrivateAction(object target, string methodName)
         {
             MethodInfo method = target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -775,16 +1139,17 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // 설계 §4.4 의 값 (칸의 가운데에 섰을 때 구석 규칙이 내리는 가장 큰 양) 에 0.01 을 더했다: 꺾쇠의 윗변이 설계의 6.79 가 아니라 실측 6.80 이라 방이 그만큼 높다.
+        // 칸의 가운데에 섰을 때 구석 규칙이 내리는 가장 큰 양 (실측을 0.01 로 올림). 조작 뭉치를 버튼마다 잰 값이다 (M10g 고침).
+        // 뭉치를 사각형 하나로 재던 설계 §4.4 의 값은 4:3 0.73, 16:9 의 넓힌 집 0.97, 19.5:9 의 넓힌 집 1.56 이었다.
         private static float LowerLimit(Vector3Int screen, int level)
         {
             if (screen.x == TabletWidth)
             {
-                return 0.73f;
+                return level == ExpandedLevel ? 0.60f : 0.41f;
             }
 
             Assert.AreEqual(ExpandedLevel, level, "폰의 처음 집에서는 구석 규칙이 일하지 않는다");
-            return screen.x == PhoneView.SmallWidth ? 0.97f : 1.56f;
+            return screen.x == PhoneView.SmallWidth ? 0.82f : 1.15f;
         }
 
         // from 에서 to 까지 고양이를 조금씩 옮기고 되돌아오며, 카메라가 가려는 자리가 한 걸음에 움직인 몫의 가장 큰 값을 잰다.
@@ -1033,10 +1398,70 @@ namespace CatGames.CatVillage.Tests
             return new[] { (RectTransform)action.Find(PictureName), (RectTransform)held, (RectTransform)tab, (RectTransform)map };
         }
 
+        // 고양이를 그 자리에 세웠을 때 카메라가 틀의 자리 (rest) 에서 내려간 양 (칸).
+        private float LoweredAt(CameraFollow follow, Vector3 rest, Vector3 world)
+        {
+            Player.transform.position = new Vector3(world.x, world.y, Player.transform.position.z);
+            follow.SnapToTarget();
+            return rest.y - follow.transform.position.y;
+        }
+
+        // 전의 규칙이 재던 것 (뷰포트 비율): 동작 버튼의 누르는 영역, 든 것 칸과 손잡이, 지도를 감싼 사각형 하나.
+        private Rect WholeCluster()
+        {
+            Transform hud = Hud();
+            Canvas.ForceUpdateCanvases();
+            Rect action = _view.RectOf((RectTransform)hud.Find(ActionButtonName));
+            Rect held = _view.RectOf((RectTransform)HotbarToggle());
+            Rect map = _view.RectOf((RectTransform)hud.Find(MapButtonName));
+            return Rect.MinMaxRect(
+                Mathf.Min(action.xMin, held.xMin, map.xMin) / _view.Width,
+                Mathf.Min(action.yMin, held.yMin, map.yMin) / _view.Height,
+                Mathf.Max(action.xMax, held.xMax, map.xMax) / _view.Width,
+                Mathf.Max(action.yMax, held.yMax, map.yMax) / _view.Height);
+        }
+
+        // 고양이의 몸이 이 화면에서 덮는 자리 (픽셀). 가리킴이 고양이를 피할 때 쓰는 크기와 같다 (발에서 좌우 0.32, 위로 0.76 칸).
+        private Rect CatPixels()
+        {
+            Vector3 feet = Player.transform.position;
+            Vector2 low = _view.ScreenPointOf(feet + new Vector3(-CatHalfWidth, 0f, 0f));
+            Vector2 high = _view.ScreenPointOf(feet + new Vector3(CatHalfWidth, CatHeight, 0f));
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        // 핀이 이 화면에서 덮는 자리 (픽셀): 둥근 쪽에 뾰족한 끝까지 더한 것. angle 은 끝이 향하는 각도다.
+        private Rect PinPixels(GuidePointer pointer, out float angle)
+        {
+            Transform hud = Hud();
+            Transform disc = hud.Find(PinDiscPath);
+            Assert.IsNotNull(disc, "핀의 원판이 없다");
+            Canvas.ForceUpdateCanvases();
+            Rect round = _view.RectOf((RectTransform)disc);
+            angle = disc.Find(PinTailName).localEulerAngles.z;
+            FieldInfo reachField = typeof(GuidePointer).GetField("_reach", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(reachField, "GuidePointer._reach 가 없다");
+            float reach = (float)reachField.GetValue(pointer) * _view.Height / ((RectTransform)hud).rect.height;
+            Vector2 tip = round.center + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * reach;
+            return Rect.MinMaxRect(Mathf.Min(round.xMin, tip.x), Mathf.Min(round.yMin, tip.y), Mathf.Max(round.xMax, tip.x), Mathf.Max(round.yMax, tip.y));
+        }
+
+        private static void AssertInside(Rect inner, Rect outer, string what)
+        {
+            Assert.IsTrue(
+                inner.xMin >= outer.xMin - PixelSlack && inner.xMax <= outer.xMax + PixelSlack && inner.yMin >= outer.yMin - PixelSlack && inner.yMax <= outer.yMax + PixelSlack,
+                what + " " + inner + " 이 " + outer + " 밖이다");
+        }
+
         // UI 의 사각형이 이 화면에서 덮는 월드 사각형.
         private Rect WorldRectOf(Camera camera, RectTransform rect)
         {
-            Rect pixels = _view.RectOf(rect);
+            return WorldRectOfPixels(camera, _view.RectOf(rect));
+        }
+
+        // 화면의 픽셀 사각형이 덮는 월드 사각형.
+        private Rect WorldRectOfPixels(Camera camera, Rect pixels)
+        {
             float halfHeight = camera.orthographicSize;
             float halfWidth = halfHeight * camera.aspect;
             Vector3 at = camera.transform.position;
