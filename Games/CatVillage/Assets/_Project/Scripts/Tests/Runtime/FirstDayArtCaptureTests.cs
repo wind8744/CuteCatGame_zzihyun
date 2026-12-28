@@ -6,6 +6,9 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
 using NUnit.Framework;
 
 namespace CatGames.CatVillage.Tests
@@ -13,6 +16,7 @@ namespace CatGames.CatVillage.Tests
     /// <summary>
     /// 첫날의 길에 보이는 그림(M10g)을 폰 화면 셋(SE, 노치 19.5:9, 4:3)으로 남긴다: 집 안, 농장 집의 앞·문·뒤와 밤, 닫힌 목장 길, 날씨 셋.
     /// 집 안의 그림 층 (S4) 은 시설 넷과 침대를 저마다 겨눈 꺾쇠, 벽 앞줄의 고양이, 가구와 친구가 있는 방, 문을 나서는 순간을 더 남긴다.
+    /// 집의 틀 (S5) 은 화면 셋 × 두 손 × 두 집에서 긴 목표의 판 (한국어·영어), 침대의 핀, 먹이 말풍선, 가구 놓기, 뭉치 쪽 구석을 남긴다.
     /// 밭의 둥근 테두리 (S3) 는 단계 셋 × 계절 넷과 마을의 밭을 월드만 남긴다 (한 장으로 붙여 본다).
     /// 새 게임의 첫 화면은 NewGameStartTests 가 남긴다. 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
@@ -69,6 +73,14 @@ namespace CatGames.CatVillage.Tests
         private const int OnePiece = 1;
         private static readonly int[] s_wallFrontColumns = { 3, 5 };
         private readonly Vector2Int _largeEastStand = new Vector2Int(9, 5);
+
+        // 집의 틀 (S5): HUD 의 이름, 언어 둘, 핀이 내려앉기까지의 시간 (실제 시간, 초), 방의 가운데쯤과 작업대의 앞.
+        private const string HudName = "UI_Hud";
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
+        private const float PinSeconds = 0.6f;
+        private readonly Vector2Int _homeMiddle = new Vector2Int(4, 3);
+        private readonly Vector2Int _belowTable = new Vector2Int(2, 5);
 
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
         private readonly Vector2Int _belowBookshelf = new Vector2Int(3, 5);
@@ -158,6 +170,139 @@ namespace CatGames.CatVillage.Tests
                     PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.RugItemId, _rugPiece.x, _rugPiece.y)));
             yield return Shoot(screen, directory, "home-place-mark", () => StandFacing(_placeStand, Vector2Int.up));
             yield return Shoot(screen, directory, "home-friends", () => StandFacing(_besideFriends, Vector2Int.right));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_HomeFrame_OnEveryScreenAndHand(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+        {
+            // S5: 방을 위 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인 화면. 처음 집과 넓힌 집에서 긴 목표의 판, 핀, 말풍선, 가구 놓기, 뭉치 쪽 구석을 본다.
+            string directory = RequireDirectory();
+            string hand = isMirrored ? "-left" : "-right";
+            string pets = PlayModeTestHelpers.PetsJson(
+                null,
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, FriendBond, FirstDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SquirrelPetId, FriendBond, FirstDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.OtterPetId, FriendBond, FirstDay));
+            string bag = PlayModeTestHelpers.StarterBagJson(
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.AcornItemId, OnePiece),
+                PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, OnePiece));
+            string[] furniture =
+            {
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.TableItemId, _tablePiece.x, _tablePiece.y),
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.PlantPotItemId, _potPiece.x, _potPiece.y),
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.FishTankItemId, _tankPiece.x, _tankPiece.y),
+                PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.RugItemId, _rugPiece.x, _rugPiece.y),
+            };
+
+            yield return LoadPets(
+                false, PlayModeTestHelpers.HomeRegionId, _homeMiddle, SecondDay, bag, pets,
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(BaseLevel, furniture));
+            EventBus bus = Services.Get<EventBus>();
+            PhoneView view = PhoneView.Begin(screen.x, screen.y);
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                Mirror(isMirrored);
+                Region home = World.CurrentRegion;
+
+                // 긴 목표의 판 (가장 긴 글: 가방 비우기) 과 책장의 꺾쇠.
+                SelectLocale(KoreanCode);
+                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
+                StandFacing(_belowBookshelf, Vector2Int.up);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-goal-ko" + hand, screen));
+                SelectLocale(EnglishCode);
+                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
+                StandFacing(_belowTable, Vector2Int.up);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-goal-en" + hand, screen));
+
+                // 첫날 밤의 화면: 침대에서 자기와 침대의 핀.
+                SelectLocale(KoreanCode);
+                bus.Publish(new GuideGoalChanged(GuideGoalKind.Sleep, string.Empty, 0, 0, ActionKind.Ship, false));
+                Assert.IsTrue(home.TryFindInteractable(out Bed bed), "침대가 없다");
+                StandFacing(_homeMiddle, Vector2Int.down);
+                bus.Publish(new GuidePointerChanged(true, bed.transform.position, home.TargetArea(bed).yMax, false, false, 0));
+                yield return PlayModeTestHelpers.WaitForRealSeconds(PinSeconds);
+                view.Save(PathOf(directory, "frame-first-bed-pin" + hand, screen));
+                bus.Publish(new GuidePointerChanged(false, Vector3.zero, 0f, false, false, 0));
+
+                // 집의 친구 셋과 먹이 말풍선 (도토리는 다람쥐가 먹는다), 가구 놓기의 꺾쇠.
+                PetFoodBubble bubble = UnityEngine.Object.FindAnyObjectByType<PetFoodBubble>();
+                SelectItem(PlayModeTestHelpers.AcornItemId);
+                StandFacing(_besideFriends, Vector2Int.down);
+                yield return PlayModeTestHelpers.WaitUntil(() => bubble.IsVisible, "다람쥐의 말풍선이 뜸");
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-bubble" + hand, screen));
+                SelectItem(PlayModeTestHelpers.ChairItemId);
+                StandFacing(_placeStand, Vector2Int.up);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-place" + hand, screen));
+
+                // 뭉치 쪽 아래 구석 (벽에 붙은 자리).
+                StandInClusterCorner(home, isMirrored);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-first-corner" + hand, screen));
+            }
+            finally
+            {
+                view.End();
+            }
+
+            yield return LoadPets(
+                false, PlayModeTestHelpers.HomeRegionId, _homeMiddle, SecondDay, bag, pets,
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel, furniture));
+            bus = Services.Get<EventBus>();
+            view = PhoneView.Begin(screen.x, screen.y);
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                Mirror(isMirrored);
+                Region home = World.CurrentRegion;
+                SelectLocale(EnglishCode);
+                bus.Publish(new GuideGoalChanged(GuideGoalKind.MakeRoom, string.Empty, 0, 0, ActionKind.Ship, false));
+                StandFacing(_homeMiddle, Vector2Int.down);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-large" + hand, screen));
+                StandFacing(_largeEastStand, Vector2Int.up);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-large-east" + hand, screen));
+                StandInClusterCorner(home, isMirrored);
+                yield return WaitFrames();
+                view.Save(PathOf(directory, "frame-large-corner" + hand, screen));
+            }
+            finally
+            {
+                view.End();
+            }
+        }
+
+        // 방의 뭉치 쪽 아래 구석, 벽에 붙은 자리 (몸의 반지름만큼만 떨어진다) 에 세운다.
+        private void StandInClusterCorner(Region home, bool isMirrored)
+        {
+            float radius = PlayModeTestHelpers.FindLoadedAsset<CatGames.CatVillage.Data.ControlSettings>().BodyRadius;
+            Bounds walk = home.WalkArea;
+            StandAt(isMirrored ? new Vector2Int(1, 1) : new Vector2Int(home.WalkGrid.Width - 2, 1));
+            Player.Steer(Vector2.zero);
+            Player.transform.position = new Vector3(
+                isMirrored ? walk.min.x + radius : walk.max.x - radius, HomeDoorLine + radius, Player.transform.position.z);
+        }
+
+        private static void Mirror(bool isMirrored)
+        {
+            GameObject hud = GameObject.Find(HudName);
+            Assert.IsNotNull(hud, "HUD 캔버스가 없다");
+            hud.GetComponent<HudMirror>().SetMirrored(isMirrored);
+            Canvas.ForceUpdateCanvases();
+            PhoneView.ReportHudCorner();
+        }
+
+        private static IEnumerator WaitFrames()
+        {
+            yield return null;
+            yield return null;
+            yield return null;
         }
 
         [UnityTest]

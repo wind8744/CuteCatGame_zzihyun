@@ -56,6 +56,7 @@ namespace CatGames.CatVillage.Gameplay
         // 키 큰 그림 층의 렌더러. 그림의 앞뒤를 정할 때 처음 한 번 찾는다.
         private TilemapRenderer _paintedTallRenderer;
         private NoStayCells _noStayCells;
+        private Bounds _walkArea;
 
         public string Id => _id;
 
@@ -69,6 +70,7 @@ namespace CatGames.CatVillage.Gameplay
 
                     // 지형만 칠해진 이 순간의 격자로 정면을 정한다. 뒤에 놓이는 가구나 열리는 길은 바꾸지 않는다.
                     _noStayCells = BuildNoStayCells(_walkGrid);
+                    _walkArea = BuildWalkArea(_walkGrid);
                 }
 
                 return _walkGrid;
@@ -89,6 +91,19 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 return _noStayCells;
+            }
+        }
+
+        /// <summary>
+        /// 걸을 수 있는 칸 전부를 둘러싼 월드 사각형 (칸의 가장자리까지). 지역을 띄우고 처음 읽을 때 지형으로 한 번 정한다: 뒤에 놓이는 가구는 바꾸지 않는다.
+        /// 카메라가 방의 화면을 정할 때 쓴다 (M10g). 걸을 칸이 없으면 크기가 0 이다.
+        /// </summary>
+        public Bounds WalkArea
+        {
+            get
+            {
+                _ = WalkGrid;
+                return _walkArea;
             }
         }
 
@@ -570,6 +585,38 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return cells;
+        }
+
+        private Bounds BuildWalkArea(WalkGrid grid)
+        {
+            var area = new Bounds();
+            bool hasCell = false;
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var cell = new Vector3Int(grid.Origin.x + x, grid.Origin.y + y, 0);
+                    if (!grid.IsWalkable(new Vector2Int(cell.x, cell.y)))
+                    {
+                        continue;
+                    }
+
+                    Vector3 min = _grid.CellToWorld(cell);
+                    Vector3 max = _grid.CellToWorld(cell + new Vector3Int(1, 1, 0));
+                    if (!hasCell)
+                    {
+                        area.SetMinMax(min, max);
+                        hasCell = true;
+                    }
+                    else
+                    {
+                        area.Encapsulate(min);
+                        area.Encapsulate(max);
+                    }
+                }
+            }
+
+            return area;
         }
 
         private WalkGrid BuildWalkGrid()

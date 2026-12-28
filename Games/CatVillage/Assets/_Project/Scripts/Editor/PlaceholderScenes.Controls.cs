@@ -97,6 +97,18 @@ namespace CatGames.CatVillage.Editor
         // 0.12 는 SE 에서 꺾쇠 팔이 시계 판에 닿았다 (캡처).
         private const float CameraTopBand = 0.14f;
 
+        // 집의 틀 (M10g, 결정 205): 화면보다 작은 방을 위 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인다. false 면 M10g 전처럼 가운데다.
+        private const bool IsRoomFramed = true;
+
+        // 북쪽 줄의 시설 가운데 가장 높은 꺾쇠의 윗변이 격자의 윗변 (y 7) 에서 내려온 거리 (칸). 실측 6.80: 시설 그림의 그물 윗변 6.76 (보이는 75 px 보다 조금 넉넉하다)
+        // + 꺾쇠의 여백 0.04. 방의 화면 윗변은 이 윗변 + 위 띠 (7.5 × 0.14 = 1.05) = 7.85 다. 시설 그림의 키를 바꾸면 HomeFrameTests 가 알린다.
+        private const float RoomMarkDrop = 0.2f;
+
+        // 방의 바깥 열이 Safe Area 밖으로 나가도 되는 폭 (칸). 0 이면 격자의 끝 (x 0) 에서 멈춘다.
+        // 0.7 (방의 그림 끝까지) 과 견주어 0 으로 두었다 (M10g S5): 16:9 의 처음 집에서 구석 규칙이 0.04 → 0 칸이 되지만, 4:3 에서 첫 자리의 친구가
+        // 지도 버튼에 22 % 가리고 긴 목표의 판이 작업대의 꺾쇠를 덮는다. 넓힌 집의 구석에서 내려가는 가장 큰 양은 같다 (내려가는 칸의 수만 준다).
+        private const float RoomWallSlack = 0f;
+
         // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2). 조각은 설계 기준의 0.2 초.
         private const float RefuseTiltDegrees = 10f;
         private const float RefuseTiltSeconds = 0.32f;
@@ -202,6 +214,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_markPicturePadding", MarkPicturePadding);
             SetFloat(settings, "_markMinSide", MarkMinSide);
             SetFloat(settings, "_cameraTopBand", CameraTopBand);
+            SetBool(settings, "_isRoomFramed", IsRoomFramed);
+            SetFloat(settings, "_roomMarkDrop", RoomMarkDrop);
+            SetFloat(settings, "_roomWallSlack", RoomWallSlack);
             SetFloat(settings, "_refuseTiltDegrees", RefuseTiltDegrees);
             SetFloat(settings, "_refuseTiltSeconds", RefuseTiltSeconds);
             SetFloat(settings, "_workBumpHeight", WorkBumpHeight);

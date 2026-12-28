@@ -44,6 +44,14 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 1f)] private float _markMinSide = 0.8f;
         [SerializeField, Range(0f, 0.4f)] private float _cameraTopBand = 0.14f;
 
+        [Header("Room frame (M10g)")]
+        [Tooltip("Off: a room smaller than the screen sits in the middle, as before M10g.")]
+        [SerializeField] private bool _isRoomFramed = true;
+        [Tooltip("How far below the top edge of the room's grid the tallest station mark ends (cells).")]
+        [SerializeField, Range(0f, 1f)] private float _roomMarkDrop = 0.2f;
+        [Tooltip("How much of the room's outer wall column may slide out of the Safe Area when the room moves away from the controls (cells).")]
+        [SerializeField, Range(0f, 1f)] private float _roomWallSlack;
+
         [Header("Feedback (M10d R2)")]
         [SerializeField, Range(0f, 30f)] private float _refuseTiltDegrees = 10f;
         [SerializeField, Min(0.05f)] private float _refuseTiltSeconds = 0.32f;
@@ -174,6 +182,22 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>화면 위 HUD 띠(시계·재화 줄)의 높이 (화면 높이에 대한 비율). 대상 꺾쇠가 이 띠에 들어가면 카메라가 지역 위 가장자리를 넘어서라도 올라간다.</summary>
         public float CameraTopBand => _cameraTopBand;
+
+        /// <summary>
+        /// 화면보다 작은 방 (실내 지역) 을 위 HUD 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인다 (M10g, 결정 205). 끄면 M10g 전처럼 화면의 가운데에 둔다.
+        /// </summary>
+        public bool IsRoomFramed => _isRoomFramed;
+
+        /// <summary>
+        /// 방의 북쪽 줄에 선 시설의 꺾쇠 가운데 가장 높은 것의 윗변이 격자의 윗변에서 내려온 거리 (칸). 방의 화면은 그 윗변이 위 HUD 띠(CameraTopBand)의 아랫변에 오게 선다:
+        /// 어느 시설을 겨눠도 카메라가 오르지 않는다. 시설 그림의 키가 바뀌면 함께 고친다 (시험이 지킨다).
+        /// </summary>
+        public float RoomMarkDrop => _roomMarkDrop;
+
+        /// <summary>
+        /// 방을 조작 뭉치의 반대쪽으로 붙일 때 방의 바깥 열 (벽) 이 Safe Area 밖으로 나가도 되는 폭 (칸). 0 이면 격자의 끝이 Safe Area 의 끝에서 멈춘다.
+        /// </summary>
+        public float RoomWallSlack => _roomWallSlack;
 
         /// <summary>동작 버튼을 눌렀는데 할 일이 없거나 거절됐을 때 고양이가 갸웃하는 기울기 (도).</summary>
         public float RefuseTiltDegrees => _refuseTiltDegrees;

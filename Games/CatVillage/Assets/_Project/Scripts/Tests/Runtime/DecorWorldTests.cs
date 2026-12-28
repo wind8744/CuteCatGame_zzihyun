@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 넓힌 집(13 × 7)을 Game 씬에서 확인한다: 시설이 같은 칸에서 돌고, 카메라가 방을 통째로 가운데에 두고, 나갔다 들어와도 자고 나도 넓은 집이고,
+    /// 넓힌 집(13 × 7)을 Game 씬에서 확인한다: 시설이 같은 칸에서 돌고, 카메라가 방을 위 HUD 띠에 맞춰 두고 (M10g. 세 화면과 두 손은 HomeFrameTests), 나갔다 들어와도 자고 나도 넓은 집이고,
     /// 월드는 넓힌 프리팹이 있는 지역만 받아 다음에 띄울 때부터 쓴다. 넓힌 집은 단계 1 의 저장으로 띄운다 (사는 길은 아직 없다).
     /// </summary>
     public sealed class DecorWorldTests : SceneTestBase
@@ -31,11 +31,11 @@ namespace CatGames.CatVillage.Tests
         private const int BaseLevel = 0;
         private const int ExpandedLevel = 1;
 
-        // 집의 높이 (칸)와, 카메라가 가운데에 고정됐을 때의 좌표.
+        // 집의 높이 (칸)와 넓힌 집의 가운데, 그리고 방의 틀 (M10g, 결정 205) 의 세로 자리: 북쪽 줄의 가장 높은 꺾쇠의 윗변 6.8 이 위 띠 (7.5 × 0.14) 의
+        // 아랫변에 온다. 화면 윗변 7.85 - 반 높이 3.75 = 4.1 (가운데 3.5 보다 0.6 높다).
         private const float HomeHeight = 7f;
-        private const float HomeCenterX = 4.5f;
         private const float HomeLargeCenterX = 6.5f;
-        private const float HomeCenterY = 3.5f;
+        private const float HomeFramedY = 4.1f;
         private const float CameraTolerance = 0.01f;
 
         private readonly Vector2Int _door = new Vector2Int(4, 0);
@@ -78,7 +78,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator ExpandedHome_Camera_FollowsAcrossAndStaysCenteredVertically()
+        public IEnumerator ExpandedHome_Camera_FollowsAcrossAndStaysUnderTheTopBand()
         {
             yield return LoadHomeAtLevel(true, _lowerLeftCorner, ExpandedLevel);
             AssertLargeHome();
@@ -95,21 +95,23 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(HomeHeight, bounds.size.y, CameraTolerance, "넓힌 집의 높이");
             Assert.AreEqual(HomeLargeCenterX, bounds.center.x, CameraTolerance, "넓힌 집의 가운데");
 
-            // 가로는 고양이를 따라가되 방의 벽 밖을 보이지 않고, 세로는 방이 화면보다 낮아 가운데에 고정된다.
+            // 가로는 고양이를 따라가되 방의 벽 밖을 보이지 않고, 세로는 방이 화면보다 낮아 위 띠에 맞춘 자리에 고정된다.
+            // (두 구석은 조작 뭉치의 구석이 아니다: 뭉치는 오른쪽 아래다.)
             StandAt(_lowerLeftCorner);
-            AssertCameraAt(camera, bounds.min.x + halfWidth, HomeCenterY);
+            AssertCameraAt(camera, bounds.min.x + halfWidth, HomeFramedY);
             StandAt(_upperRightCorner);
-            AssertCameraAt(camera, bounds.max.x - halfWidth, HomeCenterY);
+            AssertCameraAt(camera, bounds.max.x - halfWidth, HomeFramedY);
 
-            // 처음 집은 처음 집의 가운데다.
+            // 처음 집은 화면보다 좁아 조작 뭉치 (오른쪽) 의 반대쪽으로 붙는다. 4:3 에서는 뭉치를 다 비킬 자리가 없어 방의 서쪽 끝이 화면의 왼변에 닿는 데서 멈춘다.
             yield return LoadHomeAtLevel(true, _lowerLeftCorner, BaseLevel);
             camera = Camera.main;
             Assert.IsNotNull(camera, "메인 카메라가 없다");
             Assert.AreEqual(PlayModeTestHelpers.HomeWidth, World.CurrentRegion.WalkGrid.Width, "전제: 처음 집이다");
             Assert.AreEqual(
                 PlayModeTestHelpers.HomeWidth, World.CurrentRegion.WorldBounds.size.x, CameraTolerance, "처음 집의 폭");
+            Assert.Greater(halfWidth * 2f, PlayModeTestHelpers.HomeWidth, "전제: 처음 집은 화면보다 좁다");
             StandAt(_lowerLeftCorner);
-            AssertCameraAt(camera, HomeCenterX, HomeCenterY);
+            AssertCameraAt(camera, World.CurrentRegion.WorldBounds.min.x + halfWidth, HomeFramedY);
         }
 
         [UnityTest]

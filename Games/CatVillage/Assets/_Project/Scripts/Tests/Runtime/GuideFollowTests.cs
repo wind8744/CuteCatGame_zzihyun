@@ -90,7 +90,10 @@ namespace CatGames.CatVillage.Tests
         private const float LookAhead = 1.5f;
         private const float CellMiddle = 0.5f;
         private const float ArriveCells = 0.3f;
-        private const float ScreenMargin = 0.02f;
+
+        // 칸의 가운데가 화면 끝에서 이만큼 안이면 보이는 칸이다 (화면의 몫). 집의 문 칸은 방의 틀 (M10g S5) 에서 가운데가 아랫변의 0.15 칸 위 (2.0 %) 다:
+        // 깔개의 2/3 가 보이고 그리로 걸어 나간다 (HomeFrameTests 가 그 높이를 지킨다). 0.02 에서 내렸다.
+        private const float ScreenMargin = 0.015f;
         private const int PushFrames = 6;
 
         // 이만큼 밀어도 제자리면 손을 뗐다 다시 댄다.
