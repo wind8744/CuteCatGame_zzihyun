@@ -36,6 +36,9 @@ HOUSE_RIDGE = 260       # 발에서 지붕 마루의 겉선까지의 한도 (집
 STATION = (100, 80)     # 시설의 캔버스
 STATION_HEIGHT = 75     # 시설의 보이는 키의 한도 (꺾쇠의 윗변이 위 띠 아래에 든다, 설계 §4.3)
 TABLE_HEIGHT = 49       # 작업대의 한도 (목표 판에 닿지 않는다, 설계 §4.4)
+STATION_SPAN = (14, 86) # 붙어 선 것들 (침대, 작업대, 책장, 일꾼 게시판) 의 몸의 폭 (겉선 앞). 한 칸에 0.8 칸의 그림이다.
+                        # 이웃을 감싼 꺾쇠의 획이 이 그림에 걸치지 않는 한도다: 꺾쇠는 그림의 그물에서 0.04 칸 떨어져 놓이고
+                        # 획이 바깥으로 0.07 칸, 숨쉬기로 0.03 칸 더 나간다 (ActionTargetMark, HomeArtTests 가 본다).
 BED = (100, 120)
 
 DOOR_DARK = (112, 76, 62)
@@ -159,22 +162,23 @@ def gate():
 # ---------- 집 안의 시설 넷과 침대 ----------
 
 def craft_table():
-    """작업대: 낮은 상에 서랍 하나, 위에 나무망치와 널 조각. 넷 가운데 가장 낮다."""
+    """작업대: 낮은 상에 서랍 하나, 위에 나무망치와 널 조각. 넷 가운데 가장 낮다. 폭은 STATION_SPAN 안이다."""
     p = at.Painter(*STATION)
     b = p.base
-    p.shape(at.rect(22, b - 13, 78, b - 7, 2), at.WOOD_DARK)
-    for x in (13, 77):
+    x0, x1 = STATION_SPAN
+    p.shape(at.rect(x0 + 14, b - 13, x1 - 14, b - 7, 2), at.WOOD_DARK)
+    for x in (x0 + 6, x1 - 16):
         p.shape(at.rect(x, b - 20, x + 10, b, 2), at.WOOD_DARK)
 
     def drawer(d):
-        at.line(d, [(34, b - 23), (34, b - 14)], at.WOOD_LINE)
-        at.line(d, [(66, b - 23), (66, b - 14)], at.WOOD_LINE)
+        at.line(d, [(37, b - 23), (37, b - 14)], at.WOOD_LINE)
+        at.line(d, [(63, b - 23), (63, b - 14)], at.WOOD_LINE)
         at.dot(d, 50, b - 19, 2.6, at.WOOD_LINE)
-    p.shape(at.rect(11, b - 25, 89, b - 14, 2), at.WOOD, drawer)
-    p.shape(at.rect(7, b - 31, 93, b - 24, 3), at.WOOD_LIGHT)           # 상판
-    p.shape(at.rect(58, b - 38, 86, b - 31, 2), at.WOOD)                # 널 조각
-    p.shape(at.stick(33, b - 35.5, 50, b - 33.6, 4.2), at.WOOD_DARK)    # 망치 자루
-    p.shape(at.rect(17, b - 41, 33, b - 31, 2.5), PIN)                  # 망치 머리
+    p.shape(at.rect(x0 + 4, b - 25, x1 - 4, b - 14, 2), at.WOOD, drawer)
+    p.shape(at.rect(x0, b - 31, x1, b - 24, 3), at.WOOD_LIGHT)          # 상판
+    p.shape(at.rect(57, b - 38, 80, b - 31, 2), at.WOOD)                # 널 조각
+    p.shape(at.stick(37, b - 35.5, 51, b - 33.6, 4.2), at.WOOD_DARK)    # 망치 자루
+    p.shape(at.rect(23, b - 41, 37, b - 31, 2.5), PIN)                  # 망치 머리
     return p.finish()
 
 
@@ -210,25 +214,26 @@ def bookshelf():
 
 
 def work_board():
-    """일꾼 게시판: 두 다리로 선 코르크 판에 쪽지 셋과 발바닥 도장. 판 아래가 비어 다리가 보인다."""
+    """일꾼 게시판: 두 다리로 선 코르크 판에 쪽지 셋과 발바닥 도장. 판 아래가 비어 다리가 보인다. 폭은 STATION_SPAN 안이다."""
     p = at.Painter(*STATION)
     b = p.base
-    p.shape(at.rect(24, b - 12, 76, b - 6, 2), at.WOOD_DARK)
-    for x in (20, 72):
+    x0, x1 = STATION_SPAN
+    p.shape(at.rect(x0 + 15, b - 12, x1 - 15, b - 6, 2), at.WOOD_DARK)
+    for x in (x0 + 11, x1 - 19):
         p.shape(at.rect(x, 46, x + 8, b, 2), at.WOOD_DARK)
-    p.shape(at.rect(8, 5, 92, 54, 5), at.WOOD_DARK)
+    p.shape(at.rect(x0, 5, x1, 54, 5), at.WOOD_DARK)
 
     def notes(d):
-        for (nx, ny, nw, nh, c) in ((20, 15, 20, 24, PAPER), (44, 13, 18, 18, NOTE_YELLOW), (65, 17, 16, 22, NOTE_MINT)):
+        for (nx, ny, nw, nh, c) in ((23, 15, 17, 24, PAPER), (43, 13, 15, 18, NOTE_YELLOW), (61, 17, 15, 22, NOTE_MINT)):
             at.band(d, nx, ny, nx + nw, ny + nh, c)
             for k in range(2):
                 at.line(d, [(nx + 4, ny + 9 + k * 6), (nx + nw - 4, ny + 9 + k * 6)], at.WOOD_LINE, 1.5)
             at.dot(d, nx + nw / 2, ny + 2, 2.6, PIN)
         # 발바닥 도장
-        at.dot(d, 53, 41, 4.2, PIN)
+        at.dot(d, 50.5, 41, 4.2, PIN)
         for dx, dy in ((-5.5, -4.5), (-1.8, -7.4), (2.6, -7), (6, -3.6)):
-            at.dot(d, 53 + dx, 41 + dy, 1.8, PIN)
-    p.shape(at.rect(14, 11, 86, 48, 2), CORK, notes)
+            at.dot(d, 50.5 + dx, 41 + dy, 1.8, PIN)
+    p.shape(at.rect(x0 + 6, 11, x1 - 6, 48, 2), CORK, notes)
     return p.finish()
 
 
@@ -259,26 +264,27 @@ def stove():
 
 
 def bed():
-    """침대: 고양이 귀가 달린 머리판, 흰 베개, 접어 내린 분홍 이불과 발바닥 무늬, 낮은 발판. 머리가 북쪽 벽에 닿는다."""
+    """침대: 고양이 귀가 달린 머리판, 흰 베개, 접어 내린 분홍 이불과 발바닥 무늬, 낮은 발판. 머리가 북쪽 벽에 닿는다. 폭은 STATION_SPAN 이다."""
     p = at.Painter(*BED)
     b = p.base
     head = 20
-    p.shape(at.both(at.rect(8, head, 92, head + 40, 14), at.poly((12, head + 14), (15, 5), (36, head + 2)),
-                    at.poly((88, head + 14), (85, 5), (64, head + 2))), at.WOOD,
-            lambda d: at.line(d, [(26, head + 11), (74, head + 11)], at.WOOD_LINE))
-    p.shape(at.rect(8, head + 22, 92, b, 6), at.WOOD_DARK)
-    p.shape(at.rect(13, head + 18, 87, b - 9, 7), SHEET)
-    p.shape(at.rect(26, head + 22, 74, head + 40, 8), SHEET, lambda d: at.line(d, [(36, head + 35), (64, head + 35)], SHEET_LINE, 1.6))
+    x0, x1 = STATION_SPAN
+    p.shape(at.both(at.rect(x0, head, x1, head + 40, 14), at.poly((x0 + 4, head + 14), (x0 + 6, 5), (x0 + 25, head + 2)),
+                    at.poly((x1 - 4, head + 14), (x1 - 6, 5), (x1 - 25, head + 2))), at.WOOD,
+            lambda d: at.line(d, [(x0 + 16, head + 11), (x1 - 16, head + 11)], at.WOOD_LINE))
+    p.shape(at.rect(x0, head + 22, x1, b, 6), at.WOOD_DARK)
+    p.shape(at.rect(x0 + 5, head + 18, x1 - 5, b - 9, 7), SHEET)
+    p.shape(at.rect(x0 + 15, head + 22, x1 - 15, head + 40, 8), SHEET, lambda d: at.line(d, [(x0 + 24, head + 35), (x1 - 24, head + 35)], SHEET_LINE, 1.6))
 
     def quilt(d):
         at.band(d, 0, head + 43, 100, head + 53, BLANKET_LIGHT)
-        at.line(d, [(13, head + 53), (87, head + 53)], BLANKET_LINE, 1.5)
+        at.line(d, [(x0 + 5, head + 53), (x1 - 5, head + 53)], BLANKET_LINE, 1.5)
         cx, cy = 50, b - 25
         at.dot(d, cx, cy + 2.5, 7.2, SHEET)
         for dx, dy in ((-9.6, -5), (-3.4, -10.4), (3.8, -10.4), (10, -5)):
             at.dot(d, cx + dx, cy + dy, 3.1, SHEET)
-    p.shape(at.rect(13, head + 43, 87, b - 9, 7), BLANKET, quilt)
-    p.shape(at.rect(8, b - 13, 92, b, 5), at.WOOD, lambda d: at.line(d, [(22, b - 6.5), (78, b - 6.5)], at.WOOD_LINE))
+    p.shape(at.rect(x0 + 5, head + 43, x1 - 5, b - 9, 7), BLANKET, quilt)
+    p.shape(at.rect(x0, b - 13, x1, b, 5), at.WOOD, lambda d: at.line(d, [(x0 + 13, b - 6.5), (x1 - 13, b - 6.5)], at.WOOD_LINE))
     return p.finish()
 
 

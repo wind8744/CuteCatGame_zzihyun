@@ -140,6 +140,7 @@ namespace CatGames.CatVillage.Editor
                 ValidateSoil(specs[i]);
                 ValidateExpansionSoil(specs[i]);
                 ValidateSoilRim(specs[i]);
+                ValidateRoom(specs[i]);
                 ValidateMovedSoil(specs[i]);
             }
 
@@ -572,7 +573,7 @@ namespace CatGames.CatVillage.Editor
             Tilemap ground = CreateTilemap(gridObject.transform, "Ground", 0);
             Tilemap obstacles = CreateTilemap(gridObject.transform, "Obstacles", 1);
 
-            // 장애물 층은 Chunk 모드 그대로다. 바깥 지역에서는 보이지 않고(그림 층이 대신 그린다), 실내에서는 임시 타일이 모두 한 칸이라 겹치지 않는다.
+            // 장애물 층은 Chunk 모드 그대로다. 어느 지역에서도 보이지 않는다 (그림 층이 대신 그린다. 집 안은 M10g S4 부터).
             // 고양이와 앞뒤를 가리는 것은 그림의 키 큰 층(PaintedRegions, 순서 9·Individual)이다 (§8.15, M10b S4).
 
             // 밭 그림 두 층은 타일 없이 저장한다. 밭의 상태는 프리팹이 아니라 Game 씬의 FarmController 가 갖고 플레이 중에 칠한다.
@@ -691,10 +692,15 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            // 바깥 지역은 새 그림의 층으로 그린다. 지형의 세 층은 칸의 뜻과 이름을 갖고 보이지 않는다.
-            if (!spec.IsIndoor)
+            // 바깥도 집 안도 새 그림의 층으로 그린다. 지형의 세 층은 칸의 뜻과 이름을 갖고 보이지 않는다.
+            var hiddenLayers = new[] { ground, obstacles, farmSoil };
+            if (spec.IsIndoor)
             {
-                PaintedRegions.Dress(spec, region, gridObject.transform, new[] { ground, obstacles, farmSoil });
+                PaintedRegions.DressIndoor(spec, region, gridObject.transform, hiddenLayers);
+            }
+            else
+            {
+                PaintedRegions.Dress(spec, region, gridObject.transform, hiddenLayers);
             }
 
             SetString(region, "_id", spec.Id);
@@ -1230,6 +1236,16 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
+        // 집 안은 방의 그림 (마루, 벽면, 띠, 문턱) 으로 그릴 수 있는 사각형의 방이어야 한다 (M10g S4, PaintedRegions.ValidateRoom).
+        // 아니면 프리팹을 만들기 전에 여기서 멈춘다.
+        private static void ValidateRoom(RegionSpec spec)
+        {
+            if (spec.IsIndoor)
+            {
+                PaintedRegions.ValidateRoom(spec);
+            }
+        }
+
         // 옮긴 흙은 예전 칸이 지금 흙이 아니고(그래야 저장의 칸이 예전 것인지 안다) 옮겨 간 칸이 모두 지금 흙이어야 한다.
         // 여기의 "지금 흙"은 처음부터 열린 흙이다. 예전 칸이 넓히면 열리는 칸과 겹치는 것은 괜찮다: 예전 지도의 저장은 farm 버전 1 이고,
         // 버전 1 은 넓히면 열리는 칸을 흙으로 읽지 않아 옮겨 읽는다 (FarmSaveCodec). 버전 2 의 저장에는 예전 지도의 칸이 남아 있지 않다.
@@ -1304,7 +1320,7 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // 빈 풀밭의 소품(S4h)은 바깥 지역에만 둔다. 실내는 그림 층이 없어 임시 나무 타일이 그대로 보인다.
+        // 빈 풀밭의 소품(S4h)은 바깥 지역에만 둔다. 집 안의 그림은 방의 모양으로만 칠한다 (PaintedRegions.DressIndoor).
         private static void ValidateOutdoorProps(RegionSpec spec)
         {
             if (!spec.IsIndoor)

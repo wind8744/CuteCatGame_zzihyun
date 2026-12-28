@@ -248,7 +248,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일 (M10c R3 의 그림 범위).
-        /// 그림이 없으면(실내의 임시 그림) 대상의 칸이다. 할당이 없다.
+        /// 집 안의 시설과 침대도 키 큰 그림 층의 타일이다 (M10g S4). 그림이 없으면(막힌 길) 대상의 칸이다. 할당이 없다.
         /// </summary>
         public Rect TargetArea(Interactable target)
         {
@@ -436,7 +436,7 @@ namespace CatGames.CatVillage.Gameplay
             bool hasFrom = _paintedTerrain.TryGetPainted(from, out TileBase[] paintedFrom);
             bool hasTo = _paintedTerrain.TryGetPainted(to, out TileBase[] paintedTo);
 
-            // 둘 다 없으면 그림이 없는 타일이다 (실내 등). 한쪽만 있거나 수가 다르면 그림 층이 계절을 따라가지 못하므로 알린다.
+            // 둘 다 없으면 그림이 없는 타일이다 (집 안의 마루와 안벽 등: 방의 그림은 계절로 바뀌지 않는다). 한쪽만 있거나 수가 다르면 그림 층이 계절을 따라가지 못하므로 알린다.
             if (!hasFrom && !hasTo)
             {
                 return;
@@ -466,9 +466,9 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 대상의 보이는 그림. 대상이 그림(SpriteRenderer)을 알려 주면 그것을, 아니면 키 큰 그림 층에서 대상의 칸에 놓인 타일을 쓴다 (바깥 지역의 시설).
-        // 둘 다 없으면(실내의 임시 그림, 막힌 길) 칸만으로 받는다. 앞뒤의 y 는 대상의 발(뿌리, 칸의 가운데)이다: 고양이의 Sorting Group 과
-        // 키 큰 층의 Individual 정렬이 둘 다 그 자리로 가린다.
+        // 대상의 보이는 그림. 대상이 그림(SpriteRenderer)을 알려 주면 그것을, 아니면 키 큰 그림 층에서 대상의 칸에 놓인 타일을 쓴다 (바깥 지역의 시설, 집 안의 시설과 침대).
+        // 둘 다 없으면(막힌 길) 칸만으로 받는다. 앞뒤의 y 는 대상의 뿌리(칸의 가운데)다: 고양이의 Sorting Group 과
+        // 키 큰 층의 Individual 정렬이 둘 다 그 자리로 가린다. 집 안은 그림의 발이 칸의 아랫변이라 (PaintedRegions.IndoorFeetDrop) 꺾쇠가 그 그림의 뒤에 깔린다.
         // 범위는 스프라이트 그물(외곽을 딴 Tight 메시)의 꼭짓점으로 잰다. Sprite.bounds 와 Renderer.bounds 는 캔버스 전체(256 px)라
         // 좌판이 옆 칸의 풀밭까지, 고양이가 위 칸 가운데까지 덮는다 (실측).
         private TapPicture PictureOf(Interactable target, Vector2Int cell)

@@ -12,6 +12,7 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 첫날의 길에 보이는 그림(M10g)을 폰 화면 셋(SE, 노치 19.5:9, 4:3)으로 남긴다: 집 안, 농장 집의 앞·문·뒤와 밤, 닫힌 목장 길, 날씨 셋.
+    /// 집 안의 그림 층 (S4) 은 시설 넷과 침대를 저마다 겨눈 꺾쇠, 벽 앞줄의 고양이, 가구와 친구가 있는 방, 문을 나서는 순간을 더 남긴다.
     /// 밭의 둥근 테두리 (S3) 는 단계 셋 × 계절 넷과 마을의 밭을 월드만 남긴다 (한 장으로 붙여 본다).
     /// 새 게임의 첫 화면은 NewGameStartTests 가 남긴다. 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
@@ -33,6 +34,41 @@ namespace CatGames.CatVillage.Tests
 
         // 문 칸에 든 뒤 이만큼 (실제 초) 뒤의 화면도 남긴다 (막이 내려오는 중).
         private const float InsideSeconds = 0.08f;
+
+        // 집의 친구 셋을 찍는 날과 그 친밀도 (셋 다 어제 먹였다: 표시가 뜨지 않는다).
+        private const int SecondDay = 2;
+        private const int FriendBond = 6;
+
+        // 집의 문턱의 줄 (문 칸의 윗변). 여기를 넘는 순간 나간다.
+        private const float HomeDoorLine = 1f;
+
+        // 집의 시설 넷과 침대를 겨누는 자리 (서는 칸, 보는 쪽) 와 파일 이름. 침대는 옆 칸과 아래 칸 둘이다.
+        private static readonly (string Name, Vector2Int Stand, Vector2Int Facing)[] s_homeAims =
+        {
+            ("table", new Vector2Int(2, 5), Vector2Int.up),
+            ("bookshelf", new Vector2Int(3, 5), Vector2Int.up),
+            ("board", new Vector2Int(4, 5), Vector2Int.up),
+            ("stove", new Vector2Int(6, 5), Vector2Int.up),
+            ("bed-side", new Vector2Int(2, 5), Vector2Int.left),
+            ("bed-below", new Vector2Int(1, 4), Vector2Int.up),
+        };
+
+        // 가구 몇 개를 놓은 방: 길을 막는 것 셋과 밟는 깔개 하나. 고양이는 빈 칸 앞에서 의자를 들고 있다 (놓을 자리의 꺾쇠).
+        private readonly Vector2Int _tablePiece = new Vector2Int(3, 3);
+        private readonly Vector2Int _potPiece = new Vector2Int(6, 2);
+        private readonly Vector2Int _tankPiece = new Vector2Int(6, 4);
+        private readonly Vector2Int _rugPiece = new Vector2Int(4, 3);
+        private readonly Vector2Int _placeStand = new Vector2Int(5, 3);
+        private readonly Vector2Int _besideFriends = new Vector2Int(5, 2);
+
+        // 북쪽 벽에 붙어 서는 줄과 그 열 둘 (책장의 앞, 창의 앞), 넓힌 집에서 동쪽 벽을 보는 자리.
+        private const int WallFrontRow = 5;
+        private const float CellCenter = 0.5f;
+        private const int BaseLevel = 0;
+        private const int FirstSlot = 0;
+        private const int OnePiece = 1;
+        private static readonly int[] s_wallFrontColumns = { 3, 5 };
+        private readonly Vector2Int _largeEastStand = new Vector2Int(9, 5);
 
         private readonly Vector2Int _homeEntry = new Vector2Int(4, 1);
         private readonly Vector2Int _belowBookshelf = new Vector2Int(3, 5);
@@ -63,6 +99,97 @@ namespace CatGames.CatVillage.Tests
             yield return LoadHome(true, _homeEntry, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
             yield return Shoot(screen, directory, "home-large", null);
             yield return Shoot(screen, directory, "home-large-corner", () => StandAt(_expandedCorner));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_HomeStations_EachAimedAndTheFrontRow()
+        {
+            // S4: 시설 넷과 침대를 저마다 겨눈 꺾쇠 (이웃 시설에 걸치는가), 벽 앞줄에 붙어 선 고양이, 침대의 옆과 아래.
+            string directory = RequireDirectory();
+            Vector3Int screen = SmallScreen();
+            yield return LoadHome(true, _homeEntry, null);
+            foreach ((string name, Vector2Int stand, Vector2Int facing) in s_homeAims)
+            {
+                yield return Shoot(screen, directory, "home-aim-" + name, () => StandFacing(stand, facing));
+            }
+
+            // 북쪽 벽에 붙어 선 자리 (몸의 반지름만큼만 떨어진다): 시설의 줄과 창 앞.
+            float radius = PlayModeTestHelpers.FindLoadedAsset<CatGames.CatVillage.Data.ControlSettings>().BodyRadius;
+            foreach (int x in s_wallFrontColumns)
+            {
+                int column = x;
+                yield return Shoot(screen, directory, "home-wall-" + column, () =>
+                {
+                    StandAt(new Vector2Int(column, WallFrontRow));
+                    Player.transform.position = World.CurrentRegion.GridToWorld(
+                        new Vector2(column + CellCenter, WallFrontRow + 1 - radius), Player.transform.position.z);
+                });
+            }
+
+            // 넓힌 집의 화덕과 그 동쪽의 벽 (화분 선반, 둘째 창).
+            yield return LoadHome(true, _homeEntry, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(ExpandedLevel));
+            yield return Shoot(screen, directory, "home-large-east", () => StandFacing(_largeEastStand, Vector2Int.up));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_Home_FurnitureFriendsAndPlaceMark([ValueSource(nameof(Screens))] Vector3Int screen)
+        {
+            // S4: 가구 몇 개와 집의 친구 셋이 있는 방에서, 의자를 들고 빈 칸을 겨눈다 (가구 놓기의 꺾쇠). 16 px 가구가 새 마루에서 어떻게 보이는지도 본다.
+            string directory = RequireDirectory();
+            string pets = PlayModeTestHelpers.PetsJson(
+                null,
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SparrowPetId, FriendBond, FirstDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.SquirrelPetId, FriendBond, FirstDay),
+                PlayModeTestHelpers.FriendJson(PlayModeTestHelpers.OtterPetId, FriendBond, FirstDay));
+            string bag = PlayModeTestHelpers.InventoryJson(FirstSlot, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, OnePiece));
+            yield return LoadPets(
+                true,
+                PlayModeTestHelpers.HomeRegionId,
+                _placeStand,
+                SecondDay,
+                bag,
+                pets,
+                PlayModeTestHelpers.DecorSectionId,
+                PlayModeTestHelpers.DecorJson(
+                    BaseLevel,
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.TableItemId, _tablePiece.x, _tablePiece.y),
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.PlantPotItemId, _potPiece.x, _potPiece.y),
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.FishTankItemId, _tankPiece.x, _tankPiece.y),
+                    PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.RugItemId, _rugPiece.x, _rugPiece.y)));
+            yield return Shoot(screen, directory, "home-place-mark", () => StandFacing(_placeStand, Vector2Int.up));
+            yield return Shoot(screen, directory, "home-friends", () => StandFacing(_besideFriends, Vector2Int.right));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_Home_WalkingOutTheDoor()
+        {
+            // S4: 문턱과 깔개 위로 나서는 순간. 발이 문턱의 줄을 넘으면 나간다 (고양이가 방 밖의 어둠에 잘려 보이지 않는가).
+            string directory = RequireDirectory();
+            yield return LoadHome(false, _homeEntry, null);
+            PhoneView view = PhoneView.Begin(PhoneView.SmallWidth, PhoneView.SmallHeight);
+            try
+            {
+                yield return view.Settle(false);
+                ReleaseStick();
+                yield return null;
+                HoldStick(Vector2.down);
+                Region home = World.CurrentRegion;
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => home.WorldToGrid(Player.transform.position).y < HomeDoorLine + BeforeDoor, "문턱 앞까지 걸음");
+                view.SaveAsIs(PathOf(directory, "home-door-1-before", SmallScreen()));
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => World.CurrentRegion != home || home.WorldToGrid(Player.transform.position).y < HomeDoorLine, "문 칸에 듦");
+                view.SaveAsIs(PathOf(directory, "home-door-2-inside", SmallScreen()));
+                yield return PlayModeTestHelpers.WaitForRealSeconds(InsideSeconds);
+                view.SaveAsIs(PathOf(directory, "home-door-3-fading", SmallScreen()));
+                ReleaseStick();
+                yield return PlayModeTestHelpers.WaitUntil(
+                    () => World.CurrentRegion != null && World.CurrentRegion.Id == FarmId && !World.IsTransitioning, "농장으로 나감");
+            }
+            finally
+            {
+                view.End();
+            }
         }
 
         [UnityTest]
