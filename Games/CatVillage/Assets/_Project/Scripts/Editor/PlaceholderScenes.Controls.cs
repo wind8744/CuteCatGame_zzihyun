@@ -24,6 +24,9 @@ namespace CatGames.CatVillage.Editor
         internal const string StickZoneName = "UI_Stick";
         internal const string ActionButtonName = "UI_ActionButton";
 
+        /// <summary>동작 버튼의 원판이 쉬고 있을 때의 자리 (그림이 없는 빈 자리. 눌려도 크기가 그대로다).</summary>
+        internal const string ActionFootprintName = "Footprint";
+
         /// <summary>첫 만남의 쉬는 자리 원판 (조이스틱 구역의 자식).</summary>
         internal const string StickRestHintName = "RestHint";
 
@@ -96,6 +99,18 @@ namespace CatGames.CatVillage.Editor
         // 위 HUD 띠(시계·재화 줄)의 높이 (화면 비율, 판 아래 여유 포함). 집 북쪽 시설의 꺾쇠가 이 밑으로 들어가지 않게 카메라가 오른다 (M10d R2).
         // 0.12 는 SE 에서 꺾쇠 팔이 시계 판에 닿았다 (캡처).
         private const float CameraTopBand = 0.14f;
+
+        // 집의 틀 (M10g, 결정 205): 화면보다 작은 방을 위 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인다. false 면 M10g 전처럼 가운데다.
+        private const bool IsRoomFramed = true;
+
+        // 북쪽 줄의 시설 가운데 가장 높은 꺾쇠의 윗변이 격자의 윗변 (y 7) 에서 내려온 거리 (칸). 실측 6.80: 시설 그림의 그물 윗변 6.76 (보이는 75 px 보다 조금 넉넉하다)
+        // + 꺾쇠의 여백 0.04. 방의 화면 윗변은 이 윗변 + 위 띠 (7.5 × 0.14 = 1.05) = 7.85 다. 시설 그림의 키를 바꾸면 HomeFrameTests 가 알린다.
+        private const float RoomMarkDrop = 0.2f;
+
+        // 방의 바깥 열이 Safe Area 밖으로 나가도 되는 폭 (칸). 0 이면 격자의 끝 (x 0) 에서 멈춘다.
+        // 0.7 (방의 그림 끝까지) 과 견주어 0 으로 두었다 (M10g S5): 16:9 의 처음 집에서 구석 규칙이 0.04 → 0 칸이 되지만, 4:3 에서 첫 자리의 친구가
+        // 지도 버튼에 22 % 가리고 긴 목표의 판이 작업대의 꺾쇠를 덮는다. 넓힌 집의 구석에서 내려가는 가장 큰 양은 같다 (내려가는 칸의 수만 준다).
+        private const float RoomWallSlack = 0f;
 
         // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2). 조각은 설계 기준의 0.2 초.
         private const float RefuseTiltDegrees = 10f;
@@ -202,6 +217,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_markPicturePadding", MarkPicturePadding);
             SetFloat(settings, "_markMinSide", MarkMinSide);
             SetFloat(settings, "_cameraTopBand", CameraTopBand);
+            SetBool(settings, "_isRoomFramed", IsRoomFramed);
+            SetFloat(settings, "_roomMarkDrop", RoomMarkDrop);
+            SetFloat(settings, "_roomWallSlack", RoomWallSlack);
             SetFloat(settings, "_refuseTiltDegrees", RefuseTiltDegrees);
             SetFloat(settings, "_refuseTiltSeconds", RefuseTiltSeconds);
             SetFloat(settings, "_workBumpHeight", WorkBumpHeight);
@@ -324,6 +342,11 @@ namespace CatGames.CatVillage.Editor
             picture.raycastTarget = false;
             Place(picture.rectTransform, Vector2.zero, Vector2.one * settings.ActionButtonSize);
 
+            // 원판이 쉬고 있을 때의 자리. 그림이 없고 크기가 바뀌지 않는다 (HudCornerReporter 가 잰다).
+            var footprint = new GameObject(ActionFootprintName, typeof(RectTransform));
+            footprint.transform.SetParent(hit.transform, false);
+            Place((RectTransform)footprint.transform, Vector2.zero, Vector2.one * settings.ActionButtonSize);
+
             Image icon = CreateImage(picture.transform, "Icon", Color.white);
             icon.sprite = UiKit.LoadActionIcon(UiKit.ActionPawEmpty);
             icon.preserveAspect = true;
@@ -440,13 +463,15 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(keyHints, "_hints", hints);
         }
 
-        // 조작 뭉치(동작 버튼의 누르는 영역, 든 것 칸과 귀, 지도)가 차지한 사각형을 카메라에 알리는 것 (HudCornerReporter).
+        // 조작 뭉치(동작 버튼의 그림, 든 것 칸과 귀, 지도)가 차지한 사각형을 카메라에 알리는 것 (HudCornerReporter).
+        // 동작 버튼은 누르는 영역이 아니라 보이는 원판의 자리다 (M10g 고침): 고양이를 가리는 것은 그림이고, 누르는 영역으로 재면 구석에서 0.16 칸을 더 내렸다.
+        // 원판 그림 자체는 눌리면 줄어들어 잴 때마다 달라진다. 같은 크기의 움직이지 않는 빈 자리 (ActionFootprintName) 를 잰다.
         private static void AddHudCornerReporter(GameObject hud, ActionPadButton action, HotbarHud hotbar, Button map)
         {
             var reporter = hud.AddComponent<HudCornerReporter>();
             SetObjectArray(reporter, "_pieces", new List<Object>
             {
-                action.transform, hotbar.transform.Find("Toggle"), map.transform,
+                action.transform.Find(ActionFootprintName), hotbar.transform.Find("Toggle"), map.transform,
             });
         }
 

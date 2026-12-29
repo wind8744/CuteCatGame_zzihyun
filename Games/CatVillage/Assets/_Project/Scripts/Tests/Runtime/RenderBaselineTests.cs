@@ -105,6 +105,47 @@ namespace CatGames.CatVillage.Tests
             TestContext.WriteLine(report.ToString());
         }
 
+        /// <summary>첫날의 세 화면 (농장의 밭 앞, 농장 집 앞, 집 안) 의 드로우콜과 텍스처를 남긴다 (M10g 그림 교체의 전후).</summary>
+        [UnityTest]
+        public IEnumerator FirstDay_WritesFarmHouseAndHomeWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 기준선 측정을 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            var report = new StringBuilder();
+#if UNITY_EDITOR
+            string plots = PlayModeTestHelpers.FarmLevelJson(
+                0,
+                0,
+                PlayModeTestHelpers.PlotJson(PlayModeTestHelpers.FarmRegionId, 5, 11, "Catnip", 5, 0),
+                PlayModeTestHelpers.PlotJson(PlayModeTestHelpers.FarmRegionId, 6, 11, "Catnip", 5, 0));
+            foreach (KeyValuePair<string, Vector2Int> place in new[]
+            {
+                new KeyValuePair<string, Vector2Int>("farm field", new Vector2Int(4, 11)),
+                new KeyValuePair<string, Vector2Int>("farm house", new Vector2Int(22, 2)),
+            })
+            {
+                yield return LoadGameWithFarm(true, PlayModeTestHelpers.FarmRegionId, place.Value, plots, null);
+                Cycle.SetTime(NoonDay, NoonMinute);
+                yield return null;
+                yield return Measure(report, place.Key, false);
+                yield return Measure(report, place.Key + " + HUD", true);
+            }
+
+            AppendTextures(report);
+            yield return LoadHome(true, new Vector2Int(4, 1), null);
+            yield return Measure(report, "home", false);
+            yield return Measure(report, "home + HUD", true);
+            AppendTextures(report);
+#endif
+            File.WriteAllText(Path.Combine(directory, "render_firstday.txt"), report.ToString());
+            TestContext.WriteLine(report.ToString());
+        }
+
 #if UNITY_EDITOR
         // Capture 와 같은 길로 몇 번 그린 뒤 마지막 한 번의 통계를 적는다. 배치 모드에는 게임 뷰가 없어 카메라를 직접 그린다.
         private static IEnumerator Measure(StringBuilder report, string label, bool includeUi)

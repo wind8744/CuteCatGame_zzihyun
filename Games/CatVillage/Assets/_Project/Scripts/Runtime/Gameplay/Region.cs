@@ -17,6 +17,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 씬에서 온 방문자(주민)는 알려 준 동안만 찾아 준다.
     /// 바깥 지역은 그림 층(새 그림, M10b S4)을 따로 갖는다: 바닥·장애물·밭의 흙 층은 칸의 뜻과 이름만 갖고 보이지 않으며,
     /// 이 지역이 그 층의 타일을 바꾸면 그림 층의 같은 자리도 PaintedTerrain 의 표대로 함께 바뀐다.
+    /// 밭의 둥근 테두리는 밭의 단계마다 한 층씩 칠해져 있고 받은 단계의 층만 그린다 (M10g). 지금 단계가 몇인지는 갖지 않는다.
     /// </summary>
     public sealed class Region : MonoBehaviour
     {
@@ -44,6 +45,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private Tilemap _paintedObstacles;
         [Tooltip("Painted layer drawing the farm soil state.")]
         [SerializeField] private Tilemap _paintedFarmSoil;
+        [Tooltip("Rounded rims around the open farm soil, one layer per field level (index = level). Only one draws at a time. Empty where there is no field.")]
+        [SerializeField] private TilemapRenderer[] _paintedSoilRims = new TilemapRenderer[0];
 
         // 이 지역에 와 있는, 프리팹의 것이 아닌 대상들. 알린 순서 그대로다. 저장하지 않는다.
         private readonly List<Interactable> _visitors = new List<Interactable>();
@@ -53,6 +56,7 @@ namespace CatGames.CatVillage.Gameplay
         // 키 큰 그림 층의 렌더러. 그림의 앞뒤를 정할 때 처음 한 번 찾는다.
         private TilemapRenderer _paintedTallRenderer;
         private NoStayCells _noStayCells;
+        private Bounds _walkArea;
 
         public string Id => _id;
 
@@ -66,6 +70,7 @@ namespace CatGames.CatVillage.Gameplay
 
                     // 지형만 칠해진 이 순간의 격자로 정면을 정한다. 뒤에 놓이는 가구나 열리는 길은 바꾸지 않는다.
                     _noStayCells = BuildNoStayCells(_walkGrid);
+                    _walkArea = BuildWalkArea(_walkGrid);
                 }
 
                 return _walkGrid;
@@ -86,6 +91,19 @@ namespace CatGames.CatVillage.Gameplay
                 }
 
                 return _noStayCells;
+            }
+        }
+
+        /// <summary>
+        /// 걸을 수 있는 칸 전부를 둘러싼 월드 사각형 (칸의 가장자리까지). 지역을 띄우고 처음 읽을 때 지형으로 한 번 정한다: 뒤에 놓이는 가구는 바꾸지 않는다.
+        /// 카메라가 방의 화면을 정할 때 쓴다 (M10g). 걸을 칸이 없으면 크기가 0 이다.
+        /// </summary>
+        public Bounds WalkArea
+        {
+            get
+            {
+                _ = WalkGrid;
+                return _walkArea;
             }
         }
 
@@ -245,7 +263,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 대상의 보이는 그림이 덮는 월드 사각형 (M10d 대상 표시). 대상이 알려 준 그림, 없으면 키 큰 그림 층의 타일 (M10c R3 의 그림 범위).
-        /// 그림이 없으면(실내의 임시 그림) 대상의 칸이다. 할당이 없다.
+        /// 집 안의 시설과 침대도 키 큰 그림 층의 타일이다 (M10g S4). 그림이 없으면(막힌 길) 대상의 칸이다. 할당이 없다.
         /// </summary>
         public Rect TargetArea(Interactable target)
         {
@@ -381,6 +399,20 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         /// <summary>
+        /// 열린 흙의 둥근 테두리를 밭의 그 단계의 것으로 그린다 (M10g). 테두리는 프리팹에 단계마다 한 층씩 칠해져 있고 (0 이 처음의 밭)
+        /// 그 가운데 하나만 보인다. 이 지역의 끝 단계보다 높은 단계를 받으면 끝 단계의 층이다 (넓어지지 않는 마을의 밭은 늘 하나뿐인 층이다).
+        /// 밭이 없는 지역에서는 아무 일도 없다. 그림일 뿐이고 이 인스턴스에만 일어난다. 할당이 없다.
+        /// </summary>
+        public void ShowSoilRim(int level)
+        {
+            int shown = Mathf.Clamp(level, 0, _paintedSoilRims.Length - 1);
+            for (int i = 0; i < _paintedSoilRims.Length; i++)
+            {
+                _paintedSoilRims[i].enabled = i == shown;
+            }
+        }
+
+        /// <summary>
         /// 칸의 꾸미기 그림을 놓는다 (null 이면 비운다). blocksPath 가 참이면 그 칸은 걸을 수 없는 칸이 되고,
         /// 거짓이면 지형대로 돌아간다 (바닥이 있고 장애물이 없으면 걸을 수 있다). 이 인스턴스에만 일어나는 일이다.
         /// 무엇이 놓였는지 기억하지 않는다 (같은 칸에 다시 부르면 덮어쓴다). 격자 밖의 칸이면 그림만 놓는다.
@@ -419,7 +451,7 @@ namespace CatGames.CatVillage.Gameplay
             bool hasFrom = _paintedTerrain.TryGetPainted(from, out TileBase[] paintedFrom);
             bool hasTo = _paintedTerrain.TryGetPainted(to, out TileBase[] paintedTo);
 
-            // 둘 다 없으면 그림이 없는 타일이다 (실내 등). 한쪽만 있거나 수가 다르면 그림 층이 계절을 따라가지 못하므로 알린다.
+            // 둘 다 없으면 그림이 없는 타일이다 (집 안의 마루와 안벽 등: 방의 그림은 계절로 바뀌지 않는다). 한쪽만 있거나 수가 다르면 그림 층이 계절을 따라가지 못하므로 알린다.
             if (!hasFrom && !hasTo)
             {
                 return;
@@ -449,9 +481,9 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 대상의 보이는 그림. 대상이 그림(SpriteRenderer)을 알려 주면 그것을, 아니면 키 큰 그림 층에서 대상의 칸에 놓인 타일을 쓴다 (바깥 지역의 시설).
-        // 둘 다 없으면(실내의 임시 그림, 막힌 길) 칸만으로 받는다. 앞뒤의 y 는 대상의 발(뿌리, 칸의 가운데)이다: 고양이의 Sorting Group 과
-        // 키 큰 층의 Individual 정렬이 둘 다 그 자리로 가린다.
+        // 대상의 보이는 그림. 대상이 그림(SpriteRenderer)을 알려 주면 그것을, 아니면 키 큰 그림 층에서 대상의 칸에 놓인 타일을 쓴다 (바깥 지역의 시설, 집 안의 시설과 침대).
+        // 둘 다 없으면(막힌 길) 칸만으로 받는다. 앞뒤의 y 는 대상의 뿌리(칸의 가운데)다: 고양이의 Sorting Group 과
+        // 키 큰 층의 Individual 정렬이 둘 다 그 자리로 가린다. 집 안은 그림의 발이 칸의 아랫변이라 (PaintedRegions.IndoorFeetDrop) 꺾쇠가 그 그림의 뒤에 깔린다.
         // 범위는 스프라이트 그물(외곽을 딴 Tight 메시)의 꼭짓점으로 잰다. Sprite.bounds 와 Renderer.bounds 는 캔버스 전체(256 px)라
         // 좌판이 옆 칸의 풀밭까지, 고양이가 위 칸 가운데까지 덮는다 (실측).
         private TapPicture PictureOf(Interactable target, Vector2Int cell)
@@ -553,6 +585,38 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return cells;
+        }
+
+        private Bounds BuildWalkArea(WalkGrid grid)
+        {
+            var area = new Bounds();
+            bool hasCell = false;
+            for (int y = 0; y < grid.Height; y++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var cell = new Vector3Int(grid.Origin.x + x, grid.Origin.y + y, 0);
+                    if (!grid.IsWalkable(new Vector2Int(cell.x, cell.y)))
+                    {
+                        continue;
+                    }
+
+                    Vector3 min = _grid.CellToWorld(cell);
+                    Vector3 max = _grid.CellToWorld(cell + new Vector3Int(1, 1, 0));
+                    if (!hasCell)
+                    {
+                        area.SetMinMax(min, max);
+                        hasCell = true;
+                    }
+                    else
+                    {
+                        area.Encapsulate(min);
+                        area.Encapsulate(max);
+                    }
+                }
+            }
+
+            return area;
         }
 
         private WalkGrid BuildWalkGrid()

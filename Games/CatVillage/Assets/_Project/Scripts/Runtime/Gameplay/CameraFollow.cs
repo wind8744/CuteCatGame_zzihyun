@@ -12,7 +12,13 @@ namespace CatGames.CatVillage.Gameplay
     /// 그 바깥(FarmCameraBlend, FarmCameraSideBlend)에서는 붙드는 테두리에서의 치우침을 거리에 따라 줄인다 (M11 R1). 대상은 언제나 보이고, 치우침 때문에 화면 좌우 끝(CameraSideKeep)으로 밀리지 않는다.
     /// 대상이 오른쪽 아래 조작 뭉치(HudCornerChanged) 밑으로 들어가면 지역의 아래 가장자리를 넘어서라도 카메라를 내려 대상을 뭉치 위에 둔다 (M10d S6a).
     /// 뭉치의 자리는 HUD 가 버스로 알린다 (화면비·Safe Area 마다 다르다, 좌우 반전이면 왼쪽 아래다). 멈춘 카메라가 고양이를 버튼 밑에 숨기지 않게 한다.
+    /// 뭉치를 한 사각형이 아니라 버튼마다의 그림으로 본다 (M10g 고침): 지도 버튼 곁의 고양이는 지도 버튼의 높이만큼만 올린다 (전에는 가장 높은 동작 버튼의 누르는 영역만큼 올렸다).
     /// 동작 버튼의 대상 꺾쇠(ActionTargetMark)가 화면 위 HUD 띠(ControlSettings.CameraTopBand)에 들어가면 지역 위 가장자리를 넘어서라도 카메라를 올린다 (M10d R2: 집 북쪽 시설 줄). 꺾쇠보다 높이 뜨는 먹이 말풍선(PetFoodBubble)도 같다 (M11c S22b).
+    /// 실내 지역(SetRoom)이 화면보다 작으면 가운데가 아니라 방의 틀에 둔다 (M10g, 결정 205. ControlSettings.IsRoomFramed 로 끈다):
+    /// 세로는 북쪽 줄의 가장 높은 꺾쇠가 위 띠의 바로 아래에 오는 자리 (시설을 겨눠도 오르지 않는다), 가로는 방을 조작 뭉치의 반대쪽으로 붙인 자리다.
+    /// 방 안 어디에 서도 뭉치의 규칙이 일하지 않을 만큼만 붙이고, 방의 끝이 HUD 가 알린 Safe Area 를 벗어나지 않는 데서 멈춘다.
+    /// 틀은 화면과 HUD 의 배치로만 정해지므로, 그것이 바뀌면 (뭉치의 자리가 처음 왔다, 왼손 조작, 화면 크기) 미끄러지지 않고 그 자리에서 맞춘다.
+    /// 맞추는 것은 틀이 정하는 축뿐이다: 방이 화면보다 넓어 고양이를 따라가는 축 (4:3 의 넓힌 집의 가로) 은 전처럼 미끄러진다. 바깥 지역은 따라간다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -37,7 +43,16 @@ namespace CatGames.CatVillage.Gameplay
         private bool _hasFocus;
         private EventBus _bus;
         private Rect _hudCorner;
+        private Rect _hudSafeArea = new Rect(0f, 0f, 1f, 1f);
         private bool _hasHudCorner;
+
+        // 뭉치의 버튼마다의 그림 (뷰포트 비율). 사건의 값을 옮겨 담는다 (받을 때 할당하지 않는다).
+        private readonly Rect[] _hudPieces = new Rect[HudCornerChanged.MaxPieces];
+        private int _hudPieceCount;
+        private Bounds _room;
+        private bool _hasRoom;
+
+        private bool IsRoomFramed => _hasRoom && _hasBounds && _controls != null && _controls.IsRoomFramed;
 
         private void Awake()
         {
@@ -81,6 +96,21 @@ namespace CatGames.CatVillage.Gameplay
             _hasFocus = false;
         }
 
+        /// <summary>
+        /// 실내 지역이다: 걸을 수 있는 범위 (월드, 칸의 가장자리까지) 를 받는다. 지역이 화면보다 작으면 방의 틀에 둔다 (ControlSettings.IsRoomFramed).
+        /// </summary>
+        public void SetRoom(Bounds walkArea)
+        {
+            _room = walkArea;
+            _hasRoom = true;
+        }
+
+        /// <summary>바깥 지역이다. 방의 틀을 쓰지 않는다.</summary>
+        public void ClearRoom()
+        {
+            _hasRoom = false;
+        }
+
         /// <summary>보간 없이 즉시 대상 위치로 옮긴다. 지역을 바꾼 직후에 쓴다.</summary>
         public void SnapToTarget()
         {
@@ -111,6 +141,11 @@ namespace CatGames.CatVillage.Gameplay
 
             position.x = ClampAxis(position.x, _bounds.min.x, _bounds.max.x, halfWidth);
             position.y = ClampAxis(position.y, _bounds.min.y, _bounds.max.y, halfHeight);
+            if (IsRoomFramed)
+            {
+                position = FrameRoom(position, halfWidth, halfHeight);
+            }
+
             if (_mark != null && _mark.IsVisible && _controls != null)
             {
                 position.y = KeepMarkBelowTopBand(position.y, halfHeight);
@@ -122,6 +157,59 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return position;
+        }
+
+        // 화면보다 작은 방의 자리 (M10g). 축마다 따로 본다: 방이 그 축에서 화면보다 크면 ClampAxis 가 정한 대로 따라간다 (4:3 의 넓힌 집의 가로).
+        // 세로: 북쪽 줄의 가장 높은 꺾쇠의 윗변 (격자의 윗변 - RoomMarkDrop) 이 위 띠의 아랫변에 온다. 가운데보다 높아 시설과 벽이 위 판 밑에서 나온다.
+        // 가로: 뭉치의 자리를 아직 모르면 가운데다 (알게 되는 그 자리에서 바로 맞춘다).
+        private Vector3 FrameRoom(Vector3 position, float halfWidth, float halfHeight)
+        {
+            if (FramesUp(halfHeight))
+            {
+                float markTop = _bounds.max.y - _controls.RoomMarkDrop;
+                position.y = markTop + _controls.CameraTopBand * halfHeight * 2f - halfHeight;
+            }
+
+            if (_hasHudCorner && FramesAcross(halfWidth))
+            {
+                position.x = RoomSide(halfWidth);
+            }
+
+            return position;
+        }
+
+        // 방이 그 축에서 화면에 다 들면 틀이 그 축의 자리를 정한다. 아니면 그 축은 고양이를 따라간다.
+        private bool FramesUp(float halfHeight)
+        {
+            return _bounds.size.y <= halfHeight * 2f;
+        }
+
+        private bool FramesAcross(float halfWidth)
+        {
+            return _bounds.size.x <= halfWidth * 2f;
+        }
+
+        // 방을 조작 뭉치의 반대쪽으로 붙인 카메라의 x. 뭉치가 오른쪽이면 (왼쪽이면 거울이다):
+        // - 바라는 자리: 뭉치의 안쪽 변이 걷는 동쪽 끝 (몸의 반지름만큼 안쪽) 에서 CameraHudMargin + CameraHudBlend 만큼 떨어진다. 방 안 어디에서도 KeepTargetAboveCorner 가 일하지 않는다.
+        // - 한도: 방의 서쪽 끝 (RoomWallSlack 만큼 안쪽) 이 Safe Area 의 왼변을 넘지 않는다.
+        // - 가운데보다 뭉치 쪽으로는 가지 않는다 (화면이 넉넉하면 가운데다).
+        private float RoomSide(float halfWidth)
+        {
+            float width = halfWidth * 2f;
+            float center = _bounds.center.x;
+            float quiet = _controls.CameraHudMargin + _controls.CameraHudBlend;
+            float body = _controls.BodyRadius;
+            float slack = _controls.RoomWallSlack;
+            if (_hudCorner.center.x < 0.5f)
+            {
+                float wantLeft = _room.min.x + body - quiet - _hudCorner.xMax * width;
+                float mostLeft = _bounds.max.x - slack - _hudSafeArea.xMax * width;
+                return Mathf.Min(center, Mathf.Max(wantLeft, mostLeft) + halfWidth);
+            }
+
+            float want = _room.max.x - body + quiet - _hudCorner.xMin * width;
+            float most = _bounds.min.x + slack - _hudSafeArea.xMin * width;
+            return Mathf.Max(center, Mathf.Min(want, most) + halfWidth);
         }
 
         // 꺾쇠와 먹이 말풍선의 윗변이 위 HUD 띠 아래에 오는 가장 낮은 카메라 높이. 올리기만 한다 (꺾쇠는 고양이 곁이라 고양이는 화면 안에 남는다).
@@ -137,42 +225,96 @@ namespace CatGames.CatVillage.Gameplay
             return Mathf.Max(cameraY, lowest);
         }
 
-        // 대상이 뭉치의 안쪽 변(여백만큼 바깥)보다 구석 쪽이고 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
+        // 대상이 버튼의 안쪽 변(여백만큼 바깥)보다 구석 쪽이고 그 버튼의 윗변(여백만큼 위)보다 아래면, 카메라를 내려 대상을 그 윗변 위에 둔다. 내리기만 한다.
+        // 버튼마다 따로 재어 가장 많이 내리는 값을 쓴다 (M10g 고침): 구석으로 갈수록 버튼이 높아 (지도 < 든 것 칸 < 동작), 걸어 들어가는 동안 계단이 아니라 이어진 비탈로 내려간다.
         // 뭉치는 오른쪽 아래, 좌우 반전이면 왼쪽 아래다 (사각형의 가운데가 어느 쪽인지로 안다).
         // 안쪽 변의 CameraHudBlend 바깥부터 조금씩 내려 그 변에서 다 내린다 (M11 R1): 변을 넘는 순간에 한꺼번에 내리면,
         // 밭 쪽으로 치우쳐 화면의 아래쪽에 선 고양이가 뭉치 쪽으로 걸어 들어갈 때 카메라가 튄다 (19.5:9 의 큰길에서 0.2–0.7 칸).
+        // 방의 틀이 가로를 붙들고 있으면 카메라가 옆으로 움직이지 않는다: 걷는 끝에서도 닿지 않는 버튼은 고양이를 가릴 수 없으므로 미리 내리지도 않는다
+        // (틀에 든 처음 집의 16:9 에서 벽에 붙은 구석이 0.21 칸 내려가던 것. 가림을 피하는 데 필요 없는 움직임이었다).
         private float KeepTargetAboveCorner(Vector3 camera, Vector3 target, float halfWidth, float halfHeight)
         {
             float margin = _controls != null ? _controls.CameraHudMargin : 0f;
             float blend = _controls != null ? _controls.CameraHudBlend : 0f;
+            float width = halfWidth * 2f;
             float left = camera.x - halfWidth;
             float bottom = camera.y - halfHeight;
             bool isLeftCorner = _hudCorner.center.x < 0.5f;
-
-            // 대상이 안쪽 변에서 구석 쪽으로 들어온 거리 (바깥이면 음수).
-            float inside = isLeftCorner
-                ? left + _hudCorner.xMax * halfWidth * 2f + margin - target.x
-                : target.x - (left + _hudCorner.xMin * halfWidth * 2f - margin);
-            if (inside < -blend)
+            bool isHeldAcross = IsRoomFramed && FramesAcross(halfWidth);
+            float reach = 0f;
+            if (isHeldAcross)
             {
-                return camera.y;
+                // 고양이의 중심이 구석 쪽으로 가장 멀리 가는 자리 (걷는 끝에서 몸의 반지름만큼 안쪽).
+                reach = isLeftCorner ? _room.min.x + _controls.BodyRadius : _room.max.x - _controls.BodyRadius;
             }
 
-            // 대상의 높이가 (아래변 + 뭉치 윗변 + 여백) 이상이 되는 가장 높은 아래변.
-            float highestBottom = target.y - margin - _hudCorner.yMax * halfHeight * 2f;
-            if (bottom <= highestBottom)
+            float lowest = camera.y;
+            for (int i = 0; i < _hudPieceCount; i++)
             {
-                return camera.y;
+                Rect piece = _hudPieces[i];
+
+                // 그 버튼의 안쪽 변 (여백만큼 바깥) 과, 대상이 그 변에서 구석 쪽으로 들어온 거리 (바깥이면 음수).
+                float edge = isLeftCorner ? left + piece.xMax * width + margin : left + piece.xMin * width - margin;
+                float inside = isLeftCorner ? edge - target.x : target.x - edge;
+                if (inside < -blend || (isHeldAcross && (isLeftCorner ? reach > edge : reach < edge)))
+                {
+                    continue;
+                }
+
+                // 대상의 높이가 (아래변 + 버튼의 윗변 + 여백) 이상이 되는 가장 높은 아래변.
+                float highestBottom = target.y - margin - piece.yMax * halfHeight * 2f;
+                if (bottom <= highestBottom)
+                {
+                    continue;
+                }
+
+                float weight = inside >= 0f || blend <= 0f ? 1f : 1f + inside / blend;
+                lowest = Mathf.Min(lowest, camera.y - (bottom - highestBottom) * weight);
             }
 
-            float weight = inside >= 0f || blend <= 0f ? 1f : 1f + inside / blend;
-            return camera.y - (bottom - highestBottom) * weight;
+            return lowest;
         }
 
         private void OnHudCornerChanged(HudCornerChanged changed)
         {
             _hudCorner = changed.Viewport;
+            _hudSafeArea = changed.SafeArea;
+            _hudPieceCount = changed.PieceCount;
+            for (int i = 0; i < _hudPieceCount; i++)
+            {
+                _hudPieces[i] = changed.GetPiece(i);
+            }
+
             _hasHudCorner = true;
+
+            // 방의 틀은 뭉치의 자리로 정해진다. 따라가지 않고 그 자리에서 맞춘다: 집에서 불러온 첫 프레임 (뭉치의 자리는 HUD 의 첫 LateUpdate 에 온다),
+            // 왼손 조작으로 바꾼 순간, 화면 크기가 바뀐 뒤. 바깥 지역은 전처럼 따라간다.
+            if (IsRoomFramed)
+            {
+                SnapFramedAxes();
+            }
+        }
+
+        // 틀이 정하는 축만 그 자리에서 맞춘다. 고양이를 따라가는 축 (방이 화면보다 넓다) 은 미끄러지던 그대로 둔다: 뭉치가 바뀌었다고 화면이 옆으로 튀지 않는다.
+        private void SnapFramedAxes()
+        {
+            float halfHeight = _camera.orthographicSize;
+            float halfWidth = halfHeight * _camera.aspect;
+            Vector3 desired = GetDesiredPosition();
+            Vector3 position = transform.position;
+            if (FramesAcross(halfWidth))
+            {
+                position.x = desired.x;
+                _velocity.x = 0f;
+            }
+
+            if (FramesUp(halfHeight))
+            {
+                position.y = desired.y;
+                _velocity.y = 0f;
+            }
+
+            transform.position = position;
         }
 
         // 치우침의 세기: 흙의 사각형에서 위아래로 FarmCameraRange, 좌우로 FarmCameraSideRange 안이면 1 이고 (붙드는 테두리),

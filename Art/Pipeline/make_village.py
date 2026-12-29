@@ -7,6 +7,7 @@
 - 땅 타일 100² (풀 계절 넷, 길, 물, 밭 흙, 갈아 둔 흙, 물 준 흙, 출입구). 생성 그림에서 잘라 색 몇 개로 줄이고
   (단색 면), 반 칸 밀어 겹친 그림과 섞어 이음매를 없앤 뒤 100 px 로 줄인다. 계절은 색 번호만 바꿔 칠한다.
 - 가장자리 조각 (길·물). 이웃 8칸 중 같은 땅인 칸으로 고르는 47장 묶음(blob). 투명한 가장자리로 아래 풀이 보인다.
+- 밭의 테두리 조각 (계절 넷 × 여덟, M10g). 흙은 깎지 않고 그 계절 풀의 바탕색 띠와 둥근 모서리를 흙 위에 덧그린다 (soil_rim).
 - 키 큰 소품 (나무·꽃 덤불 계절 넷, 집, 가게, 게시판, 가구 좌판, 축제 부스 둘, 출하 상자, 돌, 가로등, 벤치): 배경을 오리고 외곽선을 둘러
   정한 게임 크기(px)로 줄여 캔버스 아래 가운데(발 피벗)에 둔다.
 - 들꽃 타일 (계절 넷, 100² 한 칸, 겨울은 빈 그림): 걸을 수 있는 땅 장식이라 키 큰 층이 아니라 표시 층에 깐다.
@@ -408,6 +409,29 @@ def edge_piece(base_rgb, mask, e):
         rgb = rgb * (1 - rim[..., None]) + np.array(e["rim_color"], np.float32) * rim[..., None]
     out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(a * 255)]).astype(np.uint8)
     out[out[..., 3] == 0, :3] = base_rgb[out[..., 3] == 0]  # 투명한 곳도 색을 남긴다 (Bilinear 번짐 방지)
+    return out
+
+
+def soil_rim_piece(grass_rgb, mask, e):
+    """밭의 테두리 조각 (M10g): 그 칸이 흙으로 남는 자리 (edge_alpha) 의 여집합을 풀의 바탕색으로 칠한다. 흙·갈린 흙·젖은 흙의 위에 덧그려
+    밭의 바깥 변이 안으로 들어가고 모서리가 둥글어진다. lip 이 있으면 풀과 흙 사이에 lip px 의 반투명한 짙은 금을 둔다 (아래의 흙이 무엇이든 한 톤 짙어진다).
+    투명한 곳에도 풀색을 남긴다 (Bilinear 번짐 방지)."""
+    soil = edge_alpha(mask, e)
+    grass = 1.0 - soil
+    rgb = np.empty((TILE, TILE, 3), np.float32)
+    rgb[:] = grass_rgb
+    alpha = grass
+    lip = e.get("lip")
+    if lip:
+        pad = int(lip) + 2
+        big = np.pad(soil, pad, mode="edge")          # 칸 경계 너머는 같은 밭이다 (금이 칸의 안쪽 변을 따라 돌지 않는다)
+        inner = ndimage.grey_erosion(big, size=(2 * lip + 1, 2 * lip + 1))[pad:-pad, pad:-pad]
+        band = np.clip(soil - inner, 0, 1) * e["lip_alpha"]
+        alpha = grass + band * (1 - grass)
+        mix = np.where(alpha > 1e-4, band * (1 - grass) / np.maximum(alpha, 1e-6), 0.0)[..., None]
+        rgb = rgb * (1 - mix) + np.array(e["lip_color"], np.float32) * mix
+    out = np.dstack([np.clip(np.rint(rgb), 0, 255), np.rint(alpha * 255)]).astype(np.uint8)
+    out[out[..., 3] == 0, :3] = grass_rgb
     return out
 
 
@@ -967,6 +991,11 @@ def build(out_dir, only_tiles=False):
             continue
         for m in blob_masks():
             save(f"Edges/SPR_Tile_{mat}Edge_{m:03d}", edge_piece(base_rgb[mat], m, e))
+
+    rim = v["soil_rim"]   # 밭의 테두리: 계절마다 사각형 밭의 여덟 조각 (변 넷, 바깥 모서리 넷)
+    for sea, pal in tiles["grass"]["seasons"].items():
+        for m in rim["masks"]:
+            save(f"Edges/SPR_Tile_{rim['name']}{sea}_{m:03d}", soil_rim_piece(np.array(pal[0], np.uint8), m, rim))
 
     props = v["props"]
     for name, pr in props.items():

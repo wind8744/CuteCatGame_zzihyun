@@ -12,7 +12,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 지도(M10c S6)의 데이터와 카드 그림. 지역마다 지도 칸, 이름 키, 도착 스폰을 지역 정의에 쓰고, 카드 그림 SPR_Map_&lt;Id&gt;.png 를 그린다.
-    /// 카드 그림(M10c R2)은 지역마다 상징 장면 하나다: 마을은 분홍 지붕 집과 씨앗 좌판과 나무, 농장은 갈린 흙밭과 울타리, 목장은 축사, 집은 지붕 있는 집 겉모습.
+    /// 카드 그림(M10c R2)은 지역마다 상징 장면 하나다: 마을은 분홍 지붕 집과 씨앗 좌판과 나무, 농장은 갈린 흙밭과 울타리, 목장은 축사, 집은 농장에 선 하늘색 지붕의 내 집 (M10g).
     /// 월드의 그린 소품(Art/Painted 의 PNG)을 줄여 얹고 둘레에 진한 외곽선을 둘러 작게 줄여도 월드처럼 굵은 선으로 보이게 한다. 축사처럼 그린 소품이 없는 것은
     /// 같은 선·납작한 색으로 코드가 그린다. 잠길 수 있는 지역(목장)은 채도를 뺀 그림 SPR_Map_&lt;Id&gt;_Locked.png 도 그린다.
     /// 실제 지역을 렌더해 찍지 않는다: GPU 와 계절에 따라 바이트가 달라지고(두 컴퓨터), 배치 모드에 그래픽이 필요하다. 줄이기와 합성은 C# 로 하므로 두 번 돌려도 같다.
@@ -67,6 +67,7 @@ namespace CatGames.CatVillage.Editor
 
         // 쓰는 그린 소품 (Art/Painted/Village 의 파일 이름). 계절이 있는 것은 봄 그림이다 (지도는 계절을 타지 않는다).
         private const string HouseArt = "SPR_House_Pink";
+        private const string HomeArt = "SPR_House_Home";
         private const string StallArt = "SPR_ShopStall_Seeds";
         private const string TreeArt = "SPR_Tree_Spring";
         private const string BushArt = "SPR_Bush_Spring";
@@ -248,14 +249,14 @@ namespace CatGames.CatVillage.Editor
             canvas.Stamp(Art(BushArt), 130f, 200f, 50f);
         }
 
-        // 집: 가운데의 지붕 있는 집과 문 앞의 길, 양옆의 꽃덤불과 나무.
+        // 집: 가운데의 내 집 (농장에 선 그 그림, 하늘색 지붕) 과 문 앞의 길, 양옆의 꽃덤불과 나무. 마을의 카드는 분홍 지붕의 이웃집 그대로다.
         private static void PaintHome(Picture canvas)
         {
             canvas.Fill(0f, 0f, PictureWidth, PictureHeight, s_grass);
             canvas.Fill(292f, 170f, 338f, PictureHeight, s_path);
             canvas.Stamp(Art(TreeArt), 40f, 150f, 160f);
             canvas.Stamp(Art(TreeArt), 598f, 140f, 160f);
-            canvas.Stamp(Art(HouseArt), 315f, 182f, 178f);
+            canvas.Stamp(Art(HomeArt), 315f, 182f, 178f);
             canvas.Stamp(Art(FlowerBushArt), 150f, 200f, 60f);
             canvas.Stamp(Art(FlowerBushArt), 476f, 204f, 60f);
         }

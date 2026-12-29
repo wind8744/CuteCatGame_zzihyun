@@ -337,7 +337,22 @@ namespace CatGames.CatVillage.Gameplay
             _player.Teleport(position);
             _cameraFollow.SetBounds(_currentRegion.WorldBounds);
             SetCameraFocus();
+            SetCameraRoom();
             _cameraFollow.SnapToTarget();
+        }
+
+        // 실내 지역이면 걸을 수 있는 범위를 카메라에 알린다 (M10g): 화면보다 작은 방을 위 HUD 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인다.
+        // 범위는 지형만의 것이라 (Region.WalkArea) 가구를 놓아도, 자고 일어나 다시 놓여도 같다.
+        private void SetCameraRoom()
+        {
+            if (_currentDefinition.IsIndoor)
+            {
+                _cameraFollow.SetRoom(_currentRegion.WalkArea);
+            }
+            else
+            {
+                _cameraFollow.ClearRoom();
+            }
         }
 
         // 지금 지역의 흙(밭) 칸 전부를 둘러싼 사각형을 카메라에 알린다: 끝 단계까지, 아직 잠긴 칸도 넣는다 (M11 S8).

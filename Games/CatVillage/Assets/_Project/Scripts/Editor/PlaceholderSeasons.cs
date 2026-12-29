@@ -20,6 +20,9 @@ namespace CatGames.CatVillage.Editor
         // 날씨의 씨앗. 이 값에서 날 2~10 의 주사위가 전부 52 이상이라 봄의 비 확률이 52 이하인 한 그 날들이 맑다 (기존 테스트가 거치는 날).
         // 바꾸면 모든 날의 날씨가 바뀐다: 명세 6.4절의 표와 SeasonAssetTests 를 함께 고친다.
         internal const int WeatherSeed = 289633;
+
+        // 날씨 그림의 이름에서 날씨 앞에 붙는 말 (SPR_Icon_WeatherRain).
+        private const string WeatherIconPrefix = "Weather";
         private const float OverlayTileUnits = 384f;
 
         // 무늬 텍스처의 한 변 (픽셀).
@@ -103,10 +106,16 @@ namespace CatGames.CatVillage.Editor
             return GetSeasonTilePath(TreeName, season);
         }
 
-        /// <summary>HUD 의 날씨 그림 (SPR_Icon_Weather&lt;Weather&gt;).</summary>
+        /// <summary>HUD 에 쓰는 날씨 그림: 같은 이름의 새 아이콘 (M10g S2). 임시 그림은 남아 있고 여기서 새 그림으로 바뀐다.</summary>
+        internal static Sprite LoadWeatherIcon(Weather weather)
+        {
+            return PaintedIcons.Resolve(WeatherIconPrefix + GetWeatherName(weather), LoadRequiredAsset<Sprite>(GetWeatherIconPath(weather)));
+        }
+
+        /// <summary>날씨의 임시 그림 (SPR_Icon_Weather&lt;Weather&gt;).</summary>
         internal static string GetWeatherIconPath(Weather weather)
         {
-            return WeatherSpritesFolder + "/SPR_Icon_Weather" + GetWeatherName(weather) + ".png";
+            return WeatherSpritesFolder + "/SPR_Icon_" + WeatherIconPrefix + GetWeatherName(weather) + ".png";
         }
 
         /// <summary>떨어지는 무늬 (SPR_Weather_&lt;Weather&gt;). 비와 눈에만 있다.</summary>

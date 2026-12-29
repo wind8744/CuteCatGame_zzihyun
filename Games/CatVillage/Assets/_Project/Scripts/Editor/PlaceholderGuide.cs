@@ -70,6 +70,18 @@ namespace CatGames.CatVillage.Editor
         private static readonly Vector3 s_pointerFrame = new Vector3(24f, 280f, 184f);
         private static readonly Vector3 s_targetFrame = new Vector3(40f, 110f, 112f);
 
+        // 실내의 틀 (M10g). 방의 카메라는 멈춰 있어 문 칸이 화면 아랫변에 걸친 채다 (가운데가 아랫변의 0.15 칸 위, 19.5:9 에서는 홈 막대의 여백 밑).
+        // 바깥의 틀 (아래 280, 대상 110) 로는 문을 화면 밖으로 쳐서 가리킴이 마루 한가운데에 섰다. 가리킴은 좌우와 같은 여백 (24) 까지 내려오고,
+        // 대상은 그림의 윗변이 Safe Area 안이면 화면 안이다. 위쪽은 바깥과 같다.
+        private static readonly Vector3 s_roomPointerFrame = new Vector3(24f, 24f, 184f);
+        private static readonly Vector3 s_roomTargetFrame = new Vector3(40f, 0f, 112f);
+
+        // 실내의 목표 판 (M10g). 가장 넓은 글 (꼬리까지 한국어 609, 영어 687 단위) 은 오른손 조작의 집에서 작업대·책장·게시판의 윗부분을 덮는다.
+        // 읽는 데 드는 몇 초만 펴고 그 뒤에는 그림과 수만 남긴다.
+        private const float RoomGoalSeconds = 4f;
+        private const float GoalFoldSeconds = 0.2f;
+        private const float GoalUnfoldSeconds = 0.5f;
+
         /// <summary>목표 표. 위에서부터 보일 차례다. id 는 저장에 남으므로 내보낸 뒤에는 바꾸지 않는다. 호출마다 새 배열이다.</summary>
         internal static GuideGoal[] CreateGoals()
         {
@@ -250,6 +262,8 @@ namespace CatGames.CatVillage.Editor
             serialized.FindProperty("_findGoodsPicture").intValue = (int)ActionKind.Forage;
             serialized.FindProperty("_pointerFrame").vector3Value = s_pointerFrame;
             serialized.FindProperty("_targetFrame").vector3Value = s_targetFrame;
+            serialized.FindProperty("_roomPointerFrame").vector3Value = s_roomPointerFrame;
+            serialized.FindProperty("_roomTargetFrame").vector3Value = s_roomTargetFrame;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             SetFloat(settings, "_stampSeconds", StampSeconds);
             SetFloat(settings, "_farewellSeconds", FarewellSeconds);
@@ -257,6 +271,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_countScale", CountScale);
             SetFloat(settings, "_popSeconds", PopSeconds);
             SetInt(settings, "_steadyGoals", SteadyGoals);
+            SetFloat(settings, "_roomGoalSeconds", RoomGoalSeconds);
+            SetFloat(settings, "_goalFoldSeconds", GoalFoldSeconds);
+            SetFloat(settings, "_goalUnfoldSeconds", GoalUnfoldSeconds);
             SetFloat(settings, "_pointerSeconds", PointerSeconds);
             SetFloat(settings, "_pointerFadeSeconds", PointerFadeSeconds);
             SetFloat(settings, "_pointerGap", PointerGap);

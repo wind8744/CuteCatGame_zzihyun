@@ -22,6 +22,10 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.1f)] private float _followSpeed = 4.4f;
         [Tooltip("Home cells tried in order for pets that stay home.")]
         [SerializeField] private Vector2Int[] _homeSpots = new Vector2Int[0];
+        [Tooltip("The same cells in the order tried while the controls are left-handed: the side away from the stick thumb first.")]
+        [SerializeField] private Vector2Int[] _homeSpotsLeft = new Vector2Int[0];
+        [Tooltip("The widest home (cells across) that uses the left-handed order. A wider room fills the screen, so its west floor lies under the buttons.")]
+        [SerializeField, Min(0)] private int _homeSpotsLeftWidth;
         [Tooltip("Home cells pets never sit on (doors, spawns, cells in front of furniture-like facilities).")]
         [SerializeField] private Vector2Int[] _homeAvoidCells = new Vector2Int[0];
         [SerializeField] private Sprite _fedBadge;
@@ -105,15 +109,30 @@ namespace CatGames.CatVillage.Data
             return isFavorite ? _favoriteBond : _feedBond;
         }
 
-        /// <summary>index 번째 집의 후보 칸. 범위 밖이면 ArgumentOutOfRangeException.</summary>
+        /// <summary>
+        /// 왼손 조작의 차례를 쓰는 집의 가장 넓은 폭 (칸). 처음 집의 폭이다: 방이 화면보다 좁아 조작 뭉치의 반대쪽으로 붙으므로 서쪽 바닥이 버튼에서 비어 있다.
+        /// 넓힌 집은 화면을 채워 서쪽 아래가 버튼 밑이라, 어느 손이든 오른손의 차례 (방의 가운데쯤) 로 앉는다.
+        /// </summary>
+        public int HomeSpotsLeftWidth => _homeSpotsLeftWidth;
+
+        /// <summary>index 번째 집의 후보 칸 (오른손 조작의 차례). 범위 밖이면 ArgumentOutOfRangeException.</summary>
         public Vector2Int GetHomeSpot(int index)
+        {
+            return GetHomeSpot(index, false);
+        }
+
+        /// <summary>
+        /// 그 조작 손에서 index 번째로 앉혀 볼 집의 후보 칸. 같은 칸들이고 차례만 다르다 (M10g 고침): 방은 조작 뭉치의 반대쪽으로 붙으므로
+        /// 스틱을 쥐는 엄지는 방의 먼 쪽 위에 온다. 왼손 조작이면 서쪽 (버튼 쪽) 칸부터 앉혀 친구가 엄지 밑에 오지 않는다. 범위 밖이면 ArgumentOutOfRangeException.
+        /// </summary>
+        public Vector2Int GetHomeSpot(int index, bool isLeftHanded)
         {
             if (index < 0 || index >= _homeSpots.Length)
             {
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            return _homeSpots[index];
+            return isLeftHanded && _homeSpotsLeft.Length == _homeSpots.Length ? _homeSpotsLeft[index] : _homeSpots[index];
         }
 
         /// <summary>그 칸이 집에서 애완동물이 앉지 않는 칸이면 true. 할당이 없다.</summary>

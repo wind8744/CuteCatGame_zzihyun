@@ -90,7 +90,13 @@ namespace CatGames.CatVillage.Tests
         private const float LookAhead = 1.5f;
         private const float CellMiddle = 0.5f;
         private const float ArriveCells = 0.3f;
+
+        // 칸의 가운데가 화면 끝에서 이만큼 안이면 보이는 칸이다 (화면의 몫).
         private const float ScreenMargin = 0.02f;
+
+        // 집의 문 칸만 예외다: 방의 틀 (M10g S5) 에서 가운데가 아랫변의 0.15 칸 위 (2.0 %) 에 걸친다. 깔개의 2/3 가 보이고 그리로 걸어 나간다
+        // (HomeFrameTests 가 그 높이를 지킨다).
+        private const float HomeDoorMargin = 0.015f;
         private const int PushFrames = 6;
 
         // 이만큼 밀어도 제자리면 손을 뗐다 다시 댄다.
@@ -745,7 +751,9 @@ namespace CatGames.CatVillage.Tests
                 for (int y = here.y - region.WalkGrid.Height; y <= here.y + region.WalkGrid.Height; y++)
                 {
                     var cell = new Vector2Int(x, y);
-                    if (!region.WalkGrid.IsWalkable(cell) || !IsOnScreen(camera, region.CellToWorld(cell)))
+                    bool isHomeDoor = region.Id == PlayModeTestHelpers.HomeRegionId && region.TryGetPortalAt(cell, out _);
+                    float margin = isHomeDoor ? HomeDoorMargin : ScreenMargin;
+                    if (!region.WalkGrid.IsWalkable(cell) || !IsOnScreen(camera, region.CellToWorld(cell), margin))
                     {
                         continue;
                     }
@@ -763,10 +771,10 @@ namespace CatGames.CatVillage.Tests
             return best;
         }
 
-        private static bool IsOnScreen(Camera camera, Vector3 world)
+        private static bool IsOnScreen(Camera camera, Vector3 world, float margin)
         {
             Vector3 view = camera.WorldToViewportPoint(world);
-            return view.x > ScreenMargin && view.x < 1f - ScreenMargin && view.y > ScreenMargin && view.y < 1f - ScreenMargin;
+            return view.x > margin && view.x < 1f - margin && view.y > margin && view.y < 1f - margin;
         }
 
         // 그 칸까지의 길. 밟을 수 없는 칸(가구, 물건)이면 가장 가까운 옆 칸까지다.

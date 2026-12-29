@@ -67,6 +67,18 @@ namespace CatGames.CatVillage.Tests
 
         private static readonly GuideGoalKind[] s_afterQuest = { GuideGoalKind.VisitRanch, GuideGoalKind.TendAnimal, GuideGoalKind.Farewell };
         private static readonly Vector2Int s_farmSpot = new Vector2Int(8, 9);
+
+        // 집의 가운데와 책장의 아래 칸. 집과 농장의 스폰.
+        private static readonly Vector2Int s_homeMiddle = new Vector2Int(4, 3);
+        private const string FromFarmSpawnId = "FromFarm";
+        private const string FromVillageSpawnId = "FromVillage";
+
+        // 접힌 판의 폭이 펴진 폭에서 차지해도 되는 몫과, 누르는 자리의 오른쪽 끝에서 안으로 들어온 누름의 자리 (캔버스 단위).
+        private const float FoldedShare = 0.7f;
+
+        // 화면을 다 덮는 꺾쇠의 반지름 (칸).
+        private const float FarAway = 50f;
+        private const float TapEdge = 12f;
         private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
         private static readonly Vector2Int s_water = new Vector2Int(19, 11);
 
@@ -198,6 +210,113 @@ namespace CatGames.CatVillage.Tests
             float harvest = rect.rect.width;
             ShowGoal(GuideGoalKind.Sleep, 0, 0, false);
             Assert.AreNotEqual(harvest, rect.rect.width, "판이 글의 폭을 따르지 않는다");
+        }
+
+        // ------------------------------------------------------------------ 실내의 목표 판 (M10g 고침)
+
+        [UnityTest]
+        public IEnumerator Plate_InTheHome_ShowsItsWordsForAWhileThenFoldsToThePictureAndCount()
+        {
+            yield return LoadHome(true, s_homeMiddle, null);
+            GuideGoalPlate plate = Plate;
+            GuideSettings settings = Settings;
+            var rect = (RectTransform)Hud.Find(PlatePath);
+            var tap = (RectTransform)Hud.Find(TapPath);
+            ShowGoal(GuideGoalKind.Harvest, 2, 4, false);
+            Assert.IsFalse(plate.IsFolded, "새 목표가 실내에서 접힌 채 떴다");
+            string words = plate.Text;
+            Assert.AreEqual(words, plate.ShownText);
+            float fullWidth = rect.rect.width;
+            float tapRight = TapRight(tap);
+
+            // 글을 펴 두는 시간이 다하기 직전까지 펴져 있고, 다하면 그림과 수만 남게 접힌다.
+            PassPlate(settings.RoomGoalSeconds - 2f * Step);
+            Assert.IsFalse(plate.IsFolded, "글을 펴 두는 시간이 다하기 전에 접혔다");
+            PassPlate(3f * Step + settings.GoalFoldSeconds);
+            Assert.IsTrue(plate.IsFolded, "글을 펴 두는 시간이 지났는데 접히지 않았다");
+            Assert.AreEqual("2/4", plate.ShownText, "접힌 판에는 수만 남는다");
+            Assert.AreEqual(words, plate.Text, "접혀도 판의 글 (읽는 쪽이 보는 것) 은 그대로다");
+            float foldedWidth = rect.rect.width;
+            Assert.Less(foldedWidth, fullWidth * FoldedShare, "접힌 판이 좁아지지 않았다");
+            Assert.AreEqual(tapRight, TapRight(tap), PixelTolerance, "접히자 누르는 자리가 줄었다");
+
+            // 수가 오르면 접힌 채 수만 바뀐다.
+            ShowGoal(GuideGoalKind.Harvest, 3, 4, false);
+            Assert.IsTrue(plate.IsFolded, "수가 올랐다고 판이 펴졌다");
+            Assert.AreEqual("3/4", plate.ShownText);
+
+            // 판을 누르면 다시 편다. 누르는 자리는 펴진 폭 그대로라, 접힌 판의 오른쪽 밖 (글이 있던 자리) 을 눌러도 된다.
+            Canvas.ForceUpdateCanvases();
+            Vector3 beyond = tap.TransformPoint(new Vector3(tap.rect.xMax - TapEdge, tap.rect.center.y, 0f));
+            Assert.Greater(beyond.x, rect.TransformPoint(new Vector3(rect.rect.xMax, 0f, 0f)).x, "전제: 누르는 곳은 접힌 판의 오른쪽 밖이다");
+            yield return PlayModeTestHelpers.TouchAt(ControlTouch, RectTransformUtility.WorldToScreenPoint(null, beyond));
+            yield return PlayModeTestHelpers.WaitUntil(() => !plate.IsFolded, "접힌 판을 누르면 편다");
+            Assert.AreEqual(plate.Text, plate.ShownText);
+            Assert.AreEqual(fullWidth, rect.rect.width, PixelTolerance, "다시 편 판의 폭이 처음과 다르다");
+
+            // 다시 접힌 뒤 새 목표가 오면 펴서 보인다. 수를 세지 않는 목표는 접히면 그림만 남는다.
+            PassPlate(settings.RoomGoalSeconds + settings.GoalFoldSeconds + Step);
+            Assert.IsTrue(plate.IsFolded);
+            ShowGoal(GuideGoalKind.Sleep, 0, 0, false);
+            Assert.IsFalse(plate.IsFolded, "새 목표가 접힌 채 왔다");
+            PassPlate(settings.RoomGoalSeconds + settings.GoalFoldSeconds + Step);
+            Assert.IsTrue(plate.IsFolded);
+            Assert.IsEmpty(plate.ShownText, "수를 세지 않는 목표의 접힌 판에 글이 남았다");
+            Assert.LessOrEqual(rect.rect.width, foldedWidth, "그림만 남은 판이 수가 있는 판보다 넓다");
+
+            // 아침 (정산이 닫혔다) 에는 무엇을 할 날인지 다시 펴서 보인다.
+            Services.Get<EventBus>().Publish(new DayShown(DayShownKind.Slept, 2, Morning));
+            Assert.IsFalse(plate.IsFolded, "아침에 판이 접힌 채다");
+        }
+
+        [UnityTest]
+        public IEnumerator Plate_StampAndFarewellStayOpen_AndOutdoorsNeverFolds()
+        {
+            yield return LoadHome(true, s_homeMiddle, null);
+            GuideGoalPlate plate = Plate;
+            GuideSettings settings = Settings;
+            EventBus bus = Services.Get<EventBus>();
+            float longWhile = settings.RoomGoalSeconds + settings.GoalFoldSeconds + Step;
+            ShowGoal(GuideGoalKind.Harvest, 3, 4, false);
+            PassPlate(longWhile);
+            Assert.IsTrue(plate.IsFolded, "전제: 접혔다");
+
+            // 이루면 접힌 판이 펴지며 도장이 찍힌다 (다 찬 수와 글이 보인다). 도장이 끝나면 다음 목표가 펴져서 온다.
+            ShowGoal(GuideGoalKind.Plant, 0, 4, true);
+            Assert.IsTrue(plate.IsStamping);
+            Assert.IsFalse(plate.IsFolded, "도장이 접힌 판에 찍혔다");
+            StringAssert.Contains("4/4", plate.ShownText);
+            Assert.AreEqual(plate.Text, plate.ShownText);
+            plate.Advance(settings.StampSeconds + Step);
+            Assert.AreEqual(GuideGoalKind.Plant, plate.Goal);
+            Assert.IsFalse(plate.IsFolded, "도장 뒤의 새 목표가 접힌 채 왔다");
+
+            // 끝의 인사는 떠 있는 내내 펴져 있다 (판이 겨눈 것을 덮고 있어도. 꺾쇠가 화면을 다 덮었다고 알린다).
+            Vector3 view = Camera.main.transform.position;
+            var everywhere = new ActionMarkChanged(true, new Rect(view.x - FarAway, view.y - FarAway, FarAway * 2f, FarAway * 2f));
+            ShowGoal(GuideGoalKind.Farewell, 0, 0, false);
+            bus.Publish(everywhere);
+            PassPlate(Mathf.Min(longWhile, settings.FarewellSeconds - Step));
+            Assert.AreEqual(GuideGoalKind.Farewell, plate.Goal, "전제: 끝의 인사가 아직 떠 있다");
+            Assert.IsFalse(plate.IsFolded, "끝의 인사가 접혔다");
+            bus.Publish(new ActionMarkChanged(false, default));
+
+            // 바깥에서는 시간이 지나도, 판이 겨눈 것을 덮어도 접지 않는다.
+            Assert.IsTrue(World.WarpTo(FarmId, FromVillageSpawnId), "농장으로 옮기지 못했다");
+            ShowGoal(GuideGoalKind.Harvest, 1, 4, false);
+            PassPlate(longWhile * 2f);
+            Assert.IsFalse(plate.IsFolded, "바깥에서 판이 접혔다");
+            view = Camera.main.transform.position;
+            bus.Publish(new ActionMarkChanged(true, new Rect(view.x - FarAway, view.y - FarAway, FarAway * 2f, FarAway * 2f)));
+            PassPlate(Step);
+            Assert.IsFalse(plate.IsFolded, "바깥에서 판이 겨눈 것을 덮자 접혔다");
+            bus.Publish(new ActionMarkChanged(false, default));
+
+            // 집에 들어서면 글을 잠깐 펴 보이고 접는다.
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.HomeRegionId, FromFarmSpawnId), "집으로 옮기지 못했다");
+            Assert.IsFalse(plate.IsFolded, "집에 들어선 순간에 판이 접혀 있다");
+            PassPlate(longWhile);
+            Assert.IsTrue(plate.IsFolded, "집에 들어선 뒤 시간이 지났는데 접히지 않았다");
         }
 
         // ------------------------------------------------------------------ 가리킴
@@ -591,20 +710,26 @@ namespace CatGames.CatVillage.Tests
             return World.CurrentRegion.WorldToCell(facility.transform.position);
         }
 
-        // 집은 화면보다 작아 카메라가 서 있다. 북쪽 벽의 시설 (침대, 작업대, 책장) 이 목표 판 밑에 들어가지 않는지 화면으로 남긴다.
+        // 집은 화면보다 작아 카메라가 서 있다. 실제로 뜨는 가장 넓은 목표의 판이 북쪽 벽의 시설을 얼마나 덮는지, 접히면 비키는지 화면으로 남긴다.
         [UnityTest]
         public IEnumerator Home_LongestGoal_IsCaptured([ValueSource(nameof(Screens))] Vector3Int screen)
         {
-            yield return LoadHome(true, new Vector2Int(2, 5), null);
+            yield return LoadHome(true, s_homeMiddle, null);
             PhoneView view = PhoneView.Begin(screen.x, screen.y);
             try
             {
                 yield return view.Settle(screen.z != 0);
                 SelectLocale(EnglishCode);
-                ShowGoal(GuideGoalKind.MakeRoom, 0, 0, false);
+                KoreanLayoutTests.ShowWidestGuideGoal(out _);
                 yield return null;
                 Assert.IsTrue(Plate.IsVisible);
+                Assert.IsFalse(Plate.IsFolded, "방금 온 목표가 접혀 있다");
                 Capture(view, "home-" + screen.x);
+
+                // 글을 펴 두는 시간이 지나 접힌 판 (그림과 수).
+                PassPlate(Settings.RoomGoalSeconds + Settings.GoalFoldSeconds + Step);
+                Assert.IsTrue(Plate.IsFolded);
+                Capture(view, "home-folded-" + screen.x);
             }
             finally
             {
@@ -924,6 +1049,23 @@ namespace CatGames.CatVillage.Tests
             tail.gameObject.SetActive(!Array.Exists(s_afterQuest, goal => GameText.Get(table, TextKeys.GuideGoal(goal)) == widest));
             fit();
             Canvas.ForceUpdateCanvases();
+        }
+
+        // 목표 판의 실제 시간을 흘린다.
+        private static void PassPlate(float seconds)
+        {
+            GuideGoalPlate plate = Plate;
+            for (float passed = 0f; passed < seconds; passed += Step)
+            {
+                plate.Advance(Mathf.Min(Step, seconds - passed));
+            }
+        }
+
+        // 누르는 자리의 오른쪽 끝 (HUD 캔버스의 로컬 x).
+        private static float TapRight(RectTransform tap)
+        {
+            Canvas.ForceUpdateCanvases();
+            return Hud.InverseTransformPoint(tap.TransformPoint(new Vector3(tap.rect.xMax, 0f, 0f))).x;
         }
 
         private static void ShowGoal(GuideGoalKind goal, int count, int total, bool isPreviousReached)

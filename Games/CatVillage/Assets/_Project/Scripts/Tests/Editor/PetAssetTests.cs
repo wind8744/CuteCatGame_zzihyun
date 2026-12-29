@@ -75,6 +75,9 @@ namespace CatGames.CatVillage.Editor.Tests
         // 집의 후보 칸은 열둘이고 문 바로 안의 스폰 (4, 1) 의 좌우가 아니다.
         private const int HomeSpotCount = 12;
         private const int StackFreeSpotCount = 6;
+
+        // 빈 집에 먼저 앉는 친구의 수 (조작 손의 반대쪽에 모인다).
+        private const int FirstFriendCount = 3;
         private const int DoorSpawnX = 4;
         private const int DoorSpawnY = 1;
 
@@ -457,6 +460,59 @@ namespace CatGames.CatVillage.Editor.Tests
 
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetHomeSpot(HomeSpotCount));
             Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetHomeSpot(-1));
+        }
+
+        [Test]
+        public void Settings_HomeSpotsForTheLeftHand_AreTheSameCellsWestSideFirst()
+        {
+            // 왼손 조작의 차례 (M10g 고침): 같은 열두 칸이고 서쪽의 셋이 먼저다. 오른손의 차례 (위의 시험) 는 그대로다.
+            PetSettings settings = LoadSettings();
+            Vector2Int[] expected =
+            {
+                new Vector2Int(1, 1), new Vector2Int(2, 1), new Vector2Int(1, 3), new Vector2Int(7, 1),
+                new Vector2Int(6, 1), new Vector2Int(7, 3), new Vector2Int(1, 2), new Vector2Int(2, 2),
+                new Vector2Int(6, 2), new Vector2Int(7, 2), new Vector2Int(7, 4), new Vector2Int(6, 3),
+            };
+            var right = new HashSet<Vector2Int>();
+            var left = new HashSet<Vector2Int>();
+            for (int i = 0; i < HomeSpotCount; i++)
+            {
+                Assert.AreEqual(expected[i], settings.GetHomeSpot(i, true), "왼손의 후보 칸 " + i);
+                Assert.AreEqual(settings.GetHomeSpot(i), settings.GetHomeSpot(i, false), "오른손의 후보 칸 " + i);
+                right.Add(settings.GetHomeSpot(i, false));
+                left.Add(settings.GetHomeSpot(i, true));
+            }
+
+            Assert.IsTrue(left.SetEquals(right), "왼손의 후보가 오른손과 같은 칸들이 아니다");
+
+            // 처음 집의 가운데 열 (문의 열, x = 4) 의 서쪽이 먼저다.
+            for (int i = 0; i < FirstFriendCount; i++)
+            {
+                Assert.Less(settings.GetHomeSpot(i, true).x, DoorSpawnX, "왼손의 첫 자리가 서쪽이 아니다: " + i);
+                Assert.Greater(settings.GetHomeSpot(i, false).x, DoorSpawnX, "오른손의 첫 자리가 동쪽이 아니다: " + i);
+            }
+
+            for (int i = 0; i < StackFreeSpotCount; i++)
+            {
+                for (int other = 0; other < StackFreeSpotCount; other++)
+                {
+                    Assert.AreNotEqual(
+                        settings.GetHomeSpot(i, true) + Vector2Int.up, settings.GetHomeSpot(other, true), "왼손의 앞의 후보 둘이 위아래로 붙었다: " + i + ", " + other);
+                }
+            }
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => settings.GetHomeSpot(HomeSpotCount, true));
+
+            // 왼손의 차례는 처음 집에서만 쓴다: 그 폭이 처음 집의 격자의 폭이다 (넓힌 집은 더 넓다).
+            Region home = Object.Instantiate(LoadRegionPrefab(HomeId));
+            try
+            {
+                Assert.AreEqual(home.WalkGrid.Width, settings.HomeSpotsLeftWidth, "왼손의 차례를 쓰는 폭이 처음 집의 폭이 아니다");
+            }
+            finally
+            {
+                Object.DestroyImmediate(home.gameObject);
+            }
         }
 
         [Test]

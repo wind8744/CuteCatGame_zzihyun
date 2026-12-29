@@ -827,9 +827,9 @@ namespace CatGames.CatVillage.Editor
                 treeTiles.Add(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)));
             }
 
-            Sprite clearIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Clear));
-            Sprite rainIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Rain));
-            Sprite snowIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Snow));
+            Sprite clearIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Clear);
+            Sprite rainIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Rain);
+            Sprite snowIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Snow);
             Texture2D rainOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Rain));
             Texture2D snowOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Snow));
             FriendshipSettings friendshipSettings =
@@ -1057,7 +1057,7 @@ namespace CatGames.CatVillage.Editor
             CreateSettingsGear(hud.transform, gearSprite, true);
 
             // 안내의 목표 판과 가리킴 (M10f S4). 조작 뭉치와 창이 그 위에 그려진다.
-            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings);
+            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings, camera);
             CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera, player.transform);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);

@@ -42,6 +42,16 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private Vector3 _pointerFrame = new Vector3(24f, 280f, 184f);
         [Tooltip("A target closer to the safe edge than this (or under the top bar) counts as off screen.")]
         [SerializeField] private Vector3 _targetFrame = new Vector3(40f, 110f, 112f);
+        [Tooltip("Indoors the camera never scrolls: the pointer may come down to the door at the bottom edge. Same axes as the pointer frame.")]
+        [SerializeField] private Vector3 _roomPointerFrame = new Vector3(24f, 24f, 184f);
+        [Tooltip("Indoors a target counts as on screen while the top of its picture is inside this frame (x sides, y bottom, z top).")]
+        [SerializeField] private Vector3 _roomTargetFrame = new Vector3(40f, 0f, 112f);
+        [Tooltip("Indoors the goal plate shows its words for this long after the room was entered, the goal changed or the plate was pressed. Then only the picture and the count stay.")]
+        [SerializeField, Min(0f)] private float _roomGoalSeconds = 4f;
+        [Tooltip("How long the goal plate takes to fold to the picture and back.")]
+        [SerializeField, Min(0.01f)] private float _goalFoldSeconds = 0.2f;
+        [Tooltip("How long the folded goal plate waits after it stopped covering the aimed thing before it opens again.")]
+        [SerializeField, Min(0f)] private float _goalUnfoldSeconds = 0.5f;
         [SerializeField, Min(0f)] private float _hopHeight = 12f;
         [SerializeField, Min(0.01f)] private float _hopSeconds = 0.32f;
         [SerializeField, Min(0.01f)] private float _hopPeriod = 1.3f;
@@ -110,6 +120,24 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>대상이 이 틀 안에 있으면 화면 안이다 (좌우 x, 아래 y, 위 z). 밖이면 가리킴이 가장자리에 선다.</summary>
         public Vector3 TargetFrame => _targetFrame;
+
+        /// <summary>
+        /// 실내에서 가리킴이 머무는 틀 (M10g). 실내의 카메라는 방의 틀에 멈춰 있어 화면 아랫변의 문이 끝내 올라오지 않는다:
+        /// 가리킴이 문의 바로 위까지 내려오게 아래 여백을 좁힌다. 조작 뭉치는 가리킴이 따로 비킨다 (HudCornerChanged).
+        /// </summary>
+        public Vector3 RoomPointerFrame => _roomPointerFrame;
+
+        /// <summary>실내에서 대상이 화면 안인 틀 (M10g). 대상의 가운데가 아니라 그림의 윗변 (가리킴이 닿는 곳) 으로 본다: 문 칸의 가운데는 홈 막대의 여백 밑이어도 깔개의 윗변은 보인다.</summary>
+        public Vector3 RoomTargetFrame => _roomTargetFrame;
+
+        /// <summary>실내에서 목표 판이 글을 펴고 있는 시간 (M10g). 들어선 뒤, 목표가 바뀐 뒤, 판을 누른 뒤에 이만큼 펴고 그 뒤에는 그림과 수만 남는다 (북쪽 줄의 시설을 덮지 않는다).</summary>
+        public float RoomGoalSeconds => _roomGoalSeconds;
+
+        /// <summary>목표 판이 접히고 펴지는 시간.</summary>
+        public float GoalFoldSeconds => _goalFoldSeconds;
+
+        /// <summary>겨눈 것을 덮어 접힌 목표 판이, 더는 덮지 않게 된 뒤 다시 펴기까지 기다리는 시간 (M10g 재리뷰). 걸음마다 접혔다 펴지며 깜박이지 않게 한다.</summary>
+        public float GoalUnfoldSeconds => _goalUnfoldSeconds;
 
         /// <summary>가리킴이 통 튀는 높이.</summary>
         public float HopHeight => _hopHeight;

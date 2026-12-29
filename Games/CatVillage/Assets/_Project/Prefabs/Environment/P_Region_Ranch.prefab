@@ -16620,3 +16620,4 @@ MonoBehaviour:
   - {fileID: 1150991750539601646}
   _paintedObstacles: {fileID: 1150991750539601646}
   _paintedFarmSoil: {fileID: 5375392448023148020}
+  _paintedSoilRims: []

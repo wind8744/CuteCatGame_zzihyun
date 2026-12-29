@@ -196,6 +196,11 @@ MonoBehaviour:
   _pointerGap: 10
   _pointerFrame: {x: 24, y: 280, z: 184}
   _targetFrame: {x: 40, y: 110, z: 112}
+  _roomPointerFrame: {x: 24, y: 24, z: 184}
+  _roomTargetFrame: {x: 40, y: 0, z: 112}
+  _roomGoalSeconds: 4
+  _goalFoldSeconds: 0.2
+  _goalUnfoldSeconds: 0.5
   _hopHeight: 12
   _hopSeconds: 0.32
   _hopPeriod: 1.3

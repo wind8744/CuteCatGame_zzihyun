@@ -38,6 +38,20 @@ MonoBehaviour:
   - {x: 1, y: 2}
   - {x: 7, y: 4}
   - {x: 6, y: 3}
+  _homeSpotsLeft:
+  - {x: 1, y: 1}
+  - {x: 2, y: 1}
+  - {x: 1, y: 3}
+  - {x: 7, y: 1}
+  - {x: 6, y: 1}
+  - {x: 7, y: 3}
+  - {x: 1, y: 2}
+  - {x: 2, y: 2}
+  - {x: 6, y: 2}
+  - {x: 7, y: 2}
+  - {x: 7, y: 4}
+  - {x: 6, y: 3}
+  _homeSpotsLeftWidth: 9
   _homeAvoidCells:
   - {x: 4, y: 0}
   - {x: 4, y: 1}

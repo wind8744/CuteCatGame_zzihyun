@@ -9,6 +9,8 @@ using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
 using NUnit.Framework;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -23,6 +25,10 @@ namespace CatGames.CatVillage.Tests
     /// </summary>
     public sealed class KoreanLayoutTests : SceneTestBase
     {
+        // 목표 판의 가장 넓은 수: 줍고 낚는 것은 의뢰가 바라는 수, 그 밖은 44/44 (GuideGoalTexts 와 같다).
+        private const string GuidePlatePath = "GuideGoal/Plate";
+        private const int WidestCount = 44;
+
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string JuaFontName = "FNT_Jua_SDF";
@@ -156,6 +162,90 @@ namespace CatGames.CatVillage.Tests
             }
 
             return texts.ToArray();
+        }
+
+        /// <summary>
+        /// 목표 판에 뜰 수 있는 목표를 사건으로 (GuideGoalTexts 와 같은 목록. 줍고 낚는 것의 수만 의뢰가 바라는 수다). 의뢰의 꼬리 ("축사 4/5") 를 달 수 있는 목표에는 단다:
+        /// 의뢰를 마친 뒤의 둘에는 붙지 않는다. 끝의 인사는 뺀다 (잠깐 떴다가 스스로 내리고, 실내에서도 접지 않는다).
+        /// </summary>
+        internal static List<GuideGoalChanged> GuideGoalEvents()
+        {
+            var goals = new List<GuideGoalChanged>();
+            QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
+            {
+                bool hasTail = kind != GuideGoalKind.VisitRanch && kind != GuideGoalKind.TendAnimal;
+                // 의뢰의 줄은 모을 것들과 재화 한 줄이다 (GuideFacts.QuestRows). 하나만 남았을 때가 "축사 4/5" 다.
+                int rows = hasTail ? quest.EntryCount + (quest.Coins > 0 ? 1 : 0) : 0;
+                int done = hasTail ? rows - 1 : 0;
+                switch (kind)
+                {
+                    case GuideGoalKind.None:
+                    case GuideGoalKind.Farewell:
+                        break;
+                    case GuideGoalKind.Forage:
+                    case GuideGoalKind.Fish:
+                        for (int i = 0; i < quest.EntryCount; i++)
+                        {
+                            // 의뢰가 바라는 수 그대로다 (열이면 "10/10" 두 자리다).
+                            int wanted = quest.GetCount(i);
+                            goals.Add(new GuideGoalChanged(kind, quest.GetItem(i).Id, wanted, wanted, ActionKind.Ship, false, done, rows));
+                        }
+
+                        break;
+                    case GuideGoalKind.BuySeeds:
+                    case GuideGoalKind.BuyMore:
+                        for (int i = 0; i < catalog.ItemCount; i++)
+                        {
+                            ItemDefinition item = catalog.GetItem(i);
+                            if (item.Kind == ItemKind.Seed && IsBoughtByGuide(item, quest, catalog))
+                            {
+                                goals.Add(new GuideGoalChanged(kind, item.Id, WidestCount, WidestCount, ActionKind.Ship, false, done, rows));
+                            }
+                        }
+
+                        break;
+                    default:
+                        goals.Add(new GuideGoalChanged(kind, string.Empty, WidestCount, WidestCount, ActionKind.Ship, false, done, rows));
+                        break;
+                }
+            }
+
+            return goals;
+        }
+
+        /// <summary>
+        /// GuideGoalEvents 를 하나씩 실제 판에 띄워 보고, 판이 가장 넓었던 것을 띄워 둔 채 돌려준다. width 는 그 판의 폭 (캔버스 단위).
+        /// 판이 펴져 있을 때 부른다 (실내라면 겨누는 것이 없고 글을 펴 두는 시간이 남았을 때).
+        /// </summary>
+        internal static GuideGoalChanged ShowWidestGuideGoal(out float width)
+        {
+            EventBus bus = Services.Get<EventBus>();
+            GuideGoalPlate plate = Object.FindAnyObjectByType<GuideGoalPlate>();
+            Assert.IsNotNull(plate, "목표 판이 없다");
+            var rect = (RectTransform)GameObject.Find(HudCanvasName).transform.Find(GuidePlatePath);
+            Assert.IsNotNull(rect, "목표 판의 판이 없다");
+            GuideGoalChanged widest = default;
+            string text = string.Empty;
+            width = 0f;
+            foreach (GuideGoalChanged goal in GuideGoalEvents())
+            {
+                bus.Publish(goal);
+                Assert.IsFalse(plate.IsStamping || plate.IsFolded, "전제: 펴진 판을 잰다 (" + goal.Goal + ")");
+                if (rect.rect.width > width)
+                {
+                    width = rect.rect.width;
+                    widest = goal;
+                    text = plate.Text + " | " + plate.QuestText;
+                }
+            }
+
+            Assert.Greater(width, 0f, "목표 판에 띄운 것이 없다");
+            TestContext.Out.WriteLine("가장 넓은 목표 판 " + width + ": " + text);
+            Debug.Log("[GuideGoal] widest plate " + width + " units: " + text);
+            bus.Publish(widest);
+            return widest;
         }
 
         // 안내가 사라고 하는 씨앗: 의뢰의 작물과, 철마다 가장 싼 것.

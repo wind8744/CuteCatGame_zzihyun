@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -35,6 +36,13 @@ namespace CatGames.CatVillage.Tests
 
         private const int BaseLevel = 0;
         private const int ExpandedLevel = 1;
+
+        // 집 안의 그림 층 (M10g S4) 과 그 타일.
+        private const string GridPath = "Grid/";
+        private const string PaintedGroundLayerName = "PaintedGround";
+        private const string PaintedEdgesLayerName = "PaintedEdges";
+        private const string PaintedFloorTilePrefix = "TILE_HomeFloor";
+        private const string PaintedEastEdgeTileName = "TILE_HomeEdge_E";
 
         // 넓히고 1000 이 남는 재화, 넓히기에 하나 모자란 재화, 넓히고도 한 번 더 넓힐 만큼 남는 재화, 집 안에서 넉넉한 재화.
         private const int ChangeAfterExpansion = 1000;
@@ -324,6 +332,43 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(_newRoomWalkGoal, PlayerCell, "새 방의 칸에 걸어서 도착하지 않았다");
 
             Assert.AreEqual(3, Decor.PieceCount, "걸었을 뿐인데 조각이 바뀌었다");
+        }
+
+        [UnityTest]
+        public IEnumerator Expand_ThenEnterHome_DrawsTheLargeRoomAroundTheSameFurniture()
+        {
+            // M10g S4: 넓힌 뒤 처음 드는 집은 넓힌 방의 그림이다. 동쪽 벽이던 열은 마루가 되고 벽의 띠는 새 동쪽 끝으로 간다. 뜻을 가진 층은 여전히 숨어 있다.
+            yield return LoadStall(
+                false,
+                PlayModeTestHelpers.StarterBagJson(),
+                PlayModeTestHelpers.ExpansionPrice,
+                Piece(PlayModeTestHelpers.ChairItemId, _chairCell),
+                Piece(PlayModeTestHelpers.TableItemId, _tableCell));
+            Time.timeScale = FastTimeScale;
+
+            yield return ExpandAtStall();
+            yield return EnterLargeHome();
+
+            Region home = World.CurrentRegion;
+            foreach (string hidden in new[] { GroundLayerName, ObstaclesLayerName })
+            {
+                Assert.IsFalse(home.transform.Find(GridPath + hidden).GetComponent<TilemapRenderer>().enabled, "넓힌 집의 지형 층이 보인다: " + hidden);
+            }
+
+            Tilemap floor = home.transform.Find(GridPath + PaintedGroundLayerName).GetComponent<Tilemap>();
+            Tilemap edges = home.transform.Find(GridPath + PaintedEdgesLayerName).GetComponent<Tilemap>();
+            var formerWall = new Vector3Int(_formerEastWall.x, _formerEastWall.y, 0);
+            var eastWall = new Vector3Int(PlayModeTestHelpers.HomeLargeWidth - 1, _formerEastWall.y, 0);
+            StringAssert.StartsWith(PaintedFloorTilePrefix, floor.GetTile(formerWall).name, "동쪽 벽이던 칸의 그림이 마루가 아니다");
+            Assert.IsNull(edges.GetTile(formerWall), "동쪽 벽이던 칸에 벽의 띠가 남아 있다");
+            Assert.AreEqual(PaintedEastEdgeTileName, edges.GetTile(eastWall).name, "새 동쪽 끝의 띠");
+
+            // 가구는 방의 그림 위, 제 칸에 그대로다.
+            AssertPiece(_chairCell, PlayModeTestHelpers.ChairItemId);
+            AssertPiece(_tableCell, PlayModeTestHelpers.TableItemId);
+            Assert.IsNotNull(DecorTileNameAt(_chairCell), "의자의 그림이 없다");
+            Assert.IsNotNull(DecorTileNameAt(_tableCell), "탁자의 그림이 없다");
+            Assert.AreEqual(0, DecorWarningCount, "넓힌 집에 들어섰는데 꾸미기의 경고가 났다");
         }
 
         [UnityTest]
