@@ -275,6 +275,14 @@ namespace CatGames.CatGolf.Editor
             return maps;
         }
 
+        /// <summary>오늘의 홀의 작은 배치 그림. 목록이 도는 차례다. 티와 컵이 바탕 홀과 달라 Maps 를 쓰지 않는다.</summary>
+        public static Object[] DailyMaps()
+        {
+            var maps = new Object[GolfArtBuilder.Load<Data.DailySetAsset>(GolfPaths.DailySet).Count];
+            for (int i = 0; i < maps.Length; i++) maps[i] = GolfArtBuilder.Ui("SPR_DailyMini_" + (i + 1).ToString("00"));
+            return maps;
+        }
+
         public static void SetNumber(Object target, string field, float value)
         {
             var serialized = new SerializedObject(target);

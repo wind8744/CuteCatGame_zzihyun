@@ -18,6 +18,7 @@ from scipy import ndimage
 
 import hole_text
 import golf_app
+import golf_book
 import golf_kit
 from golf_kit import CATS, CREAM, INK, PINK, rgb
 
@@ -246,6 +247,18 @@ def main():
                 print(f"  {r['name']} {'세로' if axis == 0 else '가로'} {s:.1f} / {inner:.1f}")
                 if s > inner * 1.5 + 1:
                     fail(f"{r['name']}: 이음매가 보인다")
+
+    print("오늘의 홀의 작은 그림: 공과 컵이 그날의 자리에 있나")
+    days = hole_text.load_daily()
+    for i, h in enumerate(days):
+        name = f"SPR_DailyMini_{i + 1:02d}"
+        im = Image.open(os.path.join(golf_kit.ART, "UI", name + ".png")).convert("RGB")
+        k = golf_book.mini_scale(h)
+        for what, spot, want in (("공", h.tee, golf_book.GOLD), ("컵", h.cup, INK)):
+            got = im.getpixel(tuple(int(v) for v in golf_book.mini_spot(h, k, *spot)))
+            if max(abs(a - b) for a, b in zip(got, rgb(want))) > 40:
+                fail(f"{name}: {what} 이 그날의 자리에 없다 (UI 를 다시 굽는다)")
+    print(f"  {len(days)} 장을 보았다")
 
     print("파일과 표")
     files = {os.path.basename(p)[:-4]: p for p in glob.glob(os.path.join(golf_kit.ART, "*", "*.png"))

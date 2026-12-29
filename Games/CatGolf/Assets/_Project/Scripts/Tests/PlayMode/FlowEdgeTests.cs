@@ -244,12 +244,14 @@ namespace CatGames.CatGolf.Tests.PlayMode
             yield return TapButton("DailyButton");
             yield return new WaitForSeconds(Settled);
             string first = DailyDate();
+            AssertMapIsOfToday();
 
             // 뒤로 보냈다가 다음 날 돌아왔다
             _now += OneDay;
             GameObject.Find("DailyPanel").SendMessage("OnApplicationPause", false, SendMessageOptions.DontRequireReceiver);
             yield return null;
             string second = DailyDate();
+            AssertMapIsOfToday();
             Assert.AreNotEqual(first, second);
 
             // 켜 둔 채 자정을 넘겼다: 창이 스스로 새 날로 바뀌고, 한 번 누르면 보이는 그 홀로 간다
@@ -636,6 +638,14 @@ namespace CatGames.CatGolf.Tests.PlayMode
         private void AssertNoCrash()
         {
             Assert.IsEmpty(_crashes, string.Join("\n", _crashes));
+        }
+
+        // 티와 컵을 옮긴 홀이라 바탕 홀의 그림이면 틀린 자리를 보인다. 그림 안의 자리는 golf_check.py 가 본다.
+        private static void AssertMapIsOfToday()
+        {
+            var set = UnityEditor.AssetDatabase.LoadAssetAtPath<DailySetAsset>("Assets/_Project/Data/SO_DailySet_Main.asset");
+            int index = DailyCalendar.IndexOf(Services.Get<DayClock>().Today, set.Count);
+            Assert.AreEqual("SPR_DailyMini_" + (index + 1).ToString("00"), GameObject.Find("DailyMap").GetComponent<Image>().sprite.name);
         }
 
         private static string DailyDate()

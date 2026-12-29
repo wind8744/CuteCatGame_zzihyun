@@ -107,7 +107,7 @@ namespace CatGames.CatGolf.Editor
                 ("_trick", trick),
                 ("_holed", GolfArtBuilder.Ui("SPR_Daily_Cup")),
                 ("_none", GolfArtBuilder.Ui("SPR_Daily_None")));
-            SceneFields.FillArray(panel, "_maps", Maps());
+            SceneFields.FillArray(panel, "_maps", DailyMaps());
             SceneFields.FillArray(panel, "_days", days);
             window.gameObject.SetActive(false);
             return panel;

@@ -193,16 +193,24 @@ MINI_COLORS = dict(water="#58b1da", sand="#ecd49a", foil="#c9d0da", sun="#ffe58a
 MINI_FLOOR = {"Living": "#e6c49c", "Backyard": "#c3e28e", "Alley": "#8d84b4", "Lawn": "#a9cdb0"}
 
 
-def mini(number, course):
+def mini_scale(h):
+    x0, y0, x1, y1 = h.bounds()
+    return min(MINI_U, (MINI_H - 12) / (y1 - y0), (MINI_W - 10) / (x1 - x0))
+
+
+def mini_spot(h, k, x, y):
+    """방의 좌표가 작은 배치 그림의 어느 픽셀인가."""
+    x0, y0, x1, y1 = h.bounds()
+    return MINI_W / 2 + (x - (x0 + x1) / 2) * k, MINI_H / 2 - (y - (y0 + y1) / 2) * k
+
+
+def mini(h, course):
     def make():
-        h = hole_text.load(number)
         a = Art(MINI_W, MINI_H, wob=0)
-        x0, y0, x1, y1 = h.bounds()
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        k = min(MINI_U, (MINI_H - 12) / (y1 - y0), (MINI_W - 10) / (x1 - x0))
+        k = mini_scale(h)
 
         def at(x, y):
-            return MINI_W / 2 + (x - cx) * k, MINI_H / 2 - (y - cy) * k
+            return mini_spot(h, k, x, y)
 
         lines = {hi: [[at(w.x1, w.y1), at(w.x2, w.y2)] for w in h.walls if w.high == hi] for hi in (True, False)}
         wall = strokes(a, lines[True], 5)
@@ -253,7 +261,12 @@ def mini(number, course):
 
 for _course, _c in COURSES.items():
     for _n in _c["holes"]:
-        sprite(f"SPR_Mini_{_n:02d}", "UI", note="규칙서의 작은 배치 그림. 홀의 글에서 굽는다")(mini(_n, _course))
+        sprite(f"SPR_Mini_{_n:02d}", "UI", note="규칙서의 작은 배치 그림. 홀의 글에서 굽는다")(mini(hole_text.load(_n), _course))
+
+# 오늘의 홀은 티와 컵이 바탕 홀과 다르다. 바탕 홀의 그림을 쓰면 틀린 자리를 보인다
+_course_of = {n: name for name, c in COURSES.items() for n in c["holes"]}
+for _i, _h in enumerate(hole_text.load_daily()):
+    sprite(f"SPR_DailyMini_{_i + 1:02d}", "UI", note="오늘의 홀의 작은 배치 그림. 도는 차례대로. 뒤집기는 게임이 한다")(mini(_h, _course_of[_h.number]))
 
 
 # ---------- 도장 ----------

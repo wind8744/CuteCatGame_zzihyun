@@ -22,6 +22,7 @@ namespace CatGames.CatGolf.Editor
     {
         public const string PlayAtlas = "ATL_Play";
         public const string UiAtlas = "ATL_Ui";
+        public const string DailyAtlas = "ATL_Daily";
         public const string CatAtlasPrefix = "ATL_Cat_";
         public const string IosPlatform = "iPhone";
 
@@ -37,6 +38,7 @@ namespace CatGames.CatGolf.Editor
         private const string AtlasExtension = ".spriteatlasv2";
         private const string DefaultPlatform = "DefaultTexturePlatform";
         private const string UiGroup = "UI";
+        private const string DailyMapPrefix = "SPR_DailyMini_";
         private const string PlayGroup = "Play";
         private const string CourseGroup = "Course";
         private const string TrailTile = "SPR_Trail_Chalk";
@@ -52,7 +54,8 @@ namespace CatGames.CatGolf.Editor
 
             EnsureFolder(GolfPaths.AtlasFolder);
             BuildAtlas(PlayAtlas, manifest.Sprites.Where(entry => entry.Group == PlayGroup && !entry.IsTiled && !IsHeroPrint(entry.Path)).Select(entry => entry.Path), TextureImporterFormat.ASTC_6x6);
-            BuildAtlas(UiAtlas, manifest.Sprites.Where(entry => entry.Group == UiGroup).Select(entry => entry.Path), TextureImporterFormat.ASTC_4x4);
+            BuildAtlas(UiAtlas, manifest.Sprites.Where(entry => entry.Group == UiGroup && !IsDailyMap(entry.Path)).Select(entry => entry.Path), TextureImporterFormat.ASTC_4x4);
+            BuildAtlas(DailyAtlas, manifest.Sprites.Where(entry => IsDailyMap(entry.Path)).Select(entry => entry.Path), TextureImporterFormat.ASTC_4x4);
             foreach (string fur in CatPoseSetBuilder.HeroFurIds()) BuildAtlas(CatAtlasPrefix + CatPoseSetBuilder.HeroName + fur, HeroSprites(fur), TextureImporterFormat.ASTC_4x4);
             BuildAtlas(CatAtlasPrefix + Mochi, ResidentSprites(Mochi), TextureImporterFormat.ASTC_4x4);
             foreach (string cat in new[] { Nabi, Kkami }) BuildAtlas(CatAtlasPrefix + cat, ResidentSprites(cat).Concat(ResidentActions(cat)), TextureImporterFormat.ASTC_4x4);
@@ -91,6 +94,12 @@ namespace CatGames.CatGolf.Editor
         private static string HeroPrintPath(string fur)
         {
             return GolfPaths.ArtFolder + "/" + PlayGroup + "/SPR_PawPrint_" + fur + ".png";
+        }
+
+        // 타이틀의 창 하나만 쓰는 56장이다. UI 의 아틀라스에 넣으면 두 장으로 갈린다.
+        private static bool IsDailyMap(string path)
+        {
+            return Path.GetFileName(path).StartsWith(DailyMapPrefix, StringComparison.Ordinal);
         }
 
         private static bool IsHeroPrint(string path)

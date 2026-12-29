@@ -9,7 +9,7 @@
 나오는 곳: Games/CatGolf/Assets/_Project/Art/<묶음>/SPR_*.png. 로고와 앱 아이콘의 시안은 이 폴더의 logo/, icon/ 에 둔다.
 App 은 앱 아이콘과 실행 화면이다 (golf_app.py). 게임 안에서 그리지 않으므로 표에는 없다.
 numpy, scipy, pillow 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.md). 결정적이다: 두 번 돌려도, 몇 장을 한꺼번에 구워도 같은 바이트.
-홀의 배치를 고쳤으면 Holes,UI 를 다시 굽는다 (UI 에 규칙서의 작은 배치 그림이 있다).
+홀의 배치를 고쳤으면 Holes,UI 를 다시 굽는다 (UI 에 규칙서의 작은 배치 그림이 있다). 오늘의 홀을 다시 만들었으면 UI 를 굽는다.
 
 GolfArt.json 이 들여오기 표다. pivot 은 Unity 식 (0..1, 아래에서 위), border 는 왼·아래·오른·위 px, ppu 는 픽셀 단위,
 tiled 는 되풀이하는 조각 (Wrap Mode = Repeat, 메시는 Full Rect), note 는 쓰는 법이다.

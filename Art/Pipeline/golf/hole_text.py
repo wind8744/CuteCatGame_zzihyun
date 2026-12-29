@@ -134,6 +134,22 @@ def load(number):
     return h
 
 
+def load_daily():
+    """오늘의 홀의 목록 (DailyHoles.txt) 을 도는 차례대로. 방은 바탕 홀의 것이고 티와 컵만 그날의 것이다. 뒤집기 앞의 좌표다 (뒤집기는 게임이 한다)."""
+    out = []
+    with open(os.path.join(os.path.dirname(HOLES), "DailyHoles.txt"), encoding="utf-8") as f:
+        for raw in f:
+            w = raw.split("#")[0].split()
+            if not w:
+                continue
+            if len(w) != 10 or w[1] not in ("flip", "same") or (w[2], w[5], w[8]) != ("tee", "cup", "par"):
+                raise ValueError(f"오늘의 홀의 글: 모르는 줄 ({raw.strip()})")
+            h = load(int(w[0]))
+            h.tee, h.cup, h.par = (float(w[3]), float(w[4])), (float(w[6]), float(w[7])), int(w[9])
+            out.append(h)
+    return out
+
+
 def tuning():
     """ShotTuning.txt 의 수치 (이름 → 값)."""
     out = {}

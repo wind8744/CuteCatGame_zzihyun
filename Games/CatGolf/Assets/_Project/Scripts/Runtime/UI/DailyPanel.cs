@@ -42,7 +42,7 @@ namespace CatGames.CatGolf.UI
         [SerializeField] private Image _map;
         [Tooltip("The cat's best of today. Shows how many strokes it takes until it is done.")]
         [SerializeField] private StampSlot _trick;
-        [Tooltip("The small map of every hole, from the first.")]
+        [Tooltip("The small map of every daily hole, in the order of the set. Drawn before flipping.")]
         [SerializeField] private Sprite[] _maps = Array.Empty<Sprite>();
 
         [Header("The last 28 days, today last")]
@@ -134,7 +134,7 @@ namespace CatGames.CatGolf.UI
             HoleVariant variant = _set.VariantOf(_today);
             ShowDate(LocalizationSettings.SelectedLocale);
             LabelText.Show(_room, GameText.HoleName(variant.Number));
-            _map.sprite = _maps[variant.Number - HoleNumbers.First];
+            _map.sprite = _maps[DailyCalendar.IndexOf(_today, _set.Count)];
             _map.transform.localScale = new Vector3(variant.IsFlipped ? -1f : 1f, 1f, 1f);
             ShowRecord(diary, variant.Number);
             ShowDays(diary);
