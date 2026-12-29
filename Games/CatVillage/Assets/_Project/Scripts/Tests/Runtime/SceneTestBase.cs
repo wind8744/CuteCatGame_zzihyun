@@ -79,6 +79,9 @@ namespace CatGames.CatVillage.Tests
 
         // UI_Hud 아래의 재화 표시와 가게 창. 가게 창의 줄은 UI_Shop/Content/Window/Row<번호> 다.
         protected const string CoinsName = "Coins";
+
+        // 출하 상자의 물음과 답 사이에 두는 틈의 여유 (초).
+        private const float ShipConfirmGapMarginSeconds = 0.05f;
         protected const string ShopName = "UI_Shop";
         protected const string ShopContentName = "Content";
         protected const string ShopWindowName = "Window";
@@ -109,6 +112,7 @@ namespace CatGames.CatVillage.Tests
         // 납품의 안내 글자. NoticeHud 의 글자와 같다.
         protected const string DeliveredText = "Delivered!";
         protected const string NothingToDeliverText = "Nothing to deliver";
+        protected const string CoinsLastText = "Items first, then coins";
         protected const string BarnRestoredText = "Barn restored!";
 
         // UI_Hud 아래의 요리 창과 줄마다의 Cook 버튼, Eat 버튼. Close 버튼은 가게와 같은 CloseButtonName 이다.
@@ -796,7 +800,7 @@ namespace CatGames.CatVillage.Tests
 
         /// <summary>
         /// 저장을 심는다 (씬은 불러오지 않는다): clock (SeededDay, SeededMinute), world (regionId, catCell),
-        /// 그리고 null 이 아닌 farm, inventory, economy.
+        /// 그리고 null 이 아닌 farm, inventory, economy. 안내는 꺼져 있고 게시판은 아직 보지 않았다: 출하 상자가 의뢰의 것을 남기지 않는다 (결정 201).
         /// 파일의 저장 시각은 부른 순간의 Now 다. 그 뒤에 Now 를 밀고 Relaunch 하면 그만큼 자리를 비운 것이 된다.
         /// </summary>
         protected void WriteSeededSave(string regionId, Vector2Int catCell, string farmJson, string inventoryJson, string economyJson)
@@ -809,6 +813,7 @@ namespace CatGames.CatVillage.Tests
             AddSection(sections, "farm", farmJson);
             AddSection(sections, "inventory", inventoryJson);
             AddSection(sections, "economy", economyJson);
+            AddSection(sections, "guide", PlayModeTestHelpers.GuideOffJson());
 
             // 심은 파일은 다른 SaveSystem 이 썼다. 같은 폴더를 다시 읽어야 보인다 (Relaunch 나 RestartSaveSystem 이 한다).
             PlayModeTestHelpers.WriteSave(SaveDirectory, Now, sections.ToArray());
@@ -834,6 +839,27 @@ namespace CatGames.CatVillage.Tests
         protected static void RequestShip()
         {
             Services.Get<EventBus>().Publish(new ShipRequested());
+        }
+
+        /// <summary>
+        /// 고른 씨앗이나 가구를 출하한다 (결정 195): 요청으로 묻게 하고, 연타로 치지 않을 만큼 기다렸다가 한 번 더 요청해 답한다. 수확물이 가방에 없어야 한다.
+        /// </summary>
+        protected IEnumerator ShipSelected()
+        {
+            // 앞에서 막 출하했으면 첫 요청도 연타로 치인다.
+            yield return WaitForShipConfirmGap();
+            int shipped = Economy.ShippedCount;
+            RequestShip();
+            Assert.AreEqual(shipped, Economy.ShippedCount, "묻지 않고 씨앗이나 가구를 팔았다");
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+        }
+
+        /// <summary>출하 상자의 다음 누름이 연타로 치이지 않을 때까지 기다린다.</summary>
+        protected static IEnumerator WaitForShipConfirmGap()
+        {
+            float gap = PlayModeTestHelpers.FindLoadedAsset<GameSettings>().ShipConfirmMinGapSeconds;
+            yield return PlayModeTestHelpers.WaitForRealSeconds(gap + ShipConfirmGapMarginSeconds);
         }
 
         /// <summary>가게 창을 열어 달라고 요청한다 (좌판 옆에 도착한 것과 같다): 버스에 ShopRequested 를 낸다.</summary>
@@ -1738,6 +1764,25 @@ namespace CatGames.CatVillage.Tests
 
             Assert.Fail("가방에 빈 칸이 없다");
             return Inventory.NoSelection;
+        }
+
+        /// <summary>
+        /// 타이틀에서 시작한 새 게임의 첫 자리에 서 있음을 단언한다 (SO_NewGameSettings_Main. 지역이 비었으면 월드의 시작 지점). 앞 판의 자리가 새지 않는지 볼 때 쓴다.
+        /// </summary>
+        protected void AssertAtNewGameStart()
+        {
+            var start = PlayModeTestHelpers.FindLoadedAsset<NewGameSettings>();
+            if (start.StartRegion != null)
+            {
+                Assert.AreEqual(start.StartRegion.Id, World.CurrentRegion.Id, "새 게임의 첫 지역");
+                Assert.AreEqual(start.StartCell, PlayerCell, "새 게임의 첫 칸");
+                return;
+            }
+
+            var world = PlayModeTestHelpers.FindLoadedAsset<WorldDefinition>();
+            Assert.AreEqual(world.StartRegion.Id, World.CurrentRegion.Id, "새 게임의 첫 지역");
+            Assert.IsTrue(World.CurrentRegion.TryGetSpawnPosition(world.StartSpawnId, out Vector3 spawn));
+            Assert.AreEqual(World.CurrentRegion.WorldToCell(spawn), PlayerCell, "새 게임의 첫 칸");
         }
 
         /// <summary>그 칸의 밭 기록 (떠 있지 않은 지역도 찾는다). 없으면 실패한다.</summary>

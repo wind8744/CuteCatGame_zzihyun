@@ -7,7 +7,10 @@ using UnityEngine.Localization.Components;
 using UnityEngine.Localization.Tables;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
 using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
 using NUnit.Framework;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -16,12 +19,16 @@ namespace CatGames.CatVillage.Tests
 {
     /// <summary>
     /// 한국어(와 영어)의 글자가 자기 칸에 들어가는지 실제 TMP 측정으로 본다. 세 묶음이다.
-    /// (1) 씬의 LocalizeStringEvent 라벨 전부, 두 언어로. (2) 런타임이 쓰는 문구의 가장 긴 것 27가지.
+    /// (1) 씬의 LocalizeStringEvent 라벨 전부, 두 언어로. (2) 런타임이 쓰는 문구의 가장 긴 것 28가지.
     /// (3) 숫자만 담는 칸 16곳 (Jua 의 숫자는 LiberationSans 보다 6-21% 넓다).
     /// 꺼져 있는 창의 라벨은 켜서 잰다 (측정은 켜진 오브젝트에서만 믿을 수 있다). 창을 켜는 것은 기존 배치 테스트와 같다.
     /// </summary>
     public sealed class KoreanLayoutTests : SceneTestBase
     {
+        // 목표 판의 가장 넓은 수: 줍고 낚는 것은 의뢰가 바라는 수, 그 밖은 44/44 (GuideGoalTexts 와 같다).
+        private const string GuidePlatePath = "GuideGoal/Plate";
+        private const int WidestCount = 44;
+
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const string JuaFontName = "FNT_Jua_SDF";
@@ -87,7 +94,7 @@ namespace CatGames.CatVillage.Tests
                 "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
                 "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
-                "FestivalYouAndCount")]
+                "FestivalYouAndCount", "GuideGoals")]
             string id)
         {
             yield return LoadGameFrozen();
@@ -105,7 +112,7 @@ namespace CatGames.CatVillage.Tests
                 "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
                 "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
-                "FestivalYouAndCount")]
+                "FestivalYouAndCount", "GuideGoals")]
             string id)
         {
             yield return LoadGameFrozen();
@@ -113,6 +120,154 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             yield return AssertProbesFit(RuntimeProbes(id, GameText.CurrentTable()), EnglishCode);
+        }
+
+        // 목표 판의 모든 문구 (M10f S4). 수가 없는 목표는 그대로, 있는 목표는 가장 넓은 수로, 이름이 드는 목표는 실제로 뜰 수 있는 아이템 전부로 만든다. 꼬리까지 단 폭은 GuideHudTests 가 잰다.
+        internal static string[] GuideGoalTexts(StringTable table)
+        {
+            var texts = new List<string>();
+            QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
+            {
+                string key = TextKeys.GuideGoal(kind);
+                switch (kind)
+                {
+                    case GuideGoalKind.None:
+                        break;
+                    case GuideGoalKind.Forage:
+                    case GuideGoalKind.Fish:
+                        for (int i = 0; i < quest.EntryCount; i++)
+                        {
+                            texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(quest.GetItem(i).Id)), "4/4"));
+                        }
+
+                        break;
+                    case GuideGoalKind.BuySeeds:
+                    case GuideGoalKind.BuyMore:
+                        for (int i = 0; i < catalog.ItemCount; i++)
+                        {
+                            ItemDefinition item = catalog.GetItem(i);
+                            if (item.Kind == ItemKind.Seed && IsBoughtByGuide(item, quest, catalog))
+                            {
+                                texts.Add(GameText.Format(table, key, GameText.Get(table, TextKeys.ItemName(item.Id)), "44/44"));
+                            }
+                        }
+
+                        break;
+                    default:
+                        texts.Add(GameText.Format(table, key, "44/44"));
+                        break;
+                }
+            }
+
+            return texts.ToArray();
+        }
+
+        /// <summary>
+        /// 목표 판에 뜰 수 있는 목표를 사건으로 (GuideGoalTexts 와 같은 목록. 줍고 낚는 것의 수만 의뢰가 바라는 수다). 의뢰의 꼬리 ("축사 4/5") 를 달 수 있는 목표에는 단다:
+        /// 의뢰를 마친 뒤의 둘에는 붙지 않는다. 끝의 인사는 뺀다 (잠깐 떴다가 스스로 내리고, 실내에서도 접지 않는다).
+        /// </summary>
+        internal static List<GuideGoalChanged> GuideGoalEvents()
+        {
+            var goals = new List<GuideGoalChanged>();
+            QuestDefinition quest = PlayModeTestHelpers.FindLoadedAsset<QuestDefinition>();
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            foreach (GuideGoalKind kind in Enum.GetValues(typeof(GuideGoalKind)))
+            {
+                bool hasTail = kind != GuideGoalKind.VisitRanch && kind != GuideGoalKind.TendAnimal;
+                // 의뢰의 줄은 모을 것들과 재화 한 줄이다 (GuideFacts.QuestRows). 하나만 남았을 때가 "축사 4/5" 다.
+                int rows = hasTail ? quest.EntryCount + (quest.Coins > 0 ? 1 : 0) : 0;
+                int done = hasTail ? rows - 1 : 0;
+                switch (kind)
+                {
+                    case GuideGoalKind.None:
+                    case GuideGoalKind.Farewell:
+                        break;
+                    case GuideGoalKind.Forage:
+                    case GuideGoalKind.Fish:
+                        for (int i = 0; i < quest.EntryCount; i++)
+                        {
+                            // 의뢰가 바라는 수 그대로다 (열이면 "10/10" 두 자리다).
+                            int wanted = quest.GetCount(i);
+                            goals.Add(new GuideGoalChanged(kind, quest.GetItem(i).Id, wanted, wanted, ActionKind.Ship, false, done, rows));
+                        }
+
+                        break;
+                    case GuideGoalKind.BuySeeds:
+                    case GuideGoalKind.BuyMore:
+                        for (int i = 0; i < catalog.ItemCount; i++)
+                        {
+                            ItemDefinition item = catalog.GetItem(i);
+                            if (item.Kind == ItemKind.Seed && IsBoughtByGuide(item, quest, catalog))
+                            {
+                                goals.Add(new GuideGoalChanged(kind, item.Id, WidestCount, WidestCount, ActionKind.Ship, false, done, rows));
+                            }
+                        }
+
+                        break;
+                    default:
+                        goals.Add(new GuideGoalChanged(kind, string.Empty, WidestCount, WidestCount, ActionKind.Ship, false, done, rows));
+                        break;
+                }
+            }
+
+            return goals;
+        }
+
+        /// <summary>
+        /// GuideGoalEvents 를 하나씩 실제 판에 띄워 보고, 판이 가장 넓었던 것을 띄워 둔 채 돌려준다. width 는 그 판의 폭 (캔버스 단위).
+        /// 판이 펴져 있을 때 부른다 (실내라면 겨누는 것이 없고 글을 펴 두는 시간이 남았을 때).
+        /// </summary>
+        internal static GuideGoalChanged ShowWidestGuideGoal(out float width)
+        {
+            EventBus bus = Services.Get<EventBus>();
+            GuideGoalPlate plate = Object.FindAnyObjectByType<GuideGoalPlate>();
+            Assert.IsNotNull(plate, "목표 판이 없다");
+            var rect = (RectTransform)GameObject.Find(HudCanvasName).transform.Find(GuidePlatePath);
+            Assert.IsNotNull(rect, "목표 판의 판이 없다");
+            GuideGoalChanged widest = default;
+            string text = string.Empty;
+            width = 0f;
+            foreach (GuideGoalChanged goal in GuideGoalEvents())
+            {
+                bus.Publish(goal);
+                Assert.IsFalse(plate.IsStamping || plate.IsFolded, "전제: 펴진 판을 잰다 (" + goal.Goal + ")");
+                if (rect.rect.width > width)
+                {
+                    width = rect.rect.width;
+                    widest = goal;
+                    text = plate.Text + " | " + plate.QuestText;
+                }
+            }
+
+            Assert.Greater(width, 0f, "목표 판에 띄운 것이 없다");
+            TestContext.Out.WriteLine("가장 넓은 목표 판 " + width + ": " + text);
+            Debug.Log("[GuideGoal] widest plate " + width + " units: " + text);
+            bus.Publish(widest);
+            return widest;
+        }
+
+        // 안내가 사라고 하는 씨앗: 의뢰의 작물과, 철마다 가장 싼 것.
+        private static bool IsBoughtByGuide(ItemDefinition seed, QuestDefinition quest, ItemCatalog catalog)
+        {
+            foreach (Season season in Enum.GetValues(typeof(Season)))
+            {
+                if (catalog.FindCheapestSeedSoldIn(season) == seed)
+                {
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < quest.EntryCount; i++)
+            {
+                if (seed.Crop != null && seed.Crop.Produce == quest.GetItem(i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // ---- 씬의 바인딩 -------------------------------------------------------------------------------------------
@@ -293,8 +448,8 @@ namespace CatGames.CatVillage.Tests
                 {
                     string[] keys =
                     {
-                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
-                        TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver,
+                        TextKeys.NoticeBagFull, TextKeys.NoticeNothingToShip, TextKeys.NoticeShipPick, TextKeys.NoticeSeedPick, TextKeys.NoticeOutOfSeason, TextKeys.NoticeFishCaught,
+                        TextKeys.NoticeFishEscaped, TextKeys.NoticeDelivered, TextKeys.NoticeNothingToDeliver, TextKeys.NoticeCoinsLast,
                         TextKeys.NoticeQuestCompleted, TextKeys.NoticeCooked, TextKeys.NoticeEaten, TextKeys.NoticeAlreadyFed,
                         TextKeys.NoticeEatConfirm, TextKeys.NoticeWorkerHired, TextKeys.NoticeCantPlace, TextKeys.NoticeBought,
                         TextKeys.NoticeCrafted, TextKeys.NoticeExpandConfirm, TextKeys.NoticeHomeExpanded, TextKeys.NoticePetHungry,
@@ -304,12 +459,27 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticeAtelierBuilt, TextKeys.NoticeAtelierHire, TextKeys.NoticeAtelierExpanded, TextKeys.AtelierNeeds("CheeseVat"),
                         TextKeys.AtelierNeeds("PickleJar"), TextKeys.AtelierNeeds("AgingShelf"), TextKeys.NoticeAtelierUses,
                         TextKeys.NoticeAtelierBusyTomorrow,
+                        TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideAway, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
+                        TextKeys.NoticeGuideBox, TextKeys.NoticeGuideSleep, TextKeys.NoticeGuideShop, TextKeys.NoticeGuideNeighbor,
+                        TextKeys.NoticeGuideBoard, TextKeys.NoticeGuideCrop, TextKeys.NoticeGuideForage, TextKeys.NoticeGuideFish,
+                        TextKeys.NoticeGuideGift,
+                        TextKeys.GuideLine("fishing"), TextKeys.GuideLine("seasonEnd"), TextKeys.GuideLine("pet"), TextKeys.GuideLine("map"),
+                        TextKeys.GuideLine("festival"), TextKeys.GuideLine("rain"), TextKeys.GuideLine("repeat"), TextKeys.GuideLine("offline"),
+                        TextKeys.GuideLine("neighbor"), TextKeys.GuideLine("gift"), TextKeys.GuideLine("board"), TextKeys.GuideLine("forage"),
+                        TextKeys.GuideLine("ranch"), TextKeys.GuideLine("almanac"), TextKeys.GuideLine("kitchen"), TextKeys.GuideLine("furniture"),
+                        TextKeys.GuideLine("craft"), TextKeys.GuideLine("worker"), TextKeys.GuideLine("sleep"),
                     };
                     return One(NoticePath, Texts(table, keys));
                 }
 
+                case "GuideGoals":
+                    return One("^UI_Hud/GuideGoal/Plate/Label$", GuideGoalTexts(table));
+
                 case "NoticeShipped":
-                    return One(NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"));
+                    return One(
+                        NoticePath, GameText.Format(table, TextKeys.NoticeShipped, "444"), GameText.Format(table, TextKeys.NoticeShipConfirm, "44"),
+                        GameText.Format(table, TextKeys.NoticeShippedKept, "444", "44"), GameText.Format(table, TextKeys.NoticeShipKept, "44"),
+                        GameText.Format(table, TextKeys.NoticeShipQuest, "44"));
                 case "NoticeCrateTaken":
                     // 수 하나를 받는 안내들: 받는 상자에서 꺼낸 수, 익는 설비의 남은 밤의 수 (S18).
                     return One(

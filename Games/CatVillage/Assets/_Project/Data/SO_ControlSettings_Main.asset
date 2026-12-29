@@ -30,6 +30,8 @@ MonoBehaviour:
   _softOfferAlpha: 0.55
   _actionButtonSize: 208
   _actionButtonHitSize: 254
+  _nudgePopScale: 1.14
+  _nudgePopSeconds: 0.6
   _markPadding: 0.04
   _markPulseDistance: 0.03
   _markPulseSeconds: 1.2
@@ -40,6 +42,9 @@ MonoBehaviour:
   _markPicturePadding: 0.14
   _markMinSide: 0.8
   _cameraTopBand: 0.14
+  _isRoomFramed: 1
+  _roomMarkDrop: 0.2
+  _roomWallSlack: 0
   _refuseTiltDegrees: 10
   _refuseTiltSeconds: 0.32
   _workBumpHeight: 0.06
@@ -50,5 +55,6 @@ MonoBehaviour:
   _stickHintBounceDistance: 36
   _stickHintBounceSeconds: 0.35
   _stickHintInset: 70
+  _stickTapSeconds: 0.3
   _stickCoverAlpha: 0.3
   _stickCoverHeight: 0.6

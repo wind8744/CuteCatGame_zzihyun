@@ -943,6 +943,12 @@ namespace CatGames.CatVillage.Tests
             return QuestJson(QuestCatnip, QuestCarrot, QuestMinnow, QuestClover, QuestCoins, completedDay);
         }
 
+        /// <summary>세이브 섹션 "guide" 의 JSON: 첫 줄만 해 보고 안내를 끈 사람. 게시판은 아직 보지 않아 의뢰를 모른다.</summary>
+        public static string GuideOffJson()
+        {
+            return "{\"_isOn\":false,\"_goalIds\":[\"harvest\"],\"_lineIds\":[]}";
+        }
+
         /// <summary>세이브 섹션 "cooking" 버전 1 의 JSON. 먹은 적이 없으면 fedDay 는 0 이다.</summary>
         public static string CookingJson(int fedDay)
         {

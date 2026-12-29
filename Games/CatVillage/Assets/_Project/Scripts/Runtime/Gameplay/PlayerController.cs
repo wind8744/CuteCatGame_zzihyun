@@ -24,7 +24,9 @@ namespace CatGames.CatVillage.Gameplay
     /// 공방의 설비 (S18): 곁(가로·세로 이웃)의 설비는 다른 할 일이 없을 때 옅은 돌아서기 (Turn) 로 뜨고 그 누름은 돌아서기만 한다.
     /// 넣기로 시작한 누름을 쥐고 있으면 같은 설비에 ControlSettings.LoadRepeatSeconds 마다 하나씩 더 넣고, 꺼낸 누름은 넣기로 이어지지 않는다 (LoadPace).
     /// 돌아서기는 먹기처럼 걷는(조종) 동안에는 뜨지 않는다. 이어 넣기의 박자는 누른 프레임의 시간을 세지 않고, 긴 프레임은 잘라 흘린다.
-    /// 버튼의 그림이 종류만으로 갈리지 않는 것 (애완동물의 하트가 먹이 주기·집에 두기·데려가기인가, 옅은 제안인가) 도 제안과 함께 알린다 (ActionOfferChanged).
+    /// 씨앗 고르기 (PickSeed, M10f S1): 앞 칸이나 발밑이 갈린 빈 흙인데 심을 것을 들지 않았으면, 다른 할 일이 없고 멈춰 섰을 때 뜬다. 눌러도 심지 않고 씨앗을 들거나 가방을 펼치기만 한다.
+    /// 반복되는 종류가 아니라, 쥔 채 걸어도 이어지지 않고 이어서 심지도 않는다 (다음 누름이 심기다).
+    /// 버튼의 그림이 종류만으로 갈리지 않는 것 (애완동물의 하트가 먹이 주기·집에 두기·데려가기인가, 고를 씨앗이 무엇인가, 옅은 제안인가) 도 제안과 함께 알린다 (ActionOfferChanged).
     /// 누른 채 반복 (RepeatLock): 누른 순간 한 일이 반복되는 종류(밭일 넷, 줍기, 산출물 거두기)면 그 종류로 잠그고, 누르는 동안 새로 지나간 앞 칸·발밑 칸 가운데
     /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
     /// 반복하는 동안 제안(Offer)은 잠긴 종류의 지금 할 칸이고, 없으면 방금 한 칸이다. 일이 안 되면(가방 가득, 철 지난 씨앗) 반복을 그친다.
@@ -56,6 +58,8 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private CookingController _cooking;
         [SerializeField] private DecorController _decor;
         [SerializeField] private PetController _pets;
+        [SerializeField] private EconomyController _economy;
+        [SerializeField] private GuideController _guide;
         [SerializeField] private GameSettings _settings;
         [SerializeField] private InputActionReference _moveAction;
         [SerializeField] private InputActionReference _actAction;
@@ -548,12 +552,18 @@ namespace CatGames.CatVillage.Gameplay
             // 낚시와 든 요리는 칸과 무관하다. 발밑 칸의 답에 같이 들어 있다.
             // 걷는(조종) 동안은 먹기를 제안하지 않는다: 지나가며 누른 버튼이 요리를 먹지 않게 한다 (먹기는 멈춰 선 자리의 일이다, M10d R1).
             ActionFacts ownFacts = _actionCells[own].Facts;
-            // 곁의 설비로 돌아서기도 같다: 설비 곁을 지나가며 누른 버튼이 걷던 몸을 돌려세우지 않는다.
+            // 곁의 설비로 돌아서기와 씨앗 고르기도 같다: 설비 곁을 지나가며 누른 버튼이 걷던 몸을 돌려세우지 않고, 멈추는 순간 씨앗이 먹기로 바뀌지 않는다.
             bool isStanding = !_mover.IsSteering;
             bool offersEat = (ownFacts & ActionFacts.HoldsDish) != 0 && isStanding;
             _offer = ActionPicker.Pick(
                 _actionCells, count, (ownFacts & ActionFacts.Fishing) != 0, _fishing.Phase == FishingPhase.Biting,
                 offersEat, _offer, _controls.TargetStickCells, OffersCompanion(), isStanding);
+
+            // 넣을 수확물이 없는 상자는 옅게 보인다. 누르면 전과 같이 묻거나 넣을 것이 없다고 한다.
+            if (_offer.Kind == ActionKind.Ship && _economy.IsBoxIdle())
+            {
+                _offer = new ActionOffer(_offer.Kind, _offer.Cell, _offer.Slot, _offer.Target, true);
+            }
 
             // 방금 꺼낸 설비의 넣기는 손을 떼고 틈이 지날 때까지 제안이 아니다 (보이지 않는 일은 하지 않는다).
             if (_offer.Kind == ActionKind.Load && _loadPace.Blocks(_offer.Target))
@@ -613,11 +623,28 @@ namespace CatGames.CatVillage.Gameplay
                 || grid.IsWalkable(new Vector2Int(cell.x + 1, cell.y)) || grid.IsWalkable(new Vector2Int(cell.x - 1, cell.y));
         }
 
-        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 옅은 제안인가. 할당이 없다.
+        // 버튼 그림이 바뀔 때만 버스에 알린다: 종류, 애완동물의 하트가 하는 일과 먹일 아이템, 고를 씨앗과 가방을 펼치는지, 들 낚싯대, 상자가 한 번 더 누르면 팔 것, 옅은 제안인가. 할당이 없다.
         private void PublishOffer()
         {
             string itemId = null;
-            ActionDetail detail = _offer.Kind == ActionKind.Pet ? _pets.GetDetailAt(_offer.Cell, out itemId) : ActionDetail.None;
+            ActionDetail detail = ActionDetail.None;
+            if (_offer.Kind == ActionKind.Pet)
+            {
+                detail = _pets.GetDetailAt(_offer.Cell, out itemId);
+            }
+            else if (_offer.Kind == ActionKind.PickSeed)
+            {
+                detail = _farm.GetPickSeedDetail(out itemId);
+            }
+            else if (_offer.Kind == ActionKind.HoldRod)
+            {
+                _fishing.FindRod(out itemId);
+            }
+            else if (_offer.Kind == ActionKind.Ship)
+            {
+                detail = _economy.GetShipDetail(out itemId);
+            }
+
             bool isSoft = _offer.IsSoft;
             if (_offer.Kind == _shownKind && detail == _shownDetail && isSoft == _shownSoft
                 && string.Equals(itemId, _shownItemId, System.StringComparison.Ordinal))
@@ -655,7 +682,18 @@ namespace CatGames.CatVillage.Gameplay
         {
             ActionFacts facts = _fishing.IsActive ? ActionFacts.Fishing : ActionFacts.None;
             facts |= _farm.CanUseAt(cell) ? ActionFacts.Farm : ActionFacts.None;
+
+            // 심을 씨앗이 있는지는 가방을 다 보므로, 고를 수 있는 두 칸에만 묻는다.
+            bool isInReach = cell == start || cell == start + _facing;
+
+            // 첫날 거두는 동안 남은 작물이 있던 칸에는 씨앗을 권하지 않는다 (M10f): 하나 거둔 앞 칸이 빈 흙이 되어, 목표 판은 거두라는데 버튼은 심으라고 했다.
+            // 스스로 간 다른 흙에는 권하고, 씨앗을 스스로 든 사람은 어디든 심을 수 있다.
+            facts |= isInReach && !_guide.IsHarvestSpot(cell) && _farm.CanPickSeedAt(cell) ? ActionFacts.SeedSpot : ActionFacts.None;
             facts |= _fishing.CanCastAt(cell) ? ActionFacts.Cast : ActionFacts.None;
+
+            // 동반과 함께면 묻지 않는다: 물가에 멈춰 서면 곁의 동반이 대상이 되던 자리를 빼앗지 않는다 (낚싯대를 아는 사람이다).
+            bool isAhead = cell == start + _facing || cell == start + _facing + _facing;
+            facts |= isAhead && !_pets.IsFollowing && _fishing.CanHoldRodAt(cell) ? ActionFacts.RodSpot : ActionFacts.None;
             facts |= _forage.CanPickAt(cell) ? ActionFacts.Forage : ActionFacts.None;
             facts |= cell == start ? ActionFacts.OwnCell : ActionFacts.None;
             facts |= _cooking.CanEat() ? ActionFacts.HoldsDish : ActionFacts.None;
@@ -717,6 +755,13 @@ namespace CatGames.CatVillage.Gameplay
                     // 곁의 설비 쪽으로 돌아서기만 한다 (아무것도 쓰지 않는다). 다음 프레임에 그 설비가 앞 칸이다.
                     Face(cell - _world.CurrentRegion.WorldToCell(transform.position));
                     return true;
+
+                case ActionKind.PickSeed:
+                    _farm.PickSeed();
+                    return true;
+
+                case ActionKind.HoldRod:
+                    return _fishing.HoldRod();
 
                 default:
                     // 그 밖의 종류(말걸기, 열기, 잠, 출하, 산출물…)는 대상 일반이다: 그 대상의 Interact.

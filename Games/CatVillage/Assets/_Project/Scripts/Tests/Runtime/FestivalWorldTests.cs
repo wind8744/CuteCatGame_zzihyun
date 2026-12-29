@@ -117,7 +117,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(FirstSlot, Bag.SelectedIndex, "전제: 축제 가구의 칸이 골라져 있다");
             Assert.AreEqual(1, Bag.CountOf(FishFlagItemId), "전제: 가방에 축제 가구가 하나 있다");
 
-            RequestShip();
+            yield return ShipSelected();
 
             // 고른 칸의 가구라 상자로 옮겨진다.
             Assert.AreEqual(0, Bag.CountOf(FishFlagItemId), "출하한 축제 가구가 가방에 남았다");

@@ -47,6 +47,7 @@ namespace CatGames.CatVillage.Core
         public const string QuestTitle = "quest.title";
         public const string QuestDeliver = "quest.deliver";
         public const string QuestRestored = "quest.restored";
+        public const string QuestCoinsLast = "quest.coinsLast";
         public const string KitchenTitle = "kitchen.title";
         public const string KitchenCook = "kitchen.cook";
         public const string KitchenEat = "kitchen.eat";
@@ -83,11 +84,14 @@ namespace CatGames.CatVillage.Core
         public const string AlmanacFriendship = "almanac.friendship";
         public const string NoticeBagFull = "notice.bagFull";
         public const string NoticeNothingToShip = "notice.nothingToShip";
+        public const string NoticeShipPick = "notice.shipPick";
+        public const string NoticeSeedPick = "notice.seedPick";
         public const string NoticeOutOfSeason = "notice.outOfSeason";
         public const string NoticeFishCaught = "notice.fishCaught";
         public const string NoticeFishEscaped = "notice.fishEscaped";
         public const string NoticeDelivered = "notice.delivered";
         public const string NoticeNothingToDeliver = "notice.nothingToDeliver";
+        public const string NoticeCoinsLast = "notice.coinsLast";
         public const string NoticeQuestCompleted = "notice.questCompleted";
         public const string NoticeCooked = "notice.cooked";
         public const string NoticeEaten = "notice.eaten";
@@ -107,6 +111,23 @@ namespace CatGames.CatVillage.Core
         public const string NoticeAtelierUses = "notice.atelierUses";
         public const string NoticeAtelierBusyTomorrow = "notice.atelierBusy.tomorrow";
         public const string NoticeAtelierBusyNights = "notice.atelierBusy.nights";
+
+        // 안내의 늦은 힌트 (M10f S4).
+        public const string NoticeGuideWalk = "notice.guide.walk";
+        public const string NoticeGuideAway = "notice.guide.away";
+        public const string NoticeGuideHarvest = "notice.guide.harvest";
+        public const string NoticeGuidePlant = "notice.guide.plant";
+        public const string NoticeGuideWater = "notice.guide.water";
+        public const string NoticeGuideBox = "notice.guide.box";
+        public const string NoticeGuideSleep = "notice.guide.sleep";
+        public const string NoticeGuideShop = "notice.guide.shop";
+        public const string NoticeGuideNeighbor = "notice.guide.neighbor";
+        public const string NoticeGuideGift = "notice.guide.gift";
+        public const string NoticeGuideBoard = "notice.guide.board";
+        public const string NoticeGuideCrop = "notice.guide.crop";
+        public const string NoticeGuideForage = "notice.guide.forage";
+        public const string NoticeGuideFish = "notice.guide.fish";
+
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
         public const string NoticePetBefriendedHome = "notice.pet.befriendedHome";
@@ -119,6 +140,10 @@ namespace CatGames.CatVillage.Core
         public const string NoticeFestivalOver = "notice.festival.over";
         public const string NoticeFestivalNoTickets = "notice.festival.noTickets";
         public const string NoticeShipped = "notice.shipped";
+        public const string NoticeShipConfirm = "notice.shipConfirm";
+        public const string NoticeShippedKept = "notice.shippedKept";
+        public const string NoticeShipKept = "notice.shipKept";
+        public const string NoticeShipQuest = "notice.shipQuest";
         public const string NoticeCrateTaken = "notice.crateTaken";
         public const string NoticePetLiked = "notice.pet.liked";
         public const string NoticePetFed = "notice.pet.fed";
@@ -174,6 +199,7 @@ namespace CatGames.CatVillage.Core
         public const string SettingsMusic = "settings.music";
         public const string SettingsSfx = "settings.sfx";
         public const string SettingsVibration = "settings.vibration";
+        public const string SettingsGuide = "settings.guide";
         public const string SettingsToTitle = "settings.toTitle";
         public const string SettingsToTitleConfirm = "settings.toTitleConfirm";
         public const string LanguageName = "language.name";
@@ -188,10 +214,34 @@ namespace CatGames.CatVillage.Core
         public const string RegionHome = "region.Home";
         public const string RegionRanch = "region.Ranch";
 
+        // 안내의 목표 (M10f). {0} 은 "1/4" 처럼 이미 만든 수다. 줍기, 낚기, 사기만 {0} 이 아이템의 이름이고 {1} 이 수다.
+        public const string GuideGoalHarvest = "guide.goal.harvest";
+        public const string GuideGoalPlant = "guide.goal.plant";
+        public const string GuideGoalWater = "guide.goal.water";
+        public const string GuideGoalShip = "guide.goal.ship";
+        public const string GuideGoalSleep = "guide.goal.sleep";
+        public const string GuideGoalBuySeeds = "guide.goal.buySeeds";
+        public const string GuideGoalGreet = "guide.goal.greet";
+        public const string GuideGoalGift = "guide.goal.gift";
+        public const string GuideGoalSeeBoard = "guide.goal.seeBoard";
+        public const string GuideGoalDeliver = "guide.goal.deliver";
+        public const string GuideGoalPickCrops = "guide.goal.pickCrops";
+        public const string GuideGoalForage = "guide.goal.forage";
+        public const string GuideGoalFish = "guide.goal.fish";
+        public const string GuideGoalVisitRanch = "guide.goal.visitRanch";
+        public const string GuideGoalTendAnimal = "guide.goal.tendAnimal";
+        public const string GuideGoalMakeRoom = "guide.goal.makeRoom";
+        public const string GuideGoalFindGoods = "guide.goal.findGoods";
+        public const string GuideGoalFarewell = "guide.goal.farewell";
+
+        // 목표 판의 꼬리: 의뢰에서 끝난 줄의 수. {0} 은 "1/5" 다.
+        public const string GuideQuest = "guide.quest";
+
         private const string ItemNamePrefix = "name.item.";
         private const string PetNamePrefix = "name.pet.";
         private const string AnimalNamePrefix = "name.animal.";
         private const string AtelierNeedsPrefix = "notice.atelierNeeds.";
+        private const string GuideLinePrefix = "notice.line.";
         private const string CatNamePrefix = "name.cat.";
         private const string FurNamePrefix = "name.fur.";
         private const string AlmanacTabPrefix = "almanac.tab.";
@@ -265,6 +315,60 @@ namespace CatGames.CatVillage.Core
             }
         }
 
+        /// <summary>안내의 목표의 글자 키. None 은 보이는 글자가 없어 null 이다. 할당이 없다.</summary>
+        public static string GuideGoal(GuideGoalKind goal)
+        {
+            switch (goal)
+            {
+                case GuideGoalKind.None:
+                    return null;
+                case GuideGoalKind.Harvest:
+                    return GuideGoalHarvest;
+                case GuideGoalKind.Plant:
+                case GuideGoalKind.PlantSeeds:
+                    return GuideGoalPlant;
+                case GuideGoalKind.Water:
+                case GuideGoalKind.WaterAgain:
+                case GuideGoalKind.WaterCrops:
+                    return GuideGoalWater;
+                case GuideGoalKind.Ship:
+                case GuideGoalKind.SellGoods:
+                    return GuideGoalShip;
+                case GuideGoalKind.Sleep:
+                case GuideGoalKind.Rest:
+                    return GuideGoalSleep;
+                case GuideGoalKind.BuySeeds:
+                case GuideGoalKind.BuyMore:
+                    return GuideGoalBuySeeds;
+                case GuideGoalKind.Greet:
+                    return GuideGoalGreet;
+                case GuideGoalKind.Gift:
+                    return GuideGoalGift;
+                case GuideGoalKind.SeeBoard:
+                    return GuideGoalSeeBoard;
+                case GuideGoalKind.Deliver:
+                    return GuideGoalDeliver;
+                case GuideGoalKind.PickCrops:
+                    return GuideGoalPickCrops;
+                case GuideGoalKind.Forage:
+                    return GuideGoalForage;
+                case GuideGoalKind.Fish:
+                    return GuideGoalFish;
+                case GuideGoalKind.VisitRanch:
+                    return GuideGoalVisitRanch;
+                case GuideGoalKind.TendAnimal:
+                    return GuideGoalTendAnimal;
+                case GuideGoalKind.MakeRoom:
+                    return GuideGoalMakeRoom;
+                case GuideGoalKind.FindGoods:
+                    return GuideGoalFindGoods;
+                case GuideGoalKind.Farewell:
+                    return GuideGoalFarewell;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(goal), goal, "알 수 없는 안내의 목표다");
+            }
+        }
+
         /// <summary>아이템 이름의 키 (name.item.&lt;id&gt;). 문자열을 만들므로 이벤트 때만 부른다.</summary>
         public static string ItemName(string itemId)
         {
@@ -281,6 +385,12 @@ namespace CatGames.CatVillage.Core
         public static string AtelierNeeds(string stationId)
         {
             return AtelierNeedsPrefix + RequireId(stationId);
+        }
+
+        /// <summary>첫 만남의 한 줄의 키 (notice.line.&lt;줄 id&gt;). 문자열을 만들므로 띄울 때만 부른다.</summary>
+        public static string GuideLine(string lineId)
+        {
+            return GuideLinePrefix + RequireId(lineId);
         }
 
         /// <summary>애완동물 이름의 키 (name.pet.&lt;id&gt;).</summary>

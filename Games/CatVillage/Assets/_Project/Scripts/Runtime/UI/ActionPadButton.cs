@@ -7,6 +7,7 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
+using CatGames.Core.Settings;
 
 namespace CatGames.CatVillage.UI
 {
@@ -16,15 +17,22 @@ namespace CatGames.CatVillage.UI
     /// 그림은 지금 누르면 할 일(ActionOfferChanged)의 아이콘이다 (M10d S2). 할 일이 없으면 숨지 않고 흐린 발바닥이다 (엄지의 기준점).
     /// 애완동물의 하트가 하는 일은 그림으로 갈린다 (M11b S18): 먹이 주기면 하트 곁에 먹일 아이템의 그림이 붙고, 집에 두기와 데려가기는 하트 대신 제 그림이다.
     /// 배고프거나 삐친 애완동물이면 같은 딱지 자리에 빈 밥그릇이 붙고, 든 것을 먹지 않으면 하트가 옅다 (M11c S22b).
-    /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
+    /// 씨앗 고르기는 그 씨앗의 그림이고, 고를 것이 둘 이상이라 가방이 펼쳐지면 딱지에 가방이 붙는다 (M10f S1).
+    /// 출하 상자가 씨앗이나 가구를 팔지 물은 뒤에는, 한 번 더 누르면 팔리는 동안만 딱지에 그 아이템이 붙는다 (M10f S1 나).
+    /// 옅은 제안 (멈춰 서 있어 뜬 곁의 동반, 곁의 설비로 돌아서기, 물 앞에서 낚싯대 들기, 넣을 수확물이 없는 상자) 은 그림이 ControlSettings.SoftOfferAlpha 만큼 옅다.
     /// 게임플레이를 모른다: 버스의 값만 듣고, 켜질 때 지금 값을 묻는다 (ActionOfferRequested).
     /// 조작이 잠긴 동안(ControlsLockChanged, 창·대사·지도) 숨고 누름을 받지 않는다 (설계 2.7). 누르고 있던 손가락은 놓은 것으로 친다.
     /// 앱이 포커스를 잃거나 멈추면 누르던 손가락을 놓는다 (떼는 이벤트가 오지 않아 버튼이 눌린 채 굳지 않게, M10d R5. FloatingStick 과 같다).
+    /// 첫 누름을 하기 전에는 안내가 그림을 두 번 튀게 할 수 있다 (GuideNudge, M10f S4). 누르면 그 자리에서 멈춘다.
     /// 눌린 동안 그림 테두리 밖에 고리가 켜진다 (엄지에 가려도 가장자리로 보인다, M10d R2). 할 일이 없으면 원판이 불투명한 베이지 원판(옅은 테)으로 바뀐다 (M10d R3: 비치는 원판은 배경 선이 비쳐 얼룩졌다).
     /// </summary>
     public sealed class ActionPadButton : OnScreenControl, IPointerDownHandler, IPointerUpHandler
     {
         private const int NoPointer = int.MinValue;
+        private const float NoNudge = -1f;
+
+        // 한 번 알릴 때 두 번 튄다. 한 번은 눈의 가장자리에서 놓친다.
+        private const float NudgeBeats = 2f;
 
         [SerializeField] private RectTransform _picture;
         [SerializeField, Range(0.5f, 1f)] private float _pressedScale = 0.9f;
@@ -55,6 +63,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Image _itemIcon;
         [Tooltip("Empty bowl for the badge while the pet is hungry or sulking and no food is held.")]
         [SerializeField] private Sprite _emptyBowlIcon;
+        [Tooltip("Bag for the badge while the press opens the bag to choose a seed.")]
+        [SerializeField] private Sprite _bagIcon;
         [SerializeField] private ItemCatalog _catalog;
         [Tooltip("Where the faintness of a soft offer comes from.")]
         [SerializeField] private ControlSettings _controls;
@@ -64,6 +74,13 @@ namespace CatGames.CatVillage.UI
         private ActionKind _kind;
         private ActionDetail _detail;
         private bool _isSoft;
+        private DeviceSettings _device;
+
+        // 첫 누름 전에 튀기 시작한 뒤로 흐른 실제 시간 (초). 튀고 있지 않으면 음수다.
+        private float _nudgeSeconds = NoNudge;
+
+        /// <summary>안내가 버튼을 튀게 한 횟수 (시험이 본다).</summary>
+        public int NudgeCount { get; private set; }
 
         /// <summary>손가락 하나가 누르고 있으면 true.</summary>
         public bool IsPressed => _pointerId != NoPointer;
@@ -89,10 +106,10 @@ namespace CatGames.CatVillage.UI
         /// <summary>아이콘의 지금 색 (옅은 제안이면 비침이 낮다).</summary>
         public Color ShownIconColor => _icon.color;
 
-        /// <summary>딱지가 보이면 true (쓸 아이템, 또는 빈 밥그릇).</summary>
+        /// <summary>딱지가 보이면 true (쓸 아이템, 빈 밥그릇, 또는 가방).</summary>
         public bool IsItemBadgeShown => _itemBadge != null && _itemBadge.activeSelf;
 
-        /// <summary>딱지에 그린 그림 (쓸 아이템, 또는 빈 밥그릇). 딱지가 없으면 null.</summary>
+        /// <summary>딱지에 그린 그림 (쓸 아이템, 빈 밥그릇, 또는 가방). 딱지가 없으면 null.</summary>
         public Sprite ItemBadgeIcon => _itemIcon != null ? _itemIcon.sprite : null;
 
         /// <summary>눌림 고리가 보이면 true.</summary>
@@ -104,6 +121,7 @@ namespace CatGames.CatVillage.UI
         private void Awake()
         {
             _bus = Services.Get<EventBus>();
+            Services.TryGet(out _device);
         }
 
         protected override void OnEnable()
@@ -112,6 +130,7 @@ namespace CatGames.CatVillage.UI
             Show(new ActionOfferChanged(ActionKind.None));
             _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Subscribe<GuideNudge>(OnGuideNudge);
             _bus.Publish(new ActionOfferRequested());
         }
 
@@ -119,10 +138,35 @@ namespace CatGames.CatVillage.UI
         {
             _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
+            _bus.Unsubscribe<GuideNudge>(OnGuideNudge);
             _pointerId = NoPointer;
+            _nudgeSeconds = NoNudge;
             _picture.localScale = Vector3.one;
             ShowRing(false);
             base.OnDisable();
+        }
+
+        private void Update()
+        {
+            if (_nudgeSeconds < 0f)
+            {
+                return;
+            }
+
+            _nudgeSeconds += Time.unscaledDeltaTime;
+            float progress = _nudgeSeconds / _controls.NudgePopSeconds;
+            if (progress >= 1f)
+            {
+                StopNudge();
+                return;
+            }
+
+            // 흔들림을 줄이는 설정이면 크기는 그대로 두고 눌림 고리만 잠깐 켠다.
+            if (_device == null || !_device.IsReduceShakeOn)
+            {
+                float wave = Mathf.Abs(Mathf.Sin(progress * NudgeBeats * Mathf.PI));
+                _picture.localScale = Vector3.one * Mathf.Lerp(1f, _controls.NudgePopScale, wave);
+            }
         }
 
         // 앱을 떠나는 동안 뗀 손가락의 떼는 이벤트는 오지 않는다. 누르던 손가락을 놓아 Act 가 눌린 채 남지 않고 다음 손가락을 받게 한다.
@@ -150,6 +194,7 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
+            StopNudge();
             _pointerId = eventData.pointerId;
             _picture.localScale = Vector3.one * _pressedScale;
             ShowRing(true);
@@ -201,8 +246,34 @@ namespace CatGames.CatVillage.UI
 
             if (changed.IsLocked)
             {
+                StopNudge();
                 ReleaseHeld();
             }
+        }
+
+        // 할 일이 버튼에 떠 있는데 아직 한 번도 누르지 않았다 (M10f S4). 그림이 두 번 튀고 고리가 켜진다. 쥐고 있거나 숨어 있으면 하지 않는다.
+        private void OnGuideNudge(GuideNudge nudge)
+        {
+            if (nudge.Kind != GuideNudgeKind.Press || IsPressed || IsLocked)
+            {
+                return;
+            }
+
+            NudgeCount++;
+            _nudgeSeconds = 0f;
+            ShowRing(true);
+        }
+
+        private void StopNudge()
+        {
+            if (_nudgeSeconds < 0f)
+            {
+                return;
+            }
+
+            _nudgeSeconds = NoNudge;
+            _picture.localScale = Vector3.one;
+            ShowRing(false);
         }
 
         private void ShowRing(bool isShown)
@@ -242,6 +313,10 @@ namespace CatGames.CatVillage.UI
             {
                 icon = _takeAlongIcon;
             }
+            else if ((kind == ActionKind.PickSeed || kind == ActionKind.HoldRod) && TryGetPicture(changed.ItemId, out Sprite held))
+            {
+                icon = held;
+            }
 
             Color color = kind == ActionKind.None ? _emptyColor : _iconColor;
             if (_isSoft && _controls != null)
@@ -253,7 +328,7 @@ namespace CatGames.CatVillage.UI
             _icon.color = color;
         }
 
-        // 딱지에 그릴 그림: 먹이 주기면 그 아이템, 배고프거나 삐쳤으면 빈 밥그릇. 없거나 모르는 아이템이면 null.
+        // 딱지에 그릴 그림: 먹이 주기와 상자에 팔기면 그 아이템, 배고프거나 삐쳤으면 빈 밥그릇, 가방이 펼쳐지면 가방. 없거나 모르는 아이템이면 null.
         private Sprite BadgePictureOf(ActionOfferChanged changed)
         {
             if (changed.Detail == ActionDetail.WantsFood)
@@ -261,10 +336,19 @@ namespace CatGames.CatVillage.UI
                 return _emptyBowlIcon;
             }
 
-            return changed.Detail == ActionDetail.Feed && !string.IsNullOrEmpty(changed.ItemId)
-                && _catalog != null && _catalog.TryGetItem(changed.ItemId, out ItemDefinition item)
-                    ? item.Icon
-                    : null;
+            if (changed.Detail == ActionDetail.OpensBag)
+            {
+                return _bagIcon;
+            }
+
+            return (changed.Detail == ActionDetail.Feed || changed.Detail == ActionDetail.Sell) && TryGetPicture(changed.ItemId, out Sprite picture) ? picture : null;
+        }
+
+        // 그 아이템의 그림. 없거나 모르는 아이템이면 false.
+        private bool TryGetPicture(string itemId, out Sprite picture)
+        {
+            picture = _catalog != null && _catalog.TryGetItem(itemId, out ItemDefinition item) ? item.Icon : null;
+            return picture != null;
         }
 
         // 그림을 딱지에 그리고 켠다. null 이면 끈다.

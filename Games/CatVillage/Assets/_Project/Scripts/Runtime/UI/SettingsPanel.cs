@@ -15,12 +15,13 @@ using CatGames.UI;
 namespace CatGames.CatVillage.UI
 {
     /// <summary>
-    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), 음악과 효과음의 음량 줄(M10e S4), 진동 줄(M10e S8), Close 다. Game 의 창에는 맨 아래에 "타이틀로" 버튼이 더 있다 (M10d R4).
+    /// 설정 창. 언어 버튼 둘, 조작 손 버튼 둘(오른손·왼손, M10d R2 좌우 반전), 음악과 효과음의 음량 줄(M10e S4), 진동 줄(M10e S8), Close 다. Game 의 창에는 맨 아래에 안내 스위치 (M10f S7) 와 "타이틀로" 버튼이 더 있다 (M10d R4).
     /// 타이틀로는 확인 창으로 한 번 묻고, 예면 창을 닫으며 ShowAsync 가 true 를 돌려준다. 저장과 씬 전환은 창을 띄운 쪽(DayCycle)이 한다. 아니오면 창은 그대로 떠 있다.
     /// 조작 손 버튼은 기기 설정에 저장하고 버스에 HandednessChanged 를 낸다 (Game 의 HUD 가 그 자리에서 배치를 바꾼다). 고른 칸은 기기 설정에서 읽어 칠한다. 언어 버튼은 먼저 기기 설정에 고른 언어를 저장하고, 그다음 패키지의 SelectedLocale 에 대입한다
     /// (런타임에서 그 대입은 이 파일 하나다). 화면은 같은 프레임에 새 언어로 바뀌고 창은 열린 채다.
     /// 음량은 한 칸 바뀔 때마다 기기 설정에 저장하고 버스에 VolumeChanged 를 낸다. 소리 재생기가 매 프레임 그 값을 따르고, 고른 크기는 소리 쪽이 들려준다 (여기서 재생기를 부르지 않는다).
-    /// 진동을 못 내는 기기(iPad)에서는 진동 줄이 없다 (IHaptics.IsSupported): 두 열 사이의 선이 그 줄만큼 짧아지고, Title 의 창은 그 줄만큼 낮아지고, Game 의 창은 옆의 타이틀로가 가운데로 온다.
+    /// 진동을 못 내는 기기(iPad)에서는 진동 줄이 없다 (IHaptics.IsSupported): 두 열 사이의 선이 그 줄만큼 짧아지고 Title 의 창은 그 줄만큼 낮아진다. Game 의 창은 왼쪽의 안내와 타이틀로가 그 줄에 남아 높이도 자리도 그대로다.
+    /// 안내 스위치만은 기기가 아니라 저장마다의 값이다: 누르면 버스로 청하고 (GuideSwitchRequested), 켜졌는지는 주인이 알려 준 대로 (GuideSwitched) 보인다.
     /// 고른 칸은 SelectedLocale 에서 읽어 칠한다 (이 컴포넌트는 언어를 따로 기억하지 않는다).
     /// Game 에서는 DayCycle 이 ShowAsync 로 띄우고 (시계가 멈춘 독점 흐름), Title 에서는 TitleScreen 이 Open 으로 연다.
     /// </summary>
@@ -40,6 +41,8 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private SettingVolume _music;
         [SerializeField] private SettingVolume _sfx;
         [SerializeField] private SettingToggle _vibration;
+        [Tooltip("Optional. Game only: turns the guide of this save on and off.")]
+        [SerializeField] private SettingToggle _guide;
 
         [Header("Devices without vibration")]
         [Tooltip("They lose this much height with the row: the divider between the columns, and in Title also the window and its shadow. All hang from the top.")]
@@ -54,13 +57,13 @@ namespace CatGames.CatVillage.UI
         [SerializeField] private Color _plateColor = new Color32(255, 250, 240, 255);
         [SerializeField] private Color _pickedColor = new Color32(184, 230, 196, 255);
 
+        private EventBus _bus;
         private UnityAction[] _languageActions;
         private UnityAction[] _handActions;
         private bool _isOpen;
         private bool _isTitleRequested;
         private bool _leavesToTitle;
         private bool _isVibrationHidden;
-        private float _titleButtonX;
 
         /// <summary>창이 떠 있으면 true.</summary>
         public bool IsOpen => _isOpen;
@@ -83,9 +86,10 @@ namespace CatGames.CatVillage.UI
                 _handActions[i] = () => OnHandButtonClicked(isLeft);
             }
 
-            if (_titleButton != null)
+            // Title 의 창에는 안내가 없고, 게임의 버스가 있어야 할 까닭도 없다.
+            if (_guide != null)
             {
-                _titleButtonX = ((RectTransform)_titleButton.transform).anchoredPosition.x;
+                _bus = Services.Get<EventBus>();
             }
         }
 
@@ -105,6 +109,12 @@ namespace CatGames.CatVillage.UI
             _music.Changed += OnMusicVolumeChanged;
             _sfx.Changed += OnSfxVolumeChanged;
             _vibration.Changed += OnVibrationChanged;
+            if (_guide != null)
+            {
+                _guide.Changed += OnGuideChanged;
+                _bus.Subscribe<GuideSwitched>(OnGuideSwitched);
+            }
+
             if (_titleButton != null)
             {
                 _titleButton.onClick.AddListener(OnTitleButtonClicked);
@@ -129,6 +139,12 @@ namespace CatGames.CatVillage.UI
             _music.Changed -= OnMusicVolumeChanged;
             _sfx.Changed -= OnSfxVolumeChanged;
             _vibration.Changed -= OnVibrationChanged;
+            if (_guide != null)
+            {
+                _guide.Changed -= OnGuideChanged;
+                _bus.Unsubscribe<GuideSwitched>(OnGuideSwitched);
+            }
+
             if (_titleButton != null)
             {
                 _titleButton.onClick.RemoveListener(OnTitleButtonClicked);
@@ -249,12 +265,6 @@ namespace CatGames.CatVillage.UI
 
             _isVibrationHidden = isHidden;
             _vibration.gameObject.SetActive(!isHidden);
-            if (_titleButton != null)
-            {
-                var button = (RectTransform)_titleButton.transform;
-                button.anchoredPosition = new Vector2(isHidden ? 0f : _titleButtonX, button.anchoredPosition.y);
-            }
-
             if (_vibrationFrames.Length > 0)
             {
                 _fitter.Rebase(ResizeFrames);
@@ -298,6 +308,16 @@ namespace CatGames.CatVillage.UI
             {
                 Services.Get<IHaptics>().Play(HapticKind.Success);
             }
+        }
+
+        private void OnGuideChanged(bool isOn)
+        {
+            _bus.Publish(new GuideSwitchRequested(isOn));
+        }
+
+        private void OnGuideSwitched(GuideSwitched message)
+        {
+            _guide.Show(message.IsOn);
         }
 
         // 저장이 먼저다 (언어와 같은 까닭). 그다음 HUD 에 알린다.

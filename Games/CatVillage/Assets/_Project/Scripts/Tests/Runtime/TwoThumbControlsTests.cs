@@ -124,6 +124,27 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Stick_RegrabbedAfterShop_LetGoAtOnce_IsNotATap()
+        {
+            // 창이 뜨기 전부터 닿아 있던 손가락을 창이 닫히자마자 떼었다. 월드를 짧게 누른 것이 아니다.
+            yield return LoadFarmAt(_belowSoil);
+            FloatingStick stick = Object.FindAnyObjectByType<FloatingStick>();
+            int taps = 0;
+            stick.Tapped += () => taps++;
+            yield return TouchStick(Vector2.right);
+            yield return OpenShop();
+            yield return PlayModeTestHelpers.WaitForWindowTapGuards();
+            yield return CloseShop();
+            yield return null;
+            Assert.IsTrue(stick.IsHeld, "전제: 닿아 있던 손가락을 다시 잡았다");
+            ReleaseTouchStick();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(stick.IsHeld, "전제: 떼었다");
+            Assert.AreEqual(0, taps, "다시 잡힌 손가락을 뗀 것이 짧은 누름으로 세어졌다");
+        }
+
+        [UnityTest]
         public IEnumerator Stick_ReleasedOnFocusLoss_NextFingerGrabs()
         {
             // M10d R1: 앱을 떠나는 동안 뗀 손가락의 떼는 이벤트는 오지 않는다. 포커스를 잃으면 놓아 다음 손가락을 받는다.

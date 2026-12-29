@@ -20,13 +20,13 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string CatalogAssetPath = DataFolder + "/SO_ItemCatalog_Main.asset";
         private const string ResidentAssetPrefix = DataFolder + "/SO_Resident_";
         private const string ItemIconsFolder = "Assets/_Project/Art/Sprites/Items";
-        private const string TilesFolder = "Assets/_Project/Art/Tiles";
+        private const string CropTilesFolder = "Assets/_Project/Art/Painted/Village";
         private const string AssetExtension = ".asset";
         private const string PngExtension = ".png";
 
         // Application.dataPath 아래의 폴더. PNG 를 임포트를 거치지 않고 파일로 읽는다.
         private const string AssetsPrefix = "Assets/";
-        private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
+        private const string CropSpriteFilesFolder = "_Project/Art/Painted/Village";
 
         private const string IconNamePrefix = "SPR_Icon_";
         private const string CropTileNamePrefix = "TILE_Crop";
@@ -264,7 +264,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 foreach (CropStage stage in stages)
                 {
                     string suffix = cropId + "_" + stage.ToString();
-                    string path = TilesFolder + "/" + CropTileNamePrefix + suffix + AssetExtension;
+                    string path = CropTilesFolder + "/" + CropTileNamePrefix + suffix + AssetExtension;
                     Tile tile = AssetDatabase.LoadAssetAtPath<Tile>(path);
                     Assert.IsTrue(tile != null, "단계 타일이 없다: " + path);
                     Assert.IsTrue(tile.sprite != null, "단계 타일에 스프라이트가 없다: " + path);
@@ -294,7 +294,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 foreach (CropStage stage in stages)
                 {
                     tileFiles.Add(
-                        TileSpriteFilesFolder + "/" + CropSpriteNamePrefix + cropId + "_" + stage.ToString() + PngExtension);
+                        CropSpriteFilesFolder + "/" + CropSpriteNamePrefix + cropId + "_" + stage.ToString() + PngExtension);
                 }
             }
 

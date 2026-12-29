@@ -27,6 +27,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0.1f, 1f)] private float _softOfferAlpha = 0.55f;
         [SerializeField, Min(88f)] private float _actionButtonSize = 200f;
         [SerializeField, Min(88f)] private float _actionButtonHitSize = 250f;
+        [Tooltip("How much the action button grows when the guide points it out before the first press.")]
+        [SerializeField, Min(1f)] private float _nudgePopScale = 1.14f;
+        [SerializeField, Min(0.05f)] private float _nudgePopSeconds = 0.6f;
 
         [Header("Target mark (cells)")]
         [SerializeField, Range(0f, 0.5f)] private float _markPadding = 0.04f;
@@ -41,6 +44,14 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 1f)] private float _markMinSide = 0.8f;
         [SerializeField, Range(0f, 0.4f)] private float _cameraTopBand = 0.14f;
 
+        [Header("Room frame (M10g)")]
+        [Tooltip("Off: a room smaller than the screen sits in the middle, as before M10g.")]
+        [SerializeField] private bool _isRoomFramed = true;
+        [Tooltip("How far below the top edge of the room's grid the tallest station mark ends (cells).")]
+        [SerializeField, Range(0f, 1f)] private float _roomMarkDrop = 0.2f;
+        [Tooltip("How much of the room's outer wall column may slide out of the Safe Area when the room moves away from the controls (cells).")]
+        [SerializeField, Range(0f, 1f)] private float _roomWallSlack;
+
         [Header("Feedback (M10d R2)")]
         [SerializeField, Range(0f, 30f)] private float _refuseTiltDegrees = 10f;
         [SerializeField, Min(0.05f)] private float _refuseTiltSeconds = 0.32f;
@@ -52,6 +63,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _stickHintBounceDistance = 36f;
         [SerializeField, Min(0.05f)] private float _stickHintBounceSeconds = 0.35f;
         [SerializeField, Min(0f)] private float _stickHintInset = 70f;
+        [Tooltip("A finger that leaves the stick zone sooner than this without pushing the stick was a tap on the world.")]
+        [SerializeField, Min(0.05f)] private float _stickTapSeconds = 0.3f;
 
         [Header("Stick over the cat (M10d R3)")]
         [SerializeField, Range(0f, 1f)] private float _stickCoverAlpha = 0.3f;
@@ -122,6 +135,12 @@ namespace CatGames.CatVillage.Data
         /// </summary>
         public float SoftOfferAlpha => _softOfferAlpha;
 
+        /// <summary>안내가 첫 누름을 알릴 때 동작 버튼의 그림이 커졌다 돌아오는 배율 (M10f S4).</summary>
+        public float NudgePopScale => _nudgePopScale;
+
+        /// <summary>위의 튐 (두 번) 이 걸리는 실제 시간 (초).</summary>
+        public float NudgePopSeconds => _nudgePopSeconds;
+
         /// <summary>동작 버튼 그림의 지름 (캔버스 단위).</summary>
         public float ActionButtonSize => _actionButtonSize;
 
@@ -164,6 +183,22 @@ namespace CatGames.CatVillage.Data
         /// <summary>화면 위 HUD 띠(시계·재화 줄)의 높이 (화면 높이에 대한 비율). 대상 꺾쇠가 이 띠에 들어가면 카메라가 지역 위 가장자리를 넘어서라도 올라간다.</summary>
         public float CameraTopBand => _cameraTopBand;
 
+        /// <summary>
+        /// 화면보다 작은 방 (실내 지역) 을 위 HUD 띠에 맞추고 조작 뭉치의 반대쪽으로 붙인다 (M10g, 결정 205). 끄면 M10g 전처럼 화면의 가운데에 둔다.
+        /// </summary>
+        public bool IsRoomFramed => _isRoomFramed;
+
+        /// <summary>
+        /// 방의 북쪽 줄에 선 시설의 꺾쇠 가운데 가장 높은 것의 윗변이 격자의 윗변에서 내려온 거리 (칸). 방의 화면은 그 윗변이 위 HUD 띠(CameraTopBand)의 아랫변에 오게 선다:
+        /// 어느 시설을 겨눠도 카메라가 오르지 않는다. 시설 그림의 키가 바뀌면 함께 고친다 (시험이 지킨다).
+        /// </summary>
+        public float RoomMarkDrop => _roomMarkDrop;
+
+        /// <summary>
+        /// 방을 조작 뭉치의 반대쪽으로 붙일 때 방의 바깥 열 (벽) 이 Safe Area 밖으로 나가도 되는 폭 (칸). 0 이면 격자의 끝이 Safe Area 의 끝에서 멈춘다.
+        /// </summary>
+        public float RoomWallSlack => _roomWallSlack;
+
         /// <summary>동작 버튼을 눌렀는데 할 일이 없거나 거절됐을 때 고양이가 갸웃하는 기울기 (도).</summary>
         public float RefuseTiltDegrees => _refuseTiltDegrees;
 
@@ -193,6 +228,9 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>쉬는 자리 원판의 가장자리가 조이스틱 구역의 아래·바깥 모서리(Safe Area 안)에서 떨어진 거리 (캔버스 단위).</summary>
         public float StickHintInset => _stickHintInset;
+
+        /// <summary>조이스틱 구역에 댄 손가락이 스틱을 밀지 않고 이 시간 (초, 실제 시간) 안에 떨어지면 월드를 누른 것이다.</summary>
+        public float StickTapSeconds => _stickTapSeconds;
 
         /// <summary>
         /// 조이스틱 원판(진짜 원판과 첫 만남의 쉬는 자리 원판)이 고양이를 덮을 때 곱하는 비침 (M10d R3). 쉬는 자리 원판은 그동안 발바닥도 숨긴다.

@@ -26,6 +26,7 @@ namespace CatGames.CatVillage.Gameplay
         private const int CaughtPerPull = 1;
 
         [SerializeField] private WildSettings _settings;
+        [SerializeField] private ItemCatalog _catalog;
         [SerializeField] private SeasonSettings _seasons;
         [SerializeField] private WorldDefinition _worldDefinition;
         [SerializeField] private WorldController _world;
@@ -127,13 +128,46 @@ namespace CatGames.CatVillage.Gameplay
                 return false;
             }
 
-            ItemDefinition held = _inventory.SelectedItem;
-            if (held == null || held.Kind != ItemKind.FishingRod)
+            return HoldsRod() && _worldDefinition.IsWater(region.Id, cell);
+        }
+
+        /// <summary>
+        /// 그 칸이 지금 지역의 물이고, 낚싯대를 들지 않았는데 가방에 있으면 true (M10f). 거리는 보지 않는다. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public bool CanHoldRodAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            return _line.Phase == FishingPhase.Idle && region != null && !_world.IsTransitioning && !HoldsRod()
+                && _worldDefinition.IsWater(region.Id, cell) && FindRod(out _) != Inventory.NoSelection;
+        }
+
+        /// <summary>가방의 낚싯대를 든다 (그 칸을 고른다). 이미 들었거나 없으면 false.</summary>
+        public bool HoldRod()
+        {
+            int slot = FindRod(out _);
+            if (slot == Inventory.NoSelection || HoldsRod())
             {
                 return false;
             }
 
-            return _worldDefinition.IsWater(region.Id, cell);
+            _inventory.ToggleSelection(slot);
+            return true;
+        }
+
+        /// <summary>가방의 첫 낚싯대의 칸과 id. 없으면 Inventory.NoSelection 과 null.</summary>
+        public int FindRod(out string itemId)
+        {
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                if (_catalog.TryGetItem(_inventory.GetItemId(i), out ItemDefinition item) && item.Kind == ItemKind.FishingRod)
+                {
+                    itemId = item.Id;
+                    return i;
+                }
+            }
+
+            itemId = null;
+            return Inventory.NoSelection;
         }
 
         /// <summary>
@@ -264,6 +298,12 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _tally.Set(data.Day, data.Count);
+        }
+
+        private bool HoldsRod()
+        {
+            ItemDefinition held = _inventory.SelectedItem;
+            return held != null && held.Kind == ItemKind.FishingRod;
         }
 
         // 찌와 느낌표를 끄고 물고기를 잊는다. 씬이 내려갈 때는 찌가 먼저 파괴됐을 수 있어서 null 을 본다.

@@ -219,6 +219,16 @@ namespace CatGames.CatVillage.Editor
         private const float QuestCountWidth = 290f;
         private const float QuestCountHeight = 80f;
         private const float QuestFontSize = 52f;
+
+        // 다 낸 줄의 발바닥 도장 (목표 판의 것). 수의 오른쪽이다.
+        private const float QuestStampX = 178f;
+        private const float QuestStampSize = 52f;
+        private const float QuestStampTilt = -12f;
+
+        // 재화 줄의 "마지막에" 표. 줄의 오른쪽 위 모서리에 걸친다: 수와 겹치지 않는다.
+        private const float QuestTagFontSize = 30f;
+        private static readonly Vector2 s_questTagPosition = new Vector2(155f, 47f);
+        private static readonly Vector2 s_questTagSize = new Vector2(122f, 42f);
         private const string QuestEmptyProgress = "0 / 0";
 
         // 요리 창. 가게 창과 같은 가운데(WindowCenterY)에 서고 더 넓고 높다. 레시피 여덟이 두 칸씩 네 줄이라 (M11b S14) 높이가 가게 창보다 한 줄(ShopRowPitch)만큼 크다:
@@ -351,6 +361,7 @@ namespace CatGames.CatVillage.Editor
         // 오른쪽 절반: 가게의 줄 둘 (가구 창의 줄과 같은 자리와 크기), 그 아래 발 글자.
         // 글자의 폭은 실측이다: 56pt "Snow Feast" 295.63 · "99" 62.52, 52pt "Enter" 124.56 · "Buy" 88.28, 40pt "Nothing to enter" 285.59 · "Kkami" 112.56 · "345" 66.98 · "+12" 67.91 · "2nd" 66.98 · "Today only" 189.53, 32pt "x99" 51.73.
         private const string FestivalRootName = "Festival";
+        private const string GuideRootName = "Guide";
         private const string FestivalFlagName = "Festival";
         private const string FestivalEntryNamePrefix = "Entry";
         private const string FestivalResultNamePrefix = "Result";
@@ -458,7 +469,7 @@ namespace CatGames.CatVillage.Editor
         // 폭 1540 은 일꾼 창과 같고 가장 좁은 화면(4:3, 캔버스 폭 1662)에 든다. 창 안의 좌표는 창의 가운데가 원점이다:
         // 머리줄(y ShopHeaderY)에 제목(-720..-400)과 Close(480..720). 그 아래 두 줄(y 40, -120) 의 왼쪽 열은 언어와 조작 손, 오른쪽 열은 음악과 효과음이다.
         // 제목과 줄의 이름은 왼쪽으로 붙여 제 열의 왼변(-720, 126)에 맞추고, 두 열 사이에 가는 선을 긋는다: 가운데로 맞추면 짧은 이름이 두 열 어디에도 붙지 않고 뜬다 (S10b).
-        // 진동 (M10e S8) 은 오른쪽 열의 셋째 줄이다. Game 은 그 왼쪽에 타이틀로가 있고, Title 의 창은 줄의 간격이 다르다 (SettingsTitleSceneRowPitch).
+        // 진동 (M10e S8) 은 오른쪽 열의 셋째 줄이다. Game 은 그 왼쪽에 안내의 스위치와 타이틀로가 있고 (M10f S7), Title 의 창은 줄의 간격이 다르다 (SettingsTitleSceneRowPitch).
         // 왼쪽 열은 글자(-720..-490)와 버튼 둘(272 × 110: -480..-208, -198..74), 그 24 옆에 선(98..102), 다시 24 옆이 오른쪽 열의 글자다.
         private const float SettingsWindowWidth = 1540f;
         private const float SettingsTitleX = -560f;
@@ -478,7 +489,7 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsLanguageButtonHeight = 110f;
         private const string HandButtonNamePrefix = "HandButton";
 
-        // 두 열을 가르는 선. 첫 줄의 버튼의 윗변에서 마지막 줄의 버튼의 아랫변까지이고, 진동 줄이 없는 기기에서는 그 줄만큼 짧다 (그때 타이틀로가 가운데로 온다).
+        // 두 열을 가르는 선. 첫 줄의 버튼의 윗변에서 마지막 줄의 버튼의 아랫변까지이고, 진동 줄이 없는 기기에서는 그 줄만큼 짧다.
         private const string SettingsDividerName = "Divider";
         private const float SettingsDividerX = 100f;
         private const float SettingsDividerWidth = 4f;
@@ -519,6 +530,11 @@ namespace CatGames.CatVillage.Editor
         private const float SettingsToggleX = SettingsVolumeMoreX + (SettingsVolumeButtonWidth - SettingsToggleWidth) * 0.5f;
         private const float SettingsToggleKnobX = (SettingsToggleWidth - SettingsToggleHeight) * 0.5f;
 
+        // 안내의 스위치 (M10f S7, Game 만): 맨 아랫줄의 왼쪽. 글자는 줄의 이름과, 스위치는 첫 버튼과 왼변이 같다. 누르는 영역은 줄 전체 (376 × MinHitSize) 다.
+        private const string SettingsGuideName = "Guide";
+        private const float SettingsGuideLeft = SettingsRowLabelX - SettingsLanguageLabelWidth * 0.5f;
+        private const float SettingsGuideWidth = SettingsRowButtonFirstX - SettingsLanguageButtonWidth * 0.5f + SettingsToggleWidth - SettingsGuideLeft;
+
         // Title 의 설정 창 (M10e S8). 줄이 셋이라 가게 창보다 72 높다. 아랫변은 그대로 두고 위로만 자란다: 아래에 Start 단추가 있고,
         // 위는 가장 낮은 캔버스(979)에서 톱니와 45 떨어진다. 줄의 간격은 누르는 영역(MinHitSize)이 겹치지 않는 136 이고 아래 여백은 55 다.
         // 진동을 못 내는 기기에서는 창이 한 줄만큼 낮아진다 (SettingsPanel). 내용은 그때 그대로 있게 창의 윗변에 매단다.
@@ -527,12 +543,14 @@ namespace CatGames.CatVillage.Editor
 
         // Game 의 설정 창은 맨 아래에 "타이틀로" 줄이 더 있어 그만큼 높다 (M10d R4). 가운데(WindowCenterY)는 같고 위·아래로 반씩 자란다:
         // 가장 낮은 캔버스(19.5:9, 높이 979)에서 위 시계 판·아래 안내와 32 씩 떨어진다. 위의 줄들은 창의 윗변에서 Title 의 창과 같은 거리에 있다.
-        // 버튼은 왼쪽 열의 두 버튼 밑 가운데 (오른쪽 열은 진동 줄이다. 진동 줄이 없는 기기에서는 창의 가운데로 온다), 줄의 간격은 위의 줄들과 같고 그림(110)보다 누르는 영역을 MinHitSize 까지 넓힌다. 아래 여백은 85 다.
+        // 버튼은 왼쪽 열의 둘째 버튼 밑 (그 왼쪽은 안내의 스위치, 오른쪽 열은 진동 줄이다), 줄의 간격은 위의 줄들과 같고 그림(110)보다 누르는 영역을 MinHitSize 까지 넓힌다. 아래 여백은 85 다.
         private const string SettingsTitleButtonName = "TitleButton";
         private const string SettingsTitleConfirmName = "UI_TitleConfirm";
         private const float SettingsTitleRowExtra = 150f;
-        private const float SettingsTitleButtonWidth = 400f;
-        private const float SettingsTitleButtonX = SettingsRowButtonFirstX + SettingsLanguageButtonPitch * 0.5f;
+
+        // 둘째 버튼과 같은 열, 같은 폭이다 (M10f S7. 안내의 스위치와 146 떨어져 그 줄의 선택지로 읽히지 않는다).
+        private const float SettingsTitleButtonWidth = SettingsLanguageButtonWidth;
+        private const float SettingsTitleButtonX = SettingsRowButtonFirstX + SettingsLanguageButtonPitch;
         private const float SettingsTitleButtonY = SettingsHandRowY - SettingsRowPitch;
 
         // 타이틀로 확인 창 (M10d R5): 창의 아랫변이 타이틀로 버튼의 누르는 영역(MinHitSize) 윗변보다 TitleConfirmClearance 위다.
@@ -779,6 +797,8 @@ namespace CatGames.CatVillage.Editor
             RanchSettings ranchSettings = LoadRequiredAsset<RanchSettings>(PlaceholderRanch.SettingsAssetPath);
             AtelierSettings atelierSettings = LoadRequiredAsset<AtelierSettings>(PlaceholderAtelier.SettingsAssetPath);
             ExpansionSettings expansionSettings = LoadRequiredAsset<ExpansionSettings>(PlaceholderExpansion.SettingsAssetPath);
+            GuideSettings guideSettings = LoadRequiredAsset<GuideSettings>(PlaceholderGuide.SettingsAssetPath);
+            NewGameSettings newGameSettings = LoadRequiredAsset<NewGameSettings>(PlaceholderNewGame.SettingsAssetPath);
             Sprite farmSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.FarmSignSpritePath);
             Sprite ranchSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.RanchSignSpritePath);
             Sprite atelierSignSprite = LoadRequiredAsset<Sprite>(PlaceholderExpansion.AtelierSignSpritePath);
@@ -807,9 +827,9 @@ namespace CatGames.CatVillage.Editor
                 treeTiles.Add(LoadRequiredAsset<TileBase>(PlaceholderSeasons.GetTreeTilePath(season)));
             }
 
-            Sprite clearIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Clear));
-            Sprite rainIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Rain));
-            Sprite snowIcon = LoadRequiredAsset<Sprite>(PlaceholderSeasons.GetWeatherIconPath(Weather.Snow));
+            Sprite clearIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Clear);
+            Sprite rainIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Rain);
+            Sprite snowIcon = PlaceholderSeasons.LoadWeatherIcon(Weather.Snow);
             Texture2D rainOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Rain));
             Texture2D snowOverlay = LoadRequiredAsset<Texture2D>(PlaceholderSeasons.GetOverlayPath(Weather.Snow));
             FriendshipSettings friendshipSettings =
@@ -844,6 +864,7 @@ namespace CatGames.CatVillage.Editor
             RemoveRoot(scene, AlmanacRootName);
             RemoveRoot(scene, FestivalRootName);
             RemoveRoot(scene, MapRootName);
+            RemoveRoot(scene, GuideRootName);
             RemoveRoot(scene, "UI_Hud");
             RemoveRoot(scene, "EventSystem");
             RemoveRoot(scene, AudioRootName);
@@ -871,7 +892,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayNight, "_camera", camera);
             SetObject(dayNight, "_seasons", seasons);
 
-            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, UI_Hud, EventSystem, Audio, WorldAudio 순서로 만든다.
+            // 루트는 GameSession, P_CatPlayer, World, DayCycle, Farming, Economy, Residents, Fishing, Foraging, Quests, Ranch, Atelier, Cooking, Work, Decor, Pets, Almanac, Festival, Map, Guide, UI_Hud, EventSystem, Audio, WorldAudio 순서로 만든다.
             var sessionObject = new GameObject("GameSession");
             sessionObject.AddComponent<GameSession>();
 
@@ -1005,6 +1026,11 @@ namespace CatGames.CatVillage.Editor
             var mapObject = new GameObject(MapRootName);
             var mapController = mapObject.AddComponent<MapController>();
 
+            // 안내의 주인 (M10f). 화면이 없다: 다른 주인들을 읽어 지금의 목표와 가리킬 곳을 알리기만 한다.
+            var guideObject = new GameObject(GuideRootName);
+            var guide = guideObject.AddComponent<GuideController>();
+            var guideLines = guideObject.AddComponent<GuideLines>();
+
             // 자식 순서가 그리는 순서다. 떨어지는 무늬는 맨 아래에 그려진다. 시계, 날씨, 재화, 핫바, 가게 창, 안내, 대사 창은 페이더에 함께 가려지고, 두 패널은 페이더 위에 그려진다.
             // 그래서 지역 전환과 잠자기 흐름 중에는 핫바가 눌리지 않는다 (페이더와 패널이 그 위에서 탭을 가로챈다).
             // 가게 창은 핫바 위, 안내 아래다: 창의 Blocker 가 핫바와 월드 탭을 가로채고, 가게에서 뜬 안내는 창 위에 그려진다.
@@ -1029,9 +1055,13 @@ namespace CatGames.CatVillage.Editor
             CreateFed(hud.transform, fedSprite);
             CreateFestivalFlag(hud.transform, festivalSprite);
             CreateSettingsGear(hud.transform, gearSprite, true);
+
+            // 안내의 목표 판과 가리킴 (M10f S4). 조작 뭉치와 창이 그 위에 그려진다.
+            GuideGoalPlate guideGoal = CreateGuideGoal(hud.transform, guideSettings, camera);
+            CreateGuidePointer(hud.transform, guideGoal, guideSettings, camera, player.transform);
             Button mapButton = CreateMapButton(hud.transform);
             ActionPadButton actionButton = CreateActionButton(hud.transform, controls);
-            HotbarHud hotbar = CreateHotbar(hud.transform, catalog);
+            HotbarHud hotbar = CreateHotbar(hud.transform, catalog, actionButton);
             ShopPanel shop = CreateShop(hud.transform, catalog, coinSprite, seasons, gameSettings);
             QuestBoardPanel questBoard = CreateQuestBoard(hud.transform, coinSprite);
             KitchenPanel kitchen = CreateKitchen(hud.transform);
@@ -1041,7 +1071,7 @@ namespace CatGames.CatVillage.Editor
             FestivalPanel festivalPanel = CreateFestival(hud.transform, ticketSprite);
             SettingsPanel settingsPanel = CreateSettings(hud.transform, true);
             MapPanel mapPanel = CreateMap(hud.transform, world, residentSpecs.Length);
-            NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings);
+            NoticeHud notice = CreateNotice(hud.transform, gameSettings, festivalSettings, guideSettings);
             ModalPanel dialogue = CreateDialoguePanel(hud.transform, "UI_Dialogue");
 
             // 대사 창이 떠 있는 동안 그 아래의 안내를 숨긴다 (창의 어두운 막 밑에서 흐리게 남지 않게, M10c R2).
@@ -1112,10 +1142,12 @@ namespace CatGames.CatVillage.Editor
             keyWindows.Add(new KeyWindow(daySummary.gameObject, summaryClose, summaryClose, null));
             List<Object> keyHints = CreateKeyHints(actionButton, hotbar, mapButton);
             AddHudKeys(hud, hotbar, gameSettings, keyWindows, keyHints);
+            SetObject(notice, "_keyHints", hud.GetComponent<KeyHints>());
             AddHudCornerReporter(hud, actionButton, hotbar, mapButton);
             AddHudMirror(hud, actionButton, hotbar, mapButton, notice, keyHints);
 
             SetObject(worldController, "_world", world);
+            SetObject(worldController, "_newGame", newGameSettings);
             SetObject(worldController, "_player", player.GetComponent<CatMover>());
             SetObject(worldController, "_cameraFollow", follow);
             SetObject(worldController, "_fader", fader);
@@ -1127,6 +1159,8 @@ namespace CatGames.CatVillage.Editor
             SetObject(controller, "_cooking", cooking);
             SetObject(controller, "_decor", decor);
             SetObject(controller, "_pets", petController);
+            SetObject(controller, "_economy", economy);
+            SetObject(controller, "_guide", guide);
 
             // 동작 버튼의 대상 표시 (꺾쇠). 플레이어의 제안을 LateUpdate 에 그린다.
             ActionTargetMark targetMark = PlaceholderTargetMark.CreateMark(worldObject.transform, controller, worldController, petController, controls);
@@ -1165,6 +1199,7 @@ namespace CatGames.CatVillage.Editor
 
             SetObject(farm, "_catalog", catalog);
             SetObject(farm, "_worldDefinition", world);
+            SetObject(farm, "_newGame", newGameSettings);
             SetObject(farm, "_world", worldController);
             SetObject(farm, "_inventory", inventory);
             SetObject(farm, "_tilledTile", tilledTile);
@@ -1188,6 +1223,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(economy, "_settings", gameSettings);
             SetObject(economy, "_inventory", inventory);
             SetObject(economy, "_seasons", seasons);
+            SetObject(economy, "_quests", questController);
 
             SetObject(follow, "_target", player.transform);
             SetObject(follow, "_settings", gameSettings);
@@ -1232,10 +1268,50 @@ namespace CatGames.CatVillage.Editor
             SetObject(mapController, "_playerCat", player.GetComponent<CatAnimator>());
             SetObject(mapController, "_panel", mapPanel);
 
+            SetObject(guide, "_settings", guideSettings);
+            SetObject(guide, "_newGame", newGameSettings);
+            SetObject(guide, "_quest", quest);
+            SetObject(guide, "_catalog", catalog);
+            SetObject(guide, "_seasons", seasons);
+            SetObject(guide, "_wild", wildSettings);
+            SetObject(guide, "_ranchSettings", ranchSettings);
+            SetObject(guide, "_worldDefinition", world);
+            SetObject(guide, "_world", worldController);
+            SetObject(guide, "_farm", farm);
+            SetObject(guide, "_inventory", inventory);
+            SetObject(guide, "_economy", economy);
+            SetObject(guide, "_quests", questController);
+            SetObject(guide, "_residents", residentController);
+            SetObject(guide, "_ranch", ranchController);
+            SetObject(guide, "_forage", forage);
+            SetObject(guide, "_player", controller);
+            SetObject(guide, "_playerMover", player.GetComponent<CatMover>());
+
+            SetObject(guideLines, "_guide", guide);
+            SetObject(guideLines, "_settings", guideSettings);
+            SetObject(guideLines, "_catalog", catalog);
+            SetObject(guideLines, "_seasons", seasons);
+            SetObject(guideLines, "_wild", wildSettings);
+            SetObject(guideLines, "_workSettings", workSettings);
+            SetObject(guideLines, "_decorSettings", decorSettings);
+            SetObject(guideLines, "_player", controller);
+            SetObject(guideLines, "_inventory", inventory);
+            SetObject(guideLines, "_residents", residentController);
+            SetObject(guideLines, "_quests", questController);
+            SetObject(guideLines, "_ranch", ranchController);
+            SetObject(guideLines, "_work", workController);
+            SetObject(guideLines, "_pets", petController);
+            SetObject(guideLines, "_almanac", almanac);
+            SetObject(guideLines, "_cooking", cooking);
+            SetObject(guideLines, "_decor", decor);
+            SetObject(guideLines, "_festival", festival);
+            SetObject(guideLines, "_fishing", fishing);
+
             SetObject(questController, "_quest", quest);
             SetObject(questController, "_inventory", inventory);
             SetObject(questController, "_economy", economy);
             SetObject(questController, "_board", questBoard);
+            SetObject(questController, "_guide", guide);
 
             SetObject(cooking, "_settings", cookingSettings);
             SetObject(cooking, "_inventory", inventory);
@@ -1333,6 +1409,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(traffic, "_walkers", walkers);
 
             SetObject(fishing, "_settings", wildSettings);
+            SetObject(fishing, "_catalog", catalog);
             SetObject(fishing, "_seasons", seasons);
             SetObject(fishing, "_worldDefinition", world);
             SetObject(fishing, "_world", worldController);
@@ -1816,7 +1893,7 @@ namespace CatGames.CatVillage.Editor
 
         // 화면 아래 가운데의 핫바. 판과 칸만 탭을 받는다: 칸은 버튼이고, 판은 칸 사이의 틈을 누른 탭이 월드로 새지 않게 막는다.
         // 씬에 저장되는 모습은 빈 가방이다 (아이콘과 선택 표시는 꺼져 있고 수량 글자는 비어 있다). 내용은 플레이 중에 버스로 온다.
-        private static HotbarHud CreateHotbar(Transform parent, ItemCatalog catalog)
+        private static HotbarHud CreateHotbar(Transform parent, ItemCatalog catalog, ActionPadButton actionButton)
         {
             UiStyle style = UiStyle.Current;
             int slotCount = PlaceholderFarming.BagSlotCount;
@@ -1945,6 +2022,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_gainIcon", gainIcon);
             SetObject(hud, "_gainCount", gainCount);
             SetObject(hud, "_bounce", held.rectTransform);
+            SetObject(hud, "_actionArea", actionButton.GetComponent<Image>());
             SetObject(hud, "_heldIcon", heldParts.Icon);
             SetObject(hud, "_heldCount", heldParts.Count);
             SetObject(hud, "_heldSelection", heldParts.Selection);
@@ -1996,9 +2074,9 @@ namespace CatGames.CatVillage.Editor
             for (int i = 0; i < parent.childCount; i++)
             {
                 var child = (RectTransform)parent.GetChild(i);
-                if (child.name == StickZoneName)
+                if (child.name == StickZoneName || child.name == GuidePointerName)
                 {
-                    // 조이스틱의 누르는 판은 화면 끝까지다 (노치 폰의 왼쪽·아래 가장자리에서도 잡힌다). 원판 그림만 FloatingStick 이 Safe Area 안으로 죈다 (M10d R1).
+                    // 가리킴은 프레임마다 스스로 Safe Area 를 보고 놓인다 (GuidePointer). 조이스틱의 누르는 판은 화면 끝까지다 (노치 폰의 왼쪽·아래 가장자리에서도 잡힌다). 원판 그림만 FloatingStick 이 Safe Area 안으로 죈다 (M10d R1).
                     continue;
                 }
 
@@ -2158,6 +2236,7 @@ namespace CatGames.CatVillage.Editor
             var rows = new List<Object>();
             var rowIcons = new List<Object>();
             var rowCounts = new List<Object>();
+            var rowStamps = new List<Object>();
             for (int i = 0; i < PlaceholderRanch.QuestRowCount; i++)
             {
                 var position = new Vector2(
@@ -2165,16 +2244,22 @@ namespace CatGames.CatVillage.Editor
                     QuestFirstRowY - QuestRowPitch * (i / QuestColumnCount));
                 Image row = CreateQuestCell(
                     window.transform, QuestRowNamePrefix + i, position, cellSize,
-                    null, QuestItemIconSize, textColor, out Image icon, out TextMeshProUGUI count);
+                    null, QuestItemIconSize, textColor, out Image icon, out TextMeshProUGUI count, out Image stamp);
 
                 rows.Add(row.gameObject);
                 rowIcons.Add(icon);
                 rowCounts.Add(count);
+                rowStamps.Add(stamp.gameObject);
             }
 
-            CreateQuestCell(
+            // 재화는 재료를 다 낸 뒤에 받으므로 맨 아래 줄이고, 그 전에는 QuestBoardPanel 이 줄의 판을 흐리게 하고 표를 붙인다.
+            Image coinsRow = CreateQuestCell(
                 window.transform, "Coins", new Vector2(QuestLeftColumnX, QuestBottomRowY), cellSize,
-                coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount);
+                coinSprite, CoinIconSize, textColor, out _, out TextMeshProUGUI coinsCount, out Image coinsStamp);
+            Image coinsTag = CreatePillImage(coinsRow.transform, "Tag");
+            coinsTag.raycastTarget = false;
+            Place(coinsTag.rectTransform, s_questTagPosition, s_questTagSize);
+            CreateLocalizedText(coinsTag.transform, "Label", TextKeys.QuestCoinsLast, QuestTagFontSize, textColor, Vector2.zero, s_questTagSize);
 
             // Deliver 와 완수 표시는 같은 자리다. 완수하면 QuestBoardPanel 이 버튼을 끄고 글자를 켠다.
             var actionPosition = new Vector2(QuestLeftColumnX + QuestColumnPitch, QuestBottomRowY);
@@ -2194,6 +2279,10 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(panel, "_rowIcons", rowIcons);
             SetObjectArray(panel, "_rowCounts", rowCounts);
             SetObject(panel, "_coinsCount", coinsCount);
+            SetObject(panel, "_coinsPlate", coinsRow);
+            SetObject(panel, "_coinsTag", coinsTag.gameObject);
+            SetObjectArray(panel, "_rowStamps", rowStamps);
+            SetObject(panel, "_coinsStamp", coinsStamp.gameObject);
 
             contentObject.SetActive(false);
             return panel;
@@ -2483,7 +2572,7 @@ namespace CatGames.CatVillage.Editor
         // 게시판 창의 칸 하나: 판, 왼쪽의 아이콘, 그 오른쪽의 "낸 수 / 필요 수". 어느 것도 탭을 받지 않는다.
         private static Image CreateQuestCell(
             Transform parent, string name, Vector2 position, Vector2 size,
-            Sprite iconSprite, float iconSize, Color textColor, out Image icon, out TextMeshProUGUI count)
+            Sprite iconSprite, float iconSize, Color textColor, out Image icon, out TextMeshProUGUI count, out Image stamp)
         {
             Image plate = CreatePlateImage(parent, name);
             plate.raycastTarget = false;
@@ -2498,6 +2587,14 @@ namespace CatGames.CatVillage.Editor
             count = CreateText(plate.transform, "Count", QuestEmptyProgress, QuestFontSize, textColor,
                 new Vector2(QuestCountX, 0f), new Vector2(QuestCountWidth, QuestCountHeight));
             count.alignment = TextAlignmentOptions.MidlineLeft;
+
+            stamp = CreateImage(plate.transform, "Stamp", Color.white);
+            stamp.sprite = UiKit.LoadActionIcon(UiKit.ActionPaw);
+            stamp.preserveAspect = true;
+            stamp.raycastTarget = false;
+            Place(stamp.rectTransform, new Vector2(QuestStampX, 0f), Vector2.one * QuestStampSize);
+            stamp.rectTransform.localRotation = Quaternion.Euler(0f, 0f, QuestStampTilt);
+            stamp.gameObject.SetActive(false);
             return plate;
         }
 
@@ -3129,7 +3226,9 @@ namespace CatGames.CatVillage.Editor
             // 음량 (M10e S4). 켠 칸의 수는 창이 열릴 때 SettingsPanel 이 기기 설정에서 읽어 칠한다.
             SetObject(panel, "_music", CreateVolumeRow(window.transform, SettingsMusicName, TextKeys.SettingsMusic, languageY));
             SetObject(panel, "_sfx", CreateVolumeRow(window.transform, SettingsSfxName, TextKeys.SettingsSfx, handY));
-            SetObject(panel, "_vibration", CreateToggleRow(window.transform, SettingsVibrationName, TextKeys.SettingsVibration, vibrationY));
+            SetObject(panel, "_vibration", CreateToggleRow(
+                window.transform, SettingsVibrationName, TextKeys.SettingsVibration, new Vector2(SettingsVolumeX, vibrationY), SettingsVolumeWidth,
+                SettingsVolumeLabelLeft, SettingsToggleLabelWidth, SettingsToggleX));
 
             // 타이틀로 (M10d R4, Game 만). 확인 창은 Game 의 빌더가 설정 창보다 뒤에 만들어 잇는다.
             var frames = new List<Object> { divider.rectTransform };
@@ -3140,6 +3239,10 @@ namespace CatGames.CatVillage.Editor
                     new Vector2(SettingsTitleButtonX, SettingsTitleButtonY + lift), titleSize);
                 EnsureHitSize(titleButton.targetGraphic, titleSize);
                 SetObject(panel, "_titleButton", titleButton);
+                SetObject(panel, "_guide", CreateToggleRow(
+                    window.transform, SettingsGuideName, TextKeys.SettingsGuide,
+                    new Vector2(SettingsGuideLeft + SettingsGuideWidth * 0.5f, SettingsTitleButtonY + lift), SettingsGuideWidth,
+                    -SettingsGuideWidth * 0.5f, SettingsLanguageLabelWidth, (SettingsGuideWidth - SettingsToggleWidth) * 0.5f));
             }
             else
             {
@@ -3178,7 +3281,7 @@ namespace CatGames.CatVillage.Editor
             Place((RectTransform)rowObject.transform, new Vector2(SettingsVolumeX, y), new Vector2(SettingsVolumeWidth, MinHitSize));
             var volume = rowObject.AddComponent<SettingVolume>();
 
-            CreateSoundLabel(rowObject.transform, key, SettingsVolumeLabelWidth);
+            CreateRowLabel(rowObject.transform, key, SettingsVolumeLabelLeft, SettingsVolumeLabelWidth);
             Button less = CreateVolumeButton(rowObject.transform, "LessButton", SettingsVolumeLessX, false);
             Button more = CreateVolumeButton(rowObject.transform, "MoreButton", SettingsVolumeMoreX, true);
             var pips = new List<Object>();
@@ -3202,13 +3305,14 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 켜고 끄는 줄 하나: 글자와 스위치. 줄 전체가 단추이고 눌림은 스위치가 어두워져 보인다. 움직임은 공통 패키지의 SettingToggle 이 맡는다.
-        private static SettingToggle CreateToggleRow(Transform window, string name, string key, float y)
+        private static SettingToggle CreateToggleRow(
+            Transform window, string name, string key, Vector2 position, float width, float labelLeft, float labelWidth, float switchX)
         {
             UiStyle style = UiStyle.Current;
             Image row = CreateImage(window, name, new Color(1f, 1f, 1f, 0f));
             row.raycastTarget = true;
-            Place(row.rectTransform, new Vector2(SettingsVolumeX, y), new Vector2(SettingsVolumeWidth, MinHitSize));
-            CreateSoundLabel(row.transform, key, SettingsToggleLabelWidth);
+            Place(row.rectTransform, position, new Vector2(width, MinHitSize));
+            CreateRowLabel(row.transform, key, labelLeft, labelWidth);
 
             // 버튼과 같은 갈색 테: 판의 테는 옅은 베이지라 바탕의 색과 함께 물든다. 테의 색으로 칠한 조금 큰 판을 밑에 깐다.
             var trackSize = new Vector2(SettingsToggleWidth, SettingsToggleHeight);
@@ -3217,13 +3321,13 @@ namespace CatGames.CatVillage.Editor
             rim.raycastTarget = false;
             rim.pixelsPerUnitMultiplier = style.SmallRadius / (rimSize.y * 0.5f);
             rim.color = style.Line;
-            Place(rim.rectTransform, new Vector2(SettingsToggleX, 0f), rimSize);
+            Place(rim.rectTransform, new Vector2(switchX, 0f), rimSize);
 
             Image track = CreatePlateImage(row.transform, "Track");
             track.raycastTarget = false;
             track.pixelsPerUnitMultiplier = style.SmallRadius / (SettingsToggleHeight * 0.5f);
             track.color = style.Accent;
-            Place(track.rectTransform, new Vector2(SettingsToggleX, 0f), trackSize);
+            Place(track.rectTransform, new Vector2(switchX, 0f), trackSize);
 
             Image knob = CreateImage(track.transform, "Knob", Color.white);
             knob.sprite = UiKit.Load(UiKit.HudDisc);
@@ -3241,11 +3345,11 @@ namespace CatGames.CatVillage.Editor
             return toggle;
         }
 
-        // 오른쪽 열의 줄의 이름. 폭이 달라도 왼변이 같다.
-        private static void CreateSoundLabel(Transform row, string key, float width)
+        // 줄 하나의 이름. 폭이 달라도 왼변이 같다.
+        private static void CreateRowLabel(Transform row, string key, float left, float width)
         {
             CreateLocalizedText(row, "Label", key, SettingsLanguageLabelFontSize, UiStyle.Current.Text,
-                new Vector2(SettingsVolumeLabelLeft + width * 0.5f, 0f), new Vector2(width, SettingsHeaderHeight)).alignment = TextAlignmentOptions.Left;
+                new Vector2(left + width * 0.5f, 0f), new Vector2(width, SettingsHeaderHeight)).alignment = TextAlignmentOptions.Left;
         }
 
         // 창의 내용을 창의 가운데 대신 윗변에 매단다. 보이는 자리는 그대로이고, 창의 높이가 바뀌어도 윗변에서의 거리가 같다.
@@ -3275,7 +3379,8 @@ namespace CatGames.CatVillage.Editor
 
         // 화면 아래 가운데에 잠깐 뜨는 안내. Notice 는 늘 켜져 버스를 듣고, 글자가 든 Plate 만 꺼진 채로 저장한다. 어느 것도 탭을 가리지 않는다.
         // 축제의 설정은 전날 안내의 글자(축제의 이름)를 읽는 데 쓴다.
-        private static NoticeHud CreateNotice(Transform parent, GameSettings gameSettings, FestivalSettings festivalSettings)
+        private static NoticeHud CreateNotice(
+            Transform parent, GameSettings gameSettings, FestivalSettings festivalSettings, GuideSettings guideSettings)
         {
             var noticeObject = new GameObject("Notice", typeof(RectTransform));
             noticeObject.transform.SetParent(parent, false);
@@ -3301,6 +3406,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(hud, "_label", label);
             SetObject(hud, "_settings", gameSettings);
             SetObject(hud, "_festival", festivalSettings);
+            SetObject(hud, "_guide", guideSettings);
 
             plate.gameObject.SetActive(false);
             return hud;

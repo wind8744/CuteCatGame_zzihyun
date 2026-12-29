@@ -6,6 +6,7 @@ using CatGames.CatVillage.Data;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
+using CatGames.Core.Settings;
 
 namespace CatGames.CatVillage.Gameplay
 {
@@ -51,6 +52,7 @@ namespace CatGames.CatVillage.Gameplay
         private readonly FollowTrail _trail = new FollowTrail();
         private EventBus _bus;
         private SaveSystem _saves;
+        private DeviceSettings _device;
         private PetRoster _roster;
 
         // 오브젝트마다 지금 놓인 역할. Hidden 이면 그 오브젝트는 꺼져 있고, 아니면 켜져 있다 (언제나 함께 바꾼다).
@@ -147,6 +149,12 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>종의 수.</summary>
         public int PetCount => _roster.Count;
 
+        /// <summary>index 번째 종의 id.</summary>
+        public string GetPetId(int index)
+        {
+            return _roster.GetId(index);
+        }
+
         /// <summary>함께 다니도록 고른 종의 id. 없으면 빈 글자. 시무룩해서 집에 있어도 그 id 다.</summary>
         public string CompanionId =>
             _roster.CompanionIndex == PetRoster.NoPet ? string.Empty : _roster.GetId(_roster.CompanionIndex);
@@ -179,6 +187,7 @@ namespace CatGames.CatVillage.Gameplay
         {
             _bus = Services.Get<EventBus>();
             _saves = Services.Get<SaveSystem>();
+            Services.TryGet(out _device);
             _roster = CreateRoster();
             _roles = new Role[_roster.Count];
             _cells = new Vector2Int[_roster.Count];
@@ -324,6 +333,14 @@ namespace CatGames.CatVillage.Gameplay
                 && FindPetAt(region, cell, PetRoster.NoPet) >= 0
                 && !region.TryGetPortalAt(cell, out _)
                 && !region.TryGetInteractableAt(cell, out _);
+        }
+
+        /// <summary>지금 지역의 그 칸에 서 있는 것이 아직 친구가 아닌 야생의 것이면 true (안내의 한 줄이 묻는다, M10f S6). 할당이 없다.</summary>
+        public bool IsWildAt(Vector2Int cell)
+        {
+            Region region = _world.CurrentRegion;
+            int index = region == null ? PetRoster.NoPet : FindPetAt(region, cell, PetRoster.NoPet);
+            return index != PetRoster.NoPet && _roles[index] == Role.Wild;
         }
 
         /// <summary>
@@ -1198,12 +1215,16 @@ namespace CatGames.CatVillage.Gameplay
 
         // 후보 칸의 순서로 빈 첫 칸을 고른다. 후보가 전부 찼으면 격자의 순서로 앉지 않는 칸을 뺀 빈 첫 칸이다. 그래도 없으면 false.
         // 함께 다니는 것이 지금 선 칸도 피한다 (방금까지 거기 앉아 있다가 그 자리에서 따라오기 시작했을 수 있다). 이미 앉은 자리는 동반이 지나가도 그대로다.
+        // 후보의 차례는 조작 손을 따른다 (M10g 고침. PetSettings.GetHomeSpot): 고를 때의 손만 본다. 이미 앉은 친구는 PaintAll 이 옮기지 않으므로
+        // 집 안에서 손을 바꿔도 눈앞에서 옮겨 앉지 않고, 다음에 집에 들 때 새 차례로 앉는다. 자리는 저장하지 않는다.
+        // 왼손의 차례는 처음 집에서만 쓴다 (PetSettings.HomeSpotsLeftWidth): 넓힌 집의 서쪽 아래는 버튼 밑이다.
         private bool TryPickHomeCell(Region region, int self, out Vector2Int cell)
         {
             int spotCount = _settings.HomeSpotCount;
+            bool isLeftHanded = _device != null && _device.IsLeftHanded && region.WalkGrid.Width <= _settings.HomeSpotsLeftWidth;
             for (int i = 0; i < spotCount; i++)
             {
-                Vector2Int spot = _settings.GetHomeSpot(i);
+                Vector2Int spot = _settings.GetHomeSpot(i, isLeftHanded);
                 if (IsFreeHomeCell(region, spot, self) && FindPetAt(region, spot, self) < 0)
                 {
                     cell = spot;

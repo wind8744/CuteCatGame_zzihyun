@@ -5,6 +5,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using UnityEngine.UI;
@@ -629,14 +630,17 @@ namespace CatGames.CatVillage.Tests
             Assert.GreaterOrEqual(picture.xMin - outline.xMin, PicturePaddingAtLeast, "꺾쇠가 주민의 왼변에 붙었다");
             Assert.GreaterOrEqual(outline.xMax - picture.xMax, PicturePaddingAtLeast, "꺾쇠가 주민의 오른변에 붙었다");
             Assert.GreaterOrEqual(outline.yMax - picture.yMax, PicturePaddingAtLeast, "꺾쇠가 주민의 머리에 붙었다");
+            // M10f 고침 6: 한 정렬 순서에서 꺾쇠 묶음의 y 가 앞뒤를 정한다. 발보다 위(뒤)면 뒤다.
             int residentOrder = resident.GetComponentInChildren<SpriteRenderer>().sortingOrder;
-            SpriteRenderer[] corners = mark.GetComponentsInChildren<SpriteRenderer>(true);
-            Assert.IsNotEmpty(corners, "꺾쇠 그림이 없다");
-            for (int i = 0; i < corners.Length; i++)
+            SortingGroup[] rows = mark.GetComponentsInChildren<SortingGroup>(true);
+            Assert.AreEqual(2, rows.Length, "꺾쇠의 두 줄이 없다");
+            for (int i = 0; i < rows.Length; i++)
             {
-                Assert.Less(corners[i].sortingOrder, residentOrder, "꺾쇠가 주민 앞에 그려진다");
-                Assert.Less(corners[i].sortingOrder, Player.GetComponentInChildren<SpriteRenderer>().sortingOrder, "꺾쇠가 플레이어 앞에 그려진다");
+                Assert.AreEqual(residentOrder, rows[i].sortingOrder, "꺾쇠와 주민의 정렬 순서");
+                Assert.Greater(rows[i].transform.position.y, resident.transform.position.y, "꺾쇠가 주민 앞에 그려진다");
+                Assert.Greater(rows[i].transform.position.y, Player.transform.position.y, "꺾쇠가 플레이어 앞에 그려진다");
             }
+
             Rect cell = region.CellArea(_belowShop);
             Assert.IsFalse(
                 Mathf.Abs(mark.Area.yMax - cell.yMax) < AreaTolerance && Mathf.Abs(mark.Area.xMin - cell.xMin) < AreaTolerance,

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using static CatGames.CatVillage.Editor.EditorAssetUtil;
@@ -36,9 +37,10 @@ namespace CatGames.CatVillage.Editor
         private const float ArmEnd = 33f;
         private const int Supersample = 4;
 
-        // 바닥 층: 흙(2)·작물(3)·바닥 장식(4) 위, 서 있는 것(고양이·주민·좌판, 9) 아래 (M10d R2). 고양이가 선 칸이나 그 옆 칸을 골라도
-        // 꺾쇠가 고양이의 얼굴을 덮지 않고, 주민·시설의 꺾쇠는 그림 뒤에 깔려 실루엣을 자르지 않는다.
-        internal const int MarkSortingOrder = PaintedArtRules.CharacterSortingOrder - 1;
+        // 서 있는 것(고양이·작물·시설, 9)과 한 순서다 (M10f 고침 6). 아래 둘과 위 둘을 따로 묶어 ActionTargetMark 가 묶음의 y 로 앞뒤를 정한다:
+        // 한 층 아래에 두면 옆 칸의 큰 작물과 대상 뒤의 집이 꺾쇠를 덮고, 한 층 위에 두면 꺾쇠가 고양이의 얼굴을 덮는다.
+        internal const int MarkSortingOrder = PaintedArtRules.CharacterSortingOrder;
+        private static readonly string[] s_rowNames = { "Bottom", "Top" };
 
         // 크림 속과 갈색 겉선 (UI 키트의 크림·테와 같은 계열).
         private static readonly Color32 s_fill = new Color32(255, 247, 226, 255);
@@ -91,11 +93,22 @@ namespace CatGames.CatVillage.Editor
             markObject.transform.SetParent(parent, false);
             var mark = markObject.AddComponent<ActionTargetMark>();
 
+            var rows = new List<Object>();
+            for (int i = 0; i < s_rowNames.Length; i++)
+            {
+                var rowObject = new GameObject(s_rowNames[i]);
+                rowObject.transform.SetParent(markObject.transform, false);
+                rowObject.AddComponent<SortingGroup>().sortingOrder = MarkSortingOrder;
+                rows.Add(rowObject.transform);
+            }
+
+            // 꺾쇠의 차례는 왼쪽 아래, 오른쪽 아래, 왼쪽 위, 오른쪽 위다: 앞의 둘이 아래 줄이다.
+            int columns = s_cornerNames.Length / s_rowNames.Length;
             var corners = new List<Object>();
             for (int i = 0; i < s_cornerNames.Length; i++)
             {
                 var cornerObject = new GameObject(s_cornerNames[i]);
-                cornerObject.transform.SetParent(markObject.transform, false);
+                cornerObject.transform.SetParent((Transform)rows[i / columns], false);
                 var renderer = cornerObject.AddComponent<SpriteRenderer>();
                 renderer.sprite = corner;
                 renderer.sortingOrder = MarkSortingOrder;
@@ -108,6 +121,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(mark, "_pets", pets);
             SetObject(mark, "_settings", controls);
             SetObjectArray(mark, "_corners", corners);
+            SetObjectArray(mark, "_rows", rows);
             return mark;
         }
 
