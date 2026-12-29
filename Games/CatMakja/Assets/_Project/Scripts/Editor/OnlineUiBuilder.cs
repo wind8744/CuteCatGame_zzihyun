@@ -25,7 +25,7 @@ namespace CatGames.CatMakja.Editor
         private const string FxGroup = "Fx";
 
         // 이모트 줄: 화면 아래 가운데. 카드 (가장 낮은 것이 교대 카드, 아래에서 380) 밑이고 홈 표시줄 위다.
-        // 조작 단추가 화면에 남는 구간 (전반 끝, 경기 끝) 에는 그 위로 올린다 (밀치기 단추의 게이지 고리가 400 까지, 스틱의 길잡이가 그 조금 위까지다).
+        // 조작 단추가 화면에 남는 구간 (전반 끝) 에는 그 위로 올린다 (밀치기 단추의 게이지 고리가 400 까지, 스틱의 길잡이가 그 조금 위까지다).
         private const float RowY = 196f;
         private const float FieldRowY = 520f;
         private const float ButtonGap = 164f;

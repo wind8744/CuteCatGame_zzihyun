@@ -145,6 +145,16 @@ namespace CatGames.CatMakja.UI
             return stage == MatchStage.Sweep || stage == MatchStage.Prep || stage == MatchStage.Run || stage == MatchStage.HalfEnd || stage == MatchStage.MatchEnd;
         }
 
+        /// <summary>
+        /// 그 순간에 이 사람의 조작 그림이 보이는가. 온라인 경기의 끝에서는 거둔다: 가운데 아래에 승패의 글이 서므로,
+        /// 이모트 줄이 조작의 위가 아니라 카드 때의 아래 자리에 서야 글을 가리지 않는다 (곧 뜨는 결과 카드의 줄과 같은 자리다).
+        /// </summary>
+        public static bool ShowsControls(in MatchFrame frame)
+        {
+            bool isYielding = frame.Stage == MatchStage.MatchEnd && frame.CanEmote;
+            return ShowsControls(frame.Stage) && !frame.IsResting && !isYielding;
+        }
+
         private void ShowArt(float shown, bool hasItem)
         {
             _shown = shown;
@@ -162,7 +172,7 @@ namespace CatGames.CatMakja.UI
                 SetLocked(_isPaused || _isResting);
             }
 
-            bool isShown = !_isPaused && !_isResting && ShowsControls(frame.Stage);
+            bool isShown = !_isPaused && ShowsControls(frame);
 
             // 카드가 덮을 때는 곧바로 감춘다 (카드 위에 남은 단추가 눌릴 것처럼 보인다). 돌아올 때만 스르르 나타난다.
             float shown = isShown ? Mathf.MoveTowards(_shown, 1f, _showPerSecond * ScreenClock.Delta) : 0f;

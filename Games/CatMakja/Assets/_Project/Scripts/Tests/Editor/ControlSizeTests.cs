@@ -92,6 +92,15 @@ namespace CatGames.CatMakja.Tests.Editor
         }
 
         [Test]
+        public void Controls_YieldToTheEmoteRow_OnlyAtTheEndOfAnOnlineMatch()
+        {
+            Assert.IsTrue(MatchControls.ShowsControls(new MatchFrame { Stage = MatchStage.MatchEnd }), "혼자 하는 경기의 끝은 그대로다");
+            Assert.IsFalse(MatchControls.ShowsControls(new MatchFrame { Stage = MatchStage.MatchEnd, CanEmote = true }), "온라인의 끝에는 승패의 글 아래에 이모트 줄이 선다");
+            Assert.IsTrue(MatchControls.ShowsControls(new MatchFrame { Stage = MatchStage.HalfEnd, CanEmote = true }), "전반 끝에는 곧 다시 쥔다");
+            Assert.IsFalse(MatchControls.ShowsControls(new MatchFrame { Stage = MatchStage.Run, IsResting = true }), "쉬는 사람에게는 조작이 없다");
+        }
+
+        [Test]
         public void ResultItem_Next_SkipsLockedOnes_AndWrapsAround()
         {
             const int count = 5;

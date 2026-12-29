@@ -8,7 +8,7 @@ description: CatGames 게임을 iOS 시뮬레이터 빌드로 만들어 직접 �
 사용자는 실제 아이폰이 없다. 기기 확인은 이것으로 한다.
 
 1. **시뮬레이터 패널을 먼저 연다.** iOS 시뮬레이터 도구의 `attach` 를 부른다 (빌드하는 동안 사용자가 볼 수 있게).
-2. **디스크를 본다.** 빌드 하나가 DerivedData 로 약 4 GB 를 쓴다. 여유가 5 GB 아래면 사용자에게 묻는다 (CLAUDE.md §10).
+2. **디스크를 본다.** 빌드 하나가 DerivedData 로 약 4 GB 를 쓴다. 여유가 5 GB 아래면 사용자에게 묻는다 (CLAUDE.md §10). 시뮬레이터는 한꺼번에 두 대까지만 켠다: 메모리 16 GB 맥에서 네 대를 켜자 스왑이 디스크 9 GB 를 다 썼다 (실측).
 3. **Xcode 프로젝트를 뽑는다.** `CatGames > Build iOS (Simulator)` (`CatGames.CatVillage.Editor.IosBuild.BuildSimulator`). 열린 에디터가 있으면 `unity command` 로, 없으면 배치 모드 `-executeMethod` 로 부른다. 이 메뉴가 활성 플랫폼을 iOS 로 바꿨다가 되돌린다. iOS 로 바꾼 뒤 빌드해야 Addressables(현지화 표, 글꼴)가 실린다 (실측).
 4. **빌드한다.**
    ```bash

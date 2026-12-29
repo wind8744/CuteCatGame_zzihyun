@@ -621,6 +621,33 @@ namespace CatGames.CatMakja.Tests.PlayMode
             settings.SetLeftHanded(false);
         }
 
+        // 시뮬레이터에서 찾은 것 (2026-12-29): 뛴 사람의 이모트 줄이 경기 끝의 "기록을 지켰다!" 위에 서서 글을 가렸다
+        [UnityTest]
+        public IEnumerator MatchEnd_TheEmoteRow_LeavesTheVerdictReadable_AndStandsWhereTheResultCardKeepsIt()
+        {
+            yield return OpenOnline(new OnlineBedOptions { RoundTripMs = 60 });
+            yield return PlayOnlineUntil(() => Online.Stage == MatchStage.MatchEnd, "경기의 끝");
+            Assert.IsFalse(Online.IsResting, "전제: 이번 턴을 뛴 사람이다");
+            Assert.IsTrue(Online.CanEmote, "전제: 경기 끝에는 이모트를 보낸다");
+            yield return WaitUntil(() => Find(EmoteRow).GetComponent<CanvasGroup>().interactable, "경기 끝의 이모트 줄");
+            Assert.AreEqual(MatchStage.MatchEnd, Online.Stage);
+
+            string[] plates = { HudCanvas + "/Verdict/Held", HudCanvas + "/Verdict/Broken", HudCanvas + "/Verdict/Tied" };
+            var row = new List<string> { MineBubble, TheirBubble };
+            foreach (EmoteKind emote in Enum.GetValues(typeof(EmoteKind))) row.Add(EmoteRow + "/" + emote + "Button");
+            foreach (string part in row)
+            {
+                foreach (string plate in plates) Assert.IsFalse(PixelsOf(part).Overlaps(PixelsOf(plate)), part + " 이 승패의 글을 가린다: " + plate);
+            }
+
+            // 줄이 조작의 자리로 내려왔으니 조작의 그림은 거둔다
+            Assert.AreEqual(0f, Find(HudCanvas + "/ShoveArt").GetComponentInParent<CanvasGroup>().alpha, "밀치기 단추의 그림이 이모트 줄과 겹친다");
+            float y = PixelsOf(EmoteRow + "/" + EmoteKind.Meow + "Button").yMin;
+            yield return PlayOnlineToResult();
+            yield return null;
+            Assert.AreEqual(y, PixelsOf(EmoteRow + "/" + EmoteKind.Meow + "Button").yMin, 0.5f, "결과 카드가 뜰 때 이모트 줄이 튄다");
+        }
+
         [UnityTest]
         public IEnumerator Solo_TheOnlineUi_StaysAsleep_AndThePauseButtonStillPauses()
         {

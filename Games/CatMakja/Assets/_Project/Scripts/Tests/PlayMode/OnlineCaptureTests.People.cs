@@ -70,6 +70,11 @@ namespace CatGames.CatMakja.Tests.PlayMode
             yield return Emote(EmoteKind.Sad, EmoteKind.Startle);
             Save(tag + "a5_swap_emotes");
 
+            yield return PlayOnlineUntil(() => Online.Stage == MatchStage.MatchEnd, "경기의 끝");
+            for (int i = 0; i < 30; i++) StepOnline(default);
+            yield return CaptureClock.Wait(CardSettle);
+            Save(tag + "a5b_matchend_verdict");
+
             yield return PlayOnlineToResult();
             yield return CaptureClock.Wait(ResultSettle);
             yield return Emote(EmoteKind.Meow, EmoteKind.Happy);

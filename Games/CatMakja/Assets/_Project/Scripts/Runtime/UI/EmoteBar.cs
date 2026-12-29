@@ -33,7 +33,7 @@ namespace CatGames.CatMakja.UI
         // 사람이 모는 고양이의 목소리 (둘 다 주인공의 몸이다)
         [SerializeField] private CatVoice _voice;
 
-        // 줄과 두 말풍선. 조작 단추가 화면에 있는 구간 (전반 끝, 경기 끝) 에는 그 위로 올라가고, 카드가 뜬 구간에는 카드 아래에 있다.
+        // 줄과 두 말풍선. 조작 단추가 화면에 있는 구간 (전반 끝) 에는 그 위로 올라가고, 카드가 뜬 구간과 경기 끝에는 아래에 있다.
         // 이들의 자리는 Safe Area 를 맞추는 쪽이 쥐고 있어, 옮길 때는 그쪽을 거친다.
         [SerializeField] private SafeAreaFitter _fitter;
         [SerializeField] private RectTransform[] _movers = Array.Empty<RectTransform>();
@@ -158,7 +158,7 @@ namespace CatGames.CatMakja.UI
         {
             _canEmote = frame.CanEmote;
             if (!_canEmote) _openFor = 0f;
-            bool isOverField = MatchControls.ShowsControls(frame.Stage) && !frame.IsResting;
+            bool isOverField = MatchControls.ShowsControls(frame);
             if (isOverField == _isOverField) return;
 
             // 사라지는 중에는 옮기지 않는다 (카드가 닫힐 때 옅어지는 줄과 떠 있던 말풍선이 화면 가운데로 튀지 않게). 줄이 떠야 할 때나 다 사라진 뒤에 옮긴다.
