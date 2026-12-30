@@ -66,6 +66,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
         private const string WelcomeRugId = "WelcomeRug";
+        private const string CatnipPillowId = "CatnipPillow";
 
         private const int ItemCount = 62;
 
@@ -193,12 +194,25 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void Settings_RestDelay_OutlastsLinesAndPrecedesLateHint()
+        {
+            var controls = AssetDatabase.LoadAssetAtPath<ControlSettings>(PlaceholderScenes.ControlSettingsAssetPath);
+            var game = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Data/SO_GameSettings_Main.asset");
+            var guide = AssetDatabase.LoadAssetAtPath<GuideSettings>("Assets/_Project/Data/SO_GuideSettings_Main.asset");
+
+            // 떠 있는 글을 읽는 사이에는 눕지 않는다. 늦은 힌트가 올 때는 이미 쉬고 있다 (힌트에 놀라 눕는 것처럼 보이지 않는다).
+            Assert.Greater(controls.RestDelaySeconds, game.HintSeconds, "안내의 한 줄이 떠 있는 동안 눕는다");
+            Assert.Greater(controls.RestDelaySeconds, game.NoticeSeconds, "알림이 떠 있는 동안 눕는다");
+            Assert.Less(controls.RestDelaySeconds, guide.HintIdleSeconds, "늦은 힌트보다 늦게 눕는다");
+        }
+
+        [Test]
         public void Settings_Furniture_MatchDesignTable()
         {
             string[] ids = CreateFurnitureIds();
             bool[] walkable =
             {
-                false, false, true, false, false, false, false, false,
+                false, false, true, false, true, false, false, false,
                 false, false, false, false, false, false, false, false,
                 false, false, false, false, false, false, false, false,
                 true,
@@ -212,6 +226,7 @@ namespace CatGames.CatVillage.Editor.Tests
             };
 
             DecorSettings settings = LoadSettings();
+            var controls = AssetDatabase.LoadAssetAtPath<ControlSettings>(PlaceholderScenes.ControlSettingsAssetPath);
 
             Assert.AreEqual(FurnitureCount, settings.FurnitureCount);
             for (int i = 0; i < FurnitureCount; i++)
@@ -221,6 +236,15 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(item != null, "가구의 자리가 비어 있다: " + id);
                 Assert.AreEqual(id, item.Id, "가구의 순서나 id 가 다르다: " + Text(i));
                 Assert.AreEqual(walkable[i], settings.IsWalkable(i), id + " 를 밟을 수 있는가");
+                float feet = settings.GetRestFeet(i);
+                Assert.AreEqual(walkable[i], feet > 0f, id + " 에 쉴 때의 발의 높이가 있는가 (밟는 가구에만 있다)");
+                if (walkable[i])
+                {
+                    // 아래 칸이 벽이어도 몸이 걸치지 않고, 위 칸으로 넘어가지 않는다.
+                    Assert.Greater(feet, controls.BodyRadius, id + " 위에서 쉬는 고양이의 몸이 아래 칸에 걸친다");
+                    Assert.Less(feet, 1f - controls.BodyRadius, id + " 위에서 쉬는 고양이의 몸이 위 칸에 걸친다");
+                }
+
                 Assert.AreEqual(prices[i], settings.GetPrice(i), id + " 의 가게 값");
                 TileBase tile = settings.GetTile(i);
                 Assert.IsTrue(tile != null, id + " 에 타일이 없다");
@@ -385,7 +409,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 if (item.Kind == ItemKind.Furniture)
                 {
                     furnitureCount++;
-                    int expected = item.Id == RugId || item.Id == WelcomeRugId ? DecorLayout.WalkableItem : DecorLayout.BlockingItem;
+                    bool isWalkable = item.Id == RugId || item.Id == WelcomeRugId || item.Id == CatnipPillowId;
+                    int expected = isWalkable ? DecorLayout.WalkableItem : DecorLayout.BlockingItem;
                     Assert.AreEqual(expected, settings.GetPlacement(item.Id), item.Id + " 의 놓임");
                     Assert.GreaterOrEqual(settings.IndexOf(item.Id), 0, item.Id + " 의 번호");
                 }

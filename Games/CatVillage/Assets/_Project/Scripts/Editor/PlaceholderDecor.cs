@@ -101,6 +101,11 @@ namespace CatGames.CatVillage.Editor
         /// <summary>선물이 오는 날: 새 게임의 첫 아침. 옮기면 놓기 목표의 날도 따라간다.</summary>
         internal const int GiftDay = 2;
 
+        // 밟는 가구 위에서 쉬는 고양이의 발의 높이 (칸의 아랫변에서, 칸. M10h S6). 깔개는 앞 가장자리가 꼬리 아래로 보이고, 쿠션은 앞면이 보이며 몸이 윗면에 얹힌다.
+        // 몸의 반지름 (0.3) 보다 커야 아래 칸이 벽이어도 몸이 걸치지 않는다.
+        private const float RugRestFeet = 0.38f;
+        private const float PillowRestFeet = 0.32f;
+
         // 화풍 타일의 그림 이름: Art/Painted/Village 의 SPR_Tile_Furniture<Id>.png.
         private const string PaintedTileSpritePrefix = "/SPR_Tile_" + TileNamePrefix;
 
@@ -125,7 +130,7 @@ namespace CatGames.CatVillage.Editor
         private const string AssetExtension = ".asset";
 
         /// <summary>
-        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값. 이 순서가 꾸미기의 수치의 번호다.
+        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값, 밟는 가구면 쉴 때의 발의 높이. 이 순서가 꾸미기의 수치의 번호다.
         /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 지우지 않고 끝에만 붙인다 (지우면 저장의 그 조각이 버려진다).
         /// 파는 값은 가게의 가구면 산 값의 절반, 만든 가구면 재료의 파는 값의 합의 절반(내림)이다. 글자로 적어 두고 검증이 식과 견준다
         /// (아이템 표가 이 표를 읽으므로 재료의 값에서 계산해 넣으면 두 표가 서로를 부른다).
@@ -139,9 +144,9 @@ namespace CatGames.CatVillage.Editor
             {
                 new FurnitureSpec(ChairId, false, 150, 75),
                 new FurnitureSpec(TableId, false, 300, 150),
-                new FurnitureSpec(RugId, true, 200, 100),
+                new FurnitureSpec(RugId, true, 200, 100, restFeet: RugRestFeet),
                 new FurnitureSpec(PlantPotId, false, 250, 125),
-                new FurnitureSpec(CatnipPillowId, false, 0, 95),
+                new FurnitureSpec(CatnipPillowId, true, 0, 95, restFeet: PillowRestFeet),
                 new FurnitureSpec(FishTankId, false, 0, 16),
                 new FurnitureSpec(PumpkinLampId, false, 0, 148),
                 new FurnitureSpec(PineTreeId, false, 0, 58),
@@ -161,7 +166,7 @@ namespace CatGames.CatVillage.Editor
                 new FurnitureSpec(LeafLampId, false, FestivalPrice, FestivalSellPrice, false, true),
                 new FurnitureSpec(IceLanternId, false, FestivalPrice, FestivalSellPrice, false, true),
                 new FurnitureSpec(SnowCatId, false, FestivalPrice, FestivalSellPrice, false, true),
-                new FurnitureSpec(WelcomeRugId, true, GiftPrice, GiftSellPrice, false, false, true),
+                new FurnitureSpec(WelcomeRugId, true, GiftPrice, GiftSellPrice, false, false, true, RugRestFeet),
             };
         }
 
@@ -318,6 +323,7 @@ namespace CatGames.CatVillage.Editor
             var furnitureItems = new List<Object>();
             var tiles = new List<Object>();
             var walkable = new bool[furniture.Length];
+            var restFeet = new float[furniture.Length];
             var prices = new int[furniture.Length];
             for (int i = 0; i < furniture.Length; i++)
             {
@@ -333,6 +339,7 @@ namespace CatGames.CatVillage.Editor
             {
                 furnitureItems.Add(LoadItem(furniture[i].Id));
                 walkable[i] = furniture[i].IsWalkable;
+                restFeet[i] = furniture[i].RestFeet;
                 prices[i] = furniture[i].Price;
             }
 
@@ -364,6 +371,7 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_furniture", furnitureItems);
             SetObjectArray(settings, "_tiles", tiles);
             SetBoolArray(settings, "_walkable", walkable);
+            SetFloatArray(settings, "_restFeet", restFeet);
             SetIntArray(settings, "_prices", prices);
             SetObjectArray(settings, "_recipes", recipes);
             SetInt(settings, "_expansionPrice", ExpansionPrice);
@@ -439,6 +447,11 @@ namespace CatGames.CatVillage.Editor
                     || item.SellPrice != furniture[i].SellPrice)
                 {
                     throw Invalid("아이템 표의 가구가 종류 Furniture, 묶음 99, 시작 수량 0, 사는 값 0, 표의 파는 값이 아니다: " + id);
+                }
+
+                if (furniture[i].IsWalkable != (furniture[i].RestFeet > 0f))
+                {
+                    throw Invalid("밟는 가구에만 쉴 때의 발의 높이가 있다: " + id);
                 }
 
                 if (IsCropProduce(id))
@@ -1401,7 +1414,8 @@ namespace CatGames.CatVillage.Editor
         internal readonly struct FurnitureSpec
         {
             internal FurnitureSpec(
-                string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false, bool isFestival = false, bool isGift = false)
+                string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false, bool isFestival = false, bool isGift = false,
+                float restFeet = 0f)
             {
                 Id = id;
                 IsWalkable = isWalkable;
@@ -1410,6 +1424,7 @@ namespace CatGames.CatVillage.Editor
                 IsTrophy = isTrophy;
                 IsFestival = isFestival;
                 IsGift = isGift;
+                RestFeet = restFeet;
             }
 
             internal string Id { get; }
@@ -1431,6 +1446,9 @@ namespace CatGames.CatVillage.Editor
 
             /// <summary>선물로 받는 가구면 true (집들이 깔개). 가게의 값도 레시피도 파는 값도 없다.</summary>
             internal bool IsGift { get; }
+
+            /// <summary>그 위에서 쉬는 고양이의 발의 높이 (칸의 아랫변에서, 칸). 밟지 못하는 가구는 0 이다.</summary>
+            internal float RestFeet { get; }
 
             /// <summary>사지도 만들지도 팔지도 못하고 받기만 하는 가구 (기념 가구, 축제 가구, 선물).</summary>
             internal bool IsReward => IsTrophy || IsFestival || IsGift;

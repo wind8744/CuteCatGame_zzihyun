@@ -6,7 +6,7 @@ using CatGames.CatVillage.Gameplay;
 namespace CatGames.CatVillage.Data
 {
     /// <summary>
-    /// 집 꾸미기의 수치: 가구의 목록(타일, 밟는가, 가게의 값. 이 번호가 가게의 줄의 순서다), 레시피의 목록(이 순서가 작업대의 줄이다),
+    /// 집 꾸미기의 수치: 가구의 목록(타일, 밟는가, 쉴 때의 발의 높이, 가게의 값. 이 번호가 가게의 줄의 순서다), 레시피의 목록(이 순서가 작업대의 줄이다),
     /// 집 확장의 값과 확인이 살아 있는 시간, 첫 아침의 선물(날, 가구, 가방이 찼을 때 놓일 칸), 집의 두 지도(처음 집과 넓힌 집)의 바닥과 비워 두는 칸, 문의 칸.
     /// 지도의 칸은 빌더가 지도에서 옮겨 적는다 (지역이 떠 있지 않아도 안다). 찾는 함수는 선형 탐색이고 할당이 없다.
     /// </summary>
@@ -26,6 +26,8 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private TileBase[] _tiles = new TileBase[0];
         [Tooltip("True when the cat can walk over it, same index as the furniture.")]
         [SerializeField] private bool[] _walkable = new bool[0];
+        [Tooltip("Height of the resting cat's feet inside the cell (0 = bottom, 1 = top), same index as the furniture. 0 on furniture that cannot be walked over.")]
+        [SerializeField] private float[] _restFeet = new float[0];
         [Tooltip("Coins at the furniture stall, same index as the furniture. 0 = not sold.")]
         [SerializeField] private int[] _prices = new int[0];
         [SerializeField] private RecipeDefinition[] _recipes = new RecipeDefinition[0];
@@ -51,9 +53,9 @@ namespace CatGames.CatVillage.Data
         [SerializeField] private int _doorCellX;
         [SerializeField] private int _doorCellY;
 
-        /// <summary>가구의 수 (네 배열 가운데 가장 짧은 것의 길이).</summary>
+        /// <summary>가구의 수 (다섯 배열 가운데 가장 짧은 것의 길이).</summary>
         public int FurnitureCount =>
-            Mathf.Min(Mathf.Min(_furniture.Length, _tiles.Length), Mathf.Min(_walkable.Length, _prices.Length));
+            Mathf.Min(Mathf.Min(_furniture.Length, _tiles.Length), Mathf.Min(_walkable.Length, Mathf.Min(_restFeet.Length, _prices.Length)));
 
         /// <summary>가게에서 파는 가구의 수 (값이 1 이상인 것).</summary>
         public int ShopCount
@@ -120,6 +122,16 @@ namespace CatGames.CatVillage.Data
         {
             RequireFurniture(index);
             return _walkable[index];
+        }
+
+        /// <summary>
+        /// index 번째 가구 위에서 쉬는 고양이의 발이 칸의 아랫변에서 떨어진 높이 (칸). 그림마다 고양이가 얹힌 것으로 보이는 자리가 다르다. 밟지 못하는 가구는 0 이다.
+        /// 범위 밖이면 ArgumentOutOfRangeException.
+        /// </summary>
+        public float GetRestFeet(int index)
+        {
+            RequireFurniture(index);
+            return _restFeet[index];
         }
 
         /// <summary>index 번째 가구의 가게 값. 0 이면 가게에서 팔지 않는다. 범위 밖이면 ArgumentOutOfRangeException.</summary>

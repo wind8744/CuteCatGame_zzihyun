@@ -228,6 +228,24 @@ namespace CatGames.CatVillage.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        public static void SetFloatArray(Object target, string propertyName, float[] values)
+        {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values), target.GetType().Name + "." + propertyName);
+            }
+
+            var serialized = new SerializedObject(target);
+            SerializedProperty property = FindProperty(serialized, propertyName);
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+            {
+                property.GetArrayElementAtIndex(i).floatValue = values[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         public static void SetBoolArray(Object target, string propertyName, bool[] values)
         {
             if (values == null)

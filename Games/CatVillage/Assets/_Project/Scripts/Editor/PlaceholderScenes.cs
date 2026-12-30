@@ -1197,6 +1197,9 @@ namespace CatGames.CatVillage.Editor
             // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
             PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
 
+            // 밟는 가구 위에서 멈추면 웅크려 쉬기 (M10h S6).
+            PlaceholderPlayerCues.CreateRest(worldObject.transform, controller, worldController, decor, controls);
+
             // 넓어지는 순간의 연출 (M11 S8): 걷히는 덮개, 먼지, 반짝임, 새 동물의 등장. 밭의 모습을 입히는 쪽과 목장의 주인이 부른다.
             ExpansionCues expansionCues = PlaceholderExpansion.CreateCues(
                 worldObject.transform, expansionSettings, PlaceholderRegions.CreateSpecs(), ranchAnimals.Count, player);

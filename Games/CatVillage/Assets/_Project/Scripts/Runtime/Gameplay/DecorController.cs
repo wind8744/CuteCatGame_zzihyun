@@ -46,6 +46,9 @@ namespace CatGames.CatVillage.Gameplay
         // 빈 자리의 레시피의 줄이 켜는 값 칸의 수.
         private const int NoCostSlots = 0;
 
+        // 칸 (x, y) 의 가운데는 격자 좌표로 (x + 0.5, y + 0.5) 다.
+        private const float HalfCell = 0.5f;
+
         // 집을 넓힐지 한 번 더 묻는 확인의 열쇠. 확인하는 것이 하나라 글자도 하나다.
         private const string ExpandConfirmKey = "HomeExpansion";
 
@@ -132,6 +135,32 @@ namespace CatGames.CatVillage.Gameplay
         public bool IsReachable(Vector2Int cell)
         {
             return _layout.IsReachable(cell);
+        }
+
+        /// <summary>
+        /// 지금 지역이 집이고 그 칸에 밟는 가구가 놓여 있으면 true: 고양이가 거기서 쉴 수 있다 (M10h). spot 은 그 가구 위에서 쉬는 고양이의 발의 자리다 (가로는 칸의 가운데).
+        /// 전환 중이면 false. 아무것도 바꾸지 않고 할당이 없다.
+        /// </summary>
+        public bool TryGetRestSpot(Vector2Int cell, out Vector3 spot)
+        {
+            spot = default;
+            Region region = _world.CurrentRegion;
+            if (region == null || _world.IsTransitioning || region.Id != _worldDefinition.HomeRegion.Id
+                || !_layout.TryGetAt(cell, out DecorPiece piece) || !piece.IsWalkable)
+            {
+                return false;
+            }
+
+            // 복원이 모르는 id 를 버리므로 늘 있다.
+            int index = _settings.IndexOf(piece.ItemId);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            var feet = new Vector2(cell.x + HalfCell, cell.y + _settings.GetRestFeet(index));
+            spot = region.GridToWorld(feet, _player.transform.position.z);
+            return true;
         }
 
         /// <summary>
