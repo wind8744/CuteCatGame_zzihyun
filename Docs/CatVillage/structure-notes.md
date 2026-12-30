@@ -81,7 +81,7 @@
 - 공방 일꾼이 쉬는 까닭 (`NoRancher`, `NoIngredients`) 은 저장하지 않고 그릴 때 장부에서 읽는다 (`WorkController.GetAtelierRest`). 재료가 까닭이 아니면 쉬는 날이고, 목장 일꾼도 오늘 맡겼으면 아직 모자란 것이 아니므로 쉬는 날이다.
 - 배정의 호감도 검증은 복원이 아니라 `Start` 에서 한다 (복원은 다른 주인을 읽지 않는다). `Start` 는 모든 `Awake` 와 복원 뒤, 첫 `DayCycle.Advance`(오프라인의 날 넘김) 앞이다 (`Relaunch_ThreeDaysAwayWithWorkerBelowLevel_DismissesBeforeTheFirstSkippedDay`).
 - 일꾼의 상태("오늘 일했는가", "오늘 돈이 모자랐는가")도 날짜 둘로 적고 지우지 않는다 (`work._jobs` 의 `_workedDay`, `_unpaidDay`. 오늘과 같은가로 읽는다). 젖은 밭은 손으로 준 것과 구분되지 않아 밭에서 거꾸로 알아낼 수 없기 때문이다.
-- 정산 본문의 상자는 M8b 의 줄까지 넣은 열세 줄에 맞췄다 (`Summary_Body_FitsThirteenLinesBetweenTitleAndHint`). `DaySummary` 는 고치지 않았다: 줄을 합치지 않고 `AddCount` 로 수 줄을 더했다.
+- 정산 판의 높이는 줄 수에 맞춰 는다 (M10h `DaySummaryPanel`). 넘치면 줄의 글자만 36 에서 28 까지 줄인다. 줄은 `DaySummary` 에 `AddCount`·`AddLine` 으로 더하고 자리는 순서 값이 정한다. 번 재화는 줄이 아니라 `CoinsEarned` 다 (판의 큰 수).
 - 꺼진(`activeInHierarchy` 가 거짓) TMP 글자는 `ForceMeshUpdate()` 가 재지 않아 넘침 판정이 뜻 없이 거짓이다. 배치 테스트는 꺼진 줄과 묶음(일꾼 창의 줄과 상자)을 직접 켜고 재고 끝에 되돌린다 (`WorkLayoutTests`). 그래서 M8b 에서 보이게 된 세 줄과 상자의 배치는 M8a 에서 이미 검증됐고, M8b 는 씬의 창의 배치를 고치지 않았다.
 - 새 상호작용 대상(일꾼 게시판)도 화덕과 같은 "지금 막힌 칸의 프리팹 대상"이다 (`WorkBoard` → `WorkBoardRequested`). `PlayerController` 와 탭의 우선순위는 M8a 에서 바뀌지 않았다. 화덕처럼 "집에 정확히 하나, 다른 지역에는 없다"를 빌더가 직접 센다.
 - 일꾼의 돌봄은 장부의 `TakeProduct`(주운 날을 적지 않는 `Collect`)와 `Tend` 다. `Collected` 는 플레이어가 주운 수라 일꾼이 거둔 것은 들어가지 않는다 (`Sleep_AfterWorkerCollected_SummaryHasNoCollectedLine`). 거두기 전에 상자의 자리를 본다 (거둔 것은 되돌릴 수 없다). 자리가 없어 못 거둔 것은 땅에 남는다.
@@ -164,3 +164,7 @@
 - (M10f 작물 그림) 작물 타일은 `Painted/Village` 의 `TILE_Crop<작물>_<단계>` 다. 빌드는 `PaintedArtBuilder` 가 먼저, `PlaceholderWorldBuilder` 가 나중이다 (타일이 없으면 뒤의 것이 멈춘다). 작물을 더하면 `make_crops.py` 와 `PaintedArt.json` 에 네 단계를 함께 넣는다.
 - (M10f 고침 6) **서 있는 것은 모두 정렬 순서 9 이고 y 로 앞뒤를 가린다**: 고양이, 주민, 동물, 시설, 작물, 대상의 꺾쇠. 바닥에 놓인 것 (흙 2, 가구·채집물·산출물·찌 4, 덮개 5) 은 그 아래다. 작물 타일맵은 `Individual` 이고 앞뒤의 줄은 `tileAnchor.y` (`PlaceholderRegions.FarmCropsLine`) 다. 앵커를 내리면 그림도 내려간다. 줄은 칸의 가운데 (고양이의 발) 바로 아래다. 줄만 밑동에 두면 고양이의 눈을 작물이 덮는다 (`DepthOrderTests`). 꺾쇠의 줄은 `ActionTargetMark.SortRows` 가 정한다. 화면의 작물 하나가 드로우콜 하나다.
 - (M10f 고침 6) 가리킴 (`GuidePointer`) 은 고양이의 자리를 `Transform` 으로만 안다 (`_cat`, 빌더가 넣는다). 고양이가 덮는 크기가 바뀌면 `_catArea` 도 맞춘다.
+- (M10h) 잠·억지 잠·그동안은 `DayCycle.ShowSummaryAsync` 하나로 끝난다. 검은 막 안에서 `NightBackdrop` 을 덮고 날을 넘기고 저장한 뒤에 막을 걷는다. 밤을 걷는 것과 고양이를 깨우는 것은 `RunFlow` 의 finally 하나가 보장한다.
+- (M10h, 실측) 캔버스 뿌리의 `CanvasGroup` 알파가 0 이면 `ignoreParentGroups` 인 자식까지 그려지지 않는다. HUD 는 요소마다의 묶음으로 끈다. HUD 에 요소를 더하면 `NightBackdrop._hud` 의 목록에도 더한다 (시험이 본다).
+- (M10h) 잠깐 떴다 사라지는 것은 `HudShownChanged` 를 듣고 가려진 동안 시간을 멈춘다 (안내, "+N").
+- (M10h) 쉬는 고양이 (`PlayerRest`) 는 `LateUpdate` 에서 판정한다: 그 프레임의 걷기와 동작이 끝난 뒤라 입력을 늦추지 않는다. 밟는 가구를 더하면 `PlaceholderDecor` 에 쉴 때의 발 높이도 적는다. `IA_Gameplay` 에 액션을 더한 뒤에는 빌더를 두 번 돌린다 (처음에는 `P_CatPlayer` 의 참조 번호가 흔들린다).
