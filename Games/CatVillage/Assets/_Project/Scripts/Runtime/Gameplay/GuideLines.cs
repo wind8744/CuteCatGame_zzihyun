@@ -82,7 +82,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
             _queue = new GuideLineQueue(_settings.LineGapSeconds);
             _places = new Vector3[_settings.LineCount];
-            _rows = new int[(int)GuideLineKind.Sleep + 1];
+            _rows = new int[(int)GuideLineKind.Rearrange + 1];
             Array.Fill(_rows, GuideLineQueue.NoRow);
             for (int i = 0; i < _settings.LineCount; i++)
             {
@@ -255,9 +255,10 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 지금이 아니면 뜻이 없는 줄: 느낌표의 뜻은 첫 입질 전에, 못 자란다는 말은 심기 전에 들어야 한다. 앞의 줄을 읽은 뒤의 틈을 기다리지 않는다.
+        // 다시 집는 법도 그렇다: 놓은 그 자리에서만 맞는데 첫 아침에는 전날 밤 (잠의 줄) 의 틈이 남아 있어, 기다리면 문을 나선 뒤다 (M10h 의 자동 주행).
         private static bool IsUrgent(GuideLineKind kind)
         {
-            return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd;
+            return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd || kind == GuideLineKind.Rearrange;
         }
 
         // 일어난 그 자리의 이야기인 줄. 나머지는 상태를 따라가거나 (Follow) 그날 내내, 또는 할 때까지 어디서든 맞다 (비, 축제 전날, 산 가구, 일꾼).
@@ -275,6 +276,7 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Kitchen:
                 case GuideLineKind.Craft:
                 case GuideLineKind.Ranch:
+                case GuideLineKind.Rearrange:
                     return true;
                 default:
                     return false;
@@ -384,6 +386,7 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Kitchen:
                     return _cooking.FedDay > NoDay;
                 case GuideLineKind.Furniture:
+                case GuideLineKind.Rearrange:
                     return _decor.PieceCount > 0;
                 case GuideLineKind.Craft:
                     return HasCrafted();
@@ -493,6 +496,13 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return false;
+        }
+
+        // 줄을 섰거나 안내 판에 맡긴 채다.
+        private bool IsWaiting(GuideLineKind kind)
+        {
+            int row = _rows[(int)kind];
+            return row != GuideLineQueue.NoRow && (_queue.IsWanted(row) || _queue.Given == row);
         }
 
         private bool HasSeen(GuideLineKind kind)
@@ -788,6 +798,12 @@ namespace CatGames.CatVillage.Gameplay
             if (message.IsPlaced)
             {
                 MarkDone(GuideLineKind.Furniture);
+                Want(GuideLineKind.Rearrange);
+            }
+            else if (!IsWaiting(GuideLineKind.Rearrange))
+            {
+                // 스스로 집어 봤다. 기다리는 중이면 둔다: 놓자마자 또 눌러 되집힌 사람에게는 바로 그 설명이다.
+                MarkDone(GuideLineKind.Rearrange);
             }
         }
 

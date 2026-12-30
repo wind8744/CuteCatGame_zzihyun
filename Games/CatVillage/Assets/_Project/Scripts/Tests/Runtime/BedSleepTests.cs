@@ -281,7 +281,9 @@ namespace CatGames.CatVillage.Tests
         {
             Now = StartUnixSeconds;
             Vector2Int stand = path == SleepPath.Self ? _rightCell : _elsewhere;
-            yield return LoadHome(true, stand, null);
+
+            // 가방을 심는다: 심지 않은 섹션은 앞의 저장에서 남아, 두 번째 하루가 첫 번째 하루의 선물까지 들고 시작한다.
+            yield return LoadHome(true, stand, PlayModeTestHelpers.StarterInventoryJson(0));
             string file = PlayModeTestHelpers.SaveFilePath(SaveDirectory);
             if (!hasSpot)
             {
@@ -306,6 +308,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 뜸");
             Assert.AreEqual(hasSpot, Cat().IsPictureHidden, "전제: 자는 자리가 있을 때만 침대 안이다");
             saved[0] = File.ReadAllBytes(file);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.WelcomeRugItemId), "전제: 두 하루가 같은 가방에서 시작해 첫 아침의 선물이 하나다");
             yield return DismissSummary();
 
             // 깨어난 뒤의 상태 (자리, 그 밖의 섹션) 를 한 번 더 담는다. 내용이 같으면 파일은 그대로다.

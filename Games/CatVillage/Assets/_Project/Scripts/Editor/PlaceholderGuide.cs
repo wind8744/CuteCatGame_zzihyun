@@ -29,6 +29,9 @@ namespace CatGames.CatVillage.Editor
         // 줍기를 배운 날부터 이틀. 들의 꽃이 처음 가방에 들어오는 때다 (결정 200).
         private const int GiftLastDay = 4;
 
+        // 선물이 온 아침부터 이틀 (M10h). 그 안에 놓지 않았으면 조용히 지나간다.
+        private const int FurnishDays = 2;
+
         private const float PointerStep = 0.25f;
         private const float PointerSwitchCells = 1f;
 
@@ -92,6 +95,7 @@ namespace CatGames.CatVillage.Editor
                 Opening("water", GuideGoalKind.Water, 0, ActionKind.Water),
                 Opening("ship", GuideGoalKind.Ship, 0, ActionKind.Ship),
                 Opening("sleep", GuideGoalKind.Sleep, 0, ActionKind.Sleep),
+                Once("furnish", GuideGoalKind.Furnish, ActionKind.Place, PlaceholderDecor.GiftDay, PlaceholderDecor.GiftDay + FurnishDays - 1),
                 Opening("waterAgain", GuideGoalKind.WaterAgain, 0, ActionKind.Water),
                 Opening("buySeeds", GuideGoalKind.BuySeeds, 0, ActionKind.Open),
                 Once("greet", GuideGoalKind.Greet, ActionKind.Talk),
@@ -123,6 +127,8 @@ namespace CatGames.CatVillage.Editor
                 new GuideLine("fishing", GuideLineKind.Fishing),
                 new GuideLine("seasonEnd", GuideLineKind.SeasonEnd),
                 new GuideLine("pet", GuideLineKind.Pet),
+                // 놓은 자리에서만 맞는 말이다. 놓으면 다음 목표가 문을 가리켜 지도의 줄도 곧바로 선다.
+                new GuideLine("rearrange", GuideLineKind.Rearrange),
                 new GuideLine("map", GuideLineKind.Map),
                 new GuideLine("festival", GuideLineKind.Festival),
                 new GuideLine("rain", GuideLineKind.Rain),

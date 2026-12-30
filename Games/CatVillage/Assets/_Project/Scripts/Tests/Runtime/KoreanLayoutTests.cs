@@ -462,12 +462,13 @@ namespace CatGames.CatVillage.Tests
                         TextKeys.NoticeGuideWalk, TextKeys.NoticeGuideAway, TextKeys.NoticeGuideHarvest, TextKeys.NoticeGuidePlant, TextKeys.NoticeGuideWater,
                         TextKeys.NoticeGuideBox, TextKeys.NoticeGuideSleep, TextKeys.NoticeGuideShop, TextKeys.NoticeGuideNeighbor,
                         TextKeys.NoticeGuideBoard, TextKeys.NoticeGuideCrop, TextKeys.NoticeGuideForage, TextKeys.NoticeGuideFish,
+                        TextKeys.NoticeGuidePlace, TextKeys.NoticeGuidePickFurniture,
                         TextKeys.NoticeGuideGift,
                         TextKeys.GuideLine("fishing"), TextKeys.GuideLine("seasonEnd"), TextKeys.GuideLine("pet"), TextKeys.GuideLine("map"),
                         TextKeys.GuideLine("festival"), TextKeys.GuideLine("rain"), TextKeys.GuideLine("repeat"), TextKeys.GuideLine("offline"),
                         TextKeys.GuideLine("neighbor"), TextKeys.GuideLine("gift"), TextKeys.GuideLine("board"), TextKeys.GuideLine("forage"),
                         TextKeys.GuideLine("ranch"), TextKeys.GuideLine("almanac"), TextKeys.GuideLine("kitchen"), TextKeys.GuideLine("furniture"),
-                        TextKeys.GuideLine("craft"), TextKeys.GuideLine("worker"), TextKeys.GuideLine("sleep"),
+                        TextKeys.GuideLine("craft"), TextKeys.GuideLine("worker"), TextKeys.GuideLine("sleep"), TextKeys.GuideLine("rearrange"),
                     };
                     return One(NoticePath, Texts(table, keys));
                 }

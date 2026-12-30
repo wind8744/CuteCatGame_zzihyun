@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.UI
     /// <summary>
     /// 하루의 정산과 "그동안" 의 크림 판 (M10h S4). 위에서부터 제목, 첫 줄(잠든 시각, 억지 잠, 지난 날 수), 번 재화(번 날에만), 줄들, 닫는 법이다.
     /// 뜨고 기다리고 닫히는 일은 같은 오브젝트의 ModalPanel 이 하고 (화면 어디든 누르면 닫힌다), 여기는 글을 채우고 판의 높이를 내용에 맞춘다.
-    /// 판이 Safe Area 의 높이를 넘으면 줄들의 글자만 줄인다. 줄이 하나도 없는 날은 "푹 쉬었어요." 를 가운데에 둔다.
+    /// 판이 Safe Area 의 높이를 넘으면 줄들의 글자만 줄인다. 세는 줄이 하나도 없는 날은 문장 (쉰 날, 선물, 계절) 을 가운데에 두고, 문장도 없으면 첫 줄로 끝난다.
     /// 요소들의 폭, 고정된 높이, 글자 크기는 빌더가 정하고 (씬), 여기는 세로 자리와 높이만 쓴다.
     /// </summary>
     [RequireComponent(typeof(ModalPanel))]
@@ -73,7 +73,7 @@ namespace CatGames.CatVillage.UI
             string title = DaySummaryFormatter.FormatTitle(table, summary, daysPerSeason);
             string lines = DaySummaryFormatter.FormatLines(table, summary, daysPerSeason);
             _lead.text = DaySummaryFormatter.FormatLead(table, summary, stepMinutes);
-            _lines.alignment = DaySummaryFormatter.IsRestful(summary) ? TextAlignmentOptions.Top : TextAlignmentOptions.TopLeft;
+            _lines.alignment = DaySummaryFormatter.HasCounts(summary) ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.Top;
 
             bool hasEarned = summary.CoinsEarned > 0;
             _coins.gameObject.SetActive(hasEarned);
@@ -93,7 +93,7 @@ namespace CatGames.CatVillage.UI
             float available = ((RectTransform)root.transform).rect.height - insets.y - insets.w - _screenMargin * 2f;
             bool hasLines = _lines.text.Length > 0;
 
-            // 가름줄은 세는 줄들의 위에만 있다. 가운데에 놓인 쉰 날의 한 줄은 가르지 않는다.
+            // 가름줄은 세는 줄들의 위에만 있다. 가운데에 놓인 문장은 가르지 않는다.
             _divider.gameObject.SetActive(hasLines && _lines.alignment == TextAlignmentOptions.TopLeft);
             _lines.gameObject.SetActive(hasLines);
 

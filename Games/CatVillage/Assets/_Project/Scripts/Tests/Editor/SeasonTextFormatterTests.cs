@@ -59,7 +59,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 ? DaySummary.CreateAway(4, LeftAtMinute, 3)
                 : new DaySummary(3, BedtimeMinute, false);
 
-            Assert.AreEqual(RestLine, DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
+            Assert.AreEqual(isAway ? string.Empty : RestLine, DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
         }
 
         [TestCase(28, "Summer has come.")]
@@ -112,7 +112,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             string lines = DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason);
 
-            Assert.AreEqual(RestLine, lines);
+            Assert.AreEqual(string.Empty, lines);
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             string lines = DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason);
 
-            Assert.AreEqual(RestLine + "\nAutumn has come.", lines);
+            Assert.AreEqual("Autumn has come.", lines);
         }
 
         [TestCase(0)]

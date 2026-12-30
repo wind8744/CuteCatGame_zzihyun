@@ -228,7 +228,7 @@ namespace CatGames.CatVillage.Tests
 
             AssertClock(2, 360);
             Assert.AreEqual("Spring 1, Year 1", SummaryPanel.TitleText);
-            Assert.AreEqual("Fell asleep at 22:40.\nA restful day.", SummaryText);
+            Assert.AreEqual("Fell asleep at 22:40." + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             string clock = PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId);
             StringAssert.Contains("\"_day\":2", clock);
             StringAssert.Contains("\"_minuteOfDay\":360", clock);

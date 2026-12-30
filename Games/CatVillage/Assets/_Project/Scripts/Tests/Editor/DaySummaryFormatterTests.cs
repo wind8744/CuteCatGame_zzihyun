@@ -61,16 +61,41 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.IsFalse(DaySummaryFormatter.IsRestful(summary));
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void FormatLines_NothingHappened_IsOneRestfulLine(bool isAway)
+        [Test]
+        public void FormatLines_NothingHappenedAndSlept_IsOneRestfulLine()
         {
-            // 쉰 날도 하루다: 잠도 그동안도 빈 판이 아니다.
-            DaySummary summary = isAway ? DaySummary.CreateAway(3, 1360, 2) : new DaySummary(3, 1360, false);
+            // 쉰 날도 하루다: 빈 판이 아니다.
+            var summary = new DaySummary(3, 1360, false);
 
             Assert.IsTrue(DaySummaryFormatter.IsRestful(summary));
             Assert.AreEqual("A restful day.", DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
             Assert.AreEqual("푹 쉬었어요.", DaySummaryFormatter.FormatLines(TestStrings.Korean(), summary, DaysPerSeason));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FormatLines_NothingHappenedButNotSlept_HasNoLine(bool isAway)
+        {
+            // 쓰러져 잠든 밤과 비운 며칠은 쉰 것이 아니다. 첫 줄이 그날을 다 말한다.
+            DaySummary summary = isAway ? DaySummary.CreateAway(3, 1360, 2) : new DaySummary(3, 1440, true);
+
+            Assert.IsFalse(DaySummaryFormatter.IsRestful(summary));
+            Assert.AreEqual(string.Empty, DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
+        }
+
+        [Test]
+        public void HasCounts_OnlySentences_IsFalse()
+        {
+            var summary = new DaySummary(1, 1360, false);
+            Assert.IsFalse(DaySummaryFormatter.HasCounts(summary));
+
+            summary.AddLine("A neighbor left you a welcome rug.", string.Empty, 20);
+            Assert.IsFalse(DaySummaryFormatter.HasCounts(summary), "문장뿐이다");
+            Assert.IsFalse(DaySummaryFormatter.IsRestful(summary), "선물을 받은 날에 쉰 날의 줄이 함께 뜬다");
+
+            summary.AddCount("Shipped", 2, DaySummary.EconomyLineOrder);
+            Assert.IsTrue(DaySummaryFormatter.HasCounts(summary));
+            Assert.AreEqual("Shipped: 2\nA neighbor left you a welcome rug.", DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
         }
 
         [Test]

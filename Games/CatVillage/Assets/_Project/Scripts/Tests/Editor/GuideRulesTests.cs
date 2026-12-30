@@ -522,6 +522,70 @@ namespace CatGames.CatVillage.Editor.Tests
             AssertShown(GuideGoalKind.SellGoods, 0, 0, GuideTarget.ShippingBox);
         }
 
+        // ------------------------------------------------------------------ 가구를 놓아 보기 (M10h)
+
+        [Test]
+        public void Furnish_OnTheGiftMorningAndTheNextOnly([Values(1, 2, 3, 4)] int day)
+        {
+            FinishFirstDay();
+            HoldGiftAtHome();
+            SetDay(day);
+            Assert.AreEqual(day == 2 || day == 3, Judge().Goal == GuideGoalKind.Furnish, "날: " + day);
+            Assert.IsFalse(_ledger.HasGoal("furnish"), "하지 않은 것을 해낸 것으로 적었다");
+        }
+
+        [Test]
+        public void Furnish_ComesBeforeTheField_AndIsSkippedOutdoorsOrWithoutFurniture()
+        {
+            FinishFirstDay();
+            HoldGiftAtHome();
+            SetDay(2);
+            AssertShown(GuideGoalKind.Furnish, 0, 0, GuideTarget.None);
+            _facts.IsAtHome = false;
+            Assert.AreNotEqual(GuideGoalKind.Furnish, Judge().Goal, "집 밖에서 놓으라고 했다");
+            _facts.IsAtHome = true;
+            _facts.FurnitureInBag = 0;
+            Assert.AreNotEqual(GuideGoalKind.Furnish, Judge().Goal, "없는 가구를 놓으라고 했다");
+        }
+
+        [Test]
+        public void Furnish_StampOnceWhenPlaced_AndPickingItUpAgainDoesNotAskAgain()
+        {
+            FinishFirstDay();
+            HoldGiftAtHome();
+            SetDay(2);
+            GuidePick furnish = Judge();
+            Assert.AreEqual(GuideGoalKind.Furnish, furnish.Goal, "전제");
+            _facts.FurnitureInBag = 0;
+            _facts.PlacedFurniture = 1;
+            Assert.AreNotEqual(GuideGoalKind.Furnish, Judge().Goal);
+            Assert.IsTrue(_rules.IsReached(furnish, 0, Judge(), _facts, _ledger), "놓았는데 도장이 없다");
+
+            // 놓자마자 한 번 더 눌러 다시 집었다.
+            _facts.FurnitureInBag = 1;
+            _facts.PlacedFurniture = 0;
+            Assert.AreNotEqual(GuideGoalKind.Furnish, Judge().Goal, "해낸 목표가 다시 나왔다");
+            Assert.IsTrue(_ledger.HasGoal("furnish"));
+        }
+
+        [Test]
+        public void Furnish_NotDone_PassesWithoutAStamp_AndNeverHoldsTheFarewell()
+        {
+            FinishFirstMeetings(3);
+            HoldGiftAtHome();
+            GuidePick furnish = Judge();
+            Assert.AreEqual(GuideGoalKind.Furnish, furnish.Goal, "전제");
+            SetDay(4);
+            Assert.IsFalse(_rules.IsReached(furnish, 0, Judge(), _facts, _ledger), "놓지 않은 가구에 도장을 찍었다");
+
+            // 이웃에게 선물하기의 날도 지난 다섯째 날에 축사까지 끝냈다.
+            SetDay(5);
+            CompleteQuest();
+            _facts.HasVisitedRanch = true;
+            _facts.HasTendedAnimal = true;
+            AssertShown(GuideGoalKind.Farewell, 0, 0, GuideTarget.None);
+        }
+
         // ------------------------------------------------------------------ 이웃에게 선물하기 (결정 200)
 
         [Test]
@@ -1239,6 +1303,12 @@ namespace CatGames.CatVillage.Editor.Tests
             _facts.IsErrandHere = true;
             _facts.HasGreeted = true;
             _facts.ProduceInBag = 1;
+        }
+
+        private void HoldGiftAtHome()
+        {
+            _facts.IsAtHome = true;
+            _facts.FurnitureInBag = 1;
         }
 
         private void AssertPurchase(int entry, int count)

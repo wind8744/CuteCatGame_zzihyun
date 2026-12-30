@@ -59,9 +59,9 @@ namespace CatGames.CatVillage.Tests
         // "일어나지 않는다"를 볼 때 기다리는 실제 시간 (초).
         private const float NothingHappensSeconds = 0.3f;
 
-        private const string OneDayBody = "1 day passed.\nA restful day.";
-        private const string TwoDaysBody = "2 days passed.\nA restful day.";
-        private const string ThreeDaysBody = "3 days passed.\nA restful day.";
+        private const string OneDayBody = "1 day passed.";
+        private const string TwoDaysBody = "2 days passed.";
+        private const string ThreeDaysBody = "3 days passed.";
 
         // Village 의 Start 스폰과 골든 파일의 자리.
         private readonly Vector2Int _villageStart = new Vector2Int(7, 2);
@@ -81,7 +81,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + 1, WakeMinute);
-            Assert.AreEqual(OneDayBody, SummaryText);
+            Assert.AreEqual(OneDayBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertSavedClock(SeededDay + 1, WakeMinute, Now);
             yield return AssertRelaunchWithSummaryOpenPassesNothing(SeededDay + 1);
         }
@@ -99,7 +99,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + MaxAwayDays, WakeMinute);
-            Assert.AreEqual(ThreeDaysBody, SummaryText);
+            Assert.AreEqual(ThreeDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertSavedClock(SeededDay + MaxAwayDays, WakeMinute, Now);
             yield return AssertRelaunchWithSummaryOpenPassesNothing(SeededDay + MaxAwayDays);
         }
@@ -118,7 +118,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + 2, WakeMinute);
-            Assert.AreEqual(TwoDaysBody, SummaryText);
+            Assert.AreEqual(TwoDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return AssertRelaunchWithSummaryOpenPassesNothing(SeededDay + 2);
         }
 
@@ -139,7 +139,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + 1, WakeMinute);
-            Assert.AreEqual(OneDayBody, SummaryText);
+            Assert.AreEqual(OneDayBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return DismissSummary();
         }
 
@@ -156,7 +156,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + 2, WakeMinute);
-            Assert.AreEqual(TwoDaysBody, SummaryText);
+            Assert.AreEqual(TwoDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return AssertRelaunchWithSummaryOpenPassesNothing(SeededDay + 2);
         }
 
@@ -172,7 +172,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + MaxAwayDays, WakeMinute);
-            Assert.AreEqual(ThreeDaysBody, SummaryText);
+            Assert.AreEqual(ThreeDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return AssertRelaunchWithSummaryOpenPassesNothing(SeededDay + MaxAwayDays);
         }
 
@@ -198,7 +198,7 @@ namespace CatGames.CatVillage.Tests
             Cycle.Advance(0f);
             yield return WaitForAwaySummary();
             AssertClock(SeededDay + 1, WakeMinute);
-            Assert.AreEqual(OneDayBody, SummaryText);
+            Assert.AreEqual(OneDayBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return DismissSummary();
         }
 
@@ -265,7 +265,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + 2, WakeMinute);
-            Assert.AreEqual(TwoDaysBody, SummaryText);
+            Assert.AreEqual(TwoDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             yield return DismissSummary();
         }
 

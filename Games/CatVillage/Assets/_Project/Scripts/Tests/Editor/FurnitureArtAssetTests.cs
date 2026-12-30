@@ -114,8 +114,8 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void WelcomeRug_IsReferencedOnlyByCatalogAndDecorSettings()
         {
-            // 아직 주는 곳이 없다: 가게, 작업대, 도감, 축제, 취향, 의뢰의 에셋 가운데 어느 것도 이 아이템을 가리키지 않는다.
-            // 집들이 선물 (M10h S5) 이 생기면 그 수치 하나만 여기에 더한다.
+            // 첫 아침의 선물로만 온다: 가게, 작업대, 도감, 축제, 취향, 의뢰의 에셋 가운데 어느 것도 이 아이템을 가리키지 않는다.
+            // 선물의 값도 꾸미기의 수치 (SettingsAssetPath) 안에 있다.
             Assert.IsTrue(File.Exists(WelcomeRugAssetPath), "에셋이 없다: " + WelcomeRugAssetPath);
             string guid = AssetDatabase.AssetPathToGUID(WelcomeRugAssetPath);
             var users = new List<string>();
@@ -144,6 +144,7 @@ namespace CatGames.CatVillage.Editor.Tests
             DecorSettings settings = Load<DecorSettings>(SettingsAssetPath);
             int index = settings.IndexOf("WelcomeRug");
             Assert.AreEqual(0, settings.GetPrice(index), "가게 값");
+            Assert.AreEqual("WelcomeRug", settings.Gift.Id, "첫 아침의 선물");
             for (int i = 0; i < settings.RecipeCount; i++)
             {
                 Assert.AreNotEqual("WelcomeRug", settings.GetRecipe(i).Result.Id, "작업대의 줄에 있다");

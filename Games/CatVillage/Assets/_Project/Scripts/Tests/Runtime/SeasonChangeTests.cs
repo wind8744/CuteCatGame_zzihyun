@@ -310,7 +310,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmOnDay(LastSpringDay, Plot(_firstSoil, CarrotCropId, CarrotDays, Dry));
 
             yield return SleepToSummary();
-            Assert.AreEqual(ForcedLine + "\nA restful day.\nSummer has come.", SummaryText);
+            Assert.AreEqual(ForcedLine + "\nSummer has come.", SummaryText);
             yield return DismissSummary();
 
             // 강제 취침 뒤에는 집에서 깬다. Farm 으로 옮겨 S1 에 닿는 풀밭에 선다.

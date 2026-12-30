@@ -30,6 +30,7 @@ namespace CatGames.CatVillage.Tests
         private const string ClockSectionId = "clock";
         private const int ExpandedLevel = 1;
         private const int OneAwayDay = 1;
+        private const int GiftlessDay = 5;
         private const int WakeMinute = 360;
         private const int WidestCoins = 999999;
         private const float SummaryGuardSeconds = 0.35f;
@@ -264,6 +265,53 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Window_OnlySentences_AreCenteredWithoutADivider_AndForcedOrAwayEndsAfterTheLead()
+        {
+            yield return LoadGameFrozen();
+            Transform window = SummaryWindow.Window;
+            GameObject body = window.Find("Body").gameObject;
+            GameObject divider = window.Find("Divider").gameObject;
+            var lines = body.GetComponent<TMPro.TMP_Text>();
+
+            // 억지 잠과 그동안에 아무 일도 없었으면 제목과 첫 줄, 닫는 법뿐이다. 빈 자리도 가름줄도 남지 않는다.
+            yield return OpenSummary(new DaySummary(3, 1440, true));
+            Assert.AreEqual(1, SummaryText.Split('\n').Length, "억지로 잠든 밤에 다른 말이 붙었다: " + SummaryText);
+            Assert.IsFalse(body.activeSelf);
+            Assert.IsFalse(divider.activeSelf);
+            AssertSummaryLayout();
+            float forced = SummaryWindow.Window.rect.height;
+            yield return CloseSummary();
+            yield return OpenSummary(DaySummary.CreateAway(12, 900, 3));
+            Assert.AreEqual(1, SummaryText.Split('\n').Length, SummaryText);
+            Assert.IsFalse(body.activeSelf);
+            Assert.IsFalse(divider.activeSelf);
+            AssertSummaryLayout();
+            yield return CloseSummary();
+
+            // 선물 한 줄뿐인 아침: 쉰 날처럼 가운데다.
+            string gift = GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift);
+            var given = new DaySummary(1, 1360, false);
+            given.AddLine(gift, string.Empty);
+            yield return OpenSummary(given);
+            Assert.AreEqual("Fell asleep at 22:40.\n" + gift, SummaryText, "선물이 온 아침에 다른 말이 붙었다");
+            Assert.AreEqual(TMPro.TextAlignmentOptions.Top, lines.alignment);
+            Assert.IsFalse(divider.activeSelf);
+            Assert.Greater(SummaryWindow.Window.rect.height, forced);
+            AssertSummaryLayout();
+            yield return CloseSummary();
+
+            // 센 줄이 하나라도 있으면 왼쪽으로 맞추고 가른다.
+            given = new DaySummary(1, 1360, false);
+            given.AddLine("Harvested", "4");
+            given.AddLine(gift, string.Empty);
+            yield return OpenSummary(given);
+            Assert.AreEqual(TMPro.TextAlignmentOptions.TopLeft, lines.alignment);
+            Assert.IsTrue(divider.activeSelf);
+            AssertSummaryLayout();
+            yield return CloseSummary();
+        }
+
+        [UnityTest]
         public IEnumerator Taps_MashedAsItOpens_DoNotCloseItUntilTheGuardLifts()
         {
             // 배치 모드에는 포커스를 가진 게임 창이 없다. 포커스와 무관하게 입력이 게임에 전달되게 한다 (TearDown 이 되돌린다).
@@ -327,7 +375,12 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
             Assert.IsFalse(Notice.IsVisible, "정산 판이 떴는데 안내가 켜져 있다");
 
-            // 밤사이 가방에 든 것 (S5 의 선물이 이 길로 온다). 보이는 시간보다 오래 읽어도 사라지지 않는다.
+            // 밤사이 가방에 든 것 (첫 아침의 선물). 보이는 시간보다 오래 읽어도 사라지지 않는다.
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.WelcomeRugItemId), "전제: 밤사이 선물이 가방에 들었다");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(settings.GainShowSeconds + settings.GainBounceSeconds + 0.3f);
+            Assert.IsTrue(Hotbar.IsGainShown, "정산을 읽는 동안 선물의 \"+1\" 이 보이지 않은 채 사라졌다");
+
+            // 선물은 도감의 칸이 아니라 새 물건 알림이 없다. 알림은 도감에 드는 것으로 본다.
             Assert.IsTrue(
                 PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem("Catnip", out ItemDefinition catnip) && Bag.TryAdd(catnip, 1),
                 "전제: 가방에 넣었다");
@@ -346,7 +399,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Gain_ShownBeforeSleep_IsGoneInTheMorning()
         {
-            yield return LoadHome(true, _elsewhere, null);
+            // 선물이 오지 않는 밤이다.
+            yield return LoadWild(true, PlayModeTestHelpers.HomeRegionId, _elsewhere, GiftlessDay, WakeMinute, null);
             RequestSleep(true);
             Assert.IsTrue(
                 PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem("Catnip", out ItemDefinition catnip) && Bag.TryAdd(catnip, 1),
@@ -374,6 +428,7 @@ namespace CatGames.CatVillage.Tests
                 TextKeys.SummaryLineHarvested, TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineForaged,
                 TextKeys.SummaryLineCaught, TextKeys.SummaryLineCollected, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
                 TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting, TextKeys.SummaryLineQuestCompleted,
+                TextKeys.SummaryLineGift,
             };
         }
 
@@ -382,7 +437,7 @@ namespace CatGames.CatVillage.Tests
             return new[]
             {
                 TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
-                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting,
+                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting, TextKeys.SummaryLineGift,
             };
         }
 
@@ -392,7 +447,8 @@ namespace CatGames.CatVillage.Tests
             var lines = new List<string>();
             foreach (string key in keys)
             {
-                lines.Add(GameText.Get(table, key) + (key == TextKeys.SummaryLineQuestCompleted ? string.Empty : ": 444"));
+                bool isSentence = key == TextKeys.SummaryLineQuestCompleted || key == TextKeys.SummaryLineGift;
+                lines.Add(GameText.Get(table, key) + (isSentence ? string.Empty : ": 444"));
             }
 
             return string.Join("\n", lines);

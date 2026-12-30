@@ -7,7 +7,7 @@ namespace CatGames.CatVillage.Data
 {
     /// <summary>
     /// 집 꾸미기의 수치: 가구의 목록(타일, 밟는가, 가게의 값. 이 번호가 가게의 줄의 순서다), 레시피의 목록(이 순서가 작업대의 줄이다),
-    /// 집 확장의 값과 확인이 살아 있는 시간, 집의 두 지도(처음 집과 넓힌 집)의 바닥과 비워 두는 칸, 문의 칸.
+    /// 집 확장의 값과 확인이 살아 있는 시간, 첫 아침의 선물(날, 가구, 가방이 찼을 때 놓일 칸), 집의 두 지도(처음 집과 넓힌 집)의 바닥과 비워 두는 칸, 문의 칸.
     /// 지도의 칸은 빌더가 지도에서 옮겨 적는다 (지역이 떠 있지 않아도 안다). 찾는 함수는 선형 탐색이고 할당이 없다.
     /// </summary>
     [CreateAssetMenu(fileName = "SO_DecorSettings_New", menuName = "CatGames/CatVillage/Decor Settings")]
@@ -34,6 +34,11 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0f)] private float _expandConfirmSeconds = 3f;
         [SerializeField] private Sprite _coinIcon;
         [SerializeField] private Sprite _expansionIcon;
+        [Tooltip("The furniture a neighbor leaves when this day starts. A save past that day never gets it.")]
+        [SerializeField, Min(1)] private int _giftDay = 2;
+        [SerializeField] private ItemDefinition _gift;
+        [Tooltip("Where the gift is laid when the bag is full. The first open cell in this order.")]
+        [SerializeField] private Vector2Int[] _giftCells = new Vector2Int[0];
         [Tooltip("Home map before the expansion. Written by the placeholder world builder from the map.")]
         [SerializeField] private int _mapWidth;
         [SerializeField] private int _mapHeight;
@@ -80,6 +85,15 @@ namespace CatGames.CatVillage.Data
         public Sprite CoinIcon => _coinIcon;
 
         public Sprite ExpansionIcon => _expansionIcon;
+
+        /// <summary>선물이 오는 날. 이 날이 시작될 때 한 번뿐이다 (날짜가 두 번 받지 않게 한다. 저장에 표시가 없다).</summary>
+        public int GiftDay => _giftDay;
+
+        /// <summary>선물로 오는 가구. 비어 있으면 선물이 없다.</summary>
+        public ItemDefinition Gift => _gift;
+
+        /// <summary>가방이 찼을 때 선물이 놓일 후보 칸의 수.</summary>
+        public int GiftCellCount => _giftCells.Length;
 
         /// <summary>비워 두는 칸의 수. 두 지도에서 같다.</summary>
         public int KeepClearCellCount => _keepClearCells.Length;
@@ -215,6 +229,12 @@ namespace CatGames.CatVillage.Data
         public Vector2Int GetKeepClearCell(int index)
         {
             return _keepClearCells[index];
+        }
+
+        /// <summary>선물이 놓일 index 번째 후보 칸. 앞의 것부터 본다.</summary>
+        public Vector2Int GetGiftCell(int index)
+        {
+            return _giftCells[index];
         }
 
         private Vector2Int[] GetFloorCells(int level)

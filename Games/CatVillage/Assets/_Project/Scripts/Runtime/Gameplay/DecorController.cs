@@ -18,6 +18,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 집을 넓혔는지(단계)도 여기서 저장하고, 깨어날 때 월드에 알려 첫 지역이 넓힌 프리팹으로 뜨게 한다.
     /// 가구를 재화로 사고 재료로 만드는 것도 여기서 한다 (재료를 빼고 넣는 것은 가방이 한 번에 한다). 가구 창 하나를 가게와 작업대의 두 모양으로 채워 띄운다.
     /// 창은 가구도 레시피도 재화도 모른다. 창에서 오는 것은 줄 번호 하나고, 창이 닫혀 있을 때의 주문은 버린다.
+    /// 첫 아침의 선물도 여기서 준다 (M10h): 안내를 끈 사람도 받아야 해서 안내가 아니라 가구의 주인이 준다.
     /// 집을 넓히는 것은 가게의 마지막 줄에서 한 번만 산다. 두 번 눌러야 사지고, 집 안에서는 사지지 않는다 (떠 있는 집을 갈아 끼우지 않는다).
     /// </summary>
     public sealed class DecorController : MonoBehaviour, ISaveable
@@ -30,6 +31,10 @@ namespace CatGames.CatVillage.Gameplay
 
         // 한 번 살 때 가방에 드는 수.
         private const int BoughtPerOrder = 1;
+
+        // 선물의 수와, 정산에서 그 줄의 자리: 세는 줄들의 맨 아래 (가장 큰 것이 공방의 14 다).
+        private const int GiftCount = 1;
+        private const int GiftLineOrder = 20;
 
         // 가게의 줄은 값 칸을 하나만 쓴다 (동전과 값).
         private const int PriceSlotCount = 1;
@@ -100,12 +105,14 @@ namespace CatGames.CatVillage.Gameplay
 
         private void OnEnable()
         {
+            _bus.Subscribe<DayStarted>(OnDayStarted);
             _bus.Subscribe<RegionEntered>(OnRegionEntered);
             _bus.Subscribe<FurnitureOrderRequested>(OnFurnitureOrderRequested);
         }
 
         private void OnDisable()
         {
+            _bus.Unsubscribe<DayStarted>(OnDayStarted);
             _bus.Unsubscribe<RegionEntered>(OnRegionEntered);
             _bus.Unsubscribe<FurnitureOrderRequested>(OnFurnitureOrderRequested);
         }
@@ -586,6 +593,75 @@ namespace CatGames.CatVillage.Gameplay
                     Craft(message.Row);
                     break;
             }
+        }
+
+        // 첫 아침의 선물. 날을 넘기는 동기 구간 안이라 가방과 배치와 날짜가 같은 저장에 실린다. 그날의 DayStarted 는 저장마다 한 번뿐이라 (새 게임의 첫날과 이어하기에는 없다) 받았다는 표시가 없어도 두 번 오지 않는다.
+        private void OnDayStarted(DayStarted message)
+        {
+            ItemDefinition gift = _settings.Gift;
+            if (message.Day != _settings.GiftDay || gift == null)
+            {
+                return;
+            }
+
+            if (_inventory.CanAdd(gift, GiftCount))
+            {
+                _inventory.TryAdd(gift, GiftCount);
+                Hold(gift.Id);
+            }
+            else if (!TryLayGift(gift.Id))
+            {
+                // 가방도 후보 칸도 다 찼다. 첫 밤에는 그만한 가구를 모을 수 없다.
+                CatLog.Error("[Decor] GiftLost: 선물을 둘 자리가 없다: " + gift.Id, this);
+                return;
+            }
+
+            message.Summary.AddLine(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), string.Empty, GiftLineOrder);
+        }
+
+        // 사거나 만든 가구는 고르지 않지만 (다음 누름이 놓아 버린다) 선물은 골라 둔다: 다음 누름이 놓는 것이 가르치려는 것이다.
+        private void Hold(string itemId)
+        {
+            for (int i = 0; i < _inventory.SlotCount; i++)
+            {
+                if (_inventory.GetItemId(i) != itemId)
+                {
+                    continue;
+                }
+
+                // 고른 칸을 다시 고르면 풀린다. 골라진 빈 칸에 들어왔으면 이미 든 것이다.
+                if (_inventory.SelectedIndex != i)
+                {
+                    _inventory.ToggleSelection(i);
+                }
+
+                return;
+            }
+        }
+
+        // 가방이 찼을 때: 후보 칸 가운데 빈 첫 칸에 놓는다. 플레이어가 놓은 것이 아니므로 DecorMoved 는 내지 않는다.
+        private bool TryLayGift(string itemId)
+        {
+            for (int i = 0; i < _settings.GiftCellCount; i++)
+            {
+                Vector2Int cell = _settings.GetGiftCell(i);
+                if (!_layout.Place(itemId, cell))
+                {
+                    continue;
+                }
+
+                // 이미 집에 있으면 (침대에서 잤거나 막 옮겨졌다) 집에 들어서는 소식이 다시 오지 않는다. 밖이면 들어설 때 칠한다.
+                Region region = _world.CurrentRegion;
+                if (region != null && region.Id == _worldDefinition.HomeRegion.Id)
+                {
+                    int index = _settings.IndexOf(itemId);
+                    region.SetDecorTile(cell, _settings.GetTile(index), !_settings.IsWalkable(index));
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         // 새로 띄운 집의 꾸미기 층은 비어 있다. 조각을 전부 칠하고 그 칸을 막는다.

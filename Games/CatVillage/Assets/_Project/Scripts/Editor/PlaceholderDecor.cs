@@ -98,6 +98,9 @@ namespace CatGames.CatVillage.Editor
         private const int GiftPrice = 0;
         private const int GiftSellPrice = 0;
 
+        /// <summary>선물이 오는 날: 새 게임의 첫 아침. 옮기면 놓기 목표의 날도 따라간다.</summary>
+        internal const int GiftDay = 2;
+
         // 화풍 타일의 그림 이름: Art/Painted/Village 의 SPR_Tile_Furniture<Id>.png.
         private const string PaintedTileSpritePrefix = "/SPR_Tile_" + TileNamePrefix;
 
@@ -174,6 +177,19 @@ namespace CatGames.CatVillage.Editor
                 new PlaceholderCooking.RecipeSpec(FishTankId, new[] { "Minnow", "Carp" }, new[] { 6, 2 }),
                 new PlaceholderCooking.RecipeSpec(PumpkinLampId, new[] { "Pumpkin", "Acorn" }, new[] { 2, 3 }),
                 new PlaceholderCooking.RecipeSpec(PineTreeId, new[] { "Pinecone", "Mushroom" }, new[] { 8, 2 }),
+            };
+        }
+
+        /// <summary>
+        /// 가방이 찬 아침에 선물이 놓일 칸, 앞의 것부터. 깨는 자리에서 한눈에 보이는 방 가운데다.
+        /// 깨는 자리의 앞 칸 (1,3) 은 넣지 않는다: 첫 누름이 그것을 다시 집으려 한다.
+        /// </summary>
+        internal static List<Vector2Int> CreateGiftCells()
+        {
+            return new List<Vector2Int>
+            {
+                new Vector2Int(2, 3), new Vector2Int(3, 3), new Vector2Int(3, 2), new Vector2Int(2, 2), new Vector2Int(4, 3),
+                new Vector2Int(4, 2), new Vector2Int(5, 3), new Vector2Int(5, 2), new Vector2Int(6, 3), new Vector2Int(6, 2),
             };
         }
 
@@ -354,6 +370,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_expandConfirmSeconds", ExpandConfirmSeconds);
             SetObject(settings, "_coinIcon", PlaceholderFarming.LoadCoinIcon());
             SetObject(settings, "_expansionIcon", PaintedIcons.Load(ExpansionIconName));
+            SetInt(settings, "_giftDay", GiftDay);
+            SetObject(settings, "_gift", LoadItem(WelcomeRugId));
+            SetVector2IntArray(settings, "_giftCells", CreateGiftCells());
             SetInt(settings, "_mapWidth", home.Rows[0].Length);
             SetInt(settings, "_mapHeight", home.Rows.Length);
             SetVector2IntArray(settings, "_floorCells", PlaceholderRegions.FindFloorCells(home));
@@ -661,6 +680,16 @@ namespace CatGames.CatVillage.Editor
             if (!isSame)
             {
                 throw Invalid("두 집의 비워 두는 칸이 다르다: " + keepClear.Count + ", " + expandedKeepClear.Count);
+            }
+
+            // 선물의 후보 칸은 처음 집의 바닥이고 (넓힌 집이 품는다) 비워 두는 칸이 아니다.
+            List<Vector2Int> giftCells = CreateGiftCells();
+            for (int i = 0; i < giftCells.Count; i++)
+            {
+                if (!floor.Contains(giftCells[i]) || keepClear.Contains(giftCells[i]) || giftCells.IndexOf(giftCells[i]) != i)
+                {
+                    throw Invalid("선물이 놓일 칸이 바닥이 아니거나, 비워 두는 칸이거나, 겹친다: " + CellText(giftCells[i]));
+                }
             }
 
             Vector2Int door = PlaceholderRegions.FindPortalCell(home, PlaceholderRegions.FarmId);

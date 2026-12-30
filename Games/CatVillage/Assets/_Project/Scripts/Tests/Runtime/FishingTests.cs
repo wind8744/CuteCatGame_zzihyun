@@ -674,7 +674,7 @@ namespace CatGames.CatVillage.Tests
             Assert.LessOrEqual(distance, CastRange, "고양이가 물 칸에서 2칸 밖에 섰다: " + cell);
         }
 
-        // 가방에 물고기가 없다: 씨앗 둘과 끝 칸의 낚싯대뿐이다.
+        // 가방에 물고기가 없다: 씨앗 둘과 끝 칸의 낚싯대, 날을 넘겼으면 첫 아침의 선물뿐이다.
         // M11 S6: 빈 칸의 범위(도구 둘과 씨앗 둘의 뒤)를 상수로 두지 않고, 씨앗과 낚싯대가 아닌 칸이 전부 비었는지 본다.
         private void AssertNoFishInBag()
         {
@@ -683,7 +683,7 @@ namespace CatGames.CatVillage.Tests
             for (int i = 0; i < PlayModeTestHelpers.RodSlot; i++)
             {
                 string itemId = Bag.GetItemId(i);
-                if (itemId == CatnipSeedsItemId || itemId == CarrotSeedsItemId)
+                if (itemId == CatnipSeedsItemId || itemId == CarrotSeedsItemId || itemId == PlayModeTestHelpers.WelcomeRugItemId)
                 {
                     continue;
                 }

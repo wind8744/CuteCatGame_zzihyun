@@ -107,6 +107,42 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxSnapRadius = 4;
 
         [Test]
+        public void Settings_Gift_IsTheWelcomeRugOnTheFirstMorning()
+        {
+            DecorSettings settings = AssetDatabase.LoadAssetAtPath<DecorSettings>(SettingsAssetPath);
+            Assert.AreEqual(2, settings.GiftDay, "새 게임의 첫 아침");
+            Assert.AreEqual(WelcomeRugId, settings.Gift.Id);
+            Assert.IsTrue(settings.IsWalkable(settings.IndexOf(settings.Gift.Id)), "방 가운데에 저절로 놓여도 길을 막지 않는 가구다");
+
+            // 가방이 찼을 때 놓일 칸: 두 집 모두에서 실제로 놓인다. 깨는 자리의 앞 칸은 없다 (첫 누름이 그것을 다시 집는다).
+            Assert.GreaterOrEqual(settings.GiftCellCount, 5);
+            var keepClear = new HashSet<Vector2Int>();
+            for (int i = 0; i < settings.KeepClearCellCount; i++)
+            {
+                keepClear.Add(settings.GetKeepClearCell(i));
+            }
+
+            for (int level = DecorSettings.BaseLevel; level <= DecorSettings.ExpandedLevel; level++)
+            {
+                var floor = new HashSet<Vector2Int>();
+                for (int i = 0; i < settings.GetFloorCellCount(level); i++)
+                {
+                    floor.Add(settings.GetFloorCell(level, i));
+                }
+
+                var seen = new HashSet<Vector2Int>();
+                for (int i = 0; i < settings.GiftCellCount; i++)
+                {
+                    Vector2Int cell = settings.GetGiftCell(i);
+                    Assert.IsTrue(seen.Add(cell), "같은 칸이 두 번 있다: " + cell);
+                    Assert.AreNotEqual(new Vector2Int(1, 3), cell);
+                    Assert.IsTrue(floor.Contains(cell), "바닥이 아니다: " + cell);
+                    Assert.IsFalse(keepClear.Contains(cell), "비워 두는 칸이다: " + cell);
+                }
+            }
+        }
+
+        [Test]
         public void Catalog_Furniture_KeepTheirPlacesWithKindStackAndSellPrices()
         {
             // 기본 가구 여덟, 기념 가구 여덟, 축제 가구 여덟이 이어서 서고 집들이 깔개는 맨 끝이다. 기본 가구가 아닌 것은 파는 값이 없다.

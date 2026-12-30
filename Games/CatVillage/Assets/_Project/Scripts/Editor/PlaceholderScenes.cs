@@ -1308,6 +1308,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(guide, "_residents", residentController);
             SetObject(guide, "_ranch", ranchController);
             SetObject(guide, "_forage", forage);
+            SetObject(guide, "_decor", decor);
             SetObject(guide, "_player", controller);
             SetObject(guide, "_playerMover", player.GetComponent<CatMover>());
 

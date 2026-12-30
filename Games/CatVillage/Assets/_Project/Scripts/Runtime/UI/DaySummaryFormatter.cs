@@ -118,10 +118,27 @@ namespace CatGames.CatVillage.UI
             return builder.ToString();
         }
 
-        /// <summary>쉰 날인가: 더해진 줄도 번 재화도 없다. 쉰 날도 하루라 빈 판 대신 한 줄을 보인다. 계절이 바뀐 것은 세지 않는다.</summary>
+        /// <summary>
+        /// 쉰 날인가: 스스로 잤고, 더해진 줄도 번 재화도 없다. 쉰 날도 하루라 빈 판 대신 한 줄을 보인다. 계절이 바뀐 것은 세지 않는다.
+        /// 억지 잠과 그동안에는 아니다: 쓰러져 잠든 밤이나 비운 며칠에 "푹 쉬었어요" 는 맞지 않고, 첫 줄이 이미 그날을 말한다.
+        /// </summary>
         public static bool IsRestful(DaySummary summary)
         {
-            return summary.Lines.Count == 0 && summary.CoinsEarned == 0;
+            return !summary.WasForced && !summary.IsAway && summary.Lines.Count == 0 && summary.CoinsEarned == 0;
+        }
+
+        /// <summary>값이 있는 줄 ("거둔 것: 3") 이 하나라도 있는가. 문장뿐이면 (선물, 쉰 날, 계절) 판이 줄을 가운데에 놓고 가르지 않는다.</summary>
+        public static bool HasCounts(DaySummary summary)
+        {
+            for (int i = 0; i < summary.Lines.Count; i++)
+            {
+                if (!string.IsNullOrEmpty(summary.Lines[i].Value))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void AppendLine(StringBuilder builder, string line)

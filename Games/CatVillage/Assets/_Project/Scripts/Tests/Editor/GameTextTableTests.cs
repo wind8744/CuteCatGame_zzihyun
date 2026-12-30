@@ -34,7 +34,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string FurSettingsAssetPath = DataFolder + "/SO_PlayerFurSettings_Main.asset";
         private const string NoticePrefix = "notice.";
         private const string SummaryLinePrefix = "summary.line.";
-        private const int SummaryLineCount = 13;
+        private const int SummaryLineCount = 14;
         private const int ResidentCount = 3;
 
         // 주민 한 명의 대사: 단계별 열둘과 선물 셋 (영어 표와 같은 수).

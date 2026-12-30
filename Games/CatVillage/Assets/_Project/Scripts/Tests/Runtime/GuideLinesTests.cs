@@ -52,6 +52,7 @@ namespace CatGames.CatVillage.Tests
         private static readonly Vector2Int s_villageSpot = new Vector2Int(6, 16);
         private static readonly Vector2Int s_farFromBoard = new Vector2Int(19, 8);
         private static readonly Vector2Int s_homeSpot = new Vector2Int(6, 5);
+        private static readonly Vector2Int s_homeFloor = new Vector2Int(6, 4);
         private static readonly Vector2Int s_shore = new Vector2Int(19, 10);
         private static readonly Vector2Int s_water = new Vector2Int(19, 11);
         private static readonly Vector2Int s_sparrow = new Vector2Int(29, 15);
@@ -74,7 +75,7 @@ namespace CatGames.CatVillage.Tests
             return new[]
             {
                 "fishing", "seasonEnd", "pet", "map", "festival", "rain", "repeat", "offline", "neighbor", "gift", "board", "forage", "ranch",
-                "almanac", "kitchen", "furniture", "craft", "worker", "sleep",
+                "almanac", "kitchen", "furniture", "craft", "worker", "sleep", "rearrange",
             };
         }
 
@@ -198,7 +199,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
             string[] known =
             {
-                "neighbor", "gift", "board", "forage", "fishing", "pet", "kitchen", "furniture", "craft", "ranch", "festival", "rain", "sleep",
+                "neighbor", "gift", "board", "forage", "fishing", "pet", "kitchen", "furniture", "craft", "ranch", "festival", "rain", "sleep", "rearrange",
             };
             foreach (string id in LineIds())
             {
@@ -622,6 +623,10 @@ namespace CatGames.CatVillage.Tests
                     return LoadGuide(
                         PlayModeTestHelpers.RanchRegionId, new Vector2Int(5, 9), LaterDay, null, MetIds + ",\"visitRanch\",\"tendAnimal\",\"farewell\"", lineIds,
                         "quest", PlayModeTestHelpers.CompletedQuestJson(1));
+                case "rearrange":
+                    return LoadGuide(
+                        HomeId, s_homeSpot, LaterDay, PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.WelcomeRugItemId, 1)), MetIds, lineIds,
+                        PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(0));
                 case "almanac":
                 case "kitchen":
                 case "furniture":
@@ -687,6 +692,11 @@ namespace CatGames.CatVillage.Tests
                 case "kitchen":
                     yield return OpenKitchen();
                     yield return CloseKitchen();
+                    break;
+                case "rearrange":
+                    SelectItem(PlayModeTestHelpers.WelcomeRugItemId);
+                    Assert.IsTrue(UseCell(s_homeFloor));
+                    AssertPiece(s_homeFloor, PlayModeTestHelpers.WelcomeRugItemId);
                     break;
                 case "craft":
                     yield return OpenCraft();

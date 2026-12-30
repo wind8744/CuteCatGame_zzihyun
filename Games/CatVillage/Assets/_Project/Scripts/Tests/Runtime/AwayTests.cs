@@ -102,8 +102,8 @@ namespace CatGames.CatVillage.Tests
         private const string OneDayFieldAndBinBody = "1 day passed.\nCrops grew: 1\nShipped: 2";
         private const string ThreeDaysFieldAndBinBody = "3 days passed.\nCrops grew: 1\nShipped: 2";
         private const string OneDayGrewBody = "1 day passed.\nCrops grew: 1";
-        private const string TwoDaysBody = "2 days passed.\nA restful day.";
-        private const string ThreeDaysBody = "3 days passed.\nA restful day.";
+        private const string TwoDaysBody = "2 days passed.";
+        private const string ThreeDaysBody = "3 days passed.";
         private const string BusyText = "Busy";
 
         // 정산의 줄. 라벨과 값.
@@ -156,7 +156,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual(OneDayFieldAndBinBody, SummaryText);
+            Assert.AreEqual(OneDayFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             Assert.AreEqual(EarnedCoinsText, SummaryCoins);
             AssertClock(SeededDay + 1, WakeMinute);
 
@@ -199,7 +199,7 @@ namespace CatGames.CatVillage.Tests
             FarmPlot soil = PlotAt(FarmRegionId, _soil);
             Assert.AreEqual(GrownOnce, soil.GrowthDays, "물 준 날 수보다 많이 자랐다");
             Assert.IsFalse(Farm.IsMature(soil), "사흘을 비웠다고 물 한 번 준 작물이 다 자랐다");
-            Assert.AreEqual(ThreeDaysFieldAndBinBody, SummaryText);
+            Assert.AreEqual(ThreeDaysFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             Assert.AreEqual(EarnedCoinsText, SummaryCoins);
             Assert.AreEqual(CoinsAfterSale, Economy.Coins, "상자는 첫날에 한 번만 팔린다");
 
@@ -214,7 +214,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + MaxAwayDays, WakeMinute);
-            Assert.AreEqual(ThreeDaysFieldAndBinBody, SummaryText);
+            Assert.AreEqual(ThreeDaysFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
 
             yield return DismissSummary();
         }
@@ -257,7 +257,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual(TwoDaysBody, SummaryText);
+            Assert.AreEqual(TwoDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertClock(SeededDay + 2, WakeMinute);
 
             yield return DismissSummary();
@@ -303,7 +303,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 자리를 비우기 전의 수확은 그동안 일어난 일이 아니다. Harvested 줄이 없다.
-            Assert.AreEqual(OneDayGrewBody, SummaryText);
+            Assert.AreEqual(OneDayGrewBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             Assert.AreEqual(0, Farm.HarvestedToday, "날이 넘어갔는데 오늘의 수확 수가 남아 있다");
 
             yield return DismissSummary();
@@ -596,7 +596,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(FirstDay + MaxAwayDays, WakeMinute);
-            Assert.AreEqual(ThreeDaysBody, SummaryText);
+            Assert.AreEqual(ThreeDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
 
             yield return DismissSummary();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
@@ -766,7 +766,7 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(MaxAwayDays, summary.AwayDays);
                 Assert.AreEqual(SeededDay, summary.EndedDay);
                 Assert.AreEqual(SeededMinute, summary.SleptAtMinute);
-                Assert.AreEqual(FieldAndBinLineCount, summary.Lines.Count, "정산 줄은 성장, 출하 둘이어야 한다");
+                Assert.AreEqual(FieldAndBinLineCount + 1, summary.Lines.Count, "정산 줄은 성장, 출하 둘과 첫 아침의 선물이어야 한다");
                 AssertLine(summary, 0, GrewLabel, GrewValue);
                 AssertLine(summary, 1, ShippedLabel, ShippedValue);
                 Assert.AreEqual(EarnedCoins, summary.CoinsEarned, "번 재화");

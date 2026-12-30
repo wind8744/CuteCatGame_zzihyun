@@ -79,5 +79,8 @@ namespace CatGames.CatVillage.Core
 
         /// <summary>이웃에게 선물한다. 처음 며칠에 한 번이다.</summary>
         Gift = 26,
+
+        /// <summary>집에 가구를 놓는다. 선물이 온 아침부터 이틀에 한 번이다 (M10h).</summary>
+        Furnish = 27,
     }
 }
