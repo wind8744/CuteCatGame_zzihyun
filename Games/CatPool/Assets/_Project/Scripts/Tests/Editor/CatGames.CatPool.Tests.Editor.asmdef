@@ -1,0 +1,43 @@
+{
+  "name": "CatGames.CatPool.Tests.Editor",
+  "rootNamespace": "CatGames.CatPool.Tests.Editor",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "CatGames.CatPool",
+    "CatGames.CatPool.Sim",
+    "CatGames.CatPool.Bots",
+    "CatGames.CatPool.Editor",
+    "CatGames.Cats",
+    "CatGames.Cats.Editor",
+    "CatGames.Core",
+    "CatGames.Core.Editor",
+    "CatGames.Core.Localization",
+    "CatGames.Core.Localization.Editor",
+    "CatGames.UI.Editor",
+    "CatGames.Services",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.Localization.Editor",
+    "Unity.ResourceManager",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,35 @@
+{
+  "name": "CatGames.CatPool.Tests.PlayMode",
+  "rootNamespace": "CatGames.CatPool.Tests.PlayMode",
+  "references": [
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner",
+    "CatGames.CatPool",
+    "CatGames.CatPool.Sim",
+    "CatGames.Cats",
+    "CatGames.Core.TestSupport",
+    "CatGames.UI",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "CatGames.Core",
+    "CatGames.Core.Localization",
+    "CatGames.Services",
+    "Unity.TextMeshPro",
+    "Unity.Localization",
+    "Unity.ResourceManager",
+    "Unity.Addressables"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

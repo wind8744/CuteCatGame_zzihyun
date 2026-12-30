@@ -15,6 +15,7 @@ description: CatGames 의 Unity 테스트(EditMode/PlayMode)를 배치 모드로
    .claude/skills/run-tests/run.sh EditMode
    .claude/skills/run-tests/run.sh PlayMode
    ```
+   게임은 환경 변수 `CATGAME` 으로 고른다 (기본 `CatVillage`): `CATGAME=CatPool .claude/skills/run-tests/run.sh EditMode`.
    EditMode 와 PlayMode 는 같은 프로젝트라 동시에 돌리지 않는다. 하나가 끝나면 다음을 돌린다.
 3. **결과는 요약 파일만 읽는다.** 출력과 `$TMPDIR/catgames-tests/<platform>.failures.txt` 에 합계와 실패만 있다. 로그 전체를 읽지 않는다.
 4. **실패는 하나만 재현해 고친다.**
@@ -39,4 +40,5 @@ description: CatGames 의 Unity 테스트(EditMode/PlayMode)를 배치 모드로
 ```bash
 CATVILLAGE_CAPTURE_DIR="$TMPDIR/captures" .claude/skills/run-tests/run.sh PlayMode "CatGames.CatVillage.Tests.CaptureTests"
 ```
+변수의 이름은 게임마다 다르다: `CATVILLAGE_CAPTURE_DIR`, `CATMAKJA_CAPTURE_DIR`, `CATGOLF_CAPTURE_DIR`, `CATPOOL_CAPTURE_DIR`. 뒤의 셋은 `CATGAME` 도 함께 준다.
 여러 장은 한 장으로 붙여서 본다.

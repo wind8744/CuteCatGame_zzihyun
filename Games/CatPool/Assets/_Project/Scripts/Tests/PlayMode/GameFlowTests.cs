@@ -1,0 +1,63 @@
+#if UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatGames.CatPool.Core;
+using CatGames.Core;
+using CatGames.Core.Audio;
+using CatGames.Core.Settings;
+using TMPro;
+
+namespace CatGames.CatPool.Tests.PlayMode
+{
+    /// <summary>앱을 켜서 게임에 닿고 돌아오기까지: Boot → Title → Game → Title 이 손가락으로, 기기의 언어로 돈다.</summary>
+    public sealed class GameFlowTests : SceneTestBase
+    {
+        [UnityTest]
+        public IEnumerator Boot_ToTitleToGameAndBack_ShowsTheDeviceLanguage([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
+        {
+            bool isKorean = language == SystemLanguage.Korean;
+            ColdStart(language);
+            yield return OpenScene(SceneNames.Boot);
+            yield return WaitForScene(SceneNames.Title);
+            AssertLabel("GameName", isKorean ? "고양이 당구" : "Cat Pool", isKorean);
+            AssertLabel("StartButtonText", isKorean ? "시작" : "Start", isKorean);
+            Assert.IsTrue(Services.IsRegistered<SoundPlayer>(), "소리 재생기가 없다");
+
+            yield return TapButton("StartButton");
+            yield return WaitForScene(SceneNames.Game);
+            AssertLabel("BackButtonText", isKorean ? "돌아가기" : "Back", isKorean);
+
+            yield return TapButton("BackButton");
+            yield return WaitForScene(SceneNames.Title);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_WithSavedLanguage_IgnoresTheDevice()
+        {
+            Services.Get<DeviceSettings>().SetLanguageCode("ko");
+            ColdStart(SystemLanguage.English);
+            yield return OpenScene(SceneNames.Title);
+            AssertLabel("StartButtonText", "시작", true);
+        }
+
+        [UnityTest]
+        public IEnumerator Game_OpenedAlone_Works()
+        {
+            yield return OpenScene(SceneNames.Game);
+            yield return TapButton("BackButton");
+            yield return WaitForScene(SceneNames.Title);
+        }
+
+        private static void AssertLabel(string name, string text, bool isKorean)
+        {
+            GameObject found = GameObject.Find(name);
+            Assert.IsNotNull(found, name);
+            var label = found.GetComponent<TMP_Text>();
+            Assert.AreEqual(text, label.text, name);
+            Assert.AreEqual(isKorean ? "FNT_Jua_SDF" : "FNT_FredokaOne_SDF", label.font.name, name + " 의 글꼴");
+        }
+    }
+}
+#endif

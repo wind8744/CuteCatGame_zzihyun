@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using UnityEditor.Compilation;
+using CatGames.CatPool.Editor;
+
+namespace CatGames.CatPool.Tests.Editor
+{
+    /// <summary>소스와 어셈블리의 모양으로 지키는 구조 규칙 (CLAUDE.md §5).</summary>
+    public sealed class SourceRulesTests
+    {
+        private const string RuntimeFolder = PoolPaths.ScriptsFolder + "/Runtime";
+        private const string SimAssembly = "CatGames.CatPool.Sim";
+        private const string BotsAssembly = "CatGames.CatPool.Bots";
+
+        // 나머지 Math 함수와 float 은 실행 환경마다 마지막 자리가 다를 수 있다
+        private static readonly Regex InexactMath = new Regex(@"\bMath\.(?!Sqrt\b|Floor\b|Min\b|Max\b|Abs\b)\w+|\bMathF\b|\bMathf\b|\bfloat\b");
+
+        // 저장은 SaveSystem, 로그는 CatLog, 불러오기는 Addressables, 입력은 Input System 으로만 한다
+        private static readonly Regex ForbiddenApi = new Regex(@"\bPlayerPrefs\b|\bDebug\.Log|\bResources\.Load|\bInput\.(Get|mouse|touch)|\bSceneManager\.Load");
+        private static readonly Regex RealSaveFolder = new Regex(@"\bpersistentDataPath\b");
+
+        [Test]
+        public void Sim_UsesOnlyExactMath()
+        {
+            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder + "/Sim", InexactMath));
+        }
+
+        [Test]
+        public void SimAndBots_HaveNoStaticFields([Values(SimAssembly, BotsAssembly)] string assembly)
+        {
+            // 밖에 상태가 없어야 여러 스레드와 다시 보기가 같은 답을 낸다
+            const BindingFlags Statics = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            var offenders = new List<string>();
+            foreach (Type type in System.Reflection.Assembly.Load(assembly).GetTypes())
+            {
+                if (type.IsEnum || type.IsDefined(typeof(CompilerGeneratedAttribute), false)) continue;
+                offenders.AddRange(type.GetFields(Statics).Where(field => !field.IsLiteral).Select(field => type.Name + "." + field.Name));
+            }
+
+            CollectionAssert.IsEmpty(offenders);
+        }
+
+        [Test]
+        public void SimAndBots_AreInThePlayer()
+        {
+            string[] player = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies).Select(assembly => assembly.name).ToArray();
+
+            CollectionAssert.IsSubsetOf(new[] { SimAssembly, BotsAssembly }, player);
+        }
+
+        [Test]
+        public void Runtime_UsesOnlyTheSharedServices()
+        {
+            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder, ForbiddenApi));
+        }
+
+        [Test]
+        public void RealSaveFolder_IsReadInOnePlace()
+        {
+            CollectionAssert.AreEqual(new[] { "GameServices.cs" }, FilesWith(RuntimeFolder, RealSaveFolder));
+        }
+
+        [Test]
+        public void Checks_OnOffendingText_ReportIt()
+        {
+            // 검사가 늘 통과하는 것은 아닌지 본다
+            Assert.IsTrue(InexactMath.IsMatch("double x = Math.Sin(a);"));
+            Assert.IsFalse(InexactMath.IsMatch("double x = Math.Sqrt(a);"));
+            Assert.IsTrue(ForbiddenApi.IsMatch("PlayerPrefs.SetInt(key, 1);"));
+        }
+
+        private static string[] FilesWith(string folder, Regex pattern)
+        {
+            return Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories)
+                .Where(file => File.ReadAllLines(file).Any(line => !line.TrimStart().StartsWith("//") && pattern.IsMatch(line)))
+                .Select(Path.GetFileName)
+                .ToArray();
+        }
+    }
+}
