@@ -627,7 +627,14 @@ namespace CatGames.CatVillage.Editor
                         case MarkerKind.Bed:
                             // 침대 칸은 막힌 칸이다. 고양이는 옆 칸까지만 간다.
                             obstacles.SetTile(cell, tiles.Bed);
-                            interactables.Add(CreateInteractable<Bed>(interactablesRoot, BedObjectName, center));
+                            Bed bed = CreateInteractable<Bed>(interactablesRoot, BedObjectName, center);
+                            if (spec.IsIndoor)
+                            {
+                                // 자는 고양이는 침대 안에 보인다 (M10h). 방의 그림으로 그린 침대에만 단다.
+                                PaintedRegions.AddBedSleepSpot(bed);
+                            }
+
+                            interactables.Add(bed);
                             break;
                         case MarkerKind.ShippingBin:
                             // 출하 상자와 가게 좌판도 침대처럼 막힌 칸이고 옆 칸에서 쓴다.

@@ -19,6 +19,11 @@ MonoBehaviour:
   _sleepFadeSeconds: 0.6
   _awayDaySeconds: 1800
   _maxAwayDays: 3
+  _bedSettleSeconds: 0.18
+  _bedSettleDrop: 0.12
+  _bedCoverPuff: 0.08
+  _wakeHopHeight: 0.25
+  _wakeHopSeconds: 0.26
   _outdoorLight:
     serializedVersion: 2
     key0: {r: 0.8, g: 0.82, b: 0.96, a: 1}

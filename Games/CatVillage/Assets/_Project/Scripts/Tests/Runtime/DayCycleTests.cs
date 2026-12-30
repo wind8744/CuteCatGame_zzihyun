@@ -473,6 +473,14 @@ namespace CatGames.CatVillage.Tests
                 AssertClock(2, 360);
                 Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id);
 
+                // 예외는 고양이가 침대에 든 뒤에 났다 (M10h). 깨우는 한 곳이 침대의 자는 그림도 끄고 고양이의 제 그림도 켠다.
+                BedSleepSpot spot = FindBed().SleepSpot;
+                Assert.IsNotNull(spot, "집의 침대에 자는 자리가 없다");
+                Assert.IsFalse(spot.IsShown, "예외 뒤에 침대에 자는 그림이 남았다");
+                var cat = Player.GetComponent<CatStateDriver>();
+                Assert.IsFalse(cat.IsPictureHidden, "예외 뒤에 고양이의 그림이 꺼진 채다");
+                Assert.IsFalse(cat.IsAsleep, "예외 뒤에 자고 있다");
+
                 // 테스트가 연 패널을 버튼으로 닫는다.
                 PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
                 yield return PlayModeTestHelpers.WaitUntil(() => !SummaryPanel.IsOpen, "테스트가 연 패널이 닫힘");

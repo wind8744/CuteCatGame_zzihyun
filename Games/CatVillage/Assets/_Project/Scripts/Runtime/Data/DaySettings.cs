@@ -16,6 +16,17 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(1)] private int _awayDaySeconds = 1800;
         [SerializeField, Min(0)] private int _maxAwayDays = 3;
 
+        [Header("Bed")]
+        [Tooltip("Seconds the sleeping cat takes to drop into the bed after choosing to sleep. Runs alongside the fade, never before it.")]
+        [SerializeField, Min(0f)] private float _bedSettleSeconds = 0.18f;
+        [Tooltip("How far above its resting spot the sleeping cat starts that drop (units).")]
+        [SerializeField, Min(0f)] private float _bedSettleDrop = 0.12f;
+        [Tooltip("How much taller the bed cover puffs once while the cat settles (fraction of its height).")]
+        [SerializeField, Range(0f, 0.3f)] private float _bedCoverPuff = 0.08f;
+        [Tooltip("How high the cat hops on the spot when it wakes (cat body units, like the work bump).")]
+        [SerializeField, Range(0f, 0.5f)] private float _wakeHopHeight = 0.25f;
+        [SerializeField, Min(0.05f)] private float _wakeHopSeconds = 0.26f;
+
         [Header("Light")]
         [Tooltip("Outdoor Global Light 2D colour. Left end = wake time, right end = bedtime. Values multiply sprites in linear space.")]
         [SerializeField] private Gradient _outdoorLight = new Gradient();
@@ -46,6 +57,21 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>앱을 꺼 둔 동안 한 번에 넘어가는 날의 상한. 0 이면 넘어가지 않는다.</summary>
         public int MaxAwayDays => _maxAwayDays;
+
+        /// <summary>스스로 누운 고양이가 침대에 내려앉는 시간 (초). 어두워지는 것과 함께 돈다. 0 이면 곧바로 누워 있다.</summary>
+        public float BedSettleSeconds => _bedSettleSeconds;
+
+        /// <summary>내려앉기 시작할 때 자는 그림이 제자리보다 떠 있는 높이 (유닛).</summary>
+        public float BedSettleDrop => _bedSettleDrop;
+
+        /// <summary>내려앉는 동안 침대의 덮개가 한 번 부푸는 만큼 (키에 대한 비율).</summary>
+        public float BedCoverPuff => _bedCoverPuff;
+
+        /// <summary>깨어난 고양이가 제자리에서 통 튀는 높이 (고양이 몸의 단위. 밭일의 통 튐과 같은 단위다).</summary>
+        public float WakeHopHeight => _wakeHopHeight;
+
+        /// <summary>깨어난 고양이가 통 튀는 시간 (초).</summary>
+        public float WakeHopSeconds => _wakeHopSeconds;
 
         /// <summary>바깥 지역의 카메라 배경색 원색. 조명을 곱해서 쓴다.</summary>
         public Color OutdoorBackground => _outdoorBackground;

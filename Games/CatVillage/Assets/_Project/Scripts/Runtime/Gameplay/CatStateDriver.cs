@@ -6,6 +6,7 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 이 게임에서 고양이(플레이어, 주민)의 애니메이션 상태를 정한다. 패키지의 CatAnimator 는 게임을 모르고, 상태는 여기서 온다.
     /// 걷는 중(CatMover 가 켜져 있고 갈 길이 남고 칸을 기다리지 않음)이면 Walk, 아니면 Idle 이다. 잠든 동안(SetAsleep)은 Sleep 이다.
+    /// 침대에서 자는 동안에는 제 그림을 끈다 (SetPictureHidden): 자는 모습은 침대 쪽의 그림이 그린다.
     /// 잠깐의 상태(대화·선물·구매의 기쁨)는 Cheer 가 한 번만 그린다. 서 있는 동안은 끝까지 그리고, 걷기 시작하면 끊는다 (기쁨 그림인 채로 미끄러지지 않는다).
     /// 매 프레임의 갱신은 할당하지 않는다.
     /// </summary>
@@ -22,6 +23,9 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>잠든 상태로 두었으면 true.</summary>
         public bool IsAsleep => _isAsleep;
+
+        /// <summary>제 그림을 꺼 두었으면 true (침대의 자는 자리가 대신 그리는 동안).</summary>
+        public bool IsPictureHidden => !_animator.Renderer.enabled;
 
         private void Awake()
         {
@@ -47,6 +51,15 @@ namespace CatGames.CatVillage.Gameplay
             {
                 _animator.SetState(DecideState());
             }
+        }
+
+        /// <summary>
+        /// true 면 제 그림을 끈다: 고양이의 자리(뿌리)와 상태는 그대로이고 보이지만 않는다. 침대의 자는 자리(BedSleepSpot)가 자는 모습을 대신 그리는 동안 쓴다 (M10h).
+        /// false 면 다시 그린다. 같은 값을 다시 주어도 된다.
+        /// </summary>
+        public void SetPictureHidden(bool isHidden)
+        {
+            _animator.Renderer.enabled = !isHidden;
         }
 
         /// <summary>기쁨을 잠깐 그린다 (대화, 선물, 구매). 끝나거나 걷기 시작하면 걷기·가만히로 돌아간다.</summary>

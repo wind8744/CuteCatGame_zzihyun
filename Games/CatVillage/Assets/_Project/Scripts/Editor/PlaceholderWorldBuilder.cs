@@ -58,6 +58,14 @@ namespace CatGames.CatVillage.Editor
         private const float SecondsPerGameMinute = 0.5f;
         internal const int ClockStepMinutes = 10;
         private const float SleepFadeSeconds = 0.6f;
+
+        // 침대 안에서 자기 (M10h): 스스로 누운 고양이가 침대에 내려앉는 시간·처음 떠 있는 높이 (유닛)·덮개가 한 번 부푸는 몫, 깨어나 통 튀는 높이 (몸의 단위)·시간.
+        // 내려앉기는 어두워지는 0.6 초와 함께 돈다 (잠의 길이를 늘리지 않는다).
+        private const float BedSettleSeconds = 0.18f;
+        private const float BedSettleDrop = 0.12f;
+        private const float BedCoverPuff = 0.08f;
+        private const float WakeHopHeight = 0.25f;
+        private const float WakeHopSeconds = 0.26f;
         private const int MinutesPerHour = 60;
 
         // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한. 일꾼의 받는 상자의 검증도 쓴다.
@@ -148,6 +156,9 @@ namespace CatGames.CatVillage.Editor
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
             PaintedRegions.BuildTerrain(tiles);
 
+            // 하루의 수치. 집의 침대 (자는 자리) 가 가리키므로 지역 프리팹보다 먼저 만든다. 다른 에셋을 가리키지 않는다.
+            BuildDaySettings();
+
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
             {
@@ -173,7 +184,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderMap.BuildDataAssets(specs, definitions);
 
             BuildWorldDefinition(definitions);
-            BuildDaySettings();
             PlaceholderSeasons.BuildSettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
 
@@ -317,6 +327,11 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_secondsPerGameMinute", SecondsPerGameMinute);
             SetInt(settings, "_clockStepMinutes", ClockStepMinutes);
             SetFloat(settings, "_sleepFadeSeconds", SleepFadeSeconds);
+            SetFloat(settings, "_bedSettleSeconds", BedSettleSeconds);
+            SetFloat(settings, "_bedSettleDrop", BedSettleDrop);
+            SetFloat(settings, "_bedCoverPuff", BedCoverPuff);
+            SetFloat(settings, "_wakeHopHeight", WakeHopHeight);
+            SetFloat(settings, "_wakeHopSeconds", WakeHopSeconds);
             SetInt(settings, "_awayDaySeconds", AwayDaySeconds);
             SetInt(settings, "_maxAwayDays", MaxAwayDays);
             SetGradient(settings, "_outdoorLight", CreateOutdoorLight());
