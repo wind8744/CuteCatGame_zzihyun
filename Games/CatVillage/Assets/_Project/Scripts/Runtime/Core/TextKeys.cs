@@ -166,6 +166,7 @@ namespace CatGames.CatVillage.Core
         public const string SummaryAwayOne = "summary.awayOne";
         public const string SummaryAwayDays = "summary.awayDays";
         public const string SummarySeasonCome = "summary.seasonCome";
+        public const string SummaryRest = "summary.rest";
         public const string SummaryLine = "summary.line";
         public const string SummaryLineHarvested = "summary.line.harvested";
         public const string SummaryLineGrew = "summary.line.grew";
@@ -177,7 +178,6 @@ namespace CatGames.CatVillage.Core
         public const string SummaryLineSkipped = "summary.line.skipped";
         public const string SummaryLineCaught = "summary.line.caught";
         public const string SummaryLineShipped = "summary.line.shipped";
-        public const string SummaryLineEarned = "summary.line.earned";
         public const string SummaryLineForaged = "summary.line.foraged";
 
         // 글자는 "공방에서 기다리는 것" 이다 (S18). 키의 글자는 처음의 "다 됨" 그대로 둔다 (표의 키를 지우고 다시 만들지 않는다).

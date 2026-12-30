@@ -156,7 +156,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 완수한 날은 저장에 날짜로 남는다. 그날 밤의 정산에 줄이 나온다.
-            CollectionAssert.Contains(SummaryPanel.BodyText.Split('\n'), BarnRestoredText, "정산의 본문: " + SummaryPanel.BodyText);
+            CollectionAssert.Contains(SummaryText.Split('\n'), BarnRestoredText, "정산의 본문: " + SummaryText);
             yield return DismissSummary();
         }
 

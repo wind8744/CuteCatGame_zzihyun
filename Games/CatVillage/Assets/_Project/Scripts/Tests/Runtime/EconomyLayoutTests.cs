@@ -35,10 +35,10 @@ namespace CatGames.CatVillage.Tests
         private const string WidestCoinsText = "999999";
         private const string WidestPriceText = "999";
 
-        // 정산 본문이 가장 길 때: 강제 취침의 첫 줄과 수 줄 넷. 그동안 화면은 첫 줄과 수 줄 셋이다.
-        private const string LongestSleepBody =
-            "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nShipped: 792\nEarned: 999999";
-        private const string LongestAwayBody = "3 days passed.\nCrops grew: 26\nShipped: 792\nEarned: 999999";
+        // 농사와 출하의 정산이 가장 길 때의 줄들과 번 재화.
+        private const string LongestSleepLines = "Harvested: 792\nCrops grew: 26\nShipped: 792";
+        private const string LongestAwayLines = "Crops grew: 26\nShipped: 792";
+        private const int WidestCoins = 999999;
 
         // 가게 창의 줄 수. 빌더가 만드는 수와 같다.
         private const int ShopRowCount = 3;
@@ -393,49 +393,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Summary_Body_FitsFiveLinesBetweenTitleAndHint()
+        public IEnumerator Summary_LongestEconomyLines_FitTheWindow()
         {
             yield return LoadGameFrozen();
-            Transform panel = SummaryPanel.transform;
-            TMP_Text title = FindText(panel, TitleName);
-            TMP_Text body = FindText(panel, BodyName);
-            var hint = (RectTransform)FindChild(panel, HintName);
-            Assert.IsFalse(panel.gameObject.activeSelf, "전제: 정산 패널은 꺼진 채로 시작한다");
-            string shownTitle = title.text;
-            string shownBody = body.text;
-
-            // 꺼져 있는 패널을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
-            panel.gameObject.SetActive(true);
-            try
-            {
-                Canvas.ForceUpdateCanvases();
-
-                // 하루 정산의 가장 긴 본문: 첫 줄과 수 줄 넷. 어느 줄도 접히지 않고 세로로 넘치지 않는다.
-                AssertTextFits(body, LongestSleepBody, DaySummaryName + "/" + BodyName);
-
-                // 본문은 제목의 아래, 힌트의 위에 놓인다.
-                var titleCorners = new Vector3[CornerCount];
-                var bodyCorners = new Vector3[CornerCount];
-                var hintCorners = new Vector3[CornerCount];
-                title.rectTransform.GetWorldCorners(titleCorners);
-                body.rectTransform.GetWorldCorners(bodyCorners);
-                hint.GetWorldCorners(hintCorners);
-                Assert.LessOrEqual(
-                    bodyCorners[TopLeft].y, titleCorners[BottomLeft].y + LayoutTolerance, BodyName + " 가 " + TitleName + " 과 겹친다");
-                Assert.GreaterOrEqual(
-                    bodyCorners[BottomLeft].y, hintCorners[TopLeft].y - LayoutTolerance, BodyName + " 가 " + HintName + " 와 겹친다");
-                AssertRectsInsideCanvas((RectTransform)panel);
-
-                // 그동안 화면의 제목과 본문.
-                AssertTextFits(title, AwayTitle, DaySummaryName + "/" + TitleName);
-                AssertTextFits(body, LongestAwayBody, DaySummaryName + "/" + BodyName);
-            }
-            finally
-            {
-                title.text = shownTitle;
-                body.text = shownBody;
-                panel.gameObject.SetActive(false);
-            }
+            yield return AssertSummaryFits(CreateWidestSummary(false, LongestSleepLines, WidestCoins));
+            yield return AssertSummaryFits(CreateWidestSummary(true, LongestAwayLines, WidestCoins));
         }
 
         private static string RowName(int row)

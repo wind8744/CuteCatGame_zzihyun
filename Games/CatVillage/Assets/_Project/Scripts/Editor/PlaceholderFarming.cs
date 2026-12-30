@@ -66,6 +66,10 @@ namespace CatGames.CatVillage.Editor
         // 창의 글자 세 줄을 읽는 시간보다 짧아 일부러 사는 사람은 기다리지 않는다.
         internal const float SpendGuardSeconds = 0.5f;
 
+        // 정산 판이 누름도 키도 받지 않는 시간 (SO_GameSettings_Main, 실제 시간, 초, M10h). 화면 어디를 눌러도 닫히는 판이라 보통의 창보다 길다:
+        // 잠 확인의 "네"에서 판까지 0.9초인데, 그동안 두드리던 손의 다음 박자 (0.2–0.35초) 하나를 넘긴다. 제목을 읽는 시간보다 짧다.
+        internal const float SummaryGuardSeconds = 0.35f;
+
         // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
         // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
         internal const float FarmCameraRange = 3f;
@@ -449,6 +453,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
             SetFloat(settings, "_spendGuardSeconds", SpendGuardSeconds);
+            SetFloat(settings, "_summaryGuardSeconds", SummaryGuardSeconds);
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
             SetFloat(settings, "_farmCameraBlend", FarmCameraBlend);
             SetFloat(settings, "_farmCameraSideRange", FarmCameraSideRange);

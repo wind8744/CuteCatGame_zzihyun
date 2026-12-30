@@ -185,7 +185,7 @@ namespace CatGames.CatVillage.Tests
                 yield return WaitForAwaySummary();
 
                 // 그동안 화면에 축제의 줄이 없다.
-                string body = SummaryPanel.BodyText;
+                string body = SummaryText;
                 StringAssert.DoesNotContain(FairWord, body, "그동안 화면에 축제의 줄이 있다");
                 StringAssert.DoesNotContain(LowerFairWord, body, "그동안 화면에 축제의 줄이 있다");
                 StringAssert.DoesNotContain(FeastWord, body, "그동안 화면에 축제의 줄이 있다");

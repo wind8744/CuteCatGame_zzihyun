@@ -23,7 +23,7 @@ namespace CatGames.CatVillage.Tests
         // 출하한 Pudding 둘의 정산 줄. 값은 Pudding 의 값 둘이다.
         private const int PuddingCount = 2;
         private const string ShippedLine = "Shipped: 2";
-        private const string EarnedLine = "Earned: 330";
+        private const string EarnedCoins = "+330";
 
         // Farm 의 출하 상자 아래 칸.
         private readonly Vector2Int _besideBin = new Vector2Int(24, 3);
@@ -59,12 +59,11 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringTable table = GameText.CurrentTable();
             StringAssert.Contains(ShippedLine, body, "출하 줄이 없다: " + body);
-            StringAssert.Contains(EarnedLine, body, "수입 줄이 없다: " + body);
+            Assert.AreEqual(EarnedCoins, SummaryCoins, "번 재화");
             StringAssert.Contains(GameText.Get(table, TextKeys.SummaryLineShipped) + ": ", body, "출하 줄의 라벨이 표의 글자가 아니다");
-            StringAssert.Contains(GameText.Get(table, TextKeys.SummaryLineEarned) + ": ", body, "수입 줄의 라벨이 표의 글자가 아니다");
 
             yield return DismissSummary();
         }

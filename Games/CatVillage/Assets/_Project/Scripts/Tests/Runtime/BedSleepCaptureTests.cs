@@ -4,21 +4,18 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatVillage.Gameplay;
-using CatGames.CatVillage.UI;
 using NUnit.Framework;
-using Object = UnityEngine.Object;
 
 namespace CatGames.CatVillage.Tests
 {
     /// <summary>
-    /// 침대 안에서 자는 고양이 (M10h S3) 를 가장 작은 폰 화면(SE)으로 남긴다: 스스로 잠 (세 털색 × 두 선 자리, 내려앉는 틀과 깨어나는 틀),
+    /// 침대 안에서 자는 고양이 (M10h) 를 가장 작은 폰 화면(SE)으로 남긴다: 스스로 잠 (세 털색 × 두 선 자리, 내려앉는 틀과 깨어나는 틀),
     /// 24:00 의 억지 잠, 그동안, 넓힌 집, 침대 앞 칸의 애완동물.
-    /// 정산이 뜬 동안의 방은 검은 막에 가려 있다 (정산 판은 S4 의 일이다). 그때의 침대는 막과 정산의 글을 잠깐 걷고 찍는다 (이름에 -lifted).
     /// 사람이 눈으로 확인할 때만 쓴다. 환경 변수 CATVILLAGE_CAPTURE_DIR 이 없으면 건너뛴다.
     /// </summary>
     public sealed class BedSleepCaptureTests : SceneTestBase
     {
-        private const string FilePrefix = "m10h-s3-";
+        private const string FilePrefix = "m10h-s4-";
         private const string PngExtension = ".png";
         private const string FurSectionId = "fur";
         private const int ExpandedLevel = 1;
@@ -30,8 +27,8 @@ namespace CatGames.CatVillage.Tests
         private static readonly float[] s_settleTimes = { 0.05f, 0.1f, 0.15f, 0.22f, 0.35f };
         private static readonly float[] s_wakeTimes = { 0.07f, 0.13f, 0.2f, 0.3f };
 
-        // 다시 밝아지는 0.6 초 가운데 침대의 고양이가 보이는 때 (초).
-        private const float BrighteningShotSeconds = 0.4f;
+        // 밤이 걷히고 HUD 가 돌아오는 0.4 초를 나눠 찍는 때 (초).
+        private static readonly float[] s_morningTimes = { 0.1f, 0.2f, 0.3f };
 
         // 24:00 에 쓰러진 고양이가 검어지는 도중 (초).
         private const float ForcedDarkeningShotSeconds = 0.25f;
@@ -65,7 +62,7 @@ namespace CatGames.CatVillage.Tests
                 yield return ShootAt(view, directory, name + "-1-settle", s_settleTimes);
 
                 yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 열림");
-                yield return SaveLifted(view, directory, name + "-2-summary-lifted");
+                yield return SaveSummary(view, directory, name + "-2-summary");
                 yield return WakeShots(view, directory, name);
             }
             finally
@@ -87,7 +84,7 @@ namespace CatGames.CatVillage.Tests
                 RequestSleep(true);
                 yield return ShootAt(view, directory, name + "-1-darkening", new[] { ForcedDarkeningShotSeconds });
                 yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 열림");
-                yield return SaveLifted(view, directory, name + "-2-summary-lifted");
+                yield return SaveSummary(view, directory, name + "-2-summary");
                 yield return WakeShots(view, directory, name);
             }
             finally
@@ -108,7 +105,7 @@ namespace CatGames.CatVillage.Tests
                 yield return view.Settle(false);
                 Assert.IsTrue(Cycle.SkipAhead(OneAwayDay, true), "그동안의 흐름이 시작되지 않았다");
                 yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "그동안의 정산 패널이 열림");
-                yield return SaveLifted(view, directory, name + "-2-summary-lifted");
+                yield return SaveSummary(view, directory, name + "-2-summary");
                 yield return WakeShots(view, directory, name);
             }
             finally
@@ -140,7 +137,7 @@ namespace CatGames.CatVillage.Tests
                 yield return PlayModeTestHelpers.WaitUntil(() => spot.IsShown, "자는 자리가 켜짐");
                 yield return ShootAt(view, directory, name + "-1-settle", new[] { s_settleTimes[s_settleTimes.Length - 1] });
                 yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 열림");
-                yield return SaveLifted(view, directory, name + "-2-summary-lifted");
+                yield return SaveSummary(view, directory, name + "-2-summary");
                 yield return DismissSummary();
                 Save(view, directory, name + "-4-awake");
             }
@@ -178,9 +175,9 @@ namespace CatGames.CatVillage.Tests
                 // 동반이 침대 앞 칸의 가운데와, 그 칸에서 침대에 가장 가까운 자리 (윗변에서 몸의 반지름) 에 선 모습. 자는 자리보다 앞이어야 한다.
                 Region region = World.CurrentRegion;
                 pet.transform.position = region.CellToWorld(_below);
-                yield return SaveLifted(view, directory, "pet-front-center-lifted");
+                yield return SaveSummary(view, directory, "pet-front-center");
                 pet.transform.position = region.CellToWorld(_below) + new Vector3(0f, 0.2f, 0f);
-                yield return SaveLifted(view, directory, "pet-front-near-lifted");
+                yield return SaveSummary(view, directory, "pet-front-near");
                 yield return DismissSummary();
             }
             finally
@@ -195,7 +192,7 @@ namespace CatGames.CatVillage.Tests
             {
                 yield return view.Settle(false);
                 yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 열림");
-                yield return SaveLifted(view, directory, "pet-forced-lifted");
+                yield return SaveSummary(view, directory, "pet-forced");
                 yield return DismissSummary();
                 Save(view, directory, "pet-forced-awake");
             }
@@ -249,24 +246,18 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        // 정산이 뜬 동안의 방: 검은 막과 정산의 글을 잠깐 걷고 찍은 뒤 되돌린다.
-        private IEnumerator SaveLifted(PhoneView view, string directory, string name)
+        // 정산 판이 뜬 밤의 방. 한 프레임 넘겨 판이 그려진 뒤에 찍는다.
+        private static IEnumerator SaveSummary(PhoneView view, string directory, string name)
         {
-            CanvasGroup fader = Object.FindAnyObjectByType<ScreenFader>().GetComponent<CanvasGroup>();
-            float alpha = fader.alpha;
-            fader.alpha = 0f;
-            SummaryPanel.gameObject.SetActive(false);
             yield return null;
             Save(view, directory, name);
-            SummaryPanel.gameObject.SetActive(true);
-            fader.alpha = alpha;
         }
 
         // 정산을 닫고, 밝아지는 도중의 침대와 깨어나 통 튀는 틀을 남긴다.
         private IEnumerator WakeShots(PhoneView view, string directory, string name)
         {
             PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
-            yield return ShootAt(view, directory, name + "-3-brightening", new[] { BrighteningShotSeconds });
+            yield return ShootAt(view, directory, name + "-3-morning", s_morningTimes);
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "정산을 닫은 뒤 흐름이 끝남");
             yield return ShootAt(view, directory, name + "-4-awake", s_wakeTimes);
         }

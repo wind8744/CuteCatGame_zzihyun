@@ -27,6 +27,14 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Range(0f, 0.5f)] private float _wakeHopHeight = 0.25f;
         [SerializeField, Min(0.05f)] private float _wakeHopSeconds = 0.26f;
 
+        [Header("Summary")]
+        [Tooltip("Drawn over the room while the day summary is open. Alpha is how dark the night is; it blends in linear space, so it looks lighter than the number suggests.")]
+        [SerializeField] private Color _nightColor = new Color(0.06f, 0.09f, 0.2f, 0.6f);
+        [Tooltip("Seconds from full black to the night room, before the summary appears.")]
+        [SerializeField, Min(0f)] private float _nightRevealSeconds = 0.3f;
+        [Tooltip("Seconds the night takes to lift after the summary is closed.")]
+        [SerializeField, Min(0f)] private float _morningSeconds = 0.4f;
+
         [Header("Light")]
         [Tooltip("Outdoor Global Light 2D colour. Left end = wake time, right end = bedtime. Values multiply sprites in linear space.")]
         [SerializeField] private Gradient _outdoorLight = new Gradient();
@@ -49,7 +57,7 @@ namespace CatGames.CatVillage.Data
         /// <summary>시계 표시 단위 (분).</summary>
         public int ClockStepMinutes => _clockStepMinutes;
 
-        /// <summary>잠들 때와 깰 때의 페이드 길이 (초).</summary>
+        /// <summary>잠들 때와 타이틀로 나갈 때 화면이 검어지는 길이 (초).</summary>
         public float SleepFadeSeconds => _sleepFadeSeconds;
 
         /// <summary>앱을 꺼 둔 동안 하루가 넘어가는 데 걸리는 실제 시간 (초). 깨어 있는 하루보다 길게 둔다.</summary>
@@ -72,6 +80,15 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>깨어난 고양이가 통 튀는 시간 (초).</summary>
         public float WakeHopSeconds => _wakeHopSeconds;
+
+        /// <summary>정산 판이 떠 있는 동안 방을 덮는 밤의 색. 알파가 어둠의 짙기다.</summary>
+        public Color NightColor => _nightColor;
+
+        /// <summary>날을 넘긴 뒤 검은 막이 걷혀 밤의 방이 보이기까지의 시간 (초). 그 뒤에 정산 판이 뜬다.</summary>
+        public float NightRevealSeconds => _nightRevealSeconds;
+
+        /// <summary>정산 판을 닫은 뒤 밤이 걷히는 시간 (초). 그 끝에 고양이가 깬다.</summary>
+        public float MorningSeconds => _morningSeconds;
 
         /// <summary>바깥 지역의 카메라 배경색 원색. 조명을 곱해서 쓴다.</summary>
         public Color OutdoorBackground => _outdoorBackground;

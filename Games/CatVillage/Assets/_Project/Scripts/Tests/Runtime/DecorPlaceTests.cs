@@ -29,8 +29,8 @@ namespace CatGames.CatVillage.Tests
         private const string ShippedTwoText = "Shipped 2";
         private const string ShippedThreeText = "Shipped 3";
         private const string ShippedFiveLine = "Shipped: 5";
-        private const string EarnedChairsAndCatnipLine = "Earned: 225";
-        private const string EarnedPillowsAndTanksLine = "Earned: 238";
+        private const string EarnedChairsAndCatnipCoins = "+225";
+        private const string EarnedPillowsAndTanksCoins = "+238";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2·3 씨앗, 4~10 빈 칸, 11 낚싯대. 심는 것은 칸 4 부터 든다.
         private const int FirstExtraSlot = 4;
@@ -632,8 +632,8 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 가구는 산 값의 절반에 팔린다.
-            StringAssert.Contains(ShippedFiveLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedChairsAndCatnipLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedFiveLine, SummaryText);
+            Assert.AreEqual(EarnedChairsAndCatnipCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
 
             Assert.AreEqual(
@@ -906,8 +906,8 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            StringAssert.Contains(ShippedFiveLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedPillowsAndTanksLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedFiveLine, SummaryText);
+            Assert.AreEqual(EarnedPillowsAndTanksCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
 
             // 만든 가구는 재료의 파는 값의 절반이다. 재료를 그대로 출하한 것보다 언제나 적다.

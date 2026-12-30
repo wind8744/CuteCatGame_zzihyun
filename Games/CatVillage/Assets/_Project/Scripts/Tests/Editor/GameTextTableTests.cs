@@ -58,7 +58,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MinItemNameLength = 2;
 
         // 쓰지 않게 됐지만 표에 남은 키. 표에서 지우는 일은 사람이 정한다 (PlaceholderStrings 가 막는다). 지우면 여기서도 뺀다.
-        private static readonly string[] s_retiredKeys = { "guide.goal.gatherItem", "guide.goal.gatherCoins" };
+        private static readonly string[] s_retiredKeys = { "guide.goal.gatherItem", "guide.goal.gatherCoins", "summary.line.earned" };
 
         [Test]
         public void Keys_InTable_MatchKeyPattern()

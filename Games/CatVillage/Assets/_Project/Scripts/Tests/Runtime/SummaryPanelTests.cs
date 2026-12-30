@@ -1,0 +1,471 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Localization.Tables;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Data;
+using CatGames.CatVillage.Gameplay;
+using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
+using NUnit.Framework;
+using Object = UnityEngine.Object;
+
+namespace CatGames.CatVillage.Tests
+{
+    /// <summary>
+    /// 정산 판 (M10h S4): 밤처럼 어두운 방 위의 오른쪽 크림 판. 잠의 세 길마다 바탕이 같고 저장이 판보다 먼저 디스크에 있는지,
+    /// 판이 침대를 가리지 않고 가장 긴 정산도 화면에 드는지 (화면 셋, 두 손, 집 둘, 두 언어), 연타가 넘기지 않는지, 밤사이의 알림이 아침까지 기다리는지 본다.
+    /// </summary>
+    public sealed class SummaryPanelTests : SceneTestBase
+    {
+        private const string MouseDeviceName = "SummaryPanelTestsMouse";
+        private const string KoreanCode = "ko";
+        private const string EnglishCode = "en";
+        private const string ClockSectionId = "clock";
+        private const int ExpandedLevel = 1;
+        private const int OneAwayDay = 1;
+        private const int WakeMinute = 360;
+        private const int WidestCoins = 999999;
+        private const float SummaryGuardSeconds = 0.35f;
+
+        // 판의 왼변과 침대의 그림 사이에 비어 있어야 하는 폭 (캔버스 단위).
+        private const float MinBedGap = 24f;
+
+        // 4:3 화면.
+        private const int TabletWidth = 2048;
+        private const int TabletHeight = 1536;
+
+        private readonly Vector2Int _wakeCell = new Vector2Int(1, 4);
+        private readonly Vector2Int _bedCell = new Vector2Int(1, 5);
+        private readonly Vector2Int _elsewhere = new Vector2Int(5, 3);
+
+        private Mouse _mouse;
+        private PhoneView _view;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorBehavior;
+
+        /// <summary>잠의 세 길.</summary>
+        public enum SleepPath
+        {
+            Self,
+            Forced,
+            Away,
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_view != null)
+            {
+                _view.End();
+                _view = null;
+            }
+
+            if (_mouse != null)
+            {
+                InputSystem.RemoveDevice(_mouse);
+                _mouse = null;
+                InputSystem.settings.backgroundBehavior = _previousBackgroundBehavior;
+                InputSystem.settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Summary_EveryPath_OpensOverNightRoomAfterSaveAndMorningRestoresHud([Values] SleepPath path)
+        {
+            yield return LoadHome(true, path == SleepPath.Self ? _wakeCell : _elsewhere, null);
+            AssertNightIsOver();
+            int day = Cycle.Day;
+            using var shown = new EventLog<HudShownChanged>();
+
+            yield return StartSleep(path);
+            yield return PlayModeTestHelpers.WaitUntil(() => Cycle.Day == day + 1, "날이 넘어감");
+
+            // 날이 넘어간 것을 처음 본 프레임이다. 판보다 저장이 먼저 디스크에 있고, 방은 아직 검은 막 안이다.
+            Assert.IsFalse(SummaryPanel.IsOpen, "날이 넘어간 그 프레임에 판이 떴다");
+            Assert.AreEqual(PlayModeTestHelpers.ClockJson(day + 1, WakeMinute, Now), PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
+            Assert.Greater(FaderAlpha, 0f, "날을 넘기는 사이 검은 막이 없다");
+            Assert.AreEqual(0f, Night.HudAlpha, "검은 막이 걷히기 전에 HUD 가 꺼져 있어야 한다");
+
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            Assert.AreEqual(0f, FaderAlpha, "검은 막이 방을 가린다");
+            Assert.IsTrue(Night.IsShown);
+            Assert.AreEqual(0f, Night.HudAlpha, "판이 떴는데 HUD 가 보인다");
+            AssertEveryHudElementIsHidden();
+            Color night = Night.GetComponent<Image>().color;
+            Assert.AreEqual(PlayModeTestHelpers.FindLoadedAsset<DaySettings>().NightColor, night);
+            Assert.Greater(night.a, 0f, "방이 어두워지지 않는다");
+            Assert.Less(night.a, 1f, "밤이 방을 다 가린다");
+            Assert.IsTrue(Night.GetComponent<Image>().raycastTarget, "밤의 아래로 누름이 샌다");
+            Assert.IsFalse(Player.enabled);
+            AssertSummaryLayout();
+
+            // 닫으면 밤이 걷히며 HUD 가 함께 돌아온다. 도중의 틀이 있다.
+            PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
+            bool sawBetween = false;
+            float deadline = Time.realtimeSinceStartup + PlayModeTestHelpers.TimeoutSeconds;
+            while (Cycle.IsBusy)
+            {
+                sawBetween |= Night.IsShown && Night.HudAlpha > 0f && Night.HudAlpha < 1f;
+                Assert.Less(Time.realtimeSinceStartup, deadline, "판을 닫았는데 흐름이 끝나지 않는다");
+                yield return null;
+            }
+
+            Assert.IsTrue(sawBetween, "밤이 서서히 걷히지 않고 한 번에 바뀌었다");
+            AssertNightIsOver();
+            Assert.IsTrue(Player.enabled);
+            Assert.AreEqual(2, shown.Count, "HUD 는 한 번 꺼지고 한 번 켜진다");
+            Assert.IsFalse(shown.Events[0].IsShown);
+            Assert.IsTrue(shown.Events[1].IsShown);
+        }
+
+        [UnityTest]
+        public IEnumerator Summary_Rendered_WindowIsCreamRoomIsDarkAndHudIsGone()
+        {
+            // 컴포넌트의 값이 맞아도 캔버스가 그리지 않을 수 있다 (뿌리 묶음의 알파 0). 그려진 픽셀로 본다.
+            yield return LoadHome(true, _wakeCell, null);
+            yield return BeginView(new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0), false);
+            var hudRoot = (RectTransform)Night.transform.parent;
+            Vector2 floor = _view.ScreenPointOf(World.CurrentRegion.CellToWorld(_elsewhere));
+            Rect clock = _view.RectOf((RectTransform)hudRoot.Find("Clock"));
+            Rect hotbar = _view.RectOf((RectTransform)hudRoot.Find("Hotbar/Toggle"));
+            Texture2D day = _view.Capture();
+            Color dayFloor = PixelAt(day, floor);
+            float dayClock = BrightestIn(day, clock);
+            float dayHotbar = BrightestIn(day, hotbar);
+            Object.Destroy(day);
+            Assert.Greater(dayClock, 0.9f, "전제: 낮에는 시계의 판이 보인다");
+            Assert.Greater(dayHotbar, 0.9f, "전제: 낮에는 가방의 칸이 보인다");
+
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            yield return null;
+            Texture2D night = _view.Capture();
+            Rect window = _view.RectOf(SummaryWindow.Window);
+            Color cream = PixelAt(night, new Vector2(window.xMin + window.width * 0.1f, window.center.y));
+            Color nightFloor = PixelAt(night, floor);
+            float nightClock = BrightestIn(night, clock);
+            float nightHotbar = BrightestIn(night, hotbar);
+            Object.Destroy(night);
+            Assert.Greater(cream.grayscale, 0.9f, "정산 판이 그려지지 않았다: " + cream);
+            Assert.Less(nightFloor.grayscale, dayFloor.grayscale * 0.8f, "방이 어두워지지 않았다: " + dayFloor + " -> " + nightFloor);
+            Assert.Greater(nightFloor.grayscale, 0.15f, "방이 비치지 않는다: " + nightFloor);
+            Assert.Less(nightClock, 0.8f, "밤에 시계가 비친다");
+            Assert.Less(nightHotbar, 0.5f, "밤에 가방의 칸이 비친다");
+            yield return DismissSummary();
+
+            Texture2D morning = _view.Capture();
+            float morningClock = BrightestIn(morning, clock);
+            Object.Destroy(morning);
+            Assert.Greater(morningClock, 0.9f, "아침에 시계가 돌아오지 않았다");
+        }
+
+        [UnityTest]
+        public IEnumerator Window_BesideBed_LeavesGapOnEveryScreenHandAndHome(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(0, ExpandedLevel)] int level)
+        {
+            yield return LoadHome(
+                true, _elsewhere, null, PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(level));
+            Assert.AreEqual(level, Decor.HomeLevel, "전제: 집의 단계");
+            yield return BeginView(screen, isMirrored);
+
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            yield return null;
+            Object.FindAnyObjectByType<CameraFollow>().SnapToTarget();
+            Canvas.ForceUpdateCanvases();
+            AssertSummaryLayout();
+
+            // 침대의 그림들 (침대, 자는 고양이, 덮개) 의 가장 오른쪽과 판의 왼변. 침대는 화면 안에 다 보인다.
+            Assert.IsTrue(World.CurrentRegion.TryFindInteractable(out Bed bed), "집에 침대가 없다");
+            Assert.IsTrue(bed.SleepSpot.IsShown, "전제: 침대에 고양이가 있다");
+            Rect window = _view.RectOf(SummaryWindow.Window);
+            float bedRight = float.MinValue;
+            float bedLeft = float.MaxValue;
+            foreach (SpriteRenderer renderer in bed.GetComponentsInChildren<SpriteRenderer>())
+            {
+                Bounds bounds = renderer.bounds;
+                bedRight = Mathf.Max(bedRight, _view.ScreenPointOf(bounds.max).x);
+                bedLeft = Mathf.Min(bedLeft, _view.ScreenPointOf(bounds.min).x);
+            }
+
+            float gap = (window.xMin - bedRight) / _view.PixelsPerCanvasUnit();
+            Debug.Log("[summary-gap] " + screen + (isMirrored ? " left-handed" : " right-handed") + " home " + level
+                + ": " + gap.ToString("0.0", CultureInfo.InvariantCulture) + " units, window height "
+                + SummaryWindow.Window.rect.height.ToString("0", CultureInfo.InvariantCulture));
+            Assert.GreaterOrEqual(gap, MinBedGap, "판이 침대에 너무 붙거나 가린다");
+            Assert.GreaterOrEqual(bedLeft, 0f, "침대가 화면의 왼쪽으로 잘린다");
+            yield return DismissSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Window_LongestSummaries_FitEveryScreenInBothLanguages(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(EnglishCode, KoreanCode)] string locale)
+        {
+            UseDeviceLanguage(locale == KoreanCode ? SystemLanguage.Korean : SystemLanguage.English);
+            yield return LoadGameFrozen();
+            yield return BeginView(screen, false);
+
+            StringTable table = GameText.CurrentTable();
+            yield return AssertSummaryFits(CreateWidestSummary(false, LinesOf(table, AllLineKeys()), WidestCoins));
+            float tallest = SummaryWindow.Window.rect.height;
+            Debug.Log("[summary-font] " + screen + " " + locale + ": height " + tallest + ", lines " + SummaryLinesFontSize());
+            yield return AssertSummaryFits(CreateWidestSummary(true, LinesOf(table, AwayLineKeys()), WidestCoins));
+            yield return AssertSummaryFits(CreateWidestSummary(false, string.Empty, WidestCoins));
+            yield return AssertSummaryFits(CreateWidestSummary(false, string.Empty, 0));
+
+            // 판의 높이는 내용을 따른다. 긴 정산에서 줄인 글자는 짧은 정산에서 돌아온다.
+            Assert.Less(SummaryWindow.Window.rect.height, tallest * 0.75f, "쉰 날의 판이 긴 날의 판만큼 높다");
+        }
+
+        [UnityTest]
+        public IEnumerator Window_Content_ShowsCoinRowOnlyWhenEarnedAndRestfulLineOnlyWhenNothingHappened()
+        {
+            yield return LoadGameFrozen();
+            Transform window = SummaryWindow.Window;
+
+            // 쉰 날: 첫 줄과 "푹 쉬었어요." 한 줄. 재화 자리도 가름줄도 없다.
+            yield return OpenSummary(new DaySummary(3, 1360, false));
+            Assert.AreEqual("Fell asleep at 22:40.\nA restful day.", SummaryText);
+            Assert.AreEqual(string.Empty, SummaryCoins);
+            Assert.IsFalse(window.Find("Coins").gameObject.activeSelf);
+            Assert.IsFalse(window.Find("Divider").gameObject.activeSelf, "가운데의 한 줄을 가름줄로 가른다");
+            float restful = SummaryWindow.Window.rect.height;
+            yield return CloseSummary();
+
+            // 번 날: 재화는 큰 자리에 한 번만 있고 줄에는 없다.
+            var worked = new DaySummary(3, 1360, false);
+            worked.AddLine("Shipped", "4");
+            worked.AddCoinsEarned(320);
+            yield return OpenSummary(worked);
+            Assert.AreEqual("Fell asleep at 22:40.\nShipped: 4", SummaryText);
+            Assert.AreEqual("+320", SummaryCoins);
+            Assert.IsTrue(window.Find("Divider").gameObject.activeSelf);
+            Assert.Greater(SummaryWindow.Window.rect.height, restful);
+
+            // 그림과 수의 묶음이 판의 가운데다.
+            var coins = (RectTransform)window.Find("Coins");
+            Assert.AreEqual(0f, window.InverseTransformPoint(coins.TransformPoint(coins.rect.center)).x, 0.5f, "재화의 묶음이 가운데가 아니다");
+            yield return CloseSummary();
+
+            // 줄이 있고 번 것이 없는 날.
+            var harvested = new DaySummary(3, 1360, false);
+            harvested.AddLine("Harvested", "2");
+            yield return OpenSummary(harvested);
+            Assert.AreEqual("Fell asleep at 22:40.\nHarvested: 2", SummaryText);
+            Assert.AreEqual(string.Empty, SummaryCoins, "앞 정산의 재화가 남았다");
+            yield return CloseSummary();
+        }
+
+        [UnityTest]
+        public IEnumerator Taps_MashedAsItOpens_DoNotCloseItUntilTheGuardLifts()
+        {
+            // 배치 모드에는 포커스를 가진 게임 창이 없다. 포커스와 무관하게 입력이 게임에 전달되게 한다 (TearDown 이 되돌린다).
+            InputSettings input = InputSystem.settings;
+            _previousBackgroundBehavior = input.backgroundBehavior;
+            _previousEditorBehavior = input.editorInputBehaviorInPlayMode;
+            input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            _mouse = InputSystem.AddDevice<Mouse>(MouseDeviceName);
+            yield return LoadHome(true, _elsewhere, null);
+            WindowTapGuard guard = SummaryPanel.GetComponent<WindowTapGuard>();
+            Assert.AreEqual(SummaryGuardSeconds, guard.Seconds, "정산 판의 막기 시간");
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+
+            // 판 밖 (화면의 왼쪽 아래) 을 두드린다. 막이 걷히기 전의 누름은 넘기지 못한다.
+            var corner = new Vector2(Screen.width * 0.1f, Screen.height * 0.1f);
+            float openedAt = Time.unscaledTime;
+            int taps = 0;
+            while (Time.unscaledTime - openedAt < SummaryGuardSeconds * 0.5f)
+            {
+                yield return PlayModeTestHelpers.ClickAtNow(_mouse, corner);
+                taps++;
+            }
+
+            Assert.Greater(taps, 1, "전제: 막혀 있는 동안 여러 번 두드렸다");
+            Assert.IsTrue(SummaryPanel.IsOpen, "연타가 정산을 넘겼다");
+
+            // 막혀 있을 때 누른 손을 막이 걷힌 뒤에 떼어도 넘어가지 않는다.
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = corner });
+            yield return null;
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = corner }.WithButton(MouseButton.Left));
+            yield return null;
+            Assert.IsTrue(guard.IsGuarding, "전제: 막히는 동안 눌렀다");
+            yield return PlayModeTestHelpers.WaitUntil(() => !guard.IsGuarding, "막이 걷힘");
+            Assert.GreaterOrEqual(Time.unscaledTime - openedAt, SummaryGuardSeconds - 0.05f, "막이 너무 일찍 걷혔다");
+            InputSystem.QueueStateEvent(_mouse, new MouseState { position = corner });
+            yield return null;
+            yield return null;
+            Assert.IsTrue(SummaryPanel.IsOpen, "막혀 있을 때 누른 손을 떼어 정산이 넘어갔다");
+
+            // 그 뒤의 누름은 화면 어디든 닫는다.
+            yield return PlayModeTestHelpers.ClickAtNow(_mouse, corner);
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "판 밖을 눌러 정산이 닫힘");
+            AssertNightIsOver();
+        }
+
+        [UnityTest]
+        public IEnumerator Notices_DuringTheNight_WaitUntilMorning()
+        {
+            yield return LoadHome(true, _elsewhere, null);
+            EventBus bus = Services.Get<EventBus>();
+            GameSettings settings = PlayModeTestHelpers.FindLoadedAsset<GameSettings>();
+
+            // 잠들기 직전에 뜬 것: 판이 뜰 때 내려가고, 못 다 읽은 한 번뿐인 말은 다시 줄을 선다.
+            bus.Publish(new WorkHint(WorkHintKind.HireAtBoard));
+            Notice.Advance(0.01f);
+            Assert.IsTrue(Notice.IsVisible, "전제: 한 번뿐인 말이 떴다");
+            string hint = Notice.Text;
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            Assert.IsFalse(Notice.IsVisible, "정산 판이 떴는데 안내가 켜져 있다");
+
+            // 밤사이 가방에 든 것 (S5 의 선물이 이 길로 온다). 보이는 시간보다 오래 읽어도 사라지지 않는다.
+            Assert.IsTrue(
+                PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem("Catnip", out ItemDefinition catnip) && Bag.TryAdd(catnip, 1),
+                "전제: 가방에 넣었다");
+            yield return PlayModeTestHelpers.WaitForRealSeconds(settings.GainShowSeconds + settings.GainBounceSeconds + 0.3f);
+            Assert.IsTrue(Hotbar.IsGainShown, "정산을 읽는 동안 \"+1\" 이 보이지 않은 채 사라졌다");
+            Assert.IsFalse(Notice.IsVisible, "정산을 읽는 동안 안내가 꺼진 HUD 안에서 떴다");
+
+            yield return DismissSummary();
+            Assert.IsTrue(Hotbar.IsGainShown, "아침에 밤사이 든 것이 보이지 않는다");
+            yield return PlayModeTestHelpers.WaitUntil(() => Notice.IsVisible, "아침에 안내가 뜸");
+            Assert.AreEqual("New: Catnip", Notice.Text, "밤사이 처음 얻은 것의 안내");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Hotbar.IsGainShown, "아침에 뜬 \"+1\" 이 제 시간 뒤에 사라짐");
+            yield return PlayModeTestHelpers.WaitUntil(() => Notice.Text == hint, "못 다 읽은 한 번뿐인 말이 다시 뜸");
+        }
+
+        [UnityTest]
+        public IEnumerator Gain_ShownBeforeSleep_IsGoneInTheMorning()
+        {
+            yield return LoadHome(true, _elsewhere, null);
+            RequestSleep(true);
+            Assert.IsTrue(
+                PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem("Catnip", out ItemDefinition catnip) && Bag.TryAdd(catnip, 1),
+                "전제: 가방에 넣었다");
+            Assert.IsTrue(Hotbar.IsGainShown, "전제: 어두워지기 전에 떴다");
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            Assert.IsFalse(Hotbar.IsGainShown, "어제 본 \"+1\" 이 남았다");
+            yield return DismissSummary();
+            Assert.IsFalse(Hotbar.IsGainShown);
+        }
+
+        /// <summary>폰 화면 셋: SE 가로, 노치 19.5:9 (z = 1), 4:3.</summary>
+        public static IEnumerable<Vector3Int> Screens()
+        {
+            yield return new Vector3Int(PhoneView.SmallWidth, PhoneView.SmallHeight, 0);
+            yield return new Vector3Int(PhoneView.WideWidth, PhoneView.WideHeight, 1);
+            yield return new Vector3Int(TabletWidth, TabletHeight, 0);
+        }
+
+        // 정산에 나올 수 있는 줄 전부 (완수한 날의 줄은 Collected 와 함께 오지 않지만 가장 긴 쪽으로 함께 넣는다).
+        private static string[] AllLineKeys()
+        {
+            return new[]
+            {
+                TextKeys.SummaryLineHarvested, TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineForaged,
+                TextKeys.SummaryLineCaught, TextKeys.SummaryLineCollected, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
+                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting, TextKeys.SummaryLineQuestCompleted,
+            };
+        }
+
+        private static string[] AwayLineKeys()
+        {
+            return new[]
+            {
+                TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
+                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting,
+            };
+        }
+
+        // 4 는 Jua 의 가장 넓은 숫자다.
+        private static string LinesOf(StringTable table, string[] keys)
+        {
+            var lines = new List<string>();
+            foreach (string key in keys)
+            {
+                lines.Add(GameText.Get(table, key) + (key == TextKeys.SummaryLineQuestCompleted ? string.Empty : ": 444"));
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        private float SummaryLinesFontSize()
+        {
+            return SummaryWindow.Window.Find("Body").GetComponent<TMPro.TMP_Text>().fontSize;
+        }
+
+        // 밤 아래에 그려지는 것은 하나도 빠짐없이 꺼져 있다 (빌더가 새 HUD 요소를 빠뜨리거나, 제 묶음을 가진 것이 숨지 않는 때를 잡는다).
+        private void AssertEveryHudElementIsHidden()
+        {
+            Transform hudRoot = Night.transform.parent;
+            Assert.Greater(Night.transform.GetSiblingIndex(), 0, "전제: 밤 아래에 HUD 가 있다");
+            for (int i = 0; i < Night.transform.GetSiblingIndex(); i++)
+            {
+                Transform element = hudRoot.GetChild(i);
+                if (element.gameObject.activeSelf)
+                {
+                    Assert.IsTrue(element.TryGetComponent(out CanvasGroup group), element.name + " 을 끌 묶음이 없다");
+                    Assert.AreEqual(0f, group.alpha, element.name + " 이 밤 아래로 비친다");
+                }
+            }
+        }
+
+        private static Color PixelAt(Texture2D picture, Vector2 point)
+        {
+            return picture.GetPixel(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
+        }
+
+        // 그 사각형 안에서 가장 밝은 픽셀의 밝기 (몇 픽셀씩 건너 본다).
+        private static float BrightestIn(Texture2D picture, Rect rect)
+        {
+            float brightest = 0f;
+            for (float y = rect.yMin; y < rect.yMax; y += 3f)
+            {
+                for (float x = rect.xMin; x < rect.xMax; x += 3f)
+                {
+                    brightest = Mathf.Max(brightest, PixelAt(picture, new Vector2(x, y)).grayscale);
+                }
+            }
+
+            return brightest;
+        }
+
+        private IEnumerator BeginView(Vector3Int screen, bool isMirrored)
+        {
+            _view = PhoneView.Begin(screen.x, screen.y);
+            yield return _view.Settle(screen.z != 0);
+            Object.FindAnyObjectByType<HudMirror>().SetMirrored(isMirrored);
+            Canvas.ForceUpdateCanvases();
+            PhoneView.ReportHudCorner();
+            Object.FindAnyObjectByType<CameraFollow>().SnapToTarget();
+        }
+
+        private IEnumerator StartSleep(SleepPath path)
+        {
+            if (path == SleepPath.Self)
+            {
+                StandFacing(_wakeCell, _bedCell - _wakeCell);
+                Assert.IsTrue(Act(), "침대를 본 동작이 거절됐다");
+                yield return PlayModeTestHelpers.WaitUntil(() => SleepConfirm.IsOpen, "잠 확인 창이 열림");
+                PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
+            }
+            else if (path == SleepPath.Forced)
+            {
+                RequestSleep(true);
+            }
+            else
+            {
+                Assert.IsTrue(Cycle.SkipAhead(OneAwayDay, true), "그동안의 흐름이 시작되지 않았다");
+            }
+        }
+    }
+}

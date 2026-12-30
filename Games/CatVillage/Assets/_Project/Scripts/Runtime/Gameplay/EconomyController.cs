@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using UnityEngine;
-using UnityEngine.Localization.Tables;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.Core;
@@ -415,22 +414,21 @@ namespace CatGames.CatVillage.Gameplay
         {
             int coins = _shipment.SellAll(_sellPriceOf, out int itemCount);
 
-            // 상한에 닿으면 값의 합보다 적게 는다. 수입 줄에는 실제로 는 만큼만 적는다.
+            // 상한에 닿으면 값의 합보다 적게 는다. 정산에는 실제로 는 만큼만 적는다.
             int earned = _wallet.Add(coins);
 
             // 0 이면 그 줄을 내지 않는다. 줄의 자리는 구독 순서가 아니라 순서 값이 정한다.
             DaySummary summary = message.Summary;
             if (summary != null)
             {
-                StringTable table = GameText.CurrentTable();
                 if (itemCount > 0)
                 {
-                    summary.AddCount(GameText.Get(table, TextKeys.SummaryLineShipped), itemCount, DaySummary.EconomyLineOrder);
+                    summary.AddCount(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineShipped), itemCount, DaySummary.EconomyLineOrder);
                 }
 
                 if (earned > 0)
                 {
-                    summary.AddCount(GameText.Get(table, TextKeys.SummaryLineEarned), earned, DaySummary.EconomyLineOrder);
+                    // 줄이 아니다. 정산 판이 재화 그림 옆의 큰 수로 보인다.
                     summary.AddCoinsEarned(earned);
                 }
             }

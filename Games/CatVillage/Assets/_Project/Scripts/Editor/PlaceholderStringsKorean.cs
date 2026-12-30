@@ -201,6 +201,7 @@ namespace CatGames.CatVillage.Editor
             ("summary.awayOne", "하루가 지났어요."),
             ("summary.awayDays", "{0}일이 지났어요."),
             ("summary.seasonCome", "{0}이 왔어요."),
+            ("summary.rest", "푹 쉬었어요."),
             ("summary.line", "{0}: {1}"),
             ("summary.line.harvested", "수확"),
             ("summary.line.grew", "자란 작물"),
@@ -212,7 +213,6 @@ namespace CatGames.CatVillage.Editor
             ("summary.line.skipped", "쉰 일꾼 (돈 부족)"),
             ("summary.line.caught", "낚은 물고기"),
             ("summary.line.shipped", "출하"),
-            ("summary.line.earned", "번 돈"),
             ("summary.line.foraged", "채집"),
             ("summary.line.atelierReady", "공방에서 기다리는 것"),
             ("dialogue.friendship", "호감도 {0} / {1}"),
@@ -277,6 +277,7 @@ namespace CatGames.CatVillage.Editor
             // 이제 쓰지 않는 두 글. 표에서 키를 지우는 일은 사람이 정한다 (UpdateTable 이 막는다).
             ("guide.goal.gatherItem", "축사에 낼 {0} {1}"),
             ("guide.goal.gatherCoins", "축사에 낼 돈 {0}"),
+            ("summary.line.earned", "번 돈"),
             ("key.act", "스페이스"),
             ("key.bag", "I"),
             ("key.map", "M"),

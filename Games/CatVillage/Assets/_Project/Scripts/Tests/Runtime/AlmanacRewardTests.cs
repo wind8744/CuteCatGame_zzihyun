@@ -31,7 +31,6 @@ namespace CatGames.CatVillage.Tests
         private const string CatnipItemId = "Catnip";
         private const string ShippedOneText = "Shipped 1";
         private const string ShippedOneLine = "Shipped: 1";
-        private const string EarnedLabel = "Earned";
 
         // 저장의 글자에서 받을 자격의 목록 (S18).
         private const string NoEarnedText = "\"_earned\":[]";
@@ -364,9 +363,9 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            // 정산에는 출하한 수만 적힌다. 번 것이 없어 수입의 줄은 없다.
-            StringAssert.Contains(ShippedOneLine, SummaryPanel.BodyText, "정산에 출하한 수가 없다");
-            StringAssert.DoesNotContain(EarnedLabel, SummaryPanel.BodyText, "0 에 팔았는데 수입의 줄이 있다");
+            // 정산에는 출하한 수만 적힌다. 번 것이 없어 재화의 자리는 없다.
+            StringAssert.Contains(ShippedOneLine, SummaryText, "정산에 출하한 수가 없다");
+            Assert.AreEqual(string.Empty, SummaryCoins, "0 에 팔았는데 번 재화가 있다");
             yield return DismissSummary();
 
             // 0 에 팔린다. 다시 받아도 재화가 늘지 않는다.

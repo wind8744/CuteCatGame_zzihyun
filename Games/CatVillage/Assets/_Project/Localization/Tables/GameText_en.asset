@@ -1502,6 +1502,10 @@ MonoBehaviour:
     m_Localized: Welcome Rug
     m_Metadata:
       m_Items: []
+  - m_Id: 7676190344077312
+    m_Localized: A restful day.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -230,7 +230,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 억지 잠과 그동안은 침대에 든 그 호출 안에서 예외가 나 켜진 틀이 없다. 들었었다는 것은 넣어 둔 자는 그림으로 안다.
                 Assert.IsNotNull(spot.Cat.sprite, "전제: 예외가 나기 전에 침대에 들었다");
-                Assert.AreEqual(0f, FaderAlpha, "검은 화면에 갇혔다");
+                AssertNightIsOver();
                 Assert.IsTrue(Player.enabled, "입력이 잠긴 채다");
                 AssertAwake(spot, cat);
 
@@ -260,7 +260,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(Cat().IsPictureHidden, "이어한 고양이의 그림이 꺼져 있다");
             Assert.IsFalse(Cat().IsAsleep);
             Assert.AreEqual(_wakeCell, PlayerCell, "저장된 자리에 서 있어야 한다");
-            Assert.AreEqual(0f, FaderAlpha, "이어했는데 화면이 가려져 있다");
+            AssertNightIsOver();
         }
 
         [UnityTest]

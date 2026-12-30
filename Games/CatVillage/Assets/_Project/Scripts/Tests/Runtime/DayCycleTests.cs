@@ -228,7 +228,7 @@ namespace CatGames.CatVillage.Tests
 
             AssertClock(2, 360);
             Assert.AreEqual("Spring 1, Year 1", SummaryPanel.TitleText);
-            Assert.AreEqual("Fell asleep at 22:40.", SummaryPanel.BodyText);
+            Assert.AreEqual("Fell asleep at 22:40.\nA restful day.", SummaryText);
             string clock = PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId);
             StringAssert.Contains("\"_day\":2", clock);
             StringAssert.Contains("\"_minuteOfDay\":360", clock);
@@ -258,10 +258,10 @@ namespace CatGames.CatVillage.Tests
             PlayModeTestHelpers.Click(SleepConfirm, PrimaryButtonName);
             float deadline = Time.realtimeSinceStartup + PlayModeTestHelpers.TimeoutSeconds;
 
-            // 정산이 아직 안 열렸음을 같은 걸음에서 확인한 프레임에만 "파일이 없다"를 단언한다.
+            // 밤이 덮이는 것과 날 넘기기와 저장은 한 동기 구간이다: 밤이 없는 프레임에는 파일이 없고, 밤이 덮인 프레임에는 늘 있다.
             while (!SummaryPanel.IsOpen)
             {
-                Assert.IsFalse(File.Exists(path), "하루를 넘기기 전에 세이브 파일이 생겼다");
+                Assert.AreEqual(Night.IsShown, File.Exists(path), "하루를 넘기는 것과 저장이 한 프레임에 있지 않다");
                 Assert.Less(Time.realtimeSinceStartup, deadline, "정산 패널이 뜨지 않는다");
                 yield return null;
             }
@@ -351,7 +351,7 @@ namespace CatGames.CatVillage.Tests
             AssertClock(2, 360);
             Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id);
             AssertPlayerOnSpawn(BedSideSpawnId);
-            StringAssert.Contains(ForcedSleepWord, SummaryPanel.BodyText);
+            StringAssert.Contains(ForcedSleepWord, SummaryText);
             StringAssert.Contains("\"_day\":2", PlayModeTestHelpers.ReadSection(SaveDirectory, ClockSectionId));
 
             // 옮긴 뒤에 저장한다. 정산 화면에서 앱이 죽어도 집 침대 옆에서 다음 날을 맞는다.
@@ -440,7 +440,7 @@ namespace CatGames.CatVillage.Tests
                 ReachMidnight();
                 yield return WaitForSummaryWithoutConfirm();
 
-                StringAssert.Contains(TestLineText, SummaryPanel.BodyText);
+                StringAssert.Contains(TestLineText, SummaryText);
 
                 yield return CloseSummary();
             }

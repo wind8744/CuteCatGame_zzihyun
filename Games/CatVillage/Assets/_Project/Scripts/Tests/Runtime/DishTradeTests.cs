@@ -38,7 +38,7 @@ namespace CatGames.CatVillage.Tests
         // 안내와 정산의 글자.
         private const string ShippedFiveText = "Shipped 5";
         private const string ShippedFiveLine = "Shipped: 5";
-        private const string EarnedDishesLine = "Earned: 369";
+        private const string EarnedDishesCoins = "+369";
 
         // 대사 (SO_Resident_Mochi 의 값과 같다). 아주 좋아함의 대사는 아이템의 이름을 부르지 않는다.
         private const string MochiLovedGiftBodyLevelZero = "My favorite! My tummy loves you!\nFriendship 0 / 5";
@@ -85,11 +85,10 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             int shippedAt = body.IndexOf(ShippedFiveLine, StringComparison.Ordinal);
-            int earnedAt = body.IndexOf(EarnedDishesLine, StringComparison.Ordinal);
             Assert.GreaterOrEqual(shippedAt, 0, "정산 본문에 출하 줄이 없다: " + body);
-            Assert.Greater(earnedAt, shippedAt, "정산 본문에 수입 줄이 없거나 출하 줄보다 앞에 있다: " + body);
+            Assert.AreEqual(EarnedDishesCoins, SummaryCoins, "번 재화");
             Assert.AreEqual(DishEarnedCoins, Economy.Coins, "요리가 제값에 팔리지 않았다");
 
             yield return DismissSummary();

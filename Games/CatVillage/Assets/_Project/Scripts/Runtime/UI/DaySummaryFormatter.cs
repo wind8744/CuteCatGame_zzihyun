@@ -42,11 +42,11 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
-        /// 첫 줄은 잠든 시각(시계와 같은 표시 단위로 내림한다)이나 강제 취침 문구, 그 아래로 더해진 줄이 한 줄씩 온다.
-        /// 앱을 꺼 둔 사이의 정산이면 첫 줄이 "1 day passed." 나 "N days passed." 다 (잠든 시각도 강제 취침 문구도 없다).
-        /// 줄은 "\n" 으로 나눈다. stepMinutes 가 1 보다 작으면 예외를 던진다.
+        /// 제목 아래의 첫 줄: 잠든 시각(시계와 같은 표시 단위로 내림한다)이나 강제 취침 문구.
+        /// 앱을 꺼 둔 사이의 정산이면 "1 day passed." 나 "N days passed." 다 (잠든 시각도 강제 취침 문구도 없다).
+        /// stepMinutes 가 1 보다 작으면 예외를 던진다.
         /// </summary>
-        public static string FormatBody(StringTable table, DaySummary summary, int stepMinutes)
+        public static string FormatLead(StringTable table, DaySummary summary, int stepMinutes)
         {
             if (summary == null)
             {
@@ -58,69 +58,80 @@ namespace CatGames.CatVillage.UI
                 throw new ArgumentOutOfRangeException(nameof(stepMinutes));
             }
 
-            var builder = new StringBuilder();
             if (summary.IsAway)
             {
-                if (summary.AwayDays == SingularDayCount)
-                {
-                    builder.Append(GameText.Get(table, TextKeys.SummaryAwayOne));
-                }
-                else
-                {
-                    builder.Append(GameText.Format(
-                        table, TextKeys.SummaryAwayDays, summary.AwayDays.ToString(CultureInfo.InvariantCulture)));
-                }
-            }
-            else if (summary.WasForced)
-            {
-                builder.Append(GameText.Get(table, TextKeys.SummaryForced));
-            }
-            else
-            {
-                int shownMinute = ClockTextFormatter.FloorToStep(summary.SleptAtMinute, stepMinutes);
-                builder.Append(GameText.Format(table, TextKeys.SummarySlept, ClockTextFormatter.FormatTime(shownMinute)));
+                return summary.AwayDays == SingularDayCount
+                    ? GameText.Get(table, TextKeys.SummaryAwayOne)
+                    : GameText.Format(table, TextKeys.SummaryAwayDays, summary.AwayDays.ToString(CultureInfo.InvariantCulture));
             }
 
-            for (int i = 0; i < summary.Lines.Count; i++)
+            if (summary.WasForced)
             {
-                DaySummaryLine line = summary.Lines[i];
-                builder.Append('\n');
-
-                // 줄의 라벨은 이미 표에서 꺼낸 글자다. 값이 있으면 표의 서식으로 잇는다.
-                if (string.IsNullOrEmpty(line.Value))
-                {
-                    builder.Append(line.Label);
-                }
-                else
-                {
-                    builder.Append(GameText.Format(table, TextKeys.SummaryLine, line.Label, line.Value));
-                }
+                return GameText.Get(table, TextKeys.SummaryForced);
             }
 
-            return builder.ToString();
+            int shownMinute = ClockTextFormatter.FloorToStep(summary.SleptAtMinute, stepMinutes);
+            return GameText.Format(table, TextKeys.SummarySlept, ClockTextFormatter.FormatTime(shownMinute));
         }
 
         /// <summary>
-        /// FormatBody(summary, stepMinutes) 의 결과에, 이 정산이 끝난 뒤 맞는 날이 다른 계절이면 끝줄 "Summer has come." 을 붙인다.
-        /// 맞는 날은 끝난 날 + 1 이고, 앱을 꺼 둔 사이의 정산이면 끝난 날 + AwayDays 다. daysPerSeason 이 1 보다 작으면 예외를 던진다.
+        /// 더해진 줄을 한 줄씩 "\n" 으로 잇는다. 보일 것이 없는 날(IsRestful)은 "A restful day." 한 줄이다. 번 재화는 줄이 아니다 (판의 재화 줄이 보인다).
+        /// 이 정산이 끝난 뒤 맞는 날이 다른 계절이면 끝줄 "Summer has come." 을 붙인다. 맞는 날은 끝난 날 + 1 이고, 앱을 꺼 둔 사이의 정산이면 끝난 날 + AwayDays 다.
+        /// daysPerSeason 이 1 보다 작으면 예외를 던진다.
         /// </summary>
-        public static string FormatBody(StringTable table, DaySummary summary, int stepMinutes, int daysPerSeason)
+        public static string FormatLines(StringTable table, DaySummary summary, int daysPerSeason)
         {
-            string body = FormatBody(table, summary, stepMinutes);
+            if (summary == null)
+            {
+                throw new ArgumentNullException(nameof(summary));
+            }
+
             if (daysPerSeason < 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(daysPerSeason));
             }
 
-            int resumedDay = summary.EndedDay + (summary.IsAway ? summary.AwayDays : NextDayOffset);
-            if (GameCalendar.GetSeasonIndex(resumedDay, daysPerSeason)
-                == GameCalendar.GetSeasonIndex(summary.EndedDay, daysPerSeason))
+            var builder = new StringBuilder();
+            if (IsRestful(summary))
             {
-                return body;
+                AppendLine(builder, GameText.Get(table, TextKeys.SummaryRest));
             }
 
-            string season = ClockTextFormatter.FormatSeason(table, GameCalendar.GetSeason(resumedDay, daysPerSeason));
-            return body + "\n" + GameText.Format(table, TextKeys.SummarySeasonCome, season);
+            for (int i = 0; i < summary.Lines.Count; i++)
+            {
+                DaySummaryLine line = summary.Lines[i];
+
+                // 줄의 라벨은 이미 표에서 꺼낸 글자다. 값이 있으면 표의 서식으로 잇는다.
+                AppendLine(
+                    builder,
+                    string.IsNullOrEmpty(line.Value) ? line.Label : GameText.Format(table, TextKeys.SummaryLine, line.Label, line.Value));
+            }
+
+            int resumedDay = summary.EndedDay + (summary.IsAway ? summary.AwayDays : NextDayOffset);
+            if (GameCalendar.GetSeasonIndex(resumedDay, daysPerSeason)
+                != GameCalendar.GetSeasonIndex(summary.EndedDay, daysPerSeason))
+            {
+                string season = ClockTextFormatter.FormatSeason(table, GameCalendar.GetSeason(resumedDay, daysPerSeason));
+                AppendLine(builder, GameText.Format(table, TextKeys.SummarySeasonCome, season));
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>쉰 날인가: 더해진 줄도 번 재화도 없다. 쉰 날도 하루라 빈 판 대신 한 줄을 보인다. 계절이 바뀐 것은 세지 않는다.</summary>
+        public static bool IsRestful(DaySummary summary)
+        {
+            return summary.Lines.Count == 0 && summary.CoinsEarned == 0;
+        }
+
+        private static void AppendLine(StringBuilder builder, string line)
+        {
+            if (builder.Length > 0)
+            {
+                builder.Append('\n');
+            }
+
+            builder.Append(line);
         }
     }
 }

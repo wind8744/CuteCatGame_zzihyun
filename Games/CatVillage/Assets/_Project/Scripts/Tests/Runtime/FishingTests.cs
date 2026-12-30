@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.Tests
         // 정산 본문의 줄.
         private const string CaughtOneLine = "Fish caught: 1";
         private const string ShippedOneLine = "Shipped: 1";
-        private const string EarnedLinePrefix = "Earned: ";
+        private const string EarnedPrefix = "+";
         private const string ShippedOneText = "Shipped 1";
 
         // 선물 테스트의 준비 (ResidentGiftTests.Gift_LikedProduce_AddsFortyPoints 와 같다): 첫날 일어나는 시각, Village 의 Start.
@@ -522,14 +522,13 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            string body = SummaryPanel.BodyText;
-            string earnedLine = EarnedLinePrefix + PlayModeTestHelpers.CarpSellPrice.ToString(CultureInfo.InvariantCulture);
+            string body = SummaryText;
+            string earnedCoins = EarnedPrefix + PlayModeTestHelpers.CarpSellPrice.ToString(CultureInfo.InvariantCulture);
             int caughtAt = body.IndexOf(CaughtOneLine, StringComparison.Ordinal);
             int shippedAt = body.IndexOf(ShippedOneLine, StringComparison.Ordinal);
-            int earnedAt = body.IndexOf(earnedLine, StringComparison.Ordinal);
             Assert.GreaterOrEqual(caughtAt, 0, "정산에 잡은 수의 줄이 없다: " + body);
             Assert.Greater(shippedAt, caughtAt, "Fish caught 줄은 Shipped 줄보다 위다: " + body);
-            Assert.Greater(earnedAt, shippedAt, "Earned 줄은 Shipped 줄보다 아래다: " + body);
+            Assert.AreEqual(earnedCoins, SummaryCoins, "번 재화");
 
             yield return DismissSummary();
             Assert.AreEqual(PlayModeTestHelpers.CarpSellPrice, Economy.Coins, "Carp 한 마리의 값");

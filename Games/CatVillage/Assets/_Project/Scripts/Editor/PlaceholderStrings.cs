@@ -665,6 +665,7 @@ namespace CatGames.CatVillage.Editor
             ("summary.awayOne", "1 day passed."),
             ("summary.awayDays", "{0} days passed."),
             ("summary.seasonCome", "{0} has come."),
+            ("summary.rest", "A restful day."),
             ("summary.line", "{0}: {1}"),
             ("summary.line.harvested", "Harvested"),
             ("summary.line.grew", "Crops grew"),
@@ -676,7 +677,6 @@ namespace CatGames.CatVillage.Editor
             ("summary.line.skipped", "Skipped (no coins)"),
             ("summary.line.caught", "Fish caught"),
             ("summary.line.shipped", "Shipped"),
-            ("summary.line.earned", "Earned"),
             ("summary.line.foraged", "Foraged"),
             ("summary.line.atelierReady", "Waiting at the workshop"),
             ("dialogue.friendship", "Friendship {0} / {1}"),
@@ -726,9 +726,10 @@ namespace CatGames.CatVillage.Editor
             ("guide.goal.farewell", "Enjoy! Ranch gifts tomorrow"),
             ("guide.quest", "Barn {0}"),
 
-            // 이제 쓰지 않는 두 글. 표에서 키를 지우는 일은 사람이 정한다 (UpdateTable 이 막는다).
+            // 이제 쓰지 않는 세 글 (번 돈은 정산 판의 재화 줄이 되었다, M10h S4). 표에서 키를 지우는 일은 사람이 정한다 (UpdateTable 이 막는다).
             ("guide.goal.gatherItem", "Barn: {0} {1}"),
             ("guide.goal.gatherCoins", "Barn: {0} coins"),
+            ("summary.line.earned", "Earned"),
             ("key.act", "Space"),
             ("key.bag", "I"),
             ("key.map", "M"),

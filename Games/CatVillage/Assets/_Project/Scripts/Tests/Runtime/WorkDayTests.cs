@@ -59,7 +59,8 @@ namespace CatGames.CatVillage.Tests
         private const string BroughtLabel = "Workers brought";
         private const string OneWageLine = "Wages: 30";
         private const string OneSkippedLine = "Skipped (no coins): 1";
-        private const string EarnedLine = "Earned: 50";
+        private const string EarnedCoins = "+50";
+        private const string ShippedPrefix = "Shipped: ";
         private const string OneOutOfSeasonLine = "Out of season: 1";
         private const char LineBreak = '\n';
 
@@ -140,7 +141,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.FarmJson(0, Dry(_soil, CatnipCropId, 0), Dry(_secondSoil, NoCrop, 0)));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(FourthDay, Cycle.Day, "전제: 날이 넘어갔다");
@@ -156,7 +157,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(ThirdDay, Coins(OneShortOfWage), Dry(_soil, CatnipCropId, 0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 빚은 없다. 그 일만 쉬고 배정은 그대로다.
@@ -174,7 +175,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(ThirdDay, Coins(ExactlyWage), Dry(_soil, CatnipCropId, 0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.IsTrue(PlotAt(FarmRegionId, _soil).IsWatered, "재화가 일당과 같은데 일하지 않았다");
@@ -189,16 +190,15 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(ThirdDay, CoinsAndCatnipBin(NoCoins), Dry(_soil, CatnipCropId, 0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
+            string coins = SummaryCoins;
             yield return DismissSummary();
 
             // 출하는 하루의 끝에 팔리고 일당은 그 뒤의 아침에 나간다. 오늘 판 것으로 내일의 일당이 된다.
             Assert.IsTrue(PlotAt(FarmRegionId, _soil).IsWatered, "밤에 판 돈이 있는데 일하지 않았다");
             Assert.AreEqual(CoinsAfterSaleAndWage, Economy.Coins);
-            int earnedIndex = body.IndexOf(EarnedLine, StringComparison.Ordinal);
-            int wagesIndex = body.IndexOf(OneWageLine, StringComparison.Ordinal);
-            Assert.GreaterOrEqual(earnedIndex, 0, "정산에 수입의 줄이 없다: " + body);
-            Assert.Greater(wagesIndex, earnedIndex, "일당의 줄이 수입의 줄보다 뒤여야 한다: " + body);
+            Assert.AreEqual(EarnedCoins, coins, "번 재화에서 일당을 빼지 않는다");
+            StringAssert.Contains(OneWageLine, body, "정산에 일당의 줄이 없다");
         }
 
         [UnityTest]
@@ -207,7 +207,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(ThirdDay, Coins(SeededCoins));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 할 일이 없던 날은 일당도 기록도 없다.
@@ -238,7 +238,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(2, Farm.DryPlotCount, "전제: 마른 빈 흙 두 칸");
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(SeededCoins, Economy.Coins, "빈 흙뿐인데 일당이 나갔다");
@@ -267,7 +267,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(DayBeforeRain, Coins(SeededCoins), Dry(_soil, CatnipCropId, 0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
@@ -326,23 +326,23 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Sleep_Summary_ListsWagesAfterEarnedAndNothingElseNew()
+        public IEnumerator Sleep_Summary_ListsWagesLastAndNothingElseNew()
         {
             yield return LoadWater(ThirdDay, CoinsAndCatnipBin(NoCoins), Dry(_soil, CatnipCropId, 0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
+            string coins = SummaryCoins;
             yield return DismissSummary();
 
             StringAssert.DoesNotContain(BroughtLabel, body);
             StringAssert.DoesNotContain(SkippedLabel, body);
 
-            // 일당의 줄은 수입의 줄 바로 다음이다.
+            // 번 재화는 판의 재화 자리에 있고, 일당의 줄은 출하의 줄 바로 다음이자 끝이다.
+            Assert.AreEqual(EarnedCoins, coins, "번 재화");
             string[] lines = body.Split(LineBreak);
-            int earnedLine = Array.IndexOf(lines, EarnedLine);
-            Assert.GreaterOrEqual(earnedLine, 0, "정산에 수입의 줄이 없다: " + body);
-            Assert.Less(earnedLine + 1, lines.Length, "수입의 줄 다음에 줄이 없다: " + body);
-            Assert.AreEqual(OneWageLine, lines[earnedLine + 1], "수입의 줄 다음 줄: " + body);
+            StringAssert.StartsWith(ShippedPrefix, lines[lines.Length - 2], "일당의 줄 앞은 출하의 줄이다: " + body);
+            Assert.AreEqual(OneWageLine, lines[lines.Length - 1], "정산의 끝줄: " + body);
         }
 
         [UnityTest]
@@ -414,7 +414,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(ThirdDay, Coins(NoCoins));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // "할 일이 없다"가 "재화가 모자라다"보다 먼저다. 재화가 없어도 돈이 모자랐던 날로 적지 않는다.
@@ -431,7 +431,7 @@ namespace CatGames.CatVillage.Tests
             WorkerFirst();
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 일꾼이 밭보다 먼저 불려 밭이 아직 말라 있어도, 비 오는 날인가는 날짜로 안다.
@@ -448,7 +448,7 @@ namespace CatGames.CatVillage.Tests
             // 정리될 작물만 마른 날: 정리 뒤에는 빈 흙뿐이라 일꾼이 쉰다. 밭의 핸들러가 먼저 (씬의 순서).
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1));
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
             AssertSeasonTurned(body, "밭이 먼저", false);
 
@@ -456,7 +456,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1));
             WorkerFirst();
             yield return SleepToSummary();
-            body = SummaryPanel.BodyText;
+            body = SummaryText;
             yield return DismissSummary();
             AssertSeasonTurned(body, "일꾼이 먼저", false);
         }
@@ -467,14 +467,14 @@ namespace CatGames.CatVillage.Tests
             // 여름에도 자라는 작물 (Catnip) 이 함께 있으면 일한다: 정리된 칸도 비처럼 함께 젖는다.
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1), Dry(_secondSoil, CatnipCropId, 0));
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
             AssertSeasonTurned(body, "밭이 먼저", true);
 
             yield return LoadWater(LastSpringDay, Coins(SeededCoins), Dry(_soil, CarrotCropId, 1), Dry(_secondSoil, CatnipCropId, 0));
             WorkerFirst();
             yield return SleepToSummary();
-            body = SummaryPanel.BodyText;
+            body = SummaryText;
             yield return DismissSummary();
             AssertSeasonTurned(body, "일꾼이 먼저", true);
         }

@@ -66,6 +66,10 @@ namespace CatGames.CatVillage.Editor
         private const float BedCoverPuff = 0.08f;
         private const float WakeHopHeight = 0.25f;
         private const float WakeHopSeconds = 0.26f;
+
+        // 정산 판의 바탕 (M10h S4): 검은 막이 걷혀 밤의 방이 보이기까지, 판을 닫은 뒤 밤이 걷히기까지의 시간 (초). 밤의 색은 BuildDaySettings 에 있다.
+        private const float NightRevealSeconds = 0.3f;
+        private const float MorningSeconds = 0.4f;
         private const int MinutesPerHour = 60;
 
         // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한. 일꾼의 받는 상자의 검증도 쓴다.
@@ -332,6 +336,9 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_bedCoverPuff", BedCoverPuff);
             SetFloat(settings, "_wakeHopHeight", WakeHopHeight);
             SetFloat(settings, "_wakeHopSeconds", WakeHopSeconds);
+            SetColor(settings, "_nightColor", new Color32(16, 22, 52, 153));
+            SetFloat(settings, "_nightRevealSeconds", NightRevealSeconds);
+            SetFloat(settings, "_morningSeconds", MorningSeconds);
             SetInt(settings, "_awayDaySeconds", AwayDaySeconds);
             SetInt(settings, "_maxAwayDays", MaxAwayDays);
             SetGradient(settings, "_outdoorLight", CreateOutdoorLight());

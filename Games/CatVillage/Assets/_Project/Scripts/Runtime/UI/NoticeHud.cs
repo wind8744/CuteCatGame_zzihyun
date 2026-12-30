@@ -43,6 +43,9 @@ namespace CatGames.CatVillage.UI
         private EventBus _bus;
         private float _remainingSeconds;
 
+        // 정산 판이 떠 있어 HUD 가 통째로 꺼져 있다. 시간을 흘리지 않는다.
+        private bool _isHudHidden;
+
         // 판이 비기를 기다리는 안내들. 저장하지 않는다. 글자가 아니라 종류로 기다리므로 언어가 바뀌어도 띄울 때의 언어로 뜬다.
         private Waiting _waiting;
 
@@ -132,6 +135,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Subscribe<DayStarted>(OnDayStarted);
+            _bus.Subscribe<HudShownChanged>(OnHudShownChanged);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -176,6 +180,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
+            _bus.Unsubscribe<HudShownChanged>(OnHudShownChanged);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
@@ -186,8 +191,8 @@ namespace CatGames.CatVillage.UI
         /// </summary>
         public void Advance(float realSeconds)
         {
-            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
-            if (!(realSeconds > 0f))
+            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다. HUD 가 꺼져 있는 동안에는 뜬 것도 기다리는 것도 그대로 둔다.
+            if (!(realSeconds > 0f) || _isHudHidden)
             {
                 return;
             }
@@ -633,6 +638,18 @@ namespace CatGames.CatVillage.UI
         {
             RequeueCoveredHint();
             HidePlate();
+        }
+
+        // 정산 판이 뜨면 (HUD 가 꺼지면) 떠 있던 안내는 내린다: 어두워지는 동안 보였고, 아침까지 남기면 어제의 말이 된다. 한 번 일러 주는 안내는 읽을 시간을 못 채웠으면 다시 줄을 선다.
+        // 그 뒤에 온 안내는 시간이 흐르지 않은 채 기다렸다가 HUD 가 돌아온 뒤에 제 시간만큼 뜬다.
+        private void OnHudShownChanged(HudShownChanged message)
+        {
+            _isHudHidden = !message.IsShown;
+            if (_isHudHidden)
+            {
+                RequeueCoveredHint();
+                HidePlate();
+            }
         }
 
         private void HidePlate()

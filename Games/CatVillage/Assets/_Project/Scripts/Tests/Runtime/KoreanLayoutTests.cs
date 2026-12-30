@@ -91,8 +91,8 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator RuntimeText_WorstInKorean_FitsBox(
             [Values(
                 "NoticeFixed", "NoticeShipped", "NoticeCrateTaken", "NoticePetCounts", "NoticeNewEntry", "NoticeNewEntryMore",
-                "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
-                "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
+                "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryLead",
+                "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
                 "FestivalYouAndCount", "GuideGoals")]
             string id)
@@ -109,8 +109,8 @@ namespace CatGames.CatVillage.Tests
         public IEnumerator RuntimeText_WorstInEnglish_FitsBox(
             [Values(
                 "NoticeFixed", "NoticeShipped", "NoticeCrateTaken", "NoticePetCounts", "NoticeNewEntry", "NoticeNewEntryMore",
-                "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryBodyForced",
-                "SummaryBodyAway", "SummaryBodySlept", "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
+                "NoticeFestivalNext", "NoticeFestivalOpensAt", "NoticeFestivalEve", "ClockHud", "SummaryTitle", "SummaryLead",
+                "DialogueLines", "DialogueGiftLines", "DialogueName", "WorkHint", "WorkCrate",
                 "WorkStatus", "WorkCellNames", "AlmanacDetail", "AlmanacCellNames", "AlmanacClaim", "FestivalTitle", "FestivalHint",
                 "FestivalYouAndCount", "GuideGoals")]
             string id)
@@ -438,7 +438,7 @@ namespace CatGames.CatVillage.Tests
         private Probe[] RuntimeProbes(string id, StringTable table)
         {
             const string NoticePath = "^UI_Hud/Notice/Plate/Label$";
-            string summaryBase = "^UI_Hud/UI_DaySummary/";
+            string summaryBase = "^UI_Hud/UI_DaySummary/Sheet/Window/";
             string dialogueBase = "^UI_Hud/UI_Dialogue/Window/";
             var seasons = new[] { Season.Spring, Season.Summer, Season.Autumn, Season.Winter };
 
@@ -562,48 +562,21 @@ namespace CatGames.CatVillage.Tests
                     return One(summaryBase + "Title$", texts.ToArray());
                 }
 
-                case "SummaryBodyForced":
+                case "SummaryLead":
                 {
-                    // 열네 줄: 강제 취침의 첫 줄, 수 줄 열둘 (일꾼의 줄 셋이 Earned 아래, 공방의 줄이 그 아래), 계절이 바뀐 줄 (WorkLayoutTests 의 가장 긴 정산).
-                    var summary = new DaySummary(LastDayOfSeason, SleptMinute, true);
-                    AddCountLine(summary, table, TextKeys.SummaryLineHarvested, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineGrew, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineOutOfSeason, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineForaged, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineCaught, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineCollected, "4");
-                    AddCountLine(summary, table, TextKeys.SummaryLineShipped, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineEarned, "444444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineBrought, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineWages, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineSkipped, "4");
-                    AddCountLine(summary, table, TextKeys.SummaryLineAtelierWaiting, "44");
-                    string body = DaySummaryFormatter.FormatBody(table, summary, ClockStepMinutes, Seasons.DaysPerSeason);
-                    Assert.AreEqual(14, body.Split('\n').Length, "전제: 정산 본문이 열네 줄이다");
-                    return One(summaryBase + "Body$", body);
-                }
-
-                case "SummaryBodyAway":
-                {
-                    var summary = DaySummary.CreateAway(LastDayOfSeason - 2, SleptMinute, 44);
-                    AddCountLine(summary, table, TextKeys.SummaryLineGrew, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineOutOfSeason, "44");
-                    AddCountLine(summary, table, TextKeys.SummaryLineShipped, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineEarned, "444444");
-                    string body = DaySummaryFormatter.FormatBody(table, summary, ClockStepMinutes, Seasons.DaysPerSeason);
-                    string title = DaySummaryFormatter.FormatTitle(table, summary, Seasons.DaysPerSeason);
-                    return new[] { new Probe(summaryBase + "Body$", body), new Probe(summaryBase + "Title$", title) };
-                }
-
-                case "SummaryBodySlept":
-                {
-                    var summary = new DaySummary(LastDayOfSeason, SleptMinute, false);
-                    AddCountLine(summary, table, TextKeys.SummaryLineHarvested, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineShipped, "444");
-                    AddCountLine(summary, table, TextKeys.SummaryLineEarned, "444444");
-                    return One(
-                        summaryBase + "Body$",
-                        DaySummaryFormatter.FormatBody(table, summary, ClockStepMinutes, Seasons.DaysPerSeason));
+                    // 첫 줄 셋: 억지 잠, 잠든 시각, 그동안. 줄들은 SummaryPanelTests 가 실제로 띄워 잰다 (판의 높이가 내용을 따른다).
+                    var forced = new DaySummary(LastDayOfSeason, SleptMinute, true);
+                    var slept = new DaySummary(LastDayOfSeason, SleptMinute, false);
+                    var away = DaySummary.CreateAway(LastDayOfSeason - 2, SleptMinute, 44);
+                    return new[]
+                    {
+                        new Probe(
+                            summaryBase + "Lead$",
+                            DaySummaryFormatter.FormatLead(table, forced, ClockStepMinutes),
+                            DaySummaryFormatter.FormatLead(table, slept, ClockStepMinutes),
+                            DaySummaryFormatter.FormatLead(table, away, ClockStepMinutes)),
+                        new Probe(summaryBase + "Title$", DaySummaryFormatter.FormatTitle(table, away, Seasons.DaysPerSeason)),
+                    };
                 }
 
                 case "DialogueLines":
@@ -700,12 +673,6 @@ namespace CatGames.CatVillage.Tests
                     Assert.Fail("모르는 런타임 문구: " + id);
                     return null;
             }
-        }
-
-        // 라벨은 표에서 꺼낸 글자로 정산 줄에 들어간다 (DayCycle 의 줄 만들기와 같다).
-        private static void AddCountLine(DaySummary summary, StringTable table, string labelKey, string value)
-        {
-            summary.AddLine(GameText.Get(table, labelKey), value);
         }
 
         private static string Window(string panelName)

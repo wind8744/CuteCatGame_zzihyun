@@ -37,6 +37,7 @@ namespace CatGames.CatVillage.Tests
 
         // 강제 취침의 정산 첫 줄.
         private const string ForcedLine = "Dozed off. A neighbor carried you home.";
+        private const string RestLine = "\nA restful day.";
 
         // 비에 젖은, 아직 자라지 않은 Catnip 이 디스크의 farm 섹션에 적히는 모양.
         private const string RainWateredCatnipJson = "\"_cropId\":\"Catnip\",\"_growthDays\":0,\"_watered\":1";
@@ -78,7 +79,7 @@ namespace CatGames.CatVillage.Tests
             AssertPlot(_firstSoil, CatnipCropId, 0, true, "덜 자란 Catnip");
             AssertPlot(_secondSoil, NoCrop, 0, true, "갈린 빈 흙");
             AssertPlot(_thirdSoil, CatnipCropId, CatnipDays, false, "다 자란 Catnip");
-            Assert.AreEqual(ForcedLine, SummaryPanel.BodyText, "비는 정산에 줄을 더하지 않는다");
+            Assert.AreEqual(ForcedLine + RestLine, SummaryText, "비는 정산에 줄을 더하지 않는다");
             yield return DismissSummary();
             AssertClock(PlayModeTestHelpers.FirstRainyDay, WakeMinute);
         }
@@ -95,7 +96,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 비에 젖은 작물은 그날 밤에 자란다. 다음 날은 맑아 다시 젖지 않는다.
-            Assert.AreEqual(ForcedLine + "\nCrops grew: 1", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nCrops grew: 1", SummaryText);
             AssertPlot(_firstSoil, CatnipCropId, 1, false, "비 온 날 밤을 지난 Catnip");
             yield return DismissSummary();
             AssertClock(DayAfterFirstRain, WakeMinute);
@@ -128,7 +129,7 @@ namespace CatGames.CatVillage.Tests
 
             // 젖지 않았으므로 그 밤에 자라지 않는다.
             Assert.AreEqual(0, PlotAt(FarmRegionId, _firstSoil).GrowthDays, "물을 주지 않았는데 자랐다");
-            Assert.AreEqual(ForcedLine, SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + RestLine, SummaryText);
             yield return DismissSummary();
         }
 
@@ -271,7 +272,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 날 10 의 끝에 Catnip 이, 비 오는 날 12 의 끝에 둘 다 자란다. 비가 없으면 1 이다.
-            Assert.AreEqual("3 days passed.\nCrops grew: 3", SummaryPanel.BodyText);
+            Assert.AreEqual("3 days passed.\nCrops grew: 3", SummaryText);
             AssertPlot(_firstSoil, CatnipCropId, CatnipDays, false, "두 번 자란 Catnip");
             Assert.IsTrue(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "Catnip 이 다 자라지 않았다");
             AssertPlot(_secondSoil, CarrotCropId, 1, false, "비로 한 번 자란 당근");
@@ -297,7 +298,7 @@ namespace CatGames.CatVillage.Tests
             AssertWeather(PlayModeTestHelpers.FirstRainyDay, Weather.Rain);
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual("1 day passed.", SummaryPanel.BodyText);
+            Assert.AreEqual("1 day passed." + RestLine, SummaryText);
             AssertPlot(_firstSoil, CatnipCropId, 0, true, "비 오는 날에 돌아온 Catnip");
             AssertClock(PlayModeTestHelpers.FirstRainyDay, WakeMinute);
             yield return DismissSummary();
@@ -333,7 +334,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Winter 28, Year 4", SummaryPanel.TitleText);
-            Assert.AreEqual(ForcedLine + "\nOut of season: 1\nSpring has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nOut of season: 1\nSpring has come.", SummaryText);
 
             // 정리된 칸은 갈린 빈 흙으로 남아 비에 젖고, 다 자란 칸은 정리에도 비에도 그대로다.
             AssertPlot(_firstSoil, NoCrop, 0, true, "봄에 못 자라는 덜 자란 무");

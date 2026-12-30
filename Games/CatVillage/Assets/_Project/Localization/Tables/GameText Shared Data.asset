@@ -1499,6 +1499,10 @@ MonoBehaviour:
     m_Key: name.item.WelcomeRug
     m_Metadata:
       m_Items: []
+  - m_Id: 7676190344077312
+    m_Key: summary.rest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

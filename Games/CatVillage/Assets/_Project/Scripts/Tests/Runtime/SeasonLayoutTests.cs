@@ -17,16 +17,14 @@ namespace CatGames.CatVillage.Tests
         private const string BodyName = "Body";
         private const string HintName = "Hint";
 
-        // 시계와 정산 제목이 보일 수 있는 가장 넓은 글자 (날짜의 상한은 해 8929 다).
+        // 시계가 보일 수 있는 가장 넓은 글자 (날짜의 상한은 해 8929 다).
         private const string WidestClockText = "Summer 28  24:00";
-        private const string WidestSummaryTitle = "Summer 28, Year 8929";
 
-        // 정산 본문이 가장 길 때: 강제 취침의 첫 줄, 수 줄 일곱, 계절이 바뀐 줄. 그동안 화면은 첫 줄, 수 줄 넷, 계절이 바뀐 줄이다.
-        private const string LongestSleepBody =
-            "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nOut of season: 26\n"
-            + "Foraged: 99\nFish caught: 99\nShipped: 792\nEarned: 999999\nSummer has come.";
-        private const string LongestAwayBody =
-            "3 days passed.\nCrops grew: 26\nOut of season: 26\nShipped: 792\nEarned: 999999\nSummer has come.";
+        // 정산이 가장 길 때의 줄들과 번 재화. 계절이 바뀐 줄은 CreateWidestSummary 의 날짜에서 저절로 붙는다.
+        private const string LongestSleepLines =
+            "Harvested: 792\nCrops grew: 26\nOut of season: 26\nForaged: 99\nFish caught: 99\nShipped: 792";
+        private const string LongestAwayLines = "Crops grew: 26\nOut of season: 26\nShipped: 792";
+        private const int WidestCoins = 999999;
 
         // 월드 모서리를 비교할 때 봐주는 오차 (화면 픽셀).
         private const float LayoutTolerance = 0.5f;
@@ -55,49 +53,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Summary_Body_FitsNineLinesBetweenTitleAndHint()
+        public IEnumerator Summary_LongestSeasonLines_FitTheWindow()
         {
             yield return LoadGameFrozen();
-            Transform panel = SummaryPanel.transform;
-            TMP_Text title = FindText(panel, TitleName);
-            TMP_Text body = FindText(panel, BodyName);
-            var hint = (RectTransform)FindChild(panel, HintName);
-            Assert.IsFalse(panel.gameObject.activeSelf, "전제: 정산 패널은 꺼진 채로 시작한다");
-            string shownTitle = title.text;
-            string shownBody = body.text;
-
-            // 꺼져 있는 패널을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
-            panel.gameObject.SetActive(true);
-            try
-            {
-                Canvas.ForceUpdateCanvases();
-
-                // 하루 정산의 가장 넓은 제목과 가장 긴 본문 (아홉 줄). 어느 줄도 접히지 않고 세로로 넘치지 않는다.
-                AssertTextFits(title, WidestSummaryTitle, DaySummaryName + "/" + TitleName);
-                AssertTextFits(body, LongestSleepBody, DaySummaryName + "/" + BodyName);
-
-                // 그동안 화면의 가장 긴 본문 (여섯 줄).
-                AssertTextFits(body, LongestAwayBody, DaySummaryName + "/" + BodyName);
-
-                // 본문은 제목의 아래, 힌트의 위에 놓인다.
-                var titleCorners = new Vector3[CornerCount];
-                var bodyCorners = new Vector3[CornerCount];
-                var hintCorners = new Vector3[CornerCount];
-                title.rectTransform.GetWorldCorners(titleCorners);
-                body.rectTransform.GetWorldCorners(bodyCorners);
-                hint.GetWorldCorners(hintCorners);
-                Assert.LessOrEqual(
-                    bodyCorners[TopLeft].y, titleCorners[BottomLeft].y + LayoutTolerance, BodyName + " 가 " + TitleName + " 과 겹친다");
-                Assert.GreaterOrEqual(
-                    bodyCorners[BottomLeft].y, hintCorners[TopLeft].y - LayoutTolerance, BodyName + " 가 " + HintName + " 와 겹친다");
-                AssertRectsInsideCanvas((RectTransform)panel);
-            }
-            finally
-            {
-                title.text = shownTitle;
-                body.text = shownBody;
-                panel.gameObject.SetActive(false);
-            }
+            yield return AssertSummaryFits(CreateWidestSummary(false, LongestSleepLines, WidestCoins));
+            yield return AssertSummaryFits(CreateWidestSummary(true, LongestAwayLines, WidestCoins));
         }
 
         private static RectTransform FindHudCanvas()

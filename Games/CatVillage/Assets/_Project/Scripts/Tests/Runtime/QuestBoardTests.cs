@@ -562,13 +562,13 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            Assert.AreEqual(1, CountBarnRestoredLines(), "완수한 날의 정산에 줄이 정확히 하나여야 한다: " + SummaryPanel.BodyText);
+            Assert.AreEqual(1, CountBarnRestoredLines(), "완수한 날의 정산에 줄이 정확히 하나여야 한다: " + SummaryText);
             yield return DismissSummary();
 
             // 다음 날의 정산에는 없다.
             yield return SleepToSummary();
 
-            Assert.AreEqual(0, CountBarnRestoredLines(), "완수한 다음 날의 정산에 줄이 또 나왔다: " + SummaryPanel.BodyText);
+            Assert.AreEqual(0, CountBarnRestoredLines(), "완수한 다음 날의 정산에 줄이 또 나왔다: " + SummaryText);
             yield return DismissSummary();
         }
 
@@ -634,7 +634,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 그동안 정산은 같은 정산으로 날 수만큼 하루의 끝을 낸다. 줄을 넣으면 날 수만큼 겹친다.
-            Assert.AreEqual(0, CountBarnRestoredLines(), "그동안 정산에 완수의 줄이 들어갔다: " + SummaryPanel.BodyText);
+            Assert.AreEqual(0, CountBarnRestoredLines(), "그동안 정산에 완수의 줄이 들어갔다: " + SummaryText);
             yield return DismissSummary();
 
             Assert.AreEqual(FirstDay + AwayDays, Cycle.Day, "자리를 비운 날이 넘어가지 않았다");
@@ -694,7 +694,7 @@ namespace CatGames.CatVillage.Tests
         private int CountBarnRestoredLines()
         {
             int count = 0;
-            foreach (string line in SummaryPanel.BodyText.Split('\n'))
+            foreach (string line in SummaryText.Split('\n'))
             {
                 if (line == BarnRestoredText)
                 {

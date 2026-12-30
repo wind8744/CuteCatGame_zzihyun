@@ -16,7 +16,8 @@ namespace CatGames.CatVillage.Gameplay
     /// <summary>
     /// 하루를 맡는다. 시계를 돌리고, 하루의 끝에 닿으면 재우고, 앱을 꺼 둔 사이에 지난 날을 넘긴다.
     /// 시계를 멈추고 입력을 잠그는 열네 흐름(잠, 그동안, 가게, 대화, 게시판, 부엌, 일꾼 게시판, 가구 가게, 작업대, 도감, 축제, 설정, 지도, 넓히기)을 한 번에 하나씩 실행한다.
-    /// 잠과 그동안의 흐름에서 고양이는 침대 안에 보인다 (M10h): 고양이를 옮기지 않고 침대의 자는 자리(BedSleepSpot)를 켠다. 깨우는 곳은 흐름의 끝 하나다 (WakePlayer).
+    /// 잠과 그동안은 검은 막 안에서 날을 넘기고, 밤처럼 어두운 방(NightBackdrop) 위의 정산 판(DaySummaryPanel)으로 끝난다 (M10h).
+    /// 그 흐름에서 고양이는 침대 안에 보인다 (M10h): 고양이를 옮기지 않고 침대의 자는 자리(BedSleepSpot)를 켠다. 깨우는 곳은 흐름의 끝 하나다 (WakePlayer).
     /// </summary>
     public sealed class DayCycle : MonoBehaviour, ISaveable
     {
@@ -35,8 +36,11 @@ namespace CatGames.CatVillage.Gameplay
         // 잠과 그동안의 흐름에서 플레이어 고양이를 잠든 모습으로 둔다.
         [SerializeField] private CatStateDriver _playerCat;
         [SerializeField] private ScreenFader _fader;
+
+        // 정산 판의 바탕: 어두운 방과 꺼진 HUD (M10h). 끄는 것도 고양이를 깨우는 자리(RunFlow 의 끝)다.
+        [SerializeField] private NightBackdrop _night;
         [SerializeField] private ModalPanel _sleepConfirm;
-        [SerializeField] private ModalPanel _daySummary;
+        [SerializeField] private DaySummaryPanel _daySummary;
         [SerializeField] private ShopPanel _shop;
         [SerializeField] private ResidentController _residents;
         [SerializeField] private SeasonSettings _seasons;
@@ -459,6 +463,13 @@ namespace CatGames.CatVillage.Gameplay
                 if (this != null)
                 {
                     _isBusy = false;
+
+                    // 정산까지 간 흐름은 밤이 이미 걷혀 있어 아무 일도 없다. 도중에 끝난 흐름은 여기서 어둠과 꺼진 HUD 를 되돌린다.
+                    if (_night != null)
+                    {
+                        _night.Hide();
+                    }
+
                     if (_player != null)
                     {
                         _player.enabled = true;
@@ -497,7 +508,7 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 확인 -> 어두워짐 -> 하루 넘김과 저장 -> 정산 -> 밝아짐. 위에서 아래로 한 번 읽으면 하루의 끝이다.
+        // 확인 -> 검어짐 -> 하루 넘김과 저장 -> 밤의 방 -> 정산 -> 아침. 위에서 아래로 한 번 읽으면 하루의 끝이다.
         private async Awaitable SleepAsync(bool isForced, CancellationToken token)
         {
             if (!isForced && !await _sleepConfirm.ShowAsync(token))
@@ -516,21 +527,18 @@ namespace CatGames.CatVillage.Gameplay
 
             _bus.Publish(new SleepStarted(isForced));
             await _fader.FadeAsync(1f, _settings.SleepFadeSeconds, token);
+
+            // 날을 넘기기 전에 HUD 를 끈다: 밤사이 온 알림(가방에 든 것, 안내)이 정산 뒤까지 기다린다.
+            _night.Show();
             DaySummary summary = EndDay(isForced);
 
             // 가려진 사이다. 쓰러진 고양이는 깨는 칸으로 옮겨진 뒤 여기서 침대에 든다 (스스로 누웠으면 이미 들어 있다). 정산이 뜰 때는 어느 길이든 침대 안이다.
             TuckIntoBed(false);
-            _bus.Publish(new DaySummaryShown(summary));
-            await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
-                DaySummaryFormatter.FormatBody(
-                    GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
-                token);
-            await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+            await ShowSummaryAsync(summary, token);
             QueueDayShown(DayShownKind.Slept);
         }
 
-        // 검어짐 -> 날 넘김과 저장 -> "그동안" 화면 -> 밝아짐. 돌아온 첫 프레임이라 어두워지는 연출이 없다.
+        // 검어짐 -> 날 넘김과 저장 -> 밤의 방 -> "그동안" 판 -> 아침. 돌아온 첫 프레임이라 어두워지는 연출이 없다.
         private async Awaitable AwayAsync(int days, bool whileAway, CancellationToken token)
         {
             // 길이가 0 이라 이 줄 안에서 화면이 검어지고 탭이 막힌다. 이미 끝난 것을 받아만 두고 아래에서 기다린다.
@@ -538,6 +546,7 @@ namespace CatGames.CatVillage.Gameplay
 
             // 밝아질 때 침대 안에서 자고 있다가 흐름이 끝나면(RunFlow) 깬다.
             SetPlayerAsleep(true);
+            _night.Show();
 
             // 날 넘기기와 저장이 Advance 를 부른 그 호출 안에서 끝난다. 첫 await 가 언제 이어지는지에 기대지 않는다.
             DaySummary summary = SkipDays(days, whileAway);
@@ -545,16 +554,21 @@ namespace CatGames.CatVillage.Gameplay
             // 깨는 칸으로 옮겨진 뒤다. 화면은 이미 검어 침대에 드는 모습은 보이지 않는다.
             TuckIntoBed(false);
             await blackout;
-            _bus.Publish(new DaySummaryShown(summary));
-            await _daySummary.ShowAsync(
-                DaySummaryFormatter.FormatTitle(GameText.CurrentTable(), summary, _seasons.DaysPerSeason),
-                DaySummaryFormatter.FormatBody(
-                    GameText.CurrentTable(), summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason),
-                token);
-            await _fader.FadeAsync(0f, _settings.SleepFadeSeconds, token);
+            await ShowSummaryAsync(summary, token);
 
             // 넘긴 날이 여럿이어도 아침은 하나다.
             QueueDayShown(DayShownKind.Away);
+        }
+
+        // 검은 막 -> 밤의 방 -> 정산 판 -> 아침 (M10h). 잠, 억지 잠, 그동안이 함께 쓴다. 날은 이미 넘어갔고 저장은 디스크에 있다: 여기서 앱이 꺼져도 잃는 것이 없다.
+        private async Awaitable ShowSummaryAsync(DaySummary summary, CancellationToken token)
+        {
+            // 날을 넘기고 집을 새로 띄운 프레임은 길다. 한 프레임을 넘겨 그 길이가 걷히는 시간을 먹지 않게 한다.
+            await Awaitable.NextFrameAsync(token);
+            await _fader.FadeAsync(0f, _settings.NightRevealSeconds, token);
+            _bus.Publish(new DaySummaryShown(summary));
+            await _daySummary.ShowAsync(summary, _settings.ClockStepMinutes, _seasons.DaysPerSeason, token);
+            await _night.LiftAsync(_settings.MorningSeconds, token);
         }
 
         // 저장 -> 어두워짐 -> Title (M10d R4). 저장이 먼저다: 씬이 내려가면 주인들이 등록을 풀어 담을 것이 없다.

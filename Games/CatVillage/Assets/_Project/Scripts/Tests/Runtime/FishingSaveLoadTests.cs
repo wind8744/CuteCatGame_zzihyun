@@ -55,7 +55,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.CarpItemId), "껐다 켠 뒤 물고기가 사라졌다");
 
             yield return SleepToSummary();
-            StringAssert.Contains(CaughtOneLine, SummaryPanel.BodyText);
+            StringAssert.Contains(CaughtOneLine, SummaryText);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();
@@ -147,7 +147,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 그동안 정산에는 잡은 수를 넣지 않는다. 넣으면 날마다 같은 정산에 더해져 떠나기 전의 수가 두 번 나온다.
-            StringAssert.DoesNotContain(CaughtLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(CaughtLabel, SummaryText);
 
             yield return DismissSummary();
             Assert.AreEqual(0, Fishing.CaughtToday, "돌아온 날인데 떠나기 전의 수가 남았다");
