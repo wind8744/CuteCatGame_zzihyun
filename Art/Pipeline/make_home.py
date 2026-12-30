@@ -1,4 +1,5 @@
 """내 집의 그림 (M10g): 농장의 집, 닫힌 목장 길, 집 안의 시설 넷과 침대, 방의 타일을 코드로 그린다 → 게임 크기 PNG (1 칸 = 100 px).
+침대에서 자는 고양이 앞에 겹치는 덮개 (M10h, SPR_HomeBed_Cover) 도 여기서 그린다. 이불 속과 이불 위는 village.home.sleep 이 고른다.
 
 문법은 공방의 오두막 (make_atelier) 과 같다: 납작한 색, 도형마다 굵은 겉선 (village.outline_px), 가는 안쪽 선, 4배로 그려 줄임.
 굵은 겉선은 누를 수 있는 것 (집, 닫힌 길, 시설, 침대) 에만 쓴다. 방의 타일 (마루, 벽, 벽의 윗면, 창과 액자) 은 바깥의 땅 타일처럼
@@ -18,6 +19,7 @@
 - 벽의 꾸밈 (시설이 없는 벽 칸의 표시 층): SPR_Tile_HomeDecor_Window (커튼 친 창), _Frame (액자), _Plant (선반의 화분).
 """
 import argparse
+import glob
 import math
 import os
 import sys
@@ -28,6 +30,9 @@ from PIL import Image, ImageDraw
 import make_atelier as at
 import make_village as mv
 import postprocess as pp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HERO_ART = os.path.normpath(os.path.join(HERE, "..", "..", "Shared", "com.catgames.cats", "Runtime", "Art", "Hero"))
 
 CELL = 100
 TS = 4                  # 타일을 그리는 배수
@@ -321,7 +326,46 @@ def bed():
         for dx, dy in ((-9.6, -5), (-3.4, -10.4), (3.8, -10.4), (10, -5)):
             at.dot(d, cx + dx, cy + dy, 3.1, SHEET)
     p.shape(at.rect(x0 + 5, head + 43, x1 - 5, b - 9, 7), BLANKET, quilt)
+    _footboard(p)
+    return p.finish()
+
+
+def _footboard(p):
+    """침대의 발치 판. 침대와 덮개가 같은 도형을 맨 나중에 그려 두 그림의 픽셀이 같다."""
+    b = p.base
+    x0, x1 = STATION_SPAN
     p.shape(at.rect(x0, b - 13, x1, b, 5), at.WOOD, lambda d: at.line(d, [(x0 + 13, b - 6.5), (x1 - 13, b - 6.5)], at.WOOD_LINE))
+
+
+# 침대에서 자는 고양이 (M10h): 자는 그림 (주인공의 Sleep, 256² 을 CAT_SCALE 배) 의 발 줄과 가로 가운데를 침대 캔버스의 이 자리에 놓고,
+# 그 위에 덮개를 겹친다. 게임의 자는 자리가 같은 값을 쓴다 (값이 바뀌면 함께 고친다).
+CAT_SCALE = 0.4375       # 게임이 주인공을 놓는 배율 (PaintedCats.BodyScale)
+SLEEP_TUCKED = (46, 100)   # 이불 속 (덮개 bed_cover(True)): (가로 가운데, 발 줄)
+SLEEP_ON_TOP = (46, 108)   # 이불 위 (덮개 bed_cover(False)): 꼬리가 발치 판 뒤로 간다
+QUILT_SPAN = (13.5, 86.5)  # 덮는 이불의 폭 (겉선 앞). 침대의 이불 (62 px) 로는 웅크린 몸 (79 px) 이 양옆으로 비어져 나온다
+QUILT_TOP = 63             # 덮는 이불의 윗변 가운데 (침대 캔버스의 줄). 그 위로 베개와 머리가 남는다
+HEAD_MIN = 600             # 덮개를 겹친 뒤에도 보여야 하는 자는 그림의 넓이 (px): 머리가 이불 위에 남았는지 본다
+
+
+def bed_cover(tucked=True):
+    """침대에서 자는 고양이 앞에 겹치는 덮개 (침대와 같은 캔버스, 같은 발 자리). tucked 면 몸을 덮는 볼록한 이불과 발치 판 (이불 속),
+    아니면 발치 판만이다 (이불 위에 웅크린다). 이불은 침대의 폭까지 늘어져 웅크린 몸을 다 덮고, 접힌 단이 몸의 둥근 윗변을 따라간다."""
+    p = at.Painter(*BED)
+    b = p.base
+    if tucked:
+        x0, x1 = QUILT_SPAN
+        top, side = QUILT_TOP, QUILT_TOP + 7
+        arch = [(x0 + (x1 - x0) * t, side - (side - top) * math.sin(math.pi * t) ** 0.8) for t in np.linspace(0, 1, 40)]
+
+        def quilt(d):
+            d.polygon([(x * at.SS, (y + 9.5) * at.SS) for x, y in arch] + [(100 * at.SS, 0), (0, 0)], fill=BLANKET_LIGHT)
+            at.line(d, [(x, y + 9.5) for x, y in arch], BLANKET_LINE, 1.5)
+            cx, cy = 50, b - 22
+            at.dot(d, cx, cy + 2.5, 7.2, SHEET)
+            for dx, dy in ((-9.6, -5), (-3.4, -10.4), (3.8, -10.4), (10, -5)):
+                at.dot(d, cx + dx, cy + dy, 3.1, SHEET)
+        p.shape(at.poly(*(arch + [(x1, b - 9), (x0, b - 9)])), BLANKET, quilt)
+    _footboard(p)
     return p.finish()
 
 
@@ -555,6 +599,48 @@ def visible_height(arr):
     return int(rows.max() - rows.min() + 1)
 
 
+def sleep_alpha(path, at_xy):
+    """자는 그림 한 장을 게임의 배율로 줄여 침대 캔버스에 놓은 알파 (0–1, BED 의 크기). at_xy 는 (가로 가운데, 발 줄)."""
+    im = Image.open(path).convert("RGBA").getchannel("A")
+    size = round(im.width * CAT_SCALE)
+    small = np.asarray(im.resize((size, size), Image.LANCZOS), np.float32) / 255
+    w, h = BED
+    out = np.zeros((h, w), np.float32)
+    x, y = int(round(at_xy[0] - size / 2)), int(round(at_xy[1] - (im.height - at.MARGIN) * CAT_SCALE))
+    x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + size, w), min(y + size, h)
+    out[y0:y1, x0:x1] = small[y0 - y:y1 - y, x0 - x:x1 - x]
+    return out, (x < 0 or x + size > w) and bool((small[:, :max(0, -x)] > 0.5).any() or (small[:, w - x:] > 0.5).any())
+
+
+def check_sleep(bed_arr, cover_arr, tucked):
+    """덮개와 자는 그림 (설계 §5.1). 발치 판이 침대 그림의 것과 같은 픽셀이고, 주인공의 자는 그림마다 침대의 폭 안에 들며,
+    덮개를 겹친 뒤에도 머리가 보이고, 이불 속이면 이불의 윗변 아래로 몸이 비어져 나오지 않는다. 잰 값을 돌려준다 {털: (보이는 넓이, 비어져 나온 넓이)}."""
+    foot = bed_cover(False)
+    solid = foot[..., 3] == 255
+    if not (cover_arr[solid] == bed_arr[solid]).all():
+        raise ValueError("SPR_HomeBed_Cover: 발치 판이 침대 그림의 것과 다른 픽셀이다")
+    paths = sorted(glob.glob(os.path.join(HERO_ART, "SPR_CatHero_*_Sleep.png")))
+    if not paths:
+        raise ValueError(f"자는 그림을 찾지 못했다: {HERO_ART}")
+    cols = np.where((bed_arr[..., 3] > 127).any(0) | (cover_arr[..., 3] > 127).any(0))[0]
+    cover = cover_arr[..., 3].astype(np.float32) / 255
+    out = {}
+    for path in paths:
+        fur = os.path.basename(path).split("_")[2]
+        a, clipped = sleep_alpha(path, SLEEP_TUCKED if tucked else SLEEP_ON_TOP)
+        seen = np.where(a > 0.5)[1]
+        if clipped or seen.min() < cols.min() - 1 or seen.max() > cols.max() + 1:
+            raise ValueError(f"{fur}: 자는 그림 (x {seen.min()}–{seen.max()}) 이 침대의 폭 ({cols.min()}–{cols.max()}) 을 넘는다")
+        shown = (a > 0.5) & (cover < 0.5)
+        below = int(shown[QUILT_TOP + 14:].sum()) if tucked else 0
+        out[fur] = (int(shown.sum()), below)
+        if shown.sum() < HEAD_MIN:
+            raise ValueError(f"{fur}: 덮개 위로 보이는 자는 그림이 {int(shown.sum())} px 뿐이다 (머리가 이불에 묻혔다. 한도 {HEAD_MIN})")
+        if below:
+            raise ValueError(f"{fur}: 이불 아래로 몸이 {below} px 비어져 나온다")
+    return out
+
+
 def room_tiles(c):
     """방의 타일 {이름: RGBA}. c 는 집 안의 색 (spec 의 village.home.interiors 의 한 줄)."""
     out = {}
@@ -589,6 +675,8 @@ def pieces(interior=None, roof=None):
         if visible_height(out[name][0]) > limit:
             raise ValueError(f"{name}: 보이는 키 {visible_height(out[name][0])} 가 {limit} 을 넘는다")
     out["SPR_HomeBed_Default"] = (bed(), "TallProp")
+    out["SPR_HomeBed_Cover"] = (bed_cover(h["sleep"] == "tucked"), "TallProp")
+    check_sleep(out["SPR_HomeBed_Default"][0], out["SPR_HomeBed_Cover"][0], h["sleep"] == "tucked")
     out.update({name: (arr, "Tile") for name, arr in room_tiles(c).items()})
     for name, (arr, kind) in out.items():
         check(name, arr, kind)

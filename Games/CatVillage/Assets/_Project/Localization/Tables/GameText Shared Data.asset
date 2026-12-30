@@ -1495,6 +1495,10 @@ MonoBehaviour:
     m_Key: quest.coinsLast
     m_Metadata:
       m_Items: []
+  - m_Id: 7640312624177152
+    m_Key: name.item.WelcomeRug
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

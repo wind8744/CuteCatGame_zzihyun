@@ -35,7 +35,6 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // Application.dataPath 아래의 그림 파일.
         private const string AssetsPrefix = "Assets/";
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
         private const string PngExtension = ".png";
         private const string IconNamePrefix = "SPR_Icon_";
@@ -66,15 +65,18 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string HomeLargePrefabName = "P_Region_HomeLarge";
         private const string UnknownItemId = "Ghost";
         private const string RugId = "Rug";
+        private const string WelcomeRugId = "WelcomeRug";
 
-        private const int ItemCount = 61;
+        private const int ItemCount = 62;
 
-        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
-        private const int TailCount = 5;
+        // 카탈로그의 끝 여섯은 공방의 가공품 셋, 그것을 쓰는 요리 둘 (M11b), 집들이 깔개 (M10h) 다. 다른 가구 스물넷은 그 앞에서 끝난다.
+        private const int TailCount = 6;
         private const int FirstFurnitureIndex = 32;
 
-        // 가구 스물넷: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 끝의 여덟은 축제 가구다 (뒤의 열여섯은 값도 레시피도 없다).
-        private const int FurnitureCount = 24;
+        // 가구 스물다섯: 앞의 여덟은 사거나 만드는 기본 가구, 다음 여덟은 도감의 기념 가구, 그다음 여덟은 축제 가구, 끝은 선물로만 받는 집들이 깔개다 (M10h).
+        // 뒤의 열일곱은 값도 레시피도 없다. 카탈로그에서는 앞의 스물넷이 이어서 서고, 집들이 깔개는 맨 끝에 따로 선다 (앞의 번호를 밀지 않는다).
+        private const int FurnitureCount = 25;
+        private const int GiftCount = 1;
         private const int BaseFurnitureCount = 8;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
@@ -105,28 +107,29 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int MaxSnapRadius = 4;
 
         [Test]
-        public void Catalog_Furniture_AreLastTwentyFourWithKindStackAndSellPrices()
+        public void Catalog_Furniture_KeepTheirPlacesWithKindStackAndSellPrices()
         {
-            // 끝의 스물넷이 가구다. 앞의 여덟이 기본 가구, 다음 여덟이 기념 가구, 끝의 여덟이 축제 가구이고 기념 가구와 축제 가구는 파는 값이 없다.
+            // 기본 가구 여덟, 기념 가구 여덟, 축제 가구 여덟이 이어서 서고 집들이 깔개는 맨 끝이다. 기본 가구가 아닌 것은 파는 값이 없다.
             string[] ids = CreateFurnitureIds();
             int[] sellPrices =
             {
                 75, 150, 100, 125, 95, 16, 148, 58,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
+                0,
             };
 
             ItemCatalog catalog = LoadCatalog();
 
             Assert.AreEqual(ItemCount, catalog.ItemCount);
-            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount + TailCount, "전제: 가구 뒤에는 공방의 가공품과 그 요리뿐이다");
+            Assert.AreEqual(ItemCount, FirstFurnitureIndex + FurnitureCount - GiftCount + TailCount, "전제: 이어서 선 가구 뒤에는 공방의 가공품과 그 요리와 집들이 깔개뿐이다");
             Assert.AreEqual(
-                FurnitureCount, BaseFurnitureCount + TrophyCount + FestivalCount, "전제: 가구는 기본 가구와 기념 가구와 축제 가구다");
+                FurnitureCount, BaseFurnitureCount + TrophyCount + FestivalCount + GiftCount, "전제: 가구는 기본, 기념, 축제, 선물 가구다");
             Assert.AreEqual(FurnitureCount, ids.Length, "전제: 가구의 id 의 수");
             for (int i = 0; i < FurnitureCount; i++)
             {
                 string id = ids[i];
-                ItemDefinition item = RequireItem(catalog, FirstFurnitureIndex + i);
+                ItemDefinition item = RequireItem(catalog, IsGiftIndex(i) ? ItemCount - 1 : FirstFurnitureIndex + i);
                 Assert.AreEqual(id, item.Id, "카탈로그의 순서나 id 가 다르다");
                 Assert.AreEqual(ItemKind.Furniture, item.Kind, id + " 의 종류");
                 Assert.AreEqual(FurnitureMaxStack, item.MaxStack, id + " 의 최대 묶음");
@@ -162,12 +165,14 @@ namespace CatGames.CatVillage.Editor.Tests
                 false, false, true, false, false, false, false, false,
                 false, false, false, false, false, false, false, false,
                 false, false, false, false, false, false, false, false,
+                true,
             };
             int[] prices =
             {
                 150, 300, 200, 250, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0, 0, 0, 0,
+                0,
             };
 
             DecorSettings settings = LoadSettings();
@@ -269,12 +274,12 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
             }
 
-            // 모든 기본 가구는 사거나 만드는 길이 정확히 하나다. 기념 가구와 축제 가구는 둘 다 없다 (도감과 축제의 가게에서만 받는다).
+            // 모든 기본 가구는 사거나 만드는 길이 정확히 하나다. 나머지는 둘 다 없다 (도감, 축제의 가게, 집들이 선물로만 받는다).
             Assert.AreEqual(FurnitureCount, settings.FurnitureCount, "전제: 가구의 수");
             for (int i = 0; i < settings.FurnitureCount; i++)
             {
                 string id = settings.GetFurniture(i).Id;
-                if (IsTrophyIndex(i) || IsFestivalIndex(i))
+                if (IsTrophyIndex(i) || IsFestivalIndex(i) || IsGiftIndex(i))
                 {
                     Assert.AreEqual(0, settings.GetPrice(i), id + " 의 가게 값");
                     Assert.AreEqual(0, CountRecipesOf(settings, id), id + " 를 만드는 레시피의 수");
@@ -344,7 +349,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 if (item.Kind == ItemKind.Furniture)
                 {
                     furnitureCount++;
-                    int expected = item.Id == RugId ? DecorLayout.WalkableItem : DecorLayout.BlockingItem;
+                    int expected = item.Id == RugId || item.Id == WelcomeRugId ? DecorLayout.WalkableItem : DecorLayout.BlockingItem;
                     Assert.AreEqual(expected, settings.GetPlacement(item.Id), item.Id + " 의 놓임");
                     Assert.GreaterOrEqual(settings.IndexOf(item.Id), 0, item.Id + " 의 번호");
                 }
@@ -729,11 +734,15 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             string[] ids = CreateFurnitureIds();
 
-            // 가구의 타일 스물넷(기념 가구와 축제 가구 포함)이 서로 다르고, 집의 타일과 다르다. 같으면 놓인 가구가 바닥이나 시설로 보인다.
+            // 가구의 타일 스물다섯이 서로 다르고, 집의 타일과 다르다. 같으면 놓인 가구가 바닥이나 시설로 보인다.
             var tileFiles = new List<string>();
+            DecorSettings settings = LoadSettings();
             foreach (string id in ids)
             {
-                tileFiles.Add(TileFile(FurnitureTilePrefix + id));
+                // 타일의 그림의 자리는 에셋이 안다: 기본 가구와 집들이 깔개는 화풍 그림이다 (M10h).
+                var tile = settings.GetTile(settings.IndexOf(id)) as Tile;
+                Assert.IsTrue(tile != null && tile.sprite != null, id + " 의 타일에 그림이 없다");
+                tileFiles.Add(FurnitureArtAssetTests.TilePicturePath(tile.sprite).Substring(AssetsPrefix.Length));
             }
 
             Assert.AreEqual(FurnitureCount, tileFiles.Count);
@@ -745,23 +754,17 @@ namespace CatGames.CatVillage.Editor.Tests
 
             AssertFilesDiffer(tileFiles);
 
-            foreach (string id in ids)
-            {
-                AssertFileExists(IconFile(id));
-            }
-
-            AssertFileExists(ItemIconFilesFolder + "/" + ExpansionIconName + PngExtension);
-
-            // 카탈로그 쉰여덟의 아이콘이 서로 다르다. 같은 그림이 둘이면 핫바와 창에서 아이템을 구분할 수 없다.
+            // 카탈로그의 모든 아이콘과 집 넓히기의 그림이 서로 다르다. 같은 그림이 둘이면 핫바와 창에서 아이템을 구분할 수 없다.
             ItemCatalog catalog = LoadCatalog();
             var iconFiles = new List<string>();
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 // 아이콘의 자리는 카탈로그가 안다: 화풍 그림만 있는 아이템은 임시 그림이 없다 (M11b S16).
-                iconFiles.Add(AssetDatabase.GetAssetPath(RequireItem(catalog, i).Icon).Substring(AssetsPrefix.Length));
+                iconFiles.Add(AssetFile(RequireItem(catalog, i).Icon));
             }
 
             Assert.AreEqual(ItemCount, iconFiles.Count);
+            iconFiles.Add(AssetFile(settings.ExpansionIcon));
             AssertFilesDiffer(iconFiles);
         }
 
@@ -842,29 +845,34 @@ namespace CatGames.CatVillage.Editor.Tests
 
             // 값이 바뀌어도 재화가 불어나는 고리가 없다: 가게의 가구는 산 값의 절반, 만든 가구는 재료 값의 합의 절반(내림)에 팔린다.
             // 기념 가구는 0 에 팔린다 (받았다는 것을 저장하지 않으므로, 값이 있으면 출하하고 다시 받아 재화를 불린다).
-            // 축제 가구도 0 에 팔린다 (표가 재화로 새지 않는다).
+            // 축제 가구도 0 에 팔린다 (표가 재화로 새지 않는다). 선물로 받는 집들이 깔개도 0 이다.
             int shopChecked = 0;
             int craftedChecked = 0;
             int trophyChecked = 0;
             int festivalChecked = 0;
+            int giftChecked = 0;
             Assert.AreEqual(FurnitureCount, settings.FurnitureCount, "전제: 가구의 수");
             for (int i = 0; i < settings.FurnitureCount; i++)
             {
                 ItemDefinition item = settings.GetFurniture(i);
                 Assert.IsTrue(item != null, "가구의 자리가 비어 있다: " + Text(i));
                 int sellPrice = item.SellPrice;
-                if (IsTrophyIndex(i) || IsFestivalIndex(i))
+                if (IsTrophyIndex(i) || IsFestivalIndex(i) || IsGiftIndex(i))
                 {
                     Assert.AreEqual(0, sellPrice, item.Id + " 의 파는 값");
                     Assert.AreEqual(0, settings.GetPrice(i), item.Id + " 의 가게 값");
-                    Assert.IsTrue(FindRecipeOf(settings, item.Id) == null, "기념 가구나 축제 가구에 레시피가 있다: " + item.Id);
+                    Assert.IsTrue(FindRecipeOf(settings, item.Id) == null, "받기만 하는 가구에 레시피가 있다: " + item.Id);
                     if (IsTrophyIndex(i))
                     {
                         trophyChecked++;
                     }
-                    else
+                    else if (IsFestivalIndex(i))
                     {
                         festivalChecked++;
+                    }
+                    else
+                    {
+                        giftChecked++;
                     }
 
                     continue;
@@ -899,6 +907,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(RecipeCount, craftedChecked, "본 만든 가구의 수");
             Assert.AreEqual(TrophyCount, trophyChecked, "본 기념 가구의 수");
             Assert.AreEqual(FestivalCount, festivalChecked, "본 축제 가구의 수");
+            Assert.AreEqual(GiftCount, giftChecked, "본 선물 가구의 수");
 
             // 가구는 요리와 가구의 어느 레시피의 재료도 아니다 (가구로 값을 불리는 길이 없다).
             CookingSettings cooking = LoadCookingSettings();
@@ -916,8 +925,8 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        // 6.3절의 표의 순서. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 스물넷의 순서다.
-        // 가운데 여덟은 도감의 기념 가구 (분류의 순서), 끝의 여덟은 축제 가구다 (계절의 순서로 둘씩).
+        // 6.3절의 표의 순서. 이 순서가 꾸미기의 수치의 번호다.
+        // 가운데 여덟은 도감의 기념 가구 (분류의 순서), 그다음 여덟은 축제 가구 (계절의 순서로 둘씩), 끝은 집들이 깔개다.
         private static string[] CreateFurnitureIds()
         {
             return new[]
@@ -926,6 +935,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch",
                 "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
                 "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
+                WelcomeRugId,
             };
         }
 
@@ -938,7 +948,14 @@ namespace CatGames.CatVillage.Editor.Tests
         // 꾸미기의 수치의 그 번호가 축제 가구의 자리인가 (기념 가구의 뒤).
         private static bool IsFestivalIndex(int furnitureIndex)
         {
-            return furnitureIndex >= BaseFurnitureCount + TrophyCount;
+            return furnitureIndex >= BaseFurnitureCount + TrophyCount
+                && furnitureIndex < BaseFurnitureCount + TrophyCount + FestivalCount;
+        }
+
+        // 꾸미기의 수치의 그 번호가 선물로만 받는 가구의 자리인가 (맨 끝의 집들이 깔개).
+        private static bool IsGiftIndex(int furnitureIndex)
+        {
+            return furnitureIndex >= BaseFurnitureCount + TrophyCount + FestivalCount;
         }
 
         private static void AssertNoFurnitureIngredient(RecipeDefinition recipe)
@@ -1107,15 +1124,10 @@ namespace CatGames.CatVillage.Editor.Tests
             return TileSpriteFilesFolder + "/" + TileSpriteNamePrefix + tileName + PngExtension;
         }
 
-        private static string IconFile(string itemId)
+        // 그 그림의 파일의, Assets 아래의 경로.
+        private static string AssetFile(Object asset)
         {
-            return ItemIconFilesFolder + "/" + IconNamePrefix + itemId + PngExtension;
-        }
-
-        private static void AssertFileExists(string relativePath)
-        {
-            string path = Path.Combine(Application.dataPath, relativePath);
-            Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+            return AssetDatabase.GetAssetPath(asset).Substring(AssetsPrefix.Length);
         }
 
         // 파일의 내용이 서로 다른지 본다. 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다.

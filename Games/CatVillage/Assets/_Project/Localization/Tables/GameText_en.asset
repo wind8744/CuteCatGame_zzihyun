@@ -1498,6 +1498,10 @@ MonoBehaviour:
     m_Localized: Last
     m_Metadata:
       m_Items: []
+  - m_Id: 7640312624177152
+    m_Localized: Welcome Rug
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -263,6 +263,9 @@ namespace CatGames.CatVillage.Tests
         public const string PumpkinLampItemId = "PumpkinLamp";
         public const string PineTreeItemId = "PineTree";
 
+        /// <summary>집들이 깔개의 아이템 id (M10h). 사지도 만들지도 못하고 선물로만 받는다.</summary>
+        public const string WelcomeRugItemId = "WelcomeRug";
+
         /// <summary>가구 진열대의 값 (가게의 넷).</summary>
         public const int ChairPrice = 150;
         public const int TablePrice = 300;

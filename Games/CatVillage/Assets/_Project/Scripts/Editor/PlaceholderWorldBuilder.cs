@@ -137,7 +137,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWilds.BuildArt();
             PlaceholderRanch.BuildArt();
             PlaceholderCooking.BuildArt();
-            PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
             PlaceholderStickPaw.BuildArt();

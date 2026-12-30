@@ -2994,6 +2994,8 @@
       "_comment": "내 집의 그림 (M10g, make_home.py). interior·roof 가 고른 색이고 interiors·roofs 가 시안의 색 표다 (Q1: cream 크림 벽과 꿀색 마루, mint 민트 벽과 밝은 마루, pink 분홍 벽. Q2: sky 하늘색, coral 산호색, pink 이웃집의 분홍). 색을 바꾸려면 interior·roof 의 이름만 바꾸고 make_home.py 를 다시 돌린다. 방의 색: floor 마루와 널 사이의 금 floor_line·나뭇결 floor_grain, wall 벽지와 무늬 wall_mark, panel 아랫단 널벽과 금 panel_line, rail 허리 몰딩·걸레받이와 금 rail_line, top 벽의 윗면 띠와 방 쪽의 금 top_line, sill 문턱, mat 깔개 (테 mat_line, 속띠 mat_light), curtain 커튼과 주름 curtain_line. 벽의 윗면은 방 밖의 어둠 (0.12, 0.10, 0.10) 과 갈리게 밝게 둔다: 방의 윤곽은 겉선이 아니라 이 띠의 밝기가 만든다. 마루는 기본 털 (치즈 태비 254,223,185) 과 갈리게 골랐다 (M10g 리뷰): 실내의 빛을 선형에서 곱한 화면값으로 ΔE (CIE76) 17. 처음의 (240,206,152) 는 10 이라 고양이가 바닥에 묻혔다. 걸레받이·허리 몰딩 rail 과 문턱 sill 은 마루보다 한 단계 짙다 (같은 밝기면 벽의 끝이 사라진다). mint·pink 는 버린 시안의 값 그대로다.",
       "interior": "cream",
       "roof": "sky",
+      "sleep": "tucked",
+      "_sleep": "침대에서 자는 모습 (M10h Q1): tucked 는 이불 속 (덮개 SPR_HomeBed_Cover 가 몸을 덮는 이불과 발치 판), on_top 은 이불 위 (덮개가 발치 판만). 자는 그림을 놓는 자리는 make_home.py 의 SLEEP_TUCKED·SLEEP_ON_TOP 이다.",
       "interiors": {
         "cream": {
           "floor": [
@@ -3294,6 +3296,109 @@
             150
           ]
         }
+      }
+    },
+    "furniture": {
+      "_comment": "집에 놓는 기본 가구 (M10h, make_furniture.py). material·welcome 이 고른 것이고 materials 가 재질의 시안 표다 (Q2: paint 크림 흰색 칠, walnut 호두색 나무), 집들이 깔개의 모양은 fish·yarn·flower 가운데 하나다 (Q3). 재질의 색: body 큰 면, line 안쪽 선. 붙박이 (시설 넷과 침대) 는 꿀색 나무라 놓는 가구의 큰 면에는 꿀색을 쓰지 않는다: 실내의 빛을 곱한 화면값으로 마루와 ΔE 6 이라 묻힌다. colors 는 가구마다의 파스텔이다 (분홍은 침대 이불과 문 앞 깔개의 색이라 쓰지 않는다). 깔개의 바탕 (mint, sky, lavender) 은 주인공 세 털의 큰 색과 화면값의 ΔE 15 이상이어야 하고 make_furniture.check 가 본다. 색을 바꾸면 make_furniture.py 와 make_icons.py 를 함께 다시 돌린다 (타일과 아이콘이 같은 걸음이다).",
+      "material": "paint",
+      "welcome": "fish",
+      "materials": {
+        "paint": {
+          "body": [
+            255,
+            250,
+            238
+          ],
+          "line": [
+            230,
+            216,
+            194
+          ]
+        },
+        "walnut": {
+          "body": [
+            168,
+            118,
+            84
+          ],
+          "line": [
+            134,
+            90,
+            64
+          ]
+        }
+      },
+      "colors": {
+        "cream": [
+          255,
+          250,
+          238
+        ],
+        "sky": [
+          142,
+          196,
+          232
+        ],
+        "sky_line": [
+          104,
+          164,
+          212
+        ],
+        "mint": [
+          198,
+          232,
+          214
+        ],
+        "mint_line": [
+          146,
+          202,
+          176
+        ],
+        "lavender": [
+          204,
+          180,
+          238
+        ],
+        "lavender_dark": [
+          170,
+          140,
+          214
+        ],
+        "glass": [
+          206,
+          232,
+          240
+        ],
+        "glass_rim": [
+          166,
+          206,
+          224
+        ],
+        "water_line": [
+          214,
+          236,
+          248
+        ],
+        "pine": [
+          72,
+          140,
+          104
+        ],
+        "pine_line": [
+          54,
+          114,
+          84
+        ],
+        "butter": [
+          255,
+          236,
+          160
+        ],
+        "butter_line": [
+          240,
+          204,
+          110
+        ]
       }
     },
     "soil_rim": {

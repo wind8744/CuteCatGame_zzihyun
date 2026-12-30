@@ -146,6 +146,44 @@ namespace CatGames.CatVillage.Tests
             TestContext.WriteLine(report.ToString());
         }
 
+        /// <summary>기본 가구 여덟을 놓은 집과, 거기서 핫바를 펼친 화면의 드로우콜과 텍스처를 남긴다 (M10h 그림 교체의 전후).</summary>
+        [UnityTest]
+        public IEnumerator FurnishedHome_WritesDrawCallsAndTexturesWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 기준선 측정을 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            string[] items = PlayModeTestHelpers.AlmanacTabItemIds(PlayModeTestHelpers.FurnitureTab);
+            var pieces = new string[items.Length];
+            var slots = new string[items.Length];
+            for (int i = 0; i < items.Length; i++)
+            {
+                // 두 줄로 놓는다 (문과 시설의 앞은 비워 두는 칸이다).
+                pieces[i] = PlayModeTestHelpers.PieceJson(items[i], 2 + i % 4, 3 - i / 4);
+                slots[i] = PlayModeTestHelpers.SlotJson(items[i], 1);
+            }
+
+            var report = new StringBuilder();
+#if UNITY_EDITOR
+            yield return LoadHome(
+                true, new Vector2Int(6, 4), PlayModeTestHelpers.InventoryJson(0, slots),
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(0, pieces));
+            Assert.AreEqual(items.Length, Decor.PieceCount, "잴 방에 가구가 다 놓이지 않았다");
+            yield return Measure(report, "home, eight pieces", false);
+            yield return Measure(report, "home, eight pieces + HUD", true);
+            ExpandHotbar();
+            yield return Measure(report, "home, eight pieces + HUD, bag open", true);
+            AppendTextures(report);
+            Hotbar.Collapse();
+#endif
+            File.WriteAllText(Path.Combine(directory, "render_furniture.txt"), report.ToString());
+            TestContext.WriteLine(report.ToString());
+        }
+
 #if UNITY_EDITOR
         // Capture 와 같은 길로 몇 번 그린 뒤 마지막 한 번의 통계를 적는다. 배치 모드에는 게임 뷰가 없어 카메라를 직접 그린다.
         private static IEnumerator Measure(StringBuilder report, string label, bool includeUi)

@@ -377,6 +377,7 @@ namespace CatGames.CatVillage.Editor
             ("name.item.LeafLamp", "나뭇잎 등불"),
             ("name.item.IceLantern", "얼음 초롱"),
             ("name.item.SnowCat", "눈고양이"),
+            ("name.item.WelcomeRug", "집들이 깔개"),
             ("name.item.TrophyCrops", "작물 트로피"),
             ("name.item.TrophyFish", "물고기 트로피"),
             ("name.item.TrophyForage", "채집 트로피"),

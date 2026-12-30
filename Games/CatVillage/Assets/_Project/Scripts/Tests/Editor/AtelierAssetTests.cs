@@ -34,6 +34,9 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 카탈로그에서 가공품 뒤에 붙는 것: 가공품을 쓰는 요리 둘 (S14).
         private const int ChainDishCount = 2;
+
+        // 그 요리 둘의 뒤에 놓인 것: 선물로만 받는 집들이 깔개 (M10h).
+        private const int TrailingGiftCount = 1;
         private const int BaseLevel = 0;
         private const int FirstLevel = 1;
         private const int SecondLevel = 2;
@@ -140,7 +143,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             ItemCatalog catalog = LoadCatalog();
 
-            ItemDefinition item = catalog.GetItem(catalog.ItemCount - ChainDishCount - GoodsCount + order);
+            ItemDefinition item = catalog.GetItem(catalog.ItemCount - TrailingGiftCount - ChainDishCount - GoodsCount + order);
             Assert.IsTrue(item != null, "카탈로그의 자리가 비어 있다: " + id);
             Assert.AreEqual(id, item.Id, "카탈로그의 순서");
             Assert.AreEqual(ItemKind.Produce, item.Kind, id + " 의 종류");
