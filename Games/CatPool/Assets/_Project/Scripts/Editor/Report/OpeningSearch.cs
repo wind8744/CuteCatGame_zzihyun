@@ -19,6 +19,8 @@ namespace CatGames.CatPool.Editor
         private const int Finalists = 12;
         private const int FinalTimes = 1500;
         private const ulong FinalSeries = 1UL << 40;
+        private const int TapTimes = 4000;
+        private const ulong TapSeries = 7;
 
         /// <summary>그 그림에서 가장 좋은 첫 샷과 그것이 바로 들어가고 흰 공이 살 확률 (%).</summary>
         public static OpeningShot Find(MatchSetup setup, Hand hand)
@@ -44,6 +46,27 @@ namespace CatGames.CatPool.Editor
             }
 
             return best;
+        }
+
+        /// <summary>흰 공에서 가장 가까운 공을 톡 해서 그 한가운데로 쳤을 때 바로 들어갈 확률 (%). 9시의 첫 샷이다 (허브 §7).</summary>
+        /// <param name="power">가장 센 샷의 몇 배로 치나.</param>
+        public static double TapNearest(MatchSetup setup, Hand hand, double power)
+        {
+            const double ToDegrees = 180.0 / Math.PI;
+            var match = new PoolMatch(setup);
+            match.Open(0, 0);
+            double away = double.MaxValue;
+            double degrees = 0.0;
+            for (int ball = 1; ball < match.Balls.Count; ball++)
+            {
+                double x = match.Balls.X(ball) - match.Balls.X(BallSet.Cue);
+                double y = match.Balls.Y(ball) - match.Balls.Y(BallSet.Cue);
+                if (x * x + y * y >= away) continue;
+                away = x * x + y * y;
+                degrees = Math.Atan2(x, y) * ToDegrees;
+            }
+
+            return Try(setup, match, hand, degrees, power, TapTimes, TapSeries).Percent;
         }
 
         /// <summary>한 샷을 판의 흩어짐과 손떨림을 바꿔 가며 times 번 친다. 각도는 정면에서 오른쪽이 양수다.</summary>

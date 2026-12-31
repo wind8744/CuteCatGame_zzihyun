@@ -25,6 +25,7 @@ MonoBehaviour:
   _catSlide: 0.6
   _pawReach: 0.24
   _shotLimit: 60
+  _turnShotLimit: 2
   _rackJitter: 0.002
   _cueSpotStep: 0.02
   _previewSplit: 0.35

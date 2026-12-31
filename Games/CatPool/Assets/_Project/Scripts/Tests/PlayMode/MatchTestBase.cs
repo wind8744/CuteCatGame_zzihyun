@@ -159,6 +159,13 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return LetGo(power);
         }
 
+        /// <summary>멎어 있는 그 공이 그 편의 앞발이 닿는 데에 있나. 자리는 화면의 것이다.</summary>
+        internal bool IsInReach(int side, int ball)
+        {
+            Play.BallAt(ball, out double x, out double y);
+            return Play.Setup.Table.PocketAt(Play.SeatOf(side)).IsWithin(x, y, Play.Setup.ReachOf(side));
+        }
+
         protected Vector2 CuePixel()
         {
             BallSet balls = Play.Match.Balls;

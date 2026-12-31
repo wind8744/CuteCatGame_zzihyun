@@ -117,12 +117,9 @@ namespace CatGames.CatPool.PoolRunner
                 Console.WriteLine($"{pair.Key} ({pair.Value}): {best.Percent:F1} % (정면에서 {best.Degrees}도, 세기 {best.Power:F1})");
             }
 
-            // 젤리의 쉬운 첫 샷: 가까운 두 공 가운데 하나의 한가운데를 세게 (허브 §7)
-            MatchSetup jelly = _data.Setup(PoolData.PlainTable, "Jelly");
-            var match = new PoolMatch(jelly);
-            int near = 4;
-            double degrees = Math.Atan2(match.Balls.X(near) - match.Balls.X(0), match.Balls.Y(near) - match.Balls.Y(0)) * 180.0 / Math.PI;
-            foreach (double power in new[] { 0.6, 0.8, 1.0 }) Console.WriteLine($"젤리에서 가까운 공을 톡, 세기 {power}, 초보: {OpeningSearch.Try(jelly, match, _data.Hand("Novice"), degrees, power, 4000, 7).Percent:F0} %");
+            // 젤리의 쉬운 첫 샷 (허브 §7)
+            MatchSetup jelly = _data.Setup(PoolData.PlainTable, PoolSurvey.FirstRack);
+            foreach (double power in new[] { 0.6, 0.8, 1.0 }) Console.WriteLine($"젤리에서 가까운 공을 톡, 세기 {power}, 초보: {OpeningSearch.TapNearest(jelly, _data.Hand("Novice"), power):F0} %");
         }
 
         private void Skill(string name, string better, string worse, int games)

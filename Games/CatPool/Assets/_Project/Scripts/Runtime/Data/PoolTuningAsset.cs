@@ -25,6 +25,7 @@ namespace CatGames.CatPool.Data
 
         // 판
         [SerializeField] private double _shotLimit;
+        [SerializeField] private double _turnShotLimit;
         [SerializeField] private double _rackJitter;
         [SerializeField] private double _cueSpotStep;
 
@@ -50,6 +51,7 @@ namespace CatGames.CatPool.Data
                 CatSlide = _catSlide,
                 PawReach = _pawReach,
                 ShotLimit = _shotLimit,
+                TurnShotLimit = _turnShotLimit,
                 RackJitter = _rackJitter,
                 CueSpotStep = _cueSpotStep,
                 PreviewSplit = _previewSplit,

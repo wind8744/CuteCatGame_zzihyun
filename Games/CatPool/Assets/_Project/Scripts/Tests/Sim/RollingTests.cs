@@ -89,7 +89,7 @@ namespace CatGames.CatPool.Tests.Sim
             Assert.AreEqual(ShotEventKind.Pocketed, roller.FoundKind);
             Assert.AreEqual(PoolBed.NearLeft, roller.FoundOther);
             Assert.IsFalse(roller.Balls.IsOn(BallSet.Cue));
-            Assert.AreEqual(0.015 + 0.075 / Math.Sqrt(2.0), roller.Balls.X(BallSet.Cue), Close);
+            Assert.AreEqual(0.015 + PoolBed.Table("Plain").PocketAt(PoolBed.NearLeft).Radius / Math.Sqrt(2.0), roller.Balls.X(BallSet.Cue), Close);
         }
 
         [Test]

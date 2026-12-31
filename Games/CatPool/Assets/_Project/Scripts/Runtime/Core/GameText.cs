@@ -25,5 +25,8 @@ namespace CatGames.CatPool.Core
         public const string BoardEleven = "board.eleven";
         public const string BoardTwelve = "board.twelve";
         public const string BoardSix = "board.six";
+
+        /// <summary>상대가 먼저 치는 까닭. 상대의 첫 샷까지 위의 한 줄 대신 적힌다.</summary>
+        public const string BoardRivalFirst = "board.rival-first";
     }
 }

@@ -1,7 +1,7 @@
 # 12시 (허브 §8.2)
 cat Kkami
 reach 0.26
-hand 2.2
+hand 2.3
 mind Sight
 seat Block
 direct 3

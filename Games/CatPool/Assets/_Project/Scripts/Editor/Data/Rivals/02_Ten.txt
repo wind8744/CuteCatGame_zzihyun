@@ -4,6 +4,6 @@ reach 0.20
 hand 1.55
 mind Sight
 seat ReachOnly
-direct 0.4
+direct 1.3
 table Plain
 rack Paw

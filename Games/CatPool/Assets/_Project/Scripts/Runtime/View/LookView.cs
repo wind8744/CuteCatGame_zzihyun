@@ -7,6 +7,7 @@ namespace CatGames.CatPool.View
     /// <summary>
     /// 상대의 눈길 (허브 §6.4). 노리는 것은 네 토막의 고리로 두르고, 그 사이를 흐르는 점선으로 잇는다. 내 겨눔선은 하얗고 이어진 선이다.
     /// 셋이 다르게 읽힌다: 공 → 구멍 (바로 넣기), 공 → 상대 앞발이 기다리는 빈자리 (받기), 흰 공 → 공 (그냥 친다). 공보다 뒤에 그려 다른 공을 덮지 않는다.
+    /// 창에 비친 고양이의 눈길은 공이 아니라 내 고양이에게 온다: 다음 샷을 알려 주지 않는 까닭이다. 내가 옮겨 앉아 보면 따라온다.
     /// </summary>
     internal sealed class LookView
     {
@@ -19,6 +20,7 @@ namespace CatGames.CatPool.View
         // 고리의 바깥 지름은 두르는 것의 지름에 대한 몫이다
         private const float BallRing = 1.75f;
         private const float HoleRing = 1.55f;
+        private const float Swell = 0.1f;
 
         // 받을 공이 설 데: 앞발이 닿는 거리의 몫
         private const float CatchShare = 0.72f;
@@ -57,6 +59,12 @@ namespace CatGames.CatPool.View
         public void Draw(MatchPlay play, float pulse, float seconds)
         {
             _clock += seconds;
+            if (!play.Mind.HasLook)
+            {
+                DrawStare(play, pulse);
+                return;
+            }
+
             int ball = BallSet.None;
             int pocket = BallSet.None;
             bool isShown = IsShown(play) && play.TryGetLook(out ball, out pocket) && ball != BallSet.None;
@@ -68,11 +76,10 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_head, isShown);
             if (!isShown)
             {
-                for (int i = 0; i < Dots; i++) SpritePen.Show(_dots[i], false);
+                HideDots();
                 return;
             }
 
-            const float Swell = 0.1f;
             float across = (float)_setup.Tuning.BallRadius * 2f;
             float radius = across * 0.5f;
             Vector2 place = BallAt(play, ball);
@@ -80,10 +87,7 @@ namespace CatGames.CatPool.View
             SpritePen.Put(_ballRing, place, ring);
             if (isPot)
             {
-                Vector2 hole = HoleAt(pocket);
-                float size = (float)_setup.Table.PocketAt(pocket).Radius * 2f * (HoleRing + Swell * pulse);
-                SpritePen.Put(_holeRing, hole, size);
-                Connect(place, hole, ring * 0.5f, size * 0.5f);
+                Connect(place, HoleAt(pocket), ring * 0.5f, RingHole(pocket, pulse));
             }
             else if (isCatch)
             {
@@ -94,6 +98,38 @@ namespace CatGames.CatPool.View
             {
                 Connect(BallAt(play, BallSet.Cue), place, radius, ring * 0.5f);
             }
+        }
+
+        // 비친 고양이가 나를 본다. 자리를 고를 때와 제 차례를 생각할 때 보인다.
+        private void DrawStare(MatchPlay play, float pulse)
+        {
+            bool isShown = play.Stage == PlayStage.Seat || play.Stage == PlayStage.RivalThink;
+            SpritePen.Show(_ballRing, false);
+            SpritePen.Show(_landing, false);
+            SpritePen.Show(_holeRing, isShown);
+            SpritePen.Show(_head, isShown);
+            if (!isShown)
+            {
+                HideDots();
+                return;
+            }
+
+            int mine = play.SeatOf(MatchPlay.Me);
+            int theirs = play.SeatOf(MatchPlay.Rival);
+            Connect(HoleAt(theirs), HoleAt(mine), (float)_setup.Table.PocketAt(theirs).Radius, RingHole(mine, pulse));
+        }
+
+        // 구멍에 고리를 두르고 그 반지름을 준다
+        private float RingHole(int pocket, float pulse)
+        {
+            float size = (float)_setup.Table.PocketAt(pocket).Radius * 2f * (HoleRing + Swell * pulse);
+            SpritePen.Put(_holeRing, HoleAt(pocket), size);
+            return size * 0.5f;
+        }
+
+        private void HideDots()
+        {
+            for (int i = 0; i < Dots; i++) SpritePen.Show(_dots[i], false);
         }
 
         // 점들이 to 쪽으로 흐르고 끝에 꺾쇠가 있다. 앞뒤로 두르는 고리만큼 비운다. 틈이 없으면 꺾쇠만 남는다.

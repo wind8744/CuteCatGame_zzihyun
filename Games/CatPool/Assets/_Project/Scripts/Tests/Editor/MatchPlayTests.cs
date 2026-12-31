@@ -116,6 +116,40 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
+        public void ShotsLeft_ThroughWholeMatches_CountsDownToTheEndOfTheTurn([Values("02_Ten", "04_Twelve")] string name)
+        {
+            int agains = 0;
+            int shots = 0;
+            int lefts = 0;
+            PlayThrough(name, 8, (play, me) =>
+            {
+                Assert.AreEqual(0, play.ShotsLeft, "자리를 고를 때는 남은 샷이 없다");
+                play.Sit(me.ChooseSeat(play.Match));
+            }, open: play => play.Happened += moment =>
+            {
+                switch (moment.Kind)
+                {
+                    case PlayMomentKind.Struck:
+                        lefts = play.ShotsLeft;
+                        shots++;
+                        Assert.AreEqual(play.MostShots + 1 - shots, lefts);
+                        break;
+                    case PlayMomentKind.Again:
+                        agains++;
+                        Assert.Greater(lefts, 1, "마지막이라던 샷 뒤에 한 번 더가 나온다");
+                        Assert.IsTrue(play.Setup.Table.PocketAt(moment.Other).IsWithin(moment.X, moment.Y, play.Setup.Table.PocketAt(moment.Other).Radius + 1e-6));
+                        break;
+                    case PlayMomentKind.SeatAsked:
+                    case PlayMomentKind.Seated:
+                    case PlayMomentKind.Won:
+                        shots = 0;
+                        break;
+                }
+            });
+            Assert.Greater(agains, 4);
+        }
+
+        [Test]
         public void IsWithin_AndNearestTo_AgreeOnEveryBall()
         {
             MatchSetup setup = _data.Setup(_data.Rival("04_Twelve"));
@@ -131,12 +165,13 @@ namespace CatGames.CatPool.Tests.Editor
                     else match.Shoot(bot.Tremble(match, bot.ChooseShot(match)));
                     for (int pocket = 0; pocket < setup.Table.PocketCount; pocket++)
                     {
-                        ref readonly Pocket hole = ref setup.Table.PocketAt(pocket);
+                        Pocket hole = setup.Table.PocketAt(pocket);
+                        bool IsWithin(int ball) => match.Balls.IsOn(ball) && hole.IsWithin(match.Balls.X(ball), match.Balls.Y(ball), setup.ReachOf(0));
                         int nearest = match.Balls.NearestTo(hole, setup.ReachOf(0));
                         bool isAny = false;
-                        for (int ball = 0; ball < match.Balls.Count; ball++) isAny |= match.Balls.IsWithin(ball, hole, setup.ReachOf(0));
+                        for (int ball = 0; ball < match.Balls.Count; ball++) isAny |= IsWithin(ball);
                         Assert.AreEqual(nearest != BallSet.None, isAny);
-                        if (isAny) Assert.IsTrue(match.Balls.IsWithin(nearest, hole, setup.ReachOf(0)));
+                        if (isAny) Assert.IsTrue(IsWithin(nearest));
                         if (isAny) inside++;
                     }
                 }
@@ -172,13 +207,14 @@ namespace CatGames.CatPool.Tests.Editor
             }
         }
 
-        private void PlayThrough(string name, int matches, Action<MatchPlay, PoolBot> seat, Action<MatchPlay> aim = null)
+        private void PlayThrough(string name, int matches, Action<MatchPlay, PoolBot> seat, Action<MatchPlay> aim = null, Action<MatchPlay> open = null)
         {
             Rival rival = _data.Rival(name);
             MatchSetup setup = _data.Setup(rival);
             Hand hand = _data.Hand(PoolData.NormalHand);
             var play = new MatchPlay(setup, new RivalMind(setup, rival, hand, false), AssetDatabase.LoadAssetAtPath<PoolFeelAsset>(PoolPaths.PoolFeel));
             var me = new PoolBot(setup, BotStyle.Sight(), hand);
+            open?.Invoke(play);
             for (int i = 0; i < matches; i++)
             {
                 play.Open((ulong)i, i % PoolMatch.Sides);

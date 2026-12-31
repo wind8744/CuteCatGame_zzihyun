@@ -163,7 +163,7 @@ namespace CatGames.CatPool.View
 
         private void OnHappened(PlayMoment moment)
         {
-            _view.On(moment);
+            _view.On(Play, moment);
             Happened?.Invoke(moment);
         }
     }

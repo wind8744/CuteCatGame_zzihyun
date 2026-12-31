@@ -31,5 +31,8 @@ namespace CatGames.CatPool.Play
 
         /// <summary>앞발이 모자라 허공을 저었다. Ball 은 바로 앞에 멎은 공이다.</summary>
         Missed = 13,
+
+        /// <summary>바로 넣어서 같은 쪽이 한 번 더 친다. 자리는 그 공이 빠진 구멍이다.</summary>
+        Again = 14,
     }
 }

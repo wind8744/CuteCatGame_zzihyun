@@ -1,9 +1,9 @@
 # 9시 (허브 §8.2)
 cat Mochi
 reach 0.20
-hand 3.6
+hand 3
 mind Sight
 seat Stay
-direct 0.4
+direct 3
 table Plain
 rack Jelly

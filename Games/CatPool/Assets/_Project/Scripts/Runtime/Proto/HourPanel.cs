@@ -27,6 +27,7 @@ namespace CatGames.CatPool.Proto
         [SerializeField] private Button[] _ballSounds;
 
         private int _first = MatchPlay.Me;
+        private string _habitLine;
         private float _untilPanel = float.PositiveInfinity;
 
         /// <summary>고를 수 있는 판의 수.</summary>
@@ -73,7 +74,10 @@ namespace CatGames.CatPool.Proto
             _untilPanel = float.PositiveInfinity;
             _panel.SetActive(false);
             _menu.gameObject.SetActive(true);
-            _line.text = TextOf(_lines[hour]);
+
+            // 상대가 먼저 치면 그 까닭부터 말하고, 첫 샷이 나가면 버릇을 적는다
+            _habitLine = TextOf(_lines[hour]);
+            _line.text = _first == MatchPlay.Rival ? TextOf(GameText.BoardRivalFirst) : _habitLine;
             _table.Open(_rivals[hour], seed, _first);
         }
 
@@ -102,6 +106,7 @@ namespace CatGames.CatPool.Proto
 
         private void OnHappened(PlayMoment moment)
         {
+            if (moment.Kind == PlayMomentKind.Struck) _line.text = _habitLine;
             if (moment.Kind != PlayMomentKind.Won) return;
             _first = PoolMatch.Sides - 1 - moment.Side;
             _line.text = TextOf(moment.Side == MatchPlay.Me ? GameText.GameWon : GameText.GameLost);

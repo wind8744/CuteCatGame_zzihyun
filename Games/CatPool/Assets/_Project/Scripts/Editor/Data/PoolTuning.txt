@@ -20,6 +20,7 @@ PawReach = 0.24
 
 # 판
 ShotLimit = 60
+TurnShotLimit = 2
 RackJitter = 0.002
 CueSpotStep = 0.02
 

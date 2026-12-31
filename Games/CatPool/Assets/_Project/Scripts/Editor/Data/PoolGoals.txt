@@ -1,92 +1,101 @@
 # 도장(PoolStamps.txt)의 숫자가 들어야 하는 자리: 이름, 아래, 위. 비율은 %, 때는 초다.
 # wait 는 판마다 가장 긴 상대의 차례의 평균이고, 목표를 정한 셈대로 판을 끝낸 차례는 뺀다. 그것까지 넣은 waitToEnd 는 기준이 없어 적어만 둔다.
-# M1 §7.4 의 값 ±3 (샷 ±0.5), §7.6 의 값 ±5, 허브 §8.2 의 값 ±6 이고, 허브 §18.2 의 목표가 더 좁으면 그것이다.
+# 목표는 허브 §18.2 와 §8.2 (±6) 이고 여기서 느슨하게 하지 않는다. 나머지는 바뀐 것을 알아채는 그물이다: M1 §7.8 의 값 ±3 (샷 ±0.5), §7.6 의 값 ±5.
+# S3 에서 규칙과 구멍이 바뀌어 그물의 가운데를 M1 §7.4 에서 §7.8 로 옮겼다. 폭은 그대로고, 허브 §18.2 의 목표가 더 좁으면 그것이다.
 
-# 사람 대역끼리 (M1 §7.4)
+# 사람 대역끼리 (M1 §7.8)
 sight.Expert.sideA 48 52
-sight.Expert.first 44 50
-sight.Expert.shots 8.3 9.3
+sight.Expert.first 43 48
+sight.Expert.shots 9.1 10.1
 sight.Expert.shots90 12 14
-sight.Expert.direct 51 57
-sight.Expert.ownPaw 29 35
-sight.Expert.rivalPaw 12 18
-sight.Expert.directPerGame 3.7 4.1
-sight.Expert.comebacks 8 14
-sight.Expert.sweeps 6 12
+sight.Expert.direct 47 53
+sight.Expert.ownPaw 35 41
+sight.Expert.rivalPaw 9 15
+sight.Expert.directPerGame 3.8 4.2
+sight.Expert.comebacks 10 16
+sight.Expert.sweeps 0 4
 sight.Expert.dry 0 3
-sight.Expert.blind 20 26
-sight.Expert.seatRandom 25 31
-sight.Expert.seatStay 29 35
+sight.Expert.seats 3 100
+sight.Expert.fewSeats 0 8
+sight.Expert.blind 17 23
+sight.Expert.seatRandom 20 26
+sight.Expert.seatStay 19 25
 sight.Expert.catchOnly 9 15
-sight.Expert.directOnly 34 40
+sight.Expert.directOnly 27 33
 sight.Expert.wait 0 9
 sight.Expert.waitToEnd open open
 sight.Normal.sideA 48 52
-sight.Normal.first 44 50
-sight.Normal.shots 10 11
+sight.Normal.first 45 51
+sight.Normal.shots 10.1 11.1
 sight.Normal.shots90 14 16
 sight.Normal.direct 39 45
-sight.Normal.ownPaw 37 43
-sight.Normal.rivalPaw 15 21
-sight.Normal.directPerGame 3 3.4
-sight.Normal.comebacks 8 14
-sight.Normal.sweeps 2 8
+sight.Normal.ownPaw 39 45
+sight.Normal.rivalPaw 13 19
+sight.Normal.directPerGame 3.1 3.5
+sight.Normal.comebacks 9 15
+sight.Normal.sweeps 0 5
 sight.Normal.dry 0 4
-sight.Normal.blind 20 26
-sight.Normal.seatRandom 21 27
-sight.Normal.seatStay 21 27
-sight.Normal.catchOnly 20 26
-sight.Normal.directOnly 29 35
+sight.Normal.seats 3 100
+sight.Normal.fewSeats 0 8
+sight.Normal.blind 17 23
+sight.Normal.seatRandom 18 24
+sight.Normal.seatStay 18 24
+sight.Normal.catchOnly 17 23
+sight.Normal.directOnly 26 32
 sight.Normal.wait 0 9
 sight.Normal.waitToEnd open open
 sight.Novice.sideA 48 52
 sight.Novice.first 45 51
-sight.Novice.shots 12.2 13.2
+sight.Novice.shots 11.9 12.9
 sight.Novice.shots90 17 19
-sight.Novice.direct 23 29
-sight.Novice.ownPaw 47 53
-sight.Novice.rivalPaw 21 27
-sight.Novice.directPerGame 1.8 2.2
+sight.Novice.direct 26 32
+sight.Novice.ownPaw 46 52
+sight.Novice.rivalPaw 19 25
+sight.Novice.directPerGame 2.1 2.5
 sight.Novice.comebacks 8 13
 sight.Novice.sweeps 0 5
 sight.Novice.dry 0 5
-sight.Novice.blind 18 24
-sight.Novice.seatRandom 15 21
+sight.Novice.seats 3 100
+sight.Novice.fewSeats 0 8
+sight.Novice.blind 16 22
+sight.Novice.seatRandom 16 22
 sight.Novice.seatStay 15 21
-sight.Novice.catchOnly 27 33
-sight.Novice.directOnly 28 34
+sight.Novice.catchOnly 26 32
+sight.Novice.directOnly 27 33
 sight.Novice.wait 0 9
 sight.Novice.waitToEnd open open
 
-# 솜씨의 값 (M1 §7.4)
+# 솜씨의 값 (M1 §7.8)
 skill.normal-novice 68 74
-skill.expert-normal 67 73
-skill.expert-novice 83 89
-skill.normal-novice.nocats 78 84
-skill.expert-normal.nocats 69 75
-skill.expert-novice.nocats 89 95
+skill.expert-normal 64 70
+skill.expert-novice 81 87
+skill.normal-novice.nocats 76 82
+skill.expert-normal.nocats 67 73
+skill.expert-novice.nocats 88 94
 
-# 내다보는 봇끼리 (M1 §7.4). 그림마다 49-57, 5:0 4-13 이라 평균은 그 안이면 된다
+# 내다보는 봇끼리 (M1 §7.8)
 plan.sideA 48 52
 plan.first 46 60
-plan.shots 8.5 9.5
+plan.shots 9.1 10.1
 plan.shots90 0 18
-plan.direct 46 52
-plan.ownPaw 39 45
-plan.rivalPaw 6 12
+plan.direct 50 56
+plan.ownPaw 35 41
+plan.rivalPaw 7 13
 plan.directPerGame 2.7 9
 plan.comebacks 8 100
-plan.sweeps 4 13
+plan.sweeps 0 6
 plan.dry 0 8
-plan.seatSecond 27 33
-plan.seatRandom 29 35
-plan.seatStay 32 38
+plan.seats 3 100
+plan.fewSeats 0 12
+plan.seatSecond 21 27
+plan.seatRandom 23 29
+plan.seatStay 30 36
 plan.seatKnack 45 51
-plan.ignoresRival 13 19
-plan.noForesight 18 24
-plan.sight 17 23
-plan.directOnly 43 49
-plan.catchOnly 34 40
+plan.ignoresRival 10 16
+plan.noForesight 21 27
+plan.sight 16 22
+plan.directOnly 45 51
+plan.catchOnly 39 45
 
 # 버릇 하나만 가진, 손이 같은 상대를 보통 솜씨가 이길 % (M1 §7.6)
 habit.Stay 70 80
@@ -236,3 +245,16 @@ opening.Bone.Plain 0 30
 opening.Paw.Nap 0 30
 opening.Yarn.TwoNaps 0 30
 opening.Face.MouseHole 0 35
+
+# 첫 샷에 한눈에 보이는 길 가운데 가장 잘 되는 것 (허브 §7): 보통의 손으로 45 위
+line.Paw.Plain 45 100
+line.Fish.Plain 45 100
+line.Yarn.Plain 45 100
+line.Face.Plain 45 100
+line.Bone.Plain 45 100
+line.Paw.Nap 45 100
+line.Yarn.TwoNaps 45 100
+line.Face.MouseHole 45 100
+
+# 9시의 첫 샷: 초보가 가장 가까운 공을 톡 하고 세게 치면 바로 들어가는 비율 (허브 §7, 셋에 둘)
+tap.Jelly 60 100

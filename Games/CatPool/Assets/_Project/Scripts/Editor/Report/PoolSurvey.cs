@@ -7,6 +7,9 @@ namespace CatGames.CatPool.Editor
     /// <summary>표마다 누구를 어느 당구대와 그림에서 겨루게 하나 (M1 §7.1). 실행기의 표와 도장이 같은 것을 부른다.</summary>
     internal static class PoolSurvey
     {
+        /// <summary>9시의 그림. 첫 샷을 일부러 쉽게 두었다 (허브 §7).</summary>
+        public const string FirstRack = "Jelly";
+
         /// <summary>표의 평균을 내는 그림 다섯. 젤리는 가르치는 그림이라 뺀다.</summary>
         public static string[] Racks => new[] { "Paw", "Fish", "Yarn", "Face", "Bone" };
 
@@ -24,10 +27,10 @@ namespace CatGames.CatPool.Editor
         };
 
         /// <summary>보통 대에서 그림 다섯을 games 판씩 친 합.</summary>
-        public static MatchStats OnAllRacks(PoolData data, BotStyle styleOfA, Hand handOfA, BotStyle styleOfB, Hand handOfB, int games, bool hasCats = true)
+        public static MatchStats OnAllRacks(PoolData data, BotStyle styleOfA, Hand handOfA, BotStyle styleOfB, Hand handOfB, int games, bool hasCats = true, bool seesLooks = false)
         {
             var total = new MatchStats();
-            foreach (string rack in Racks) total.Add(MatchPlayer.Many(data.Setup(PoolData.PlainTable, rack, hasCats), styleOfA, handOfA, styleOfB, handOfB, games));
+            foreach (string rack in Racks) total.Add(MatchPlayer.Many(data.Setup(PoolData.PlainTable, rack, hasCats), styleOfA, handOfA, styleOfB, handOfB, games, seesLooks: seesLooks));
             return total;
         }
 
@@ -45,9 +48,15 @@ namespace CatGames.CatPool.Editor
         }
 
         /// <summary>사람 대역이 하룻밤의 상대 하나와 겨룬 것.</summary>
-        public static MatchStats Against(PoolData data, Rival rival, Hand hand, Hand normal, int games)
+        public static MatchStats Against(PoolData data, Rival rival, Hand hand, Hand normal, int games, bool seesLooks = false)
         {
-            return MatchPlayer.Many(data.Setup(rival), BotStyle.Sight(), hand, rival.Style, normal.Times(rival.HandScale), games);
+            return Against(data, rival, BotStyle.Sight(), hand, normal, games, seesLooks);
+        }
+
+        /// <summary>그 버릇의 사람이 하룻밤의 상대 하나와 겨룬 것.</summary>
+        public static MatchStats Against(PoolData data, Rival rival, BotStyle me, Hand hand, Hand normal, int games, bool seesLooks = false)
+        {
+            return MatchPlayer.Many(data.Setup(rival), me, hand, rival.Style, normal.Times(rival.HandScale), games, seesLooks: seesLooks);
         }
     }
 }

@@ -59,6 +59,10 @@ MonoBehaviour:
     m_Key: board.six
     m_Metadata:
       m_Items: []
+  - m_Id: 95470088085504
+    m_Key: board.rival-first
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -68,7 +68,7 @@ namespace CatGames.CatPool.Bots
         }
 
         /// <summary>그 편이 이 판에서 다음 샷에 얻을 점수의 어림 (눈으로 보이는 확률로).</summary>
-        public double Estimate(PoolMatch match, int side, Hand hand)
+        public double Estimate(PoolMatch match, int side, Hand hand, bool canFollow = true)
         {
             BallSet balls = match.Balls;
             int seat = match.SeatOf(side);
@@ -100,7 +100,8 @@ namespace CatGames.CatPool.Bots
                 }
             }
 
-            double value = best * (1.0 + SecondBallShare * second);
+            // 이어 칠 수 없으면 둘째로 좋은 공은 다음 차례의 것이다
+            double value = canFollow ? best * (1.0 + SecondBallShare * second) : best;
             if (isHeld) return value + HeldValue;
 
             // 앞에 세우기는 넣기보다 쉽다
@@ -268,7 +269,7 @@ namespace CatGames.CatPool.Bots
             if (after.Phase == MatchPhase.Over) return value + (after.Winner == me ? WinValue : -WinValue);
             if (style.Foresight <= 0.0) return value;
             return outcome.IsAgain
-                ? value + style.Foresight * Estimate(after, me, hand)
+                ? value + style.Foresight * Estimate(after, me, hand, !after.IsLastOfTurn)
                 : value - style.Foresight * Estimate(after, 1 - me, hand);
         }
     }

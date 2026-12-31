@@ -29,7 +29,6 @@ namespace CatGames.CatPool.View
         public const int BallShadow = 25;
         public const int DropRing = 26;
         public const int Ball = 27;
-        public const int BallMark = 28;
 
         /// <summary>맞은 공이 가는 쪽. 짧을 때도, 앞이 다른 공에 막혔을 때도 보여야 한다.</summary>
         public const int Arrow = 29;
@@ -48,5 +47,8 @@ namespace CatGames.CatPool.View
 
         /// <summary>칠판으로 날아가는 점수.</summary>
         public const int Pip = 56;
+
+        /// <summary>잃은 차례의 발자국으로 날아가는 가위표.</summary>
+        public const int PipLoss = 57;
     }
 }

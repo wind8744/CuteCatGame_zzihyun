@@ -9,6 +9,9 @@ namespace CatGames.CatPool.Bots
         // 받기의 값. 차례가 끝나므로 바로 넣기보다 조금 낮게 쳐준다
         private const double CatchWeight = 0.92;
 
+        // 차례의 마지막 샷에는 한 번 더가 없다. 바로 넣기에 얹던 덤을 빼면 받기와 같은 값이다
+        private const double LastShotShare = CatchWeight / BotStyle.UsualDirectWeight;
+
         // 내 앞발에 이미 공이 있으면 그 점수가 얹힌다
         private const double HeldBonus = 0.8;
 
@@ -38,6 +41,7 @@ namespace CatGames.CatPool.Bots
             int rivalSeat = match.SeatOf(1 - match.Shooter);
             int held = match.InReachOf(match.Shooter);
             double bonus = held > BallSet.Cue ? HeldBonus : 0.0;
+            double directWeight = match.IsLastOfTurn ? style.DirectWeight * LastShotShare : style.DirectWeight;
             double bestChance = 0.0;
             var best = new BotShot(ShotKind.Blind, default, BallSet.None, BallSet.None, 0.0, 0.0);
             for (int ball = 1; ball < balls.Count; ball++)
@@ -53,7 +57,7 @@ namespace CatGames.CatPool.Bots
                         : _sight.PotChance(balls, ball, pocket, line, hand);
                     if (chance <= 0.0) continue;
                     bestChance = Math.Max(bestChance, chance);
-                    double value = isCatch ? CatchWeight * chance : style.DirectWeight * chance + bonus;
+                    double value = isCatch ? CatchWeight * chance : directWeight * chance + bonus;
                     if (value <= best.Value) continue;
                     double speed = _sight.SpeedToSend(line, line.BallDistance * (isCatch ? CatchTravel : DirectTravel));
                     best = new BotShot(isCatch ? ShotKind.Catch : ShotKind.Direct, Shot.Toward(line.AimX, line.AimY, speed), ball, pocket, line.CueDistance, value);

@@ -210,7 +210,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 int ball = Play.DropOf(side);
-                string others = string.Join(", ", Enumerable.Range(0, Play.Match.Balls.Count).Where(i => i != ball && Play.IsBallShown(i) && Play.IsInReach(side, i)).Select(i => s_colors[i]));
+                string others = string.Join(", ", Enumerable.Range(0, Play.Match.Balls.Count).Where(i => i != ball && Play.IsBallShown(i) && IsInReach(side, i)).Select(i => s_colors[i]));
                 _answers.AppendLine("- " + (side == 0 ? "내" : "상대") + " 앞발: " + (ball == BallSet.None ? "없다" : s_colors[ball]) + (others.Length > 0 ? " (닿지만 더 먼 공: " + others + ")" : string.Empty) + (ball == BallSet.Cue ? ". 점수가 아니고, 흰 공을 잃어 친 쪽의 차례가 끝난다" : string.Empty));
                 Pocket hole = Play.Setup.Table.PocketAt(Play.SeatOf(side));
                 for (int i = 0; i < Play.Match.Balls.Count; i++)
@@ -278,7 +278,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         private static bool IsColor(int ball) => ball > BallSet.Cue;
 
-        private int CountInReach(int side) => Enumerable.Range(0, Play.Match.Balls.Count).Count(i => Play.IsBallShown(i) && Play.IsInReach(side, i));
+        private int CountInReach(int side) => Enumerable.Range(0, Play.Match.Balls.Count).Count(i => Play.IsBallShown(i) && IsInReach(side, i));
 
         private bool IsSeatWithLook() => Play.Stage == PlayStage.Seat && Enumerable.Range(0, Play.Setup.Table.PocketCount).All(i => !Play.Match.CanSit(i) || HasLookAt(i));
 

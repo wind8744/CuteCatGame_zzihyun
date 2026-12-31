@@ -76,6 +76,30 @@ namespace CatGames.CatPool.Play
         /// <summary>앞발을 뻗기 시작해서 다 거둘 때까지 0–1.</summary>
         public double TapProgress => Math.Min(1.0, StageTime / _feel.Tap);
 
+        /// <summary>이 차례에 많아야 몇 번 칠 수 있나. 지금 칠 샷이나 굴러가고 있는 샷도 센다. 자리를 고를 때부터는 0 이다.</summary>
+        public int ShotsLeft
+        {
+            get
+            {
+                switch (Stage)
+                {
+                    case PlayStage.Aim:
+                    case PlayStage.RivalThink:
+                    case PlayStage.RivalAim:
+                        return MostShots - Match.RunLength;
+                    case PlayStage.Roll:
+                    case PlayStage.Hush:
+                    case PlayStage.Tap:
+                        return MostShots - Match.RunLength + 1;
+                    default:
+                        return 0;
+                }
+            }
+        }
+
+        /// <summary>한 차례에 칠 수 있는 가장 많은 샷.</summary>
+        public int MostShots => (int)Setup.Tuning.TurnShotLimit;
+
         /// <summary>지금 화면에 보일 점수.</summary>
         public int ScoreOf(int side) => _scores[side];
 
@@ -113,17 +137,6 @@ namespace CatGames.CatPool.Play
                 default:
                     return side == Me && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(Me, HeldSeat) : Match.InReachOf(side);
             }
-        }
-
-        /// <summary>멎어 있는 그 공이 그 편의 앞발이 닿는 데에 있나. 구르는 동안에는 없다.</summary>
-        public bool IsInReach(int side, int ball)
-        {
-            if (Stage == PlayStage.Roll || Stage == PlayStage.Over) return false;
-            if (!_showsRecord) return Match.Balls.IsWithin(ball, Setup.Table.PocketAt(SeatOf(side)), Setup.ReachOf(side));
-
-            // 앞발이 이미 떨어뜨린 공은 판에 없다. 멎은 자리로 본다.
-            Record.PositionAt(ball, Record.Duration, out double x, out double y);
-            return Setup.Table.PocketAt(SeatOf(side)).IsWithin(x, y, Setup.ReachOf(side));
         }
 
         /// <summary>화면에서 그 편이 앉아 있는 구멍. 자리를 누르고 있으면 그 자리다.</summary>
@@ -385,6 +398,8 @@ namespace CatGames.CatPool.Play
 
             if (Match.Phase == MatchPhase.Shot)
             {
+                ref readonly ShotEvent potted = ref Record.EventAt(FindPot());
+                Tell(new PlayMoment(PlayMomentKind.Again, Match.Shooter, potted.Ball, potted.Other, potted.X, potted.Y));
                 StartTurn();
                 return;
             }
@@ -392,6 +407,14 @@ namespace CatGames.CatPool.Play
             bool isMine = Match.Shooter == Me;
             Enter(isMine ? PlayStage.Seat : PlayStage.RivalSeat);
             if (isMine) Tell(new PlayMoment(PlayMomentKind.SeatAsked, Me));
+        }
+
+        // 한 번 더 치는 것은 색 공을 바로 넣었을 때뿐이라 늘 있다
+        private int FindPot()
+        {
+            int i = 0;
+            while (i < Record.EventCount - 1 && (Record.EventAt(i).Kind != ShotEventKind.Pocketed || Record.EventAt(i).Ball == BallSet.Cue)) i++;
+            return i;
         }
 
         private void TakeSeat(int pocket)

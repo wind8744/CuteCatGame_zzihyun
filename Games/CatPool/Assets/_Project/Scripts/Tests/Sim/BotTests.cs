@@ -234,6 +234,38 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
+        public void SightBot_OnTheLastShotOfTheTurn_TurnsSomePotsIntoCatchesAndNeverTheOtherWay()
+        {
+            // 한 번 더가 없으면 바로 넣기의 덤도 없다. 다른 것은 같은 판에서 한도뿐이다.
+            MatchSetup usual = PoolBed.Setup();
+            PoolTuning tuning = PoolBed.Tuning;
+            tuning.TurnShotLimit = 1;
+            var last = new MatchSetup(tuning, usual.Table, usual.Rack, tuning.PawReach, tuning.PawReach);
+            var match = new PoolMatch(usual);
+            var bot = new PoolBot(usual, BotStyle.Sight(), PoolBed.NormalHand);
+            var lastMatch = new PoolMatch(last);
+            var lastBot = new PoolBot(last, BotStyle.Sight(), PoolBed.NormalHand);
+            int turned = 0;
+            for (ulong seed = 0; seed < 300; seed++)
+            {
+                var random = new PoolRandom(seed + 1);
+                var sameRandom = new PoolRandom(seed + 1);
+                ScatteredBoard.Lay(match, ref random);
+                ScatteredBoard.Lay(lastMatch, ref sameRandom);
+                Assert.IsFalse(match.IsLastOfTurn);
+                Assert.IsTrue(lastMatch.IsLastOfTurn);
+                BotShot chosen = bot.ChooseShot(match);
+                BotShot lastChosen = lastBot.ChooseShot(lastMatch);
+                if (chosen.Kind == lastChosen.Kind) continue;
+                Assert.AreEqual(ShotKind.Direct, chosen.Kind);
+                Assert.AreEqual(ShotKind.Catch, lastChosen.Kind);
+                turned++;
+            }
+
+            Assert.Greater(turned, 5);
+        }
+
+        [Test]
         public void SlowestShare_KeepsEveryShotHard()
         {
             var match = new PoolMatch(PoolBed.Setup());

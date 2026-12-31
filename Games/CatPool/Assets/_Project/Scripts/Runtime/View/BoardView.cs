@@ -5,7 +5,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 위의 칠판 (허브 §12): 두 고양이의 얼굴, 편의 모양으로 뚫린 점수 칸, 지금 누구 차례인가. 칠판의 글은 화면의 UI 가 그 위에 적는다.
+    /// 위의 칠판 (허브 §12): 두 고양이의 얼굴, 편의 모양으로 뚫린 점수 칸, 지금 누구 차례인가. 점수 칸 밑은 이 차례의 발자국 (TurnView) 자리다. 칠판의 글은 화면의 UI 가 그 위에 적는다.
     /// 차례인 쪽은 얼굴 뒤가 제 색으로 켜지고, 아닌 쪽은 흐려진다.
     /// </summary>
     internal sealed class BoardView
@@ -16,6 +16,13 @@ namespace CatGames.CatPool.View
         private const float RowHeight = 48f;
         private const float SlotStep = 19f;
         private const float SlotSize = 17f;
+
+        // 한 줄을 점수 칸과 발자국이 위아래로 나눠 쓴다
+        private const float SlotLift = 6f;
+        private const float PawDrop = 13f;
+        private const float PawStep = 20f;
+        private const float PawPoints = 16f;
+        private const float First = 14f;
         private const float WaitingAlpha = 0.45f;
         private const float PopSeconds = 0.35f;
 
@@ -26,6 +33,7 @@ namespace CatGames.CatPool.View
         private readonly int[] _shown = new int[PoolMatch.Sides];
         private readonly float[] _pops = new float[PoolMatch.Sides];
         private readonly Vector2[] _nextSlots = new Vector2[PoolMatch.Sides];
+        private readonly Vector2[] _firstPaws = new Vector2[PoolMatch.Sides];
         private readonly float _faceWidth;
 
         public BoardView(SpritePen pen, PoolShapesAsset shapes, SeatedCat[] cats, CatLooksAsset.Look[] looks, int target)
@@ -46,6 +54,15 @@ namespace CatGames.CatPool.View
         /// <summary>그 편이 다음에 켤 칸의 자리.</summary>
         public Vector2 NextSlot(int side) => _nextSlots[side];
 
+        /// <summary>이 차례의 발자국의 크기와, 얼굴 쪽에서 세어 몇 번째 것의 자리.</summary>
+        public float PawSize { get; private set; }
+
+        public Vector2 PawAt(int side, int index)
+        {
+            float inward = side == MatchPlay.Me ? 1f : -1f;
+            return _firstPaws[side] + Vector2.right * (inward * index * PawSize * (PawStep / PawPoints));
+        }
+
         /// <param name="pips">날아오고 있는 점수는 닿은 뒤에 켠다.</param>
         public void Draw(MatchPlay play, PipView pips, TableLayout layout, float pulse, float seconds)
         {
@@ -56,6 +73,7 @@ namespace CatGames.CatPool.View
             float height = TableLayout.BoardHeight - 2f * Under;
             SpritePen.Resize(_panel, top + Vector2.down * ((height * 0.5f + Under) * point), new Vector2(width, height) * point, Face * point);
             float row = top.y - (Under + RowHeight * 0.5f) * point;
+            PawSize = PawPoints * point;
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 float outward = side == MatchPlay.Me ? -1f : 1f;
@@ -66,7 +84,8 @@ namespace CatGames.CatPool.View
                 SpritePen.Put(_lamps[side], face, (Face + 3f + 3f * pulse) * point);
                 SpritePen.Put(_faces[side], face + Vector2.down * (Face * 0.42f * point), Face * 0.92f * point / _faceWidth);
                 SpritePen.Fade(_faces[side], isActive ? 1f : WaitingAlpha);
-                DrawSlots(play.ScoreOf(side) - pips.FlyingOf(side), side, face, -outward, width * 0.5f, isActive, point, seconds);
+                _firstPaws[side] = face + new Vector2(-outward * (Face * 0.5f + First), -PawDrop) * point;
+                DrawSlots(play.ScoreOf(side) - pips.FlyingOf(side), side, face + Vector2.up * (SlotLift * point), -outward, width * 0.5f, isActive, point, seconds);
             }
         }
 
@@ -78,7 +97,6 @@ namespace CatGames.CatPool.View
             SpriteRenderer[] slots = _slots[side];
 
             // 좁은 화면에서는 칸을 당겨 한가운데의 단추와 겹치지 않게 한다
-            const float First = 14f;
             const float MenuHalf = 16f;
             float step = Mathf.Min(SlotStep, (room - Face - 6f - First - MenuHalf - SlotSize * 0.5f) / Mathf.Max(1, slots.Length - 1));
             for (int i = 0; i < slots.Length; i++)

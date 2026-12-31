@@ -32,6 +32,9 @@ namespace CatGames.CatPool.Sim
         // 판
         public double ShotLimit { get; set; }
 
+        /// <summary>한 차례에 칠 수 있는 가장 많은 샷 (허브 §6.3). 바로 넣어도 이만큼 쳤으면 차례가 끝난다.</summary>
+        public double TurnShotLimit { get; set; }
+
         /// <summary>여는 그림의 공을 좌우와 위아래로 흩는 가장 큰 거리.</summary>
         public double RackJitter { get; set; }
 

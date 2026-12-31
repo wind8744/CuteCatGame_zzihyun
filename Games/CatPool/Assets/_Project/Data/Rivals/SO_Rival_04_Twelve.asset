@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5ecc5f5a2a894779b18a043d1990941, type: 3}
   m_Name: SO_Rival_04_Twelve
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.RivalAsset
-  _text: "# 12\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Kkami\nreach 0.26\nhand 2.2\nmind Sight\nseat Block\ndirect 3\ntable Plain\nrack Yarn\n"
+  _text: "# 12\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Kkami\nreach 0.26\nhand 2.3\nmind Sight\nseat Block\ndirect 3\ntable Plain\nrack Yarn\n"
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _rack: {fileID: 11400000, guid: bf50d253b4b66498f8edcc8755b00253, type: 2}

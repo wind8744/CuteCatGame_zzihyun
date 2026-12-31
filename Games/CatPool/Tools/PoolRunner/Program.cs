@@ -46,6 +46,12 @@ namespace CatGames.CatPool.PoolRunner
                 case "again":
                     AgainTable.Print(data, Number(args, 2, PlanGames));
                     return 0;
+                case "first":
+                    FirstLineTable.Print(data);
+                    return 0;
+                case "compare":
+                    CompareTable.Print(data, Number(args, 2, HumanGames), args.Length > 3 ? args[3] : string.Empty);
+                    return 0;
                 case "play":
                     MatchStory.Print(data, args.Length > 2 ? args[2] : null, args.Length > 3 ? ulong.Parse(args[3]) : 1UL);
                     return 0;

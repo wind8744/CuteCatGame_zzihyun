@@ -8,16 +8,12 @@ namespace CatGames.CatPool.View
         private const int Room = 8;
         private const float StarSeconds = 0.16f;
         private const float RingSeconds = 0.35f;
-        private const float CrossSeconds = 0.7f;
-        private const float CrossSize = 0.11f;
 
         private readonly SpriteRenderer[] _stars;
         private readonly SpriteRenderer[] _rings;
-        private readonly SpriteRenderer _cross;
         private readonly float[] _starTime = new float[Room];
         private readonly float[] _ringTime = new float[Room];
         private readonly float[] _starSize = new float[Room];
-        private float _crossTime;
         private int _nextStar;
         private int _nextRing;
 
@@ -25,16 +21,6 @@ namespace CatGames.CatPool.View
         {
             _stars = pen.AddMany("Star", shapes.Star, ViewOrder.Spark, PoolPalette.Chalk, Room);
             _rings = pen.AddMany("PotRing", shapes.Ring, ViewOrder.Spark, PoolPalette.Chalk, Room);
-            _cross = pen.Add("PotCross", shapes.Cross, ViewOrder.Loss, PoolPalette.Loss);
-            SpritePen.Show(_cross, false);
-        }
-
-        /// <summary>흰 공을 삼킨 구멍에 가위표가 잠깐 뜬다.</summary>
-        public void Cross(Vector2 place)
-        {
-            _crossTime = 0f;
-            SpritePen.Put(_cross, place, 0f);
-            SpritePen.Show(_cross, true);
         }
 
         /// <param name="strength">0–1. 셀수록 크다.</param>
@@ -64,15 +50,6 @@ namespace CatGames.CatPool.View
         {
             const float RingLeast = 0.15f;
             const float RingMore = 0.2f;
-            if (_cross.gameObject.activeSelf)
-            {
-                const float GrowShare = 0.2f;
-                _crossTime += seconds;
-                float share = _crossTime / CrossSeconds;
-                if (share >= 1f) SpritePen.Show(_cross, false);
-                else _cross.transform.localScale = Vector3.one * (CrossSize * Mathf.Min(1f, share / GrowShare));
-            }
-
             for (int i = 0; i < Room; i++)
             {
                 if (_stars[i].gameObject.activeSelf)

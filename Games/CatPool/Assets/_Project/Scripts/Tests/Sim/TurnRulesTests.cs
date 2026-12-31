@@ -40,6 +40,32 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
+        public void DirectPot_OnTheLastShotOfTheTurn_KeepsThePointAndEndsTheTurn([Values(1, 2, 3)] int most)
+        {
+            MatchSetup usual = PoolBed.Setup();
+            PoolTuning tuning = PoolBed.Tuning;
+            tuning.TurnShotLimit = most;
+            PoolMatch match = PoolBed.Empty(0.4, 0.4, new MatchSetup(tuning, usual.Table, usual.Rack, tuning.PawReach, tuning.PawReach));
+            for (int shot = 1; shot <= most; shot++)
+            {
+                LineUpAPot(match);
+                Assert.AreEqual(shot == most, match.IsLastOfTurn);
+                match.Shoot(PoolBed.Aim(match, 0.015, 0.015, PotSpeed));
+                Assert.AreEqual(1, match.LastShot.Direct);
+                Assert.AreEqual(CueLoss.None, match.LastShot.CueLoss);
+                Assert.AreEqual(shot < most, match.LastShot.IsAgain);
+                Assert.AreEqual(shot, match.ScoreOf(0));
+                Assert.AreEqual(shot, match.RunLength);
+            }
+
+            Assert.AreEqual(MatchPhase.Seat, match.Phase, "자리는 그대로 고른다");
+            Assert.AreEqual(0, match.Shooter);
+            match.Sit(PoolBed.MidLeft);
+            Assert.AreEqual(1, match.Shooter);
+            Assert.AreEqual(0, match.RunLength, "상대의 차례는 처음부터 센다");
+        }
+
+        [Test]
         public void OnlyTheCatScoring_EndsTheTurn()
         {
             PoolMatch match = PoolBed.Empty(0.5, 0.4);
@@ -147,10 +173,10 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
-        public void JellyRack_IsWonWithThree()
+        public void JellyRack_IsWonWithFour()
         {
             PoolMatch match = PoolBed.Empty(0.5, 0.4, PoolBed.Setup("Plain", "Jelly"));
-            match.Arrange(0, PoolBed.MidLeft, PoolBed.MidRight, 2);
+            match.Arrange(0, PoolBed.MidLeft, PoolBed.MidRight, 3);
             match.Balls.Put(1, 0.1, 0.825);
 
             match.Shoot(PoolBed.Nudge);
@@ -226,9 +252,15 @@ namespace CatGames.CatPool.Tests.Sim
         private static PoolMatch ReadyToPot()
         {
             PoolMatch match = PoolBed.Empty(0.4, 0.4);
+            LineUpAPot(match);
+            return match;
+        }
+
+        private static void LineUpAPot(PoolMatch match)
+        {
+            match.Balls.Put(BallSet.Cue, 0.4, 0.4);
             match.Balls.Put(1, 0.2, 0.2);
             match.Balls.Put(9, 0.5, 1.2);
-            return match;
         }
 
         private static void NudgeToTheEnd(PoolMatch match)

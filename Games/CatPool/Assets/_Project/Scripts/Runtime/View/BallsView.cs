@@ -5,13 +5,11 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 공과 그 위의 표시 (허브 §6.4). 앞발이 떨어뜨릴 공 하나에만 먹선 있는 고리가 붙고, 닿지만 이번은 아닌 공에는 옅은 점만 찍힌다.
+    /// 공과 그 위의 표시 (허브 §6.4). 앞발이 떨어뜨릴 공 하나에만 먹선 있는 고리가 붙는다. 닿지만 이번은 아닌 공에는 아무것도 없다: 호가 이미 말한다.
     /// 흰 공이 떨어질 때는 고리 대신 가위표다: 점수가 아니라 차례를 잃는다. 돌아오는 흰 공은 삼킨 구멍에서 시작 점까지 굴러온다.
     /// </summary>
     internal sealed class BallsView
     {
-        private const float ReachDot = 0.026f;
-        private const float ReachAlpha = 0.55f;
         private const float DropRing = 1.5f;
         private const float LossRing = 1.45f;
         private const float LossCross = 0.075f;
@@ -21,7 +19,6 @@ namespace CatGames.CatPool.View
 
         private readonly SpriteRenderer[] _balls;
         private readonly SpriteRenderer[] _shadows;
-        private readonly SpriteRenderer[] _dots;
         private readonly SpriteRenderer[] _drops;
         private readonly SpriteRenderer _lossRing;
         private readonly SpriteRenderer _lossCross;
@@ -44,7 +41,6 @@ namespace CatGames.CatPool.View
             _shadows = pen.AddMany("BallShadow", shapes.Disc, ViewOrder.BallShadow, shadow, setup.BallCount);
             _balls = pen.AddMany("Ball", shapes.Ball, ViewOrder.Ball, Color.white, setup.BallCount);
             for (int i = 0; i < _balls.Length; i++) _balls[i].color = PoolPalette.Ball(i);
-            _dots = pen.AddMany("ReachDot", shapes.Disc, ViewOrder.BallMark, PoolPalette.Ink, setup.BallCount);
             _drops = pen.AddMany("DropRing", shapes.RingInk, ViewOrder.DropRing, Color.white, PoolMatch.Sides);
             for (int side = 0; side < PoolMatch.Sides; side++) _drops[side].color = PoolPalette.Of(side);
             _lossRing = pen.Add("LossRing", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Loss);
@@ -84,14 +80,9 @@ namespace CatGames.CatPool.View
                 bool isShown = play.IsBallShown(ball);
                 SpritePen.Show(_balls[ball], isShown);
                 SpritePen.Show(_shadows[ball], isShown);
-                bool isDrop = ball == mine || ball == theirs;
-                bool isDot = isShown && !isDrop && (play.IsInReach(MatchPlay.Me, ball) || play.IsInReach(MatchPlay.Rival, ball));
-                SpritePen.Show(_dots[ball], isDot);
                 if (!isShown) continue;
                 play.BallAt(ball, out double x, out double y);
                 var place = new Vector2((float)x, (float)y);
-                if (isDot) SpritePen.Put(_dots[ball], place, ReachDot);
-                if (isDot) SpritePen.Fade(_dots[ball], ReachAlpha);
                 if (ball == BallSet.Cue) place = DrawReturn(place);
                 SpritePen.Put(_balls[ball], place, _size);
                 SpritePen.Put(_shadows[ball], place + new Vector2(0.006f, -0.01f), _size);

@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9559f7f3211e4dfaaebda9ffac7de8b, type: 3}
   m_Name: SO_Rack_Bone
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.RackAsset
-  _text: "# \uAC00\uC2DC (\uD5C8\uBE0C \xA77). \uC790\uB9AC\uB294 \uADF8\uB9BC\uC758 \uAC00\uC6B4\uB370\uC5D0\uC11C \uC7B0\uB2E4.\nheight 0.56\ntarget 5\nball 0 -0.328\npair 0.114 -0.212\nball 0 -0.026\npair 0.184 0.066\nball 0 0.123\npair 0.092 0.272\n"
+  _text: "# \uAC00\uC2DC (\uD5C8\uBE0C \xA77). \uC790\uB9AC\uB294 \uADF8\uB9BC\uC758 \uAC00\uC6B4\uB370\uC5D0\uC11C \uC7B0\uB2E4.\nheight 0.56\ntarget 5\nball 0 -0.296\npair 0.187 -0.230\nball 0 -0.035\npair 0.192 0.080\nball 0 0.096\npair 0.092 0.277\n"

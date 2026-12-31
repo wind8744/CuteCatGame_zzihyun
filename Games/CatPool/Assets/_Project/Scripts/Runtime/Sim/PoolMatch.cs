@@ -42,6 +42,9 @@ namespace CatGames.CatPool.Sim
 
         /// <summary>지금 차례에 이어서 친 샷의 수.</summary>
         public int RunLength { get; private set; }
+
+        /// <summary>지금 칠 샷이 이 차례의 마지막인가: 바로 넣어도 한 번 더가 없다.</summary>
+        public bool IsLastOfTurn => RunLength + 1 >= Setup.Tuning.TurnShotLimit;
         public ulong Seed { get; private set; }
 
         /// <summary>이긴 쪽. 아직이면 NoSide 다.</summary>
@@ -210,7 +213,7 @@ namespace CatGames.CatPool.Sim
             AddPoints(rival, rivals > BallSet.Cue ? 1 : 0);
 
             Winner = FindWinner();
-            bool isAgain = direct > 0 && loss == CueLoss.None && Winner == NoSide;
+            bool isAgain = direct > 0 && loss == CueLoss.None && Winner == NoSide && RunLength < Setup.Tuning.TurnShotLimit;
             LastShot = new ShotOutcome(me, direct, own, rivals, loss, _roller.FirstHit, isAgain, ticks);
             if (Winner != NoSide)
             {

@@ -13,6 +13,7 @@ namespace CatGames.CatPool.Editor
         private const int LastNightGames = 1500;
         private const double Most = 0.9;
         private const double Second = 1000.0;
+        private const double TapPower = 0.8;
 
         public static void Fill(PoolData data, StampBook book, Action<string> log)
         {
@@ -35,7 +36,13 @@ namespace CatGames.CatPool.Editor
             AddPlan(data, normal, Add);
             AddHabits(data, normal, Add);
             AddNights(data, normal, Add);
-            foreach (KeyValuePair<string, string> pair in PoolSurvey.Openings) Add($"opening.{pair.Key}.{pair.Value}", OpeningSearch.Find(data.Setup(pair.Value, pair.Key), normal).Percent);
+            foreach (KeyValuePair<string, string> pair in PoolSurvey.Openings)
+            {
+                Add($"opening.{pair.Key}.{pair.Value}", OpeningSearch.Find(data.Setup(pair.Value, pair.Key), normal).Percent);
+                Add($"line.{pair.Key}.{pair.Value}", OpeningLines.Best(data.Setup(pair.Value, pair.Key), normal));
+            }
+
+            Add("tap." + PoolSurvey.FirstRack, OpeningSearch.TapNearest(data.Setup(PoolData.PlainTable, PoolSurvey.FirstRack), novice, TapPower));
         }
 
         private static void AddHuman(PoolData data, string person, Action<string, double> add)
@@ -85,6 +92,8 @@ namespace CatGames.CatPool.Editor
             add(name + "comebacks", s.Percent(Tally.Comebacks, Tally.Games));
             add(name + "sweeps", s.Percent(Tally.Sweeps, Tally.Games));
             add(name + "dry", s.Percent(Tally.DryGames, Tally.Games));
+            add(name + "seats", s.PerGame(Tally.SeatPicksOfA));
+            add(name + "fewSeats", s.Percent(Tally.GamesOfFewSeats, Tally.Games));
         }
 
         private static void AddWait(MatchStats s, string name, Action<string, double> add)
