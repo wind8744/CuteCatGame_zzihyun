@@ -1,0 +1,32 @@
+namespace CatGames.CatPool.Play
+{
+    /// <summary>판에서 화면과 소리가 알아야 할 일.</summary>
+    public enum PlayMomentKind
+    {
+        Opened = 0,
+
+        /// <summary>내가 겨눌 차례가 됐다.</summary>
+        AimAsked = 1,
+        Struck = 2,
+        BallHit = 3,
+        CushionHit = 4,
+
+        /// <summary>앉은 고양이나 자는 고양이의 배에 닿았다.</summary>
+        SoftHit = 5,
+
+        /// <summary>열린 구멍에 바로 빠졌다.</summary>
+        Pocketed = 6,
+        Hushed = 7,
+
+        /// <summary>앞발이 공을 건드렸다.</summary>
+        Tapped = 8,
+        CueReturned = 9,
+
+        /// <summary>내가 자리를 고를 때가 됐다.</summary>
+        SeatAsked = 10,
+
+        /// <summary>자리를 정했다 (지금 자리일 수도 있다).</summary>
+        Seated = 11,
+        Won = 12,
+    }
+}

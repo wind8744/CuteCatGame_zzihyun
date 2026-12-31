@@ -30,6 +30,38 @@ MonoBehaviour:
     m_Localized: Cat Pool
     m_Metadata:
       m_Items: []
+  - m_Id: 69646072930304
+    m_Localized: I won!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318912
+    m_Localized: I lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318913
+    m_Localized: Ball sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318914
+    m_Localized: Mochi sits down and stays down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318915
+    m_Localized: Mochi only moves for a ball in reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318916
+    m_Localized: Nabi only goes clockwise.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318917
+    m_Localized: Kkami sits where you are aiming.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318918
+    m_Localized: The cat in the window has no habits.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

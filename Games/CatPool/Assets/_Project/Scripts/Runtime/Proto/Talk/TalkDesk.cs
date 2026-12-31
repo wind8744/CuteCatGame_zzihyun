@@ -1,0 +1,289 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Text;
+using UnityEngine;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Core;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
+using CatGames.CatPool.View;
+using CatGames.Core;
+using CatGames.Core.Scenes;
+using TMPro;
+
+namespace CatGames.CatPool.Proto
+{
+    /// <summary>
+    /// 말로 치는 창구 (M1 S3, 관문 D). 앱을 `-talk 폴더` 로 띄우면 창 대신 그 폴더로 이야기한다: ask.txt 의 한 줄대로 보통 솜씨의 손으로 치고,
+    /// 내가 정할 다음 때까지 진행한 뒤, 화면 그대로의 그림과 그사이의 필름을 남기고 answer.txt 에 그 이름만 적는다. 규칙이나 정답은 말하지 않는다.
+    /// 저장은 그 폴더 안에만 한다. 쓰는 법은 Tools/PoolTalk/talk.sh.
+    /// </summary>
+    public sealed class TalkDesk : MonoBehaviour
+    {
+        private const string Argument = "-talk";
+        private const string AskFile = "ask.txt";
+        private const string AnswerFile = "answer.txt";
+        private const string Usage = "못 알아들었다. 쓰는 법: 판 9 / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 그림 / 끝";
+        private const string NothingHappened = "아무 일도 일어나지 않았다. 지금 화면을 본다.";
+        private const int FramesPerSecond = 60;
+        private const int IdleFramesPerSecond = 15;
+        private const float FilmStep = 0.4f;
+        private const double Percent = 100.0;
+
+        private static readonly int[] s_hours = { 9, 10, 11, 12, 6 };
+
+        private readonly TalkPhone _phone = new TalkPhone();
+        private string _folder;
+        private GameTable _table;
+        private HourPanel _hours;
+        private TalkNumbers _numbers;
+        private MatchPlay _numbered;
+        private PoolRandom _random;
+        private int _turn;
+        private bool _hasActed;
+
+        private MatchPlay Play => _table.Play;
+        private bool IsMine => Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Over;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Open()
+        {
+            string[] arguments = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(arguments, Argument);
+            if (at < 0 || at + 1 >= arguments.Length || Application.isEditor) return;
+
+            // 씬이 진짜 저장 폴더를 등록하기 전에 이 폴더의 것을 먼저 올린다
+            string folder = arguments[at + 1];
+            GameServices.EnsureRegistered(Path.Combine(folder, "data"));
+            var desk = new GameObject(nameof(TalkDesk)).AddComponent<TalkDesk>();
+            desk._folder = folder;
+            DontDestroyOnLoad(desk.gameObject);
+        }
+
+        private IEnumerator Start()
+        {
+            _random = new PoolRandom((ulong)DateTime.UtcNow.Ticks);
+            ISceneFlow flow = Services.Get<ISceneFlow>();
+            while (flow.IsLoading || FindAnyObjectByType<UI.TitleScreen>() == null) yield return null;
+            LoadGame(flow);
+            while (_table == null)
+            {
+                yield return null;
+                _table = FindAnyObjectByType<GameTable>();
+            }
+
+            _hours = FindAnyObjectByType<HourPanel>();
+            _phone.Attach(_table);
+            yield return null;
+            _phone.Fit();
+            yield return null;
+            Answer(TakePicture());
+            while (true)
+            {
+                yield return Listen();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (_table == null) return;
+            if (Play != _numbered)
+            {
+                _numbers?.Release();
+                _numbers = Play == null ? null : new TalkNumbers(_table, FindAnyObjectByType<TMP_Text>(FindObjectsInactive.Include).font);
+                _numbered = Play;
+            }
+
+            if (Play != null) _numbers.Draw(Play);
+        }
+
+        private static async void LoadGame(ISceneFlow flow)
+        {
+            try
+            {
+                await flow.LoadAsync(SceneNames.Game);
+            }
+            catch (Exception exception)
+            {
+                CatLog.Exception(exception);
+            }
+        }
+
+        private IEnumerator Listen()
+        {
+            string ask = Path.Combine(_folder, AskFile);
+            Application.targetFrameRate = IdleFramesPerSecond;
+            while (!File.Exists(ask)) yield return null;
+            string text = File.ReadAllText(ask);
+            File.Delete(ask);
+            Application.targetFrameRate = -1;
+            Time.captureFramerate = FramesPerSecond;
+            yield return Obey(TalkOrder.Parse(text));
+            Time.captureFramerate = 0;
+        }
+
+        private IEnumerator Obey(TalkOrder order)
+        {
+            if (!order.IsUnderstood)
+            {
+                Answer(Usage);
+                yield break;
+            }
+
+            if (order.IsQuit)
+            {
+                Answer(string.Empty);
+                Application.Quit();
+                yield break;
+            }
+
+            _hasActed = false;
+            if (order.Hour != null) yield return OpenMatch(order);
+            else if (order.SeatNumber != null) yield return Sit(order.SeatNumber.Value - 1, order.IsLook);
+            else if (order.BallNumber != null || order.Degrees != null) yield return Strike(order);
+            else _hasActed = true;
+            string films = string.Empty;
+            if (!IsMine)
+            {
+                yield return Film();
+                films = NameFilms();
+            }
+
+            yield return Settle();
+            Answer((_hasActed ? string.Empty : NothingHappened + "\n") + TakePicture() + films);
+
+            // 해 보기만 한 자리는 손을 뗀 것이다
+            if (Play != null) Play.HoldSeat(PoolMatch.NoSeat);
+        }
+
+        private IEnumerator OpenMatch(TalkOrder order)
+        {
+            int hour = Array.IndexOf(s_hours, order.Hour.Value);
+            if (hour < 0) yield break;
+            _hasActed = true;
+            _hours.Open(hour, (ulong)(order.SeedNumber ?? _random.Next(1000000)));
+            yield return null;
+        }
+
+        private IEnumerator Sit(int pocket, bool isLook)
+        {
+            if (Play == null || Play.Stage != PlayStage.Seat || pocket < 0 || pocket >= Play.Setup.Table.PocketCount) yield break;
+            Play.HoldSeat(pocket);
+            _hasActed = Play.HeldSeat == pocket;
+            yield return null;
+            if (_hasActed && !isLook) Play.Sit(pocket);
+        }
+
+        private IEnumerator Strike(TalkOrder order)
+        {
+            if (Play == null || Play.Stage != PlayStage.Aim || !TryAim(order)) yield break;
+            _hasActed = true;
+            yield return null;
+            if (order.PowerPercent == null || order.IsLook) yield break;
+
+            // 보통 솜씨의 손이 떨린 대로 겨누고, 그 선을 잠깐 보인 뒤 친다
+            const double Weakest = 0.06;
+            const float ShownSeconds = 0.3f;
+            Hand hand = _table.NormalHand.ToHand();
+            BallSet balls = Play.Match.Balls;
+            double dx = Play.Preview.GhostX - balls.X(BallSet.Cue);
+            double dy = Play.Preview.GhostY - balls.Y(BallSet.Cue);
+            double sideways = _random.NextGauss() * hand.AimError(Math.Sqrt(dx * dx + dy * dy), Play.Setup.Tuning.BallRadius);
+            Play.Aim(Play.AimX - Play.AimY * sideways, Play.AimY + Play.AimX * sideways);
+            double power = order.PowerPercent.Value / Percent * (1.0 + _random.NextGauss() * hand.Power);
+            yield return new WaitForSeconds(ShownSeconds);
+            _table.Shoot(Math.Max(Weakest, Math.Min(1.0, power)));
+        }
+
+        // 공만 말하면 한가운데를, 구멍도 말하면 공이 그 구멍으로 가게 맞을 데를 눈으로 겨눈다
+        private bool TryAim(TalkOrder order)
+        {
+            BallSet balls = Play.Match.Balls;
+            if (order.Degrees != null)
+            {
+                double angle = order.Degrees.Value * Mathf.Deg2Rad;
+                Play.Aim(Math.Sin(angle), Math.Cos(angle));
+                return true;
+            }
+
+            int ball = order.BallNumber.Value;
+            if (ball <= BallSet.Cue || ball >= balls.Count || !balls.IsOn(ball)) return false;
+            double x = balls.X(ball);
+            double y = balls.Y(ball);
+            if (order.PocketNumber != null)
+            {
+                int pocket = order.PocketNumber.Value - 1;
+                if (pocket < 0 || pocket >= Play.Setup.Table.PocketCount) return false;
+                ref readonly Pocket hole = ref Play.Setup.Table.PocketAt(pocket);
+                double wayX = hole.X - x;
+                double wayY = hole.Y - y;
+                double behind = 2.0 * Play.Setup.Tuning.BallRadius / Math.Sqrt(wayX * wayX + wayY * wayY);
+                x -= wayX * behind;
+                y -= wayY * behind;
+            }
+
+            Play.Aim(x - balls.X(BallSet.Cue), y - balls.Y(BallSet.Cue));
+            return true;
+        }
+
+        // 내가 정할 때가 올 때까지 튼다. 정한 사이마다, 그리고 때가 바뀔 때마다 한 장씩 남긴다.
+        private IEnumerator Film()
+        {
+            _phone.StartFilm();
+            PlayStage stage = Play.Stage;
+            float wait = 0f;
+            while (!IsMine)
+            {
+                if (wait <= 0f || Play.Stage != stage)
+                {
+                    stage = Play.Stage;
+                    wait = FilmStep;
+                    _phone.Shoot(FilmStart);
+                }
+
+                yield return null;
+                wait -= Time.deltaTime;
+            }
+
+            _phone.Shoot(FilmStart);
+        }
+
+        // 눈길은 다른 스레드가 셈한다. 떠오를 때까지 기다렸다가 찍는다.
+        private IEnumerator Settle()
+        {
+            const int MostFrames = 600;
+            yield return null;
+            for (int i = 0; i < MostFrames && Play != null && Play.Stage == PlayStage.Seat && Play.Mind.HasLook && !Play.TryGetLook(out _, out _); i++) yield return null;
+            yield return null;
+        }
+
+        private string FilmStart => Path.Combine(_folder, _turn.ToString("000") + "_film");
+
+        private string NameFilms()
+        {
+            int sheets = _phone.EndFilm(FilmStart);
+            var names = new StringBuilder();
+            for (int i = 0; i < sheets; i++) names.Append("\n필름: ").Append(TalkPhone.SheetPath(FilmStart, i));
+            return names.ToString();
+        }
+
+        private string TakePicture()
+        {
+            string path = Path.Combine(_folder, _turn.ToString("000") + "_now.png");
+            _phone.Save(path);
+            return "지금: " + path;
+        }
+
+        // 다 쓴 뒤에 이름을 바꾼다: 기다리는 쪽이 반만 쓴 답을 읽지 않는다
+        private void Answer(string text)
+        {
+            const string Unfinished = ".part";
+            string path = Path.Combine(_folder, AnswerFile);
+            File.WriteAllText(path + Unfinished, text + "\n");
+            if (File.Exists(path)) File.Delete(path);
+            File.Move(path + Unfinished, path);
+            _turn++;
+        }
+    }
+}

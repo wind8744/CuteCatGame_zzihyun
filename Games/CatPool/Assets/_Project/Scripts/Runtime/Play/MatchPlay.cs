@@ -1,0 +1,419 @@
+using System;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Data;
+using CatGames.CatPool.Sim;
+
+namespace CatGames.CatPool.Play
+{
+    /// <summary>
+    /// 한 판을 때에 맞춰 튼다 (허브 §4.1). 치는 순간 결과는 이미 PoolMatch 에 다 있고, 여기서는 그 기록을 흘리며 화면이 지금 보일 것(공, 점수, 앞발)을 준다.
+    /// 규칙은 하나도 셈하지 않는다. Unity 의 화면을 몰라서 화면 없이도 끝까지 돈다. Tick 은 할당하지 않는다.
+    /// </summary>
+    public sealed class MatchPlay
+    {
+        public const int Me = 0;
+        public const int Rival = 1;
+
+        private readonly PoolFeelAsset _feel;
+        private readonly int[] _scores = new int[PoolMatch.Sides];
+        private readonly bool[] _isTapped;
+        private bool _showsRecord;
+        private int _nextEvent;
+        private int _tapIndex;
+        private bool _hasTouched;
+        private BotShot _chosen;
+        private Shot _rivalShot;
+
+        public MatchPlay(MatchSetup setup, RivalMind mind, PoolFeelAsset feel)
+        {
+            Setup = setup;
+            Mind = mind;
+            _feel = feel;
+            Match = new PoolMatch(setup);
+            Record = new ShotRecord(setup);
+            Preview = new ShotPreview(setup);
+            _isTapped = new bool[setup.BallCount];
+        }
+
+        /// <summary>일이 일어난 바로 그때 온다.</summary>
+        public event Action<PlayMoment> Happened;
+
+        public MatchSetup Setup { get; }
+        public RivalMind Mind { get; }
+
+        /// <summary>규칙의 판. 샷을 치는 순간 멎은 뒤까지 가 있다. 화면은 공과 점수를 여기가 아니라 아래에서 읽는다.</summary>
+        public PoolMatch Match { get; }
+        public ShotRecord Record { get; }
+
+        /// <summary>지금의 겨눔선. HasLine 일 때만 뜻이 있다.</summary>
+        public ShotPreview Preview { get; }
+        public PlayStage Stage { get; private set; }
+
+        /// <summary>이 때가 시작하고 흐른 초.</summary>
+        public double StageTime { get; private set; }
+
+        /// <summary>보기만 한 초: 겨누기와 자리 고르기가 아닌 때를 모두 더한 것.</summary>
+        public double WatchTime { get; private set; }
+        public bool HasLine => Stage == PlayStage.Aim || Stage == PlayStage.RivalAim;
+        public double AimX { get; private set; }
+        public double AimY { get; private set; }
+
+        /// <summary>지금 누구의 차례인가. 상대가 옮겨 앉는 동안은 아직 상대의 차례다.</summary>
+        public int Turn => Stage == PlayStage.RivalSeat ? Rival : Match.Shooter;
+
+        /// <summary>자리를 고르며 누르고 있는 구멍. 없으면 NoSeat 다.</summary>
+        public int HeldSeat { get; private set; } = PoolMatch.NoSeat;
+
+        /// <summary>앞발을 뻗은 편. Tap 일 때만 뜻이 있다.</summary>
+        public int TapSide { get; private set; }
+
+        /// <summary>앞발이 떨어뜨리는 공.</summary>
+        public int TapBall { get; private set; }
+
+        /// <summary>앞발을 뻗기 시작해서 다 거둘 때까지 0–1.</summary>
+        public double TapProgress => Math.Min(1.0, StageTime / _feel.Tap);
+
+        /// <summary>지금 화면에 보일 점수.</summary>
+        public int ScoreOf(int side) => _scores[side];
+
+        /// <summary>지금 화면의 천 위에 있는 공인가.</summary>
+        public bool IsBallShown(int ball)
+        {
+            if (!_showsRecord) return Match.Balls.IsOn(ball);
+            return !_isTapped[ball] && Record.IsRolling(ball, RecordTime);
+        }
+
+        public void BallAt(int ball, out double x, out double y)
+        {
+            if (_showsRecord)
+            {
+                Record.PositionAt(ball, RecordTime, out x, out y);
+                return;
+            }
+
+            x = Match.Balls.X(ball);
+            y = Match.Balls.Y(ball);
+        }
+
+        /// <summary>그 편의 앞발이 지금 이대로면 떨어뜨릴 공. 구르는 동안에는 없다. 자리를 누르고 있으면 거기 앉았을 때의 것이다.</summary>
+        public int DropOf(int side)
+        {
+            switch (Stage)
+            {
+                case PlayStage.Roll:
+                case PlayStage.Over:
+                    return BallSet.None;
+                case PlayStage.Hush:
+                case PlayStage.Tap:
+                    int ball = side == Match.LastShot.Shooter ? Match.LastShot.OwnPawBall : Match.LastShot.RivalPawBall;
+                    return ball != BallSet.None && !_isTapped[ball] ? ball : BallSet.None;
+                default:
+                    return side == Me && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(Me, HeldSeat) : Match.InReachOf(side);
+            }
+        }
+
+        /// <summary>멎어 있는 그 공이 그 편의 앞발이 닿는 데에 있나. 구르는 동안에는 없다.</summary>
+        public bool IsInReach(int side, int ball)
+        {
+            if (Stage == PlayStage.Roll || Stage == PlayStage.Over) return false;
+            if (!_showsRecord) return Match.Balls.IsWithin(ball, Setup.Table.PocketAt(SeatOf(side)), Setup.ReachOf(side));
+
+            // 앞발이 이미 떨어뜨린 공은 판에 없다. 멎은 자리로 본다.
+            Record.PositionAt(ball, Record.Duration, out double x, out double y);
+            return Setup.Table.PocketAt(SeatOf(side)).IsWithin(x, y, Setup.ReachOf(side));
+        }
+
+        /// <summary>화면에서 그 편이 앉아 있는 구멍. 자리를 누르고 있으면 그 자리다.</summary>
+        public int SeatOf(int side)
+        {
+            return side == Me && HeldSeat != PoolMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
+        }
+
+        /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없으면 None). 보여 줄 때가 아니거나 아직 모르면 false 다.</summary>
+        public bool TryGetLook(out int ball, out int pocket)
+        {
+            BotShot look = _chosen;
+            bool isKnown = Stage == PlayStage.RivalThink && Mind.TryGetShot(out look, out _) || Stage == PlayStage.RivalAim;
+            if (Stage == PlayStage.Seat) isKnown = Mind.TryGetLook(SeatOf(Me), out look);
+            ball = look.Ball;
+            pocket = look.Pocket;
+            return isKnown && Mind.HasLook;
+        }
+
+        public void Open(ulong seed, int first)
+        {
+            Match.Open(seed, first);
+            WatchTime = 0.0;
+            HeldSeat = PoolMatch.NoSeat;
+            _scores[Me] = 0;
+            _scores[Rival] = 0;
+            _showsRecord = false;
+            Enter(PlayStage.Opening);
+            Foresee();
+            Tell(new PlayMoment(PlayMomentKind.Opened, first));
+        }
+
+        /// <summary>때를 흘린다. isFast 면 구르는 동안과 상대의 차례가 빨라진다.</summary>
+        public void Tick(double seconds, bool isFast = false)
+        {
+            bool isMine = Stage == PlayStage.Aim || Stage == PlayStage.Seat;
+            if (!isMine && Stage != PlayStage.Over) WatchTime += seconds;
+            StageTime += isFast ? seconds * FastOf(Stage) : seconds;
+            switch (Stage)
+            {
+                case PlayStage.Opening:
+                    if (StageTime >= _feel.Opening) StartTurn();
+                    break;
+                case PlayStage.Roll:
+                    TellRolled();
+                    if (StageTime < Record.Duration) break;
+                    Enter(PlayStage.Hush);
+                    Tell(new PlayMoment(PlayMomentKind.Hushed, Match.LastShot.Shooter));
+                    break;
+                case PlayStage.Hush:
+                    if (StageTime < _feel.Hush) break;
+                    _tapIndex = 0;
+                    NextTap();
+                    break;
+                case PlayStage.Tap:
+                    if (!_hasTouched && TapProgress >= _feel.TapTouch) Touch();
+                    if (TapProgress >= 1.0) NextTap();
+                    break;
+                case PlayStage.RivalThink:
+                    if (StageTime < _feel.RivalThink || !Mind.TryGetShot(out _chosen, out _rivalShot)) break;
+                    SetLine(_rivalShot.DirectionX, _rivalShot.DirectionY);
+                    Enter(PlayStage.RivalAim);
+                    break;
+                case PlayStage.RivalAim:
+                    if (StageTime >= _feel.RivalAim) Strike(_rivalShot);
+                    break;
+                case PlayStage.RivalSeat:
+                    if (Match.Phase == MatchPhase.Seat && Mind.TryGetSeat(out int seat)) TakeSeat(seat);
+                    if (StageTime >= _feel.RivalSeat && Match.Phase == MatchPhase.Shot) StartTurn();
+                    break;
+            }
+        }
+
+        /// <summary>겨눔을 그쪽으로 돌린다. 내가 겨눌 때가 아니거나 길이가 없으면 그대로다.</summary>
+        public void Aim(double x, double y)
+        {
+            double length = Math.Sqrt(x * x + y * y);
+            if (Stage != PlayStage.Aim || !(length > 0.0)) return;
+            SetLine(x / length, y / length);
+        }
+
+        /// <summary>지금 겨눈 쪽으로 친다. 세기는 가장 센 샷의 몫이다.</summary>
+        public bool Shoot(double power)
+        {
+            if (Stage != PlayStage.Aim || !(power > 0.0)) return false;
+            Strike(Shot.Toward(AimX, AimY, power * Setup.Tuning.MaxSpeed));
+            return true;
+        }
+
+        /// <summary>그 자리를 누르고 있다: 앉으면 어떻게 될지를 보인다. 앉을 수 없는 구멍이면 놓은 것이다.</summary>
+        public void HoldSeat(int pocket)
+        {
+            HeldSeat = Stage == PlayStage.Seat && Match.CanSit(pocket) ? pocket : PoolMatch.NoSeat;
+        }
+
+        /// <summary>앉고 차례를 넘긴다.</summary>
+        public bool Sit(int pocket)
+        {
+            if (Stage != PlayStage.Seat || !Match.CanSit(pocket)) return false;
+            HeldSeat = PoolMatch.NoSeat;
+            TakeSeat(pocket);
+            StartTurn();
+            return true;
+        }
+
+        private double RecordTime => Stage == PlayStage.Roll ? Math.Min(StageTime, Record.Duration) : Record.Duration;
+
+        private double FastOf(PlayStage stage)
+        {
+            switch (stage)
+            {
+                case PlayStage.Aim:
+                case PlayStage.Seat:
+                case PlayStage.Over:
+                    return 1.0;
+                case PlayStage.Hush:
+                case PlayStage.Tap:
+                    return _feel.FastRest;
+                default:
+                    return _feel.Fast;
+            }
+        }
+
+        private void Enter(PlayStage stage)
+        {
+            Stage = stage;
+            StageTime = 0.0;
+        }
+
+        private void Strike(in Shot shot)
+        {
+            int side = Match.Shooter;
+            double x = Match.Balls.X(BallSet.Cue);
+            double y = Match.Balls.Y(BallSet.Cue);
+            Match.Shoot(shot, Record);
+            Array.Clear(_isTapped, 0, _isTapped.Length);
+            _showsRecord = true;
+            _nextEvent = 0;
+            Enter(PlayStage.Roll);
+            Foresee();
+            Tell(new PlayMoment(PlayMomentKind.Struck, side, BallSet.Cue, BallSet.None, x, y, shot.Speed));
+        }
+
+        // 다음에 필요한 답을 구르는 동안 미리 묻는다. 그래서 상대의 생각이 기다림이 되지 않는다.
+        private void Foresee()
+        {
+            if (Match.Phase == MatchPhase.Seat)
+            {
+                if (Match.Shooter == Rival) Mind.AskSeat(Match);
+                else Mind.AskLooks(Match);
+            }
+            else if (Match.Phase == MatchPhase.Shot && Match.Shooter == Rival)
+            {
+                Mind.AskShot(Match);
+            }
+        }
+
+        private void TellRolled()
+        {
+            while (_nextEvent < Record.EventCount)
+            {
+                ref readonly ShotEvent happened = ref Record.EventAt(_nextEvent);
+                if (happened.Kind > ShotEventKind.Pocketed || happened.Time > StageTime) return;
+                _nextEvent++;
+                int side = Match.LastShot.Shooter;
+                if (happened.Kind == ShotEventKind.Pocketed && happened.Ball != BallSet.Cue) _scores[side]++;
+                Tell(new PlayMoment(KindOf(happened.Kind), side, happened.Ball, happened.Other, happened.X, happened.Y, happened.Speed));
+            }
+        }
+
+        private static PlayMomentKind KindOf(ShotEventKind kind)
+        {
+            switch (kind)
+            {
+                case ShotEventKind.Ball:
+                    return PlayMomentKind.BallHit;
+                case ShotEventKind.Cushion:
+                    return PlayMomentKind.CushionHit;
+                case ShotEventKind.Pocketed:
+                    return PlayMomentKind.Pocketed;
+                default:
+                    return PlayMomentKind.SoftHit;
+            }
+        }
+
+        // 친 쪽의 앞발, 상대의 앞발, 그다음 차례. 닿는 공이 없는 고양이는 건너뛴다.
+        private void NextTap()
+        {
+            ShotOutcome outcome = Match.LastShot;
+            while (_tapIndex < PoolMatch.Sides)
+            {
+                bool isShooter = _tapIndex++ == 0;
+                int ball = isShooter ? outcome.OwnPawBall : outcome.RivalPawBall;
+                if (ball == BallSet.None) continue;
+                TapSide = isShooter ? outcome.Shooter : 1 - outcome.Shooter;
+                TapBall = ball;
+                _hasTouched = false;
+                Enter(PlayStage.Tap);
+                return;
+            }
+
+            FinishShot();
+        }
+
+        private void Touch()
+        {
+            _hasTouched = true;
+            _isTapped[TapBall] = true;
+            if (TapBall != BallSet.Cue) _scores[TapSide]++;
+            Record.PositionAt(TapBall, Record.Duration, out double x, out double y);
+            Tell(new PlayMoment(PlayMomentKind.Tapped, TapSide, TapBall, Match.SeatOf(TapSide), x, y));
+        }
+
+        private void FinishShot()
+        {
+            _showsRecord = false;
+            if (Match.Phase == MatchPhase.Over)
+            {
+                Enter(PlayStage.Over);
+                Tell(new PlayMoment(PlayMomentKind.Won, Match.Winner));
+                return;
+            }
+
+            if (Match.LastShot.CueLoss != CueLoss.None)
+            {
+                Tell(new PlayMoment(PlayMomentKind.CueReturned, Match.LastShot.Shooter, BallSet.Cue, BallSet.None, Match.Balls.X(BallSet.Cue), Match.Balls.Y(BallSet.Cue)));
+            }
+
+            if (Match.Phase == MatchPhase.Shot)
+            {
+                StartTurn();
+                return;
+            }
+
+            bool isMine = Match.Shooter == Me;
+            Enter(isMine ? PlayStage.Seat : PlayStage.RivalSeat);
+            if (isMine) Tell(new PlayMoment(PlayMomentKind.SeatAsked, Me));
+        }
+
+        private void TakeSeat(int pocket)
+        {
+            int side = Match.Shooter;
+            int before = Match.SeatOf(side);
+            Match.Sit(pocket);
+            Foresee();
+            Tell(new PlayMoment(PlayMomentKind.Seated, side, BallSet.None, before, hasMoved: pocket != before));
+        }
+
+        private void StartTurn()
+        {
+            if (Match.Shooter == Rival)
+            {
+                Enter(PlayStage.RivalThink);
+                return;
+            }
+
+            Enter(PlayStage.Aim);
+            AimAtNearest();
+            Tell(new PlayMoment(PlayMomentKind.AimAsked, Me));
+        }
+
+        // 선은 늘 어딘가를 가리키고 있다. 가장 가까운 색 공에서 시작한다.
+        private void AimAtNearest()
+        {
+            BallSet balls = Match.Balls;
+            double least = double.PositiveInfinity;
+            double aimX = 0.0;
+            double aimY = 1.0;
+            for (int ball = 1; ball < balls.Count; ball++)
+            {
+                if (!balls.IsOn(ball)) continue;
+                double dx = balls.X(ball) - balls.X(BallSet.Cue);
+                double dy = balls.Y(ball) - balls.Y(BallSet.Cue);
+                double squared = dx * dx + dy * dy;
+                if (squared >= least) continue;
+                least = squared;
+                aimX = dx;
+                aimY = dy;
+            }
+
+            Aim(aimX, aimY);
+        }
+
+        private void SetLine(double x, double y)
+        {
+            AimX = x;
+            AimY = y;
+            Preview.Compute(Match, x, y);
+        }
+
+        private void Tell(in PlayMoment moment)
+        {
+            Happened?.Invoke(moment);
+        }
+    }
+}

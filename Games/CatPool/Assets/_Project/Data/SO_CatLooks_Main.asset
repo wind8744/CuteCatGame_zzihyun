@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fde5d85628b0f48a585dcbf064b25844, type: 3}
+  m_Name: SO_CatLooks_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.View.CatLooksAsset
+  _looks:
+  - _cat: Me
+    _poses: {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
+    _paw: {r: 1, g: 0.8509804, b: 0.627451, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _happyLift: 0.13
+  - _cat: Mochi
+    _poses: {fileID: 11400000, guid: e6956f8ef3fe04830b40e29420f75ea4, type: 2}
+    _paw: {r: 0.9843137, g: 0.9882353, b: 0.9490196, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _happyLift: 0
+  - _cat: Nabi
+    _poses: {fileID: 11400000, guid: 14baa796bbca44b739bda4a1b76f4dcb, type: 2}
+    _paw: {r: 1, g: 1, b: 0.972549, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _happyLift: 0
+  - _cat: Kkami
+    _poses: {fileID: 11400000, guid: ecfa03c6e25784d66b29cc007dbeef98, type: 2}
+    _paw: {r: 0.33333334, g: 0.32156864, b: 0.3764706, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _happyLift: 0
+  - _cat: Reflection
+    _poses: {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
+    _paw: {r: 0.65882355, g: 0.7372549, b: 0.9098039, a: 1}
+    _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
+    _isFlipped: 1
+    _happyLift: 0.13

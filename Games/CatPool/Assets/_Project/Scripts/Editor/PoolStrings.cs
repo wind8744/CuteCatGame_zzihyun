@@ -16,6 +16,14 @@ namespace CatGames.CatPool.Editor
             {
                 Line(GameText.TitleStart, "시작", "Start"),
                 Line(GameText.GameBack, "돌아가기", "Back"),
+                Line(GameText.GameWon, "내가 이겼다!", "I won!"),
+                Line(GameText.GameLost, "내가 졌다.", "I lost."),
+                Line(GameText.ProtoSound, "공 소리", "Ball sound"),
+                Line(GameText.BoardNine, "모찌는 앉으면 안 일어난다.", "Mochi sits down and stays down."),
+                Line(GameText.BoardTen, "앞발에 닿을 때만 일어난다.", "Mochi only moves for a ball in reach."),
+                Line(GameText.BoardEleven, "나비는 시계 방향으로만 돈다.", "Nabi only goes clockwise."),
+                Line(GameText.BoardTwelve, "까미는 네가 노리는 구멍에 앉는다.", "Kkami sits where you are aiming."),
+                Line(GameText.BoardSix, "창에 비친 고양이는 버릇이 없다.", "The cat in the window has no habits."),
             };
         }
 

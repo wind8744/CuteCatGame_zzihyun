@@ -24,6 +24,14 @@ namespace CatGames.CatPool.Sim
         /// <summary>먼 난간이나 앞 난간 한가운데의 구멍이다: 위아래로 온 공만 들어간다.</summary>
         public bool FacesY { get; }
 
+        /// <summary>중심이 거기 있는 공이 이 구멍에서 그 거리 안인가.</summary>
+        public bool IsWithin(double x, double y, double reach)
+        {
+            double dx = x - X;
+            double dy = y - Y;
+            return dx * dx + dy * dy <= reach * reach;
+        }
+
         /// <summary>그 방향(단위 벡터)으로 온 공이 보는 구멍의 정면 성분. 모서리 구멍은 늘 1 이다.</summary>
         public double Frontal(double directionX, double directionY)
         {

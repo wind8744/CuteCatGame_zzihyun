@@ -48,6 +48,9 @@ namespace CatGames.CatPool.Sim
             return nearest;
         }
 
+        /// <summary>그 공이 그 앞발이 닿는 거리 안인가. NearestTo 가 고르는 공은 이 가운데 하나다.</summary>
+        public bool IsWithin(int ball, in Pocket pocket, double reach) => Ons[ball] && pocket.IsWithin(Xs[ball], Ys[ball], reach);
+
         internal void CopyFrom(BallSet other)
         {
             Array.Copy(other.Xs, Xs, Xs.Length);

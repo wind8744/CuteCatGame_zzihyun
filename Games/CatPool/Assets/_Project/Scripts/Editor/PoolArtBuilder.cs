@@ -17,6 +17,7 @@ namespace CatGames.CatPool.Editor
     internal static class PoolArtBuilder
     {
         public const string UiGroup = "UI";
+        public const string ShapeGroup = "Shapes";
         public const string AtlasPrefix = "ATL_";
         public const string IosPlatform = "iPhone";
         public const int MaxTextureSize = 2048;
@@ -47,10 +48,9 @@ namespace CatGames.CatPool.Editor
             return PoolPaths.AtlasFolder + "/" + AtlasPrefix + group + AtlasExtension;
         }
 
-        internal static Sprite Ui(string name)
-        {
-            return Load<Sprite>(PoolPaths.ArtFolder + "/" + UiGroup + "/" + name + ".png");
-        }
+        internal static Sprite Ui(string name) => Load<Sprite>(PoolPaths.ArtFolder + "/" + UiGroup + "/" + name + ".png");
+
+        internal static Sprite Shape(string name) => Load<Sprite>(PoolPaths.ArtFolder + "/" + ShapeGroup + "/SPR_Shape_" + name + ".png");
 
         private static void Import(PoolArtEntry entry)
         {

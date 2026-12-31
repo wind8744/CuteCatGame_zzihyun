@@ -1,5 +1,19 @@
 {
   "sprites": [
-    {"name": "SPR_Button_Plain", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [60, 60, 60, 60], "size": [144, 144]}
+    {"name": "SPR_Button_Plain", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [60, 60, 60, 60], "size": [144, 144]},
+    {"name": "SPR_Shape_Square", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 16, "border": [0, 0, 0, 0], "size": [16, 16]},
+    {"name": "SPR_Shape_Disc", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Ring", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},
+    {"name": "SPR_Shape_Glow", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Ball", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_MarkDisc", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_MarkTriangle", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Chevron", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [0, 0, 0, 0], "size": [96, 96]},
+    {"name": "SPR_Shape_Paw", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Arm", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [45, 45, 45, 45], "size": [96, 96]},
+    {"name": "SPR_Shape_PawPrint", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Star", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [0, 0, 0, 0], "size": [96, 96]},
+    {"name": "SPR_Shape_Panel", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [44, 44, 44, 44], "size": [96, 96]},
+    {"name": "SPR_Shape_Plate", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [45, 45, 45, 45], "size": [96, 96]}
   ]
 }

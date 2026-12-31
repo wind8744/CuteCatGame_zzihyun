@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.IO;
 using UnityEngine;
+using CatGames.CatPool.View;
 using CatGames.UI;
 using TMPro;
 using Object = UnityEngine.Object;
@@ -37,6 +38,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         public int Width { get; }
         public int Height { get; }
         public Camera Camera { get; private set; }
+
+        /// <summary>1 pt 의 픽셀 수. 폭이 3배 화면의 것인 두 폰만 3 이다.</summary>
+        public float PixelsPerPoint => Width == 1170 || Width == 1290 ? 3f : 2f;
 
         /// <summary>안전 영역 (픽셀, 왼쪽 아래에서).</summary>
         public Rect SafeArea => new Rect(0f, _bottom, Width, Height - _bottom - _top);
@@ -79,6 +83,8 @@ namespace CatGames.CatPool.Tests.PlayMode
                 // 캔버스끼리의 앞뒤는 그대로 둔다
                 if (canvas.sortingOrder < CanvasOrder) canvas.sortingOrder += CanvasOrder;
             }
+
+            foreach (GameTable table in Object.FindObjectsByType<GameTable>()) table.PointOverride = PixelsPerPoint;
 
             // 글자는 바뀐 배율로 다시 그려야 또렷하다
             foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include)) text.SetAllDirty();

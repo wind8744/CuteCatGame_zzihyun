@@ -27,6 +27,38 @@ MonoBehaviour:
     m_Key: title.name
     m_Metadata:
       m_Items: []
+  - m_Id: 69646072930304
+    m_Key: game.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318912
+    m_Key: game.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318913
+    m_Key: proto.sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318914
+    m_Key: board.nine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318915
+    m_Key: board.ten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318916
+    m_Key: board.eleven
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318917
+    m_Key: board.twelve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318918
+    m_Key: board.six
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

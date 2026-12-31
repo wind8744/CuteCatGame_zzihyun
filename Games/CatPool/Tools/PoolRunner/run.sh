@@ -7,6 +7,7 @@
 #   run.sh nights [판 수]         열 판의 승률 (허브 §8.2)
 #   run.sh openings               그림마다 가장 좋은 첫 샷 (허브 §7)
 #   run.sh catch                  세기마다 받기와 바로 넣기의 확률 (M1 §7.4)
+#   run.sh again [판 수]          같은 판에서 같은 샷을 다시 고르는 비율, 고양이가 있을 때와 뺐을 때 (관문 A). 그림마다, 기본 600
 #   run.sh play [상대] [씨앗]     한 판을 글로 본다. 상대는 Data/Rivals 의 이름, 없으면 보통끼리
 #   run.sh time                   샷, 미리보기, 생각에 드는 때
 #   run.sh print                  규칙과 봇의 지문. EditMode 의 PoolStampTests 와 같은 수여야 한다
@@ -19,7 +20,7 @@ GAME="$(cd "$HERE/../.." && pwd)"
 SCRIPTS="$GAME/Assets/_Project/Scripts"
 OUT="${OUT:-$GAME/Builds/PoolRunner}"
 DATA="${DATA:-$SCRIPTS/Editor/Data}"
-WORK="${1:?human, plan, habits, nights, openings, catch, play, time, print, stamp 가운데 하나}"
+WORK="${1:?human, plan, habits, nights, openings, catch, again, play, time, print, stamp 가운데 하나}"
 shift
 
 # 화면을 쓰는 사람과 다른 일을 위해 코어 둘을 남긴다

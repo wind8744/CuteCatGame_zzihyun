@@ -1,0 +1,345 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
+using CatGames.CatPool.View;
+using CatGames.Core;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+namespace CatGames.CatPool.Tests.PlayMode
+{
+    /// <summary>Game 씬의 판을 손가락으로: 다섯 판을 처음부터 끝까지, 그리고 샷이 되면 안 되는 손가락들 (허브 §5).</summary>
+    public sealed class MatchTouchTests : MatchTestBase
+    {
+        private static readonly Vector2 s_nowhere = new Vector2(585f, 1500f);
+
+        [UnityTest]
+        [Timeout(900000)]
+        public IEnumerator Match_PlayedByFinger_GoesToTheEnd([Values(0, 1, 2, 3, 4)] int hour)
+        {
+            yield return OpenMatch(hour, 5);
+            PoolBot mind = MindOf(Play);
+            int shots = 0;
+            while (true)
+            {
+                yield return WaitForMe();
+                if (Play.Stage == PlayStage.Over) break;
+                if (Play.Stage == PlayStage.Aim) shots++;
+                yield return Decide(mind);
+            }
+
+            PoolMatch match = Play.Match;
+            Assert.AreEqual(match.Setup.Rack.Target, match.ScoreOf(match.Winner));
+            Assert.AreEqual(match.ScoreOf(0), Play.ScoreOf(0), "보이는 점수가 규칙의 점수와 다르다");
+            Assert.AreEqual(match.ScoreOf(1), Play.ScoreOf(1));
+            Assert.AreEqual(shots, Services.Get<ShotLog>().Notes.Count, "샷의 기록이 빠졌다");
+            TestContext.WriteLine("샷 " + match.ShotCount + ", 이긴 쪽 " + match.Winner + ", 점수 " + match.ScoreOf(0) + ":" + match.ScoreOf(1));
+            yield return WaitUntil(() => Play == null, "판 고르기로 돌아옴");
+            yield return TapButton("Hour" + hour);
+            Assert.AreEqual(1 - match.Winner, Play.Match.Shooter, "진 쪽이 먼저 쳐야 한다");
+        }
+
+        [UnityTest]
+        public IEnumerator Shot_AfterLettingGo_MovesTheBallWithinTwoFrames()
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            Play.BallAt(BallSet.Cue, out double x, out double y);
+            yield return Pull(0.5);
+            Vector2 end = PullPixel(0.5);
+            InputSystem.QueueStateEvent(Screen(), new TouchState { touchId = Thumb, phase = TouchPhase.Ended, position = end });
+            int frames = 0;
+            bool hasMoved = false;
+            while (!hasMoved && frames < 10)
+            {
+                yield return null;
+                frames++;
+                Play.BallAt(BallSet.Cue, out double nowX, out double nowY);
+                hasMoved = nowX != x || nowY != y;
+            }
+
+            TestContext.WriteLine("입력에서 공이 움직이기까지 " + frames + " 프레임");
+            Assert.LessOrEqual(frames, 2);
+        }
+
+        [UnityTest]
+        public IEnumerator Aim_WhilePullingAndOnRelease_StaysExactlyWhereItWas()
+        {
+            Shake = 1.5f;
+            yield return OpenMatch(1);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return TurnBy(17.0);
+            double x = Play.AimX;
+            double y = Play.AimY;
+            yield return Pull(0.7);
+            Assert.AreEqual(x, Play.AimX);
+            Assert.AreEqual(y, Play.AimY);
+            yield return LetGo(0.7);
+            Assert.AreEqual(PlayStage.Roll, Play.Stage);
+            Assert.AreEqual(x, Play.AimX);
+            Assert.AreEqual(y, Play.AimY);
+        }
+
+        [UnityTest]
+        public IEnumerator Aim_FingerSlipsAsItLifts_KeepsTheAim()
+        {
+            yield return OpenMatch(1);
+            yield return WaitForStage(PlayStage.Aim);
+            Vector2 cue = CuePixel();
+            float far = 130f * Layout.PixelsPerPoint;
+            yield return Touch(TouchPhase.Began, cue + new Vector2(0f, far));
+            yield return Touch(TouchPhase.Moved, cue + new Vector2(far * 0.7f, far * 0.7f));
+            yield return Hold(cue + new Vector2(far * 0.7f, far * 0.7f));
+            double x = Play.AimX;
+            double y = Play.AimY;
+            yield return Touch(TouchPhase.Moved, cue + new Vector2(far * 0.7f + 9f, far * 0.7f - 9f));
+            Assert.Greater(Math.Abs(DegreesTo(x, y)), 0.1, "미끄러짐이 아무 일도 하지 않으면 이 시험은 뜻이 없다");
+            yield return Touch(TouchPhase.Ended, cue + new Vector2(far * 0.7f + 9f, far * 0.7f - 9f));
+            Assert.Less(Math.Abs(DegreesTo(x, y)), 1e-6);
+        }
+
+        [UnityTest]
+        public IEnumerator Band_PushedBackBelowTheCancelMark_DoesNotShoot()
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Pull(0.6);
+            yield return Touch(TouchPhase.Moved, PullPixel(0.02));
+            yield return Hold(PullPixel(0.02));
+            yield return Touch(TouchPhase.Ended, PullPixel(0.02));
+            yield return null;
+            Assert.AreEqual(PlayStage.Aim, Play.Stage);
+            Assert.AreEqual(0, Play.Match.ShotCount);
+        }
+
+        [UnityTest]
+        public IEnumerator SecondFinger_WhileTheFirstAims_CannotShoot()
+        {
+            const int Other = 2;
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Touch(TouchPhase.Began, s_nowhere);
+            yield return Touch(TouchPhase.Moved, s_nowhere + Vector2.right * 90f);
+            double x = Play.AimX;
+            yield return Touch(TouchPhase.Began, KnobPixel(), Other);
+            yield return Touch(TouchPhase.Moved, PullPixel(0.8), Other);
+            yield return Touch(TouchPhase.Ended, PullPixel(0.8), Other);
+            Assert.AreEqual(PlayStage.Aim, Play.Stage);
+            Assert.AreEqual(x, Play.AimX);
+            Assert.AreEqual(0.0, Table.Hand.Power);
+            yield return Touch(TouchPhase.Ended, s_nowhere + Vector2.right * 90f);
+            Assert.AreEqual(PlayStage.Aim, Play.Stage);
+        }
+
+        [UnityTest]
+        public IEnumerator CanceledTouch_OrLostFocus_DoesNotShoot([Values] bool isFocus)
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Pull(0.7);
+            if (isFocus) UnityEngine.Object.FindAnyObjectByType<TouchPad>().SendMessage("OnApplicationFocus", false);
+            yield return Touch(isFocus ? TouchPhase.Ended : TouchPhase.Canceled, PullPixel(0.7));
+            yield return null;
+            Assert.AreEqual(PlayStage.Aim, Play.Stage);
+            Assert.AreEqual(0, Play.Match.ShotCount);
+            Assert.IsFalse(Table.Hand.IsPulling);
+        }
+
+        [UnityTest]
+        public IEnumerator FingerHeldAcrossStages_DoesNothingInTheNextOne()
+        {
+            // 내가 치고, 구르는 동안 띠 위를 누른 채로 다음 결정까지 간다
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Pull(0.1);
+            yield return LetGo(0.1);
+            yield return Touch(TouchPhase.Began, KnobPixel());
+            yield return WaitForMe();
+            PlayStage stage = Play.Stage;
+            int shots = Play.Match.ShotCount;
+            int seat = Play.Match.SeatOf(0);
+            yield return Touch(TouchPhase.Moved, PullPixel(0.8));
+            yield return Hold(SeatPixel(5));
+            Assert.AreEqual(PoolMatch.NoSeat, Play.HeldSeat);
+            yield return Touch(TouchPhase.Ended, SeatPixel(5));
+            yield return null;
+            Assert.AreEqual(stage, Play.Stage);
+            Assert.AreEqual(shots, Play.Match.ShotCount);
+            Assert.AreEqual(seat, Play.Match.SeatOf(0));
+        }
+
+        [UnityTest]
+        public IEnumerator Seat_SlidOffTheHoles_IsNotTaken()
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Pull(0.1);
+            yield return LetGo(0.1);
+            yield return WaitForStage(PlayStage.Seat);
+            yield return Touch(TouchPhase.Began, SeatPixel(5));
+            Assert.AreEqual(5, Play.HeldSeat);
+            yield return Touch(TouchPhase.Moved, SeatPixel(0));
+            Assert.AreEqual(0, Play.HeldSeat, "다른 자리로 미끄러지면 그 자리다");
+            yield return Touch(TouchPhase.Moved, s_nowhere);
+            Assert.AreEqual(PoolMatch.NoSeat, Play.HeldSeat);
+            yield return Touch(TouchPhase.Ended, s_nowhere);
+            Assert.AreEqual(PlayStage.Seat, Play.Stage);
+            Assert.AreEqual(1, Play.Match.SeatOf(0));
+            yield return Sit(4);
+            Assert.AreEqual(PlayStage.Seat, Play.Stage, "상대가 앉은 구멍에는 못 앉는다");
+            yield return Sit(1);
+            Assert.AreEqual(PlayStage.RivalThink, Play.Stage, "지금 자리도 한 번에 고른다");
+        }
+
+        [UnityTest]
+        public IEnumerator Tap_OnABall_AimsAtItsMiddle_AndOnACat_OnlyLooks()
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            Vector2 ball = BallPixel(3) + new Vector2(20f, -14f);
+            yield return Touch(TouchPhase.Began, ball);
+            yield return Touch(TouchPhase.Ended, ball);
+            BallSet balls = Play.Match.Balls;
+            Assert.Less(Math.Abs(DegreesTo(balls.X(3) - balls.X(0), balls.Y(3) - balls.Y(0))), 1e-6);
+            double x = Play.AimX;
+            yield return Sit(1);
+            Assert.AreEqual(x, Play.AimX);
+            Assert.AreEqual(PlayStage.Aim, Play.Stage);
+        }
+
+        [UnityTest]
+        public IEnumerator Mouse_DoesTheSame()
+        {
+            Mouse mouse = InputSystem.AddDevice<Mouse>("PoolTestMouse");
+            try
+            {
+                yield return OpenMatch(0);
+                yield return WaitForStage(PlayStage.Aim);
+                double x = Play.AimX;
+                Vector2 cue = CuePixel();
+                yield return Drag(mouse, cue + new Vector2(0f, 400f), cue + new Vector2(300f, 300f));
+                Assert.AreNotEqual(x, Play.AimX, "마우스로 겨누지 못한다");
+                yield return Drag(mouse, KnobPixel(), PullPixel(0.1));
+                Assert.AreEqual(1, Play.Match.ShotCount, "마우스로 치지 못한다");
+                yield return WaitForStage(PlayStage.Seat);
+                yield return Drag(mouse, SeatPixel(0), SeatPixel(0));
+                Assert.AreEqual(0, Play.Match.SeatOf(0), "마우스로 앉지 못한다");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+            }
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Frames_OfAWholeMatch_AllocateNothing([Values(1, 2, 3, 4)] int hour, [Values(5, 6, 8)] int seed)
+        {
+            yield return OpenMatch(hour, (ulong)seed);
+            var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
+            Table.Happened += moment => allocations.LastMoment = moment.Kind;
+            yield return WaitForStage(PlayStage.Aim);
+            PoolBot mind = MindOf(Play);
+
+            // 첫 샷은 JIT 와 소리의 준비가 섞인다. 둘째 결정부터 잰다.
+            yield return Decide(mind);
+            yield return WaitForMe();
+            allocations.IsOn = true;
+            for (int i = 0; i < 12 && Play.Stage != PlayStage.Over; i++)
+            {
+                yield return Decide(mind);
+
+                // 판이 끝나는 프레임에는 저장과 글이 있다. 구르는 동안과 겨누는 동안만 잰다.
+                yield return WaitUntil(() => Play.Match.Phase == MatchPhase.Over || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat, "내 차례");
+                if (Play.Match.Phase == MatchPhase.Over) break;
+            }
+
+            allocations.IsOn = false;
+            TestContext.WriteLine(allocations.Report);
+            Assert.Greater(allocations.Frames, 200);
+            Assert.AreEqual(0, allocations.Count, allocations.Report);
+        }
+
+        [UnityTest]
+        public IEnumerator FrameAllocations_WhenAScriptAllocates_CountsIt()
+        {
+            // 위의 0 이 도구가 눈먼 탓이 아님을 보인다
+            var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
+            allocations.gameObject.AddComponent<Litterer>();
+            allocations.IsOn = true;
+            for (int i = 0; i < 10; i++) yield return null;
+            allocations.IsOn = false;
+            Assert.GreaterOrEqual(allocations.Count, 8, allocations.Report);
+        }
+
+        [UnityTest]
+        public IEnumerator Layout_OnEveryAspect_FitsAndIsBigEnoughToTouch([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
+        {
+            yield return OpenMatch(1, 5, size.x, size.y);
+            PoolTable table = Play.Setup.Table;
+            Rect safe = Layout.Safe;
+            float board = safe.yMax - TableLayout.BoardHeight * Layout.PixelsPerPoint;
+            float slack = Layout.PixelsPerPoint;
+            for (int i = 0; i < table.PocketCount; i++)
+            {
+                // 고양이는 어느 구멍에 앉아도 화면 안이고 칠판과 띠를 넘지 않는다
+                const float CatHeight = 0.156f;
+                Vector2 foot = SeatSpot.CatFoot(table, i, CatHeight);
+                Vector2 low = Layout.ToPixel(foot.x - SeatSpot.CatWidth * 0.5f, foot.y);
+                Vector2 high = Layout.ToPixel(foot.x + SeatSpot.CatWidth * 0.5f, foot.y + CatHeight);
+                Assert.GreaterOrEqual(low.x, safe.xMin - slack, "구멍 " + i);
+                Assert.LessOrEqual(high.x, safe.xMax + slack, "구멍 " + i);
+                Assert.GreaterOrEqual(low.y, Layout.BandTop - slack, "구멍 " + i);
+                Assert.LessOrEqual(high.y, board + slack, "구멍 " + i);
+
+                // 이웃한 구멍의 한가운데보다 넓게 누를 수 있다
+                for (int k = 0; k < i; k++) Assert.Greater((SeatPixel(i) - SeatPixel(k)).magnitude, 44f * Layout.PixelsPerPoint);
+            }
+
+            Assert.GreaterOrEqual(Table.Feel.TouchRadius * 2f, 44f);
+            Assert.GreaterOrEqual(TableLayout.BandHeight, 44f);
+            Assert.GreaterOrEqual(Layout.Band.xMin, safe.xMin);
+            Assert.LessOrEqual(Layout.Band.xMax, safe.xMax);
+        }
+
+        private sealed class Litterer : MonoBehaviour
+        {
+            private byte[] _litter;
+
+            private void Update()
+            {
+                _litter = new byte[64];
+            }
+        }
+
+        private static Touchscreen Screen() => (Touchscreen)InputSystem.GetDevice("PoolTestTouch");
+
+        private static IEnumerator Drag(Mouse mouse, Vector2 from, Vector2 to)
+        {
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = from });
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = from }.WithButton(MouseButton.Left));
+            yield return null;
+            const int Steps = 5;
+            for (int i = 1; i <= Steps; i++)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = Vector2.Lerp(from, to, (float)i / Steps) }.WithButton(MouseButton.Left));
+                yield return null;
+            }
+
+            double until = Time.unscaledTimeAsDouble + 0.09;
+            while (Time.unscaledTimeAsDouble < until) yield return null;
+            InputSystem.QueueStateEvent(mouse, new MouseState { position = to });
+            yield return null;
+            yield return null;
+        }
+    }
+}
+#endif

@@ -3,6 +3,7 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using CatGames.CatPool.Play;
 using CatGames.Core;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
@@ -21,6 +22,9 @@ namespace CatGames.CatPool.Core
         /// <summary>데이터 루트 아래의 기기 설정 폴더 이름. 게임 저장과 다른 SaveSystem 이 읽고 쓴다 (ADR 0003).</summary>
         public const string SettingsFolderName = "Settings";
 
+        /// <summary>데이터 루트 아래의 샷 기록 폴더 이름. 손의 오차를 재는 자료라 게임 저장과 섞지 않는다 (M1 S3).</summary>
+        public const string ShotsFolderName = "Shots";
+
         /// <summary>아직 등록되지 않은 서비스만 실제 저장 폴더로 등록한다.</summary>
         public static void EnsureRegistered()
         {
@@ -30,8 +34,8 @@ namespace CatGames.CatPool.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, ISystemLanguageSource, DeviceSettings, IHaptics.
-        /// 저장은 dataRoot 아래의 두 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 설정은 파일이 없다.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, ISystemLanguageSource, DeviceSettings, ShotLog, IHaptics.
+        /// 저장은 dataRoot 아래의 세 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 설정은 파일이 없다.
         /// </summary>
         /// <param name="utcNow">저장이 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
         public static void EnsureRegistered(string dataRoot, Func<long> utcNow = null)
@@ -52,6 +56,12 @@ namespace CatGames.CatPool.Core
             {
                 SaveSystem store = string.IsNullOrEmpty(dataRoot) ? null : new SaveSystem(Path.Combine(dataRoot, SettingsFolderName), utcNow);
                 Services.Register(store == null ? DeviceSettings.CreateVolatile() : new DeviceSettings(store));
+            }
+
+            // 데이터 루트를 모르면 기록하지 않는다
+            if (!Services.IsRegistered<ShotLog>() && !string.IsNullOrEmpty(dataRoot))
+            {
+                Services.Register(new ShotLog(new SaveSystem(Path.Combine(dataRoot, ShotsFolderName), utcNow)));
             }
 
             if (!Services.IsRegistered<IHaptics>()) Services.Register(HapticsFactory.Create());

@@ -15,5 +15,15 @@ namespace CatGames.CatPool.Core
         public const string TitleName = "title.name";
         public const string TitleStart = "title.start";
         public const string GameBack = "game.back";
+        public const string GameWon = "game.won";
+        public const string GameLost = "game.lost";
+        public const string ProtoSound = "proto.sound";
+
+        /// <summary>칠판의 한 줄 (허브 §8.2). 상대 에셋의 이름 뒤에 붙은 시각으로 찾는다.</summary>
+        public const string BoardNine = "board.nine";
+        public const string BoardTen = "board.ten";
+        public const string BoardEleven = "board.eleven";
+        public const string BoardTwelve = "board.twelve";
+        public const string BoardSix = "board.six";
     }
 }

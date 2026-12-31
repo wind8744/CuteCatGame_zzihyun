@@ -24,6 +24,9 @@ namespace CatGames.CatPool.Editor
             var data = new PoolData(PoolPaths.DataSources);
             CheckAll(data);
             WriteTuning(data.Tuning);
+
+            // 연출의 때와 손의 수치는 에셋이 원천이다. 없을 때만 기본값으로 만든다.
+            LoadOrCreate<PoolFeelAsset>(PoolPaths.PoolFeel);
             WriteTexts<PoolTableAsset>(data, PoolDataKind.Tables, PoolPaths.TableAsset);
             WriteTexts<RackAsset>(data, PoolDataKind.Racks, PoolPaths.RackAsset);
             WriteTexts<HandAsset>(data, PoolDataKind.Hands, PoolPaths.HandAsset);
@@ -86,7 +89,7 @@ namespace CatGames.CatPool.Editor
             return asset != null ? asset : throw new FileNotFoundException("데이터 에셋이 없다", path);
         }
 
-        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        internal static T LoadOrCreate<T>(string path) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
