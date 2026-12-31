@@ -123,6 +123,9 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>바라보는 방향 (위·아래·왼쪽·오른쪽 가운데 하나의 단위 벡터). 조종이 바꾸고, 동작 버튼의 앞 칸이 이것으로 정해진다.</summary>
         public Vector2Int Facing => _facing;
 
+        /// <summary>조종으로 걷는 중이면 true (벽에 막혀 제자리여도 미는 동안은 true). 멈춰 선 자리에서만 할 말이 본다.</summary>
+        public bool IsSteering => _mover.IsSteering;
+
         /// <summary>동작 버튼의 지금 제안 (M10d). 지난 Update 끝에 고른 값이고, 대상 표시·버튼 그림이 이것을 보인다. 꺼져 있으면 None.</summary>
         public ActionOffer Offer => _offer;
 

@@ -252,7 +252,8 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Rearrange:
                     // 버튼이 "집기" 일 때만 말한다 (M10h S8d). 깬 자리에서 놓으면 그 방향은 손이 고른 것이 아니라 버튼이 "자기" 인데 줄은 "다시 집을 수 있다" 고 했다.
                     // 그 가구를 향해 돌아서서 집기가 뜨는 순간에 함께 말한다. 스스로 본 자리에서 놓았으면 놓자마자 집기라 전처럼 바로 뜬다.
-                    return offer == ActionKind.Take;
+                    // 걷는 동안에는 말하지 않는다: 문으로 가려고 민 첫 걸음에도 앞 칸이 잠깐 그 가구라, 버튼이 곧 바뀐 뒤에 줄만 떠 있고 읽은 것으로 적혔다.
+                    return offer == ActionKind.Take && !_player.IsSteering;
                 default:
                     return true;
             }

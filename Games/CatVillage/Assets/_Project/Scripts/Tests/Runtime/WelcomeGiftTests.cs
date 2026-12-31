@@ -36,6 +36,9 @@ namespace CatGames.CatVillage.Tests
         private const float HelpStep = 0.05f;
         private const float Tick = 0.02f;
 
+        // 놓은 깔개를 지나 그 칸들에서 다 벗어난 거리 (칸).
+        private const float WalkedPastCells = 1.8f;
+
         // 깬 뒤에 지켜보는 프레임의 수: 틈을 기다리지 않는 줄은 몇 프레임 안에 뜬다.
         private const int MorningFrames = 30;
 
@@ -588,6 +591,44 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator RearrangeLine_WalkingAwayPastThePiece_IsNotSaid_StandingBeforeItIs([Values(false, true)] bool isStraightDown)
+        {
+            // 깬 자리에서 놓고 스틱을 문 쪽 (오른쪽 아래) 이나 아래로 민다. 첫 걸음에는 앞 칸이 아직 그 깔개라 버튼이 잠깐 "집기" 다: 그 사이에 줄이 떠서 걸어 나가는 내내 남았다.
+            yield return LoadNight(NightPath.Bed, null, GuideSectionId, GuideJson(FirstDayIds, "\"press\",\"walk\",\"map\""));
+            yield return PassNight(NightPath.Bed);
+            yield return DismissSummary();
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            yield return PlayModeTestHelpers.WaitUntil(() => button.ShownKind == ActionKind.Place, "놓기 버튼");
+            Assert.IsTrue(ActAndRefresh());
+            AssertPiece(s_wakeFront, RugId);
+
+            Vector2 start = Player.transform.position;
+            bool hasPassedTake = false;
+
+            // 여기부터는 걸어야 한다 ([정지] 로 켰다).
+            Time.timeScale = 1f;
+            HoldStick(isStraightDown ? Vector2.down : new Vector2(1f, -1f).normalized);
+            yield return PlayModeTestHelpers.WaitUntil(
+                () =>
+                {
+                    Notice.Advance(Tick);
+                    hasPassedTake |= Player.Offer.Kind == ActionKind.Take;
+                    Assert.IsFalse(IsGiven(RearrangeId), "지나가는 동안 다시 집을 수 있다고 한다");
+                    return ((Vector2)Player.transform.position - start).magnitude > WalkedPastCells;
+                },
+                "깔개를 지나 걸어감");
+            ReleaseStick();
+            Assert.IsTrue(hasPassedTake, "전제: 첫 걸음에 버튼이 잠깐 집기였다");
+            Assert.IsTrue(IsWaiting(RearrangeId), "지나간 것으로 줄을 버렸다");
+            Assert.IsFalse(Guide.HasSeenLine(RearrangeId), "지나갔을 뿐인데 읽은 것으로 쳤다");
+
+            // 그 앞에 멈춰 서면 뜬다.
+            StandFacing(s_wakeCell, s_wakeFront - s_wakeCell);
+            yield return WaitForLine(RearrangeId);
+            Assert.AreEqual(ActionKind.Take, button.ShownKind, "줄이 떴는데 버튼이 집기가 아니다");
+        }
+
+        [UnityTest]
         public IEnumerator RearrangeLine_WaitingForTheButton_DoesNotHoldBackOtherLines()
         {
             // 급한 줄 (틈을 기다리지 않는다) 이 말할 수 없는 채로 서 있어도 뒤의 줄은 제때 나간다. 그리고 그 줄을 막 읽은 틈에도 급한 줄은 돌아선 순간에 뜬다.
@@ -709,6 +750,9 @@ namespace CatGames.CatVillage.Tests
                 yield return null;
                 Notice.Advance(Tick);
                 Assert.IsFalse(Notice.IsVisible && Notice.Text == text, message);
+
+                // 다른 안내가 판을 차지해 가려진 것과 가른다: 맡기지도 않아야 한다.
+                Assert.IsFalse(IsGiven(id), message + " (맡겼다)");
             }
         }
 
@@ -731,19 +775,34 @@ namespace CatGames.CatVillage.Tests
 
         private static bool IsWaiting(string id)
         {
+            return ReadQueue().IsWanted(RowOf(id));
+        }
+
+        // 그 줄을 판에 맡겼다 (다른 안내에 가려 아직 뜨지 못했어도).
+        private static bool IsGiven(string id)
+        {
+            return ReadQueue().Given == RowOf(id);
+        }
+
+        private static GuideLineQueue ReadQueue()
+        {
             var field = typeof(GuideLines).GetField("_queue", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
             Assert.IsNotNull(field);
-            var queue = (GuideLineQueue)field.GetValue(Lines);
+            return (GuideLineQueue)field.GetValue(Lines);
+        }
+
+        private static int RowOf(string id)
+        {
             for (int i = 0; i < Settings.LineCount; i++)
             {
                 if (Settings.GetGuideLine(i).Id == id)
                 {
-                    return queue.IsWanted(i);
+                    return i;
                 }
             }
 
             Assert.Fail("표에 없는 줄이다: " + id);
-            return false;
+            return GuideLineQueue.NoRow;
         }
 
         private static string Text(string key)

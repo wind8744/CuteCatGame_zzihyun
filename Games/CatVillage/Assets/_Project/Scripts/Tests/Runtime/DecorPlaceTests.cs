@@ -984,7 +984,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, choices.Count, "전제: 가득 찬 가방에서 팔 것을 고르라고 한다");
             Assert.AreEqual((1 << 1) | (1 << 2), choices.Last.SlotMask, "팔 수 있는 칸은 의자와 씨앗이다");
 
-            // 고른 칸으로도 같다: 씨앗은 묻고, 도구는 묻지 않는다.
+            // 고른 칸으로도 같다: 씨앗은 묻는다.
             using var asked = new EventLog<ShipConfirmChanged>();
             SelectItem(CatnipSeedsItemId);
             yield return WaitForShipConfirmGap();
