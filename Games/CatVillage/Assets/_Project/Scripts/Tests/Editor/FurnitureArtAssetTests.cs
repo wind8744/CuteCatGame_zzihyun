@@ -11,7 +11,7 @@ namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
     /// 기본 가구 여덟과 집들이 깔개의 그림 (M10h) 을 지킨다: 화풍 그림을 쓰고, 물러난 임시 그림은 남지 않고,
-    /// 기념 가구와 축제 가구의 임시 그림은 그대로다. 집들이 깔개는 아직 어느 길로도 얻지 못한다.
+    /// 기념 가구와 축제 가구의 임시 그림은 그대로다 (도감 보상의 금의자만 아이콘이 화풍 그림이다, S8c). 집들이 깔개는 아직 어느 길로도 얻지 못한다.
     /// </summary>
     public sealed class FurnitureArtAssetTests
     {
@@ -38,6 +38,9 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree", "WelcomeRug",
         };
+
+        // 놓인 타일은 임시 그림 그대로이고 아이콘만 화풍 그림으로 바꾼 가구 (M10h S8c): 도감 보상의 금의자.
+        private static readonly string[] s_paintedIconOnlyIds = { "TrophyFurniture" };
 
         [Test]
         public void PaintedFurniture_UseOneCellPaintedTileAndIcon()
@@ -70,9 +73,10 @@ namespace CatGames.CatVillage.Editor.Tests
         [Test]
         public void TrophyAndFestivalFurniture_KeepPlaceholderPictures()
         {
-            // 열여섯은 이번에 바꾸지 않는다 (M10h §9). 임시 그림을 지우는 빌더가 이것까지 지우면 놓인 가구가 보이지 않는다.
+            // 열여섯의 놓인 그림은 이번에 바꾸지 않는다 (M10h §9). 임시 그림을 지우는 빌더가 이것까지 지우면 놓인 가구가 보이지 않는다.
             DecorSettings settings = Load<DecorSettings>(SettingsAssetPath);
             int seen = 0;
+            int paintedIcons = 0;
             for (int i = 0; i < settings.FurnitureCount; i++)
             {
                 string id = settings.GetFurniture(i).Id;
@@ -86,11 +90,19 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsTrue(tile != null, id + " 의 타일에 그림이 없다");
                 Assert.AreEqual(PlaceholderTileSpritesFolder + "SPR_Tile_Furniture" + id + ".png", AssetDatabase.GetAssetPath(tile), id);
                 Assert.AreEqual(PlaceholderPixelsPerUnit, tile.pixelsPerUnit, id + " 의 타일의 1칸");
-                Assert.AreEqual(
-                    PlaceholderIconsFolder + "SPR_Icon_" + id + ".png", AssetDatabase.GetAssetPath(settings.GetFurniture(i).Icon), id);
+
+                // 아이콘은 금의자만 화풍 그림이다. 그 임시 아이콘도 남아 있다 (임시 그림끼리 겹치지 않는지 보는 검증이 전부를 견준다).
+                Sprite icon = settings.GetFurniture(i).Icon;
+                bool hasPaintedIcon = Array.IndexOf(s_paintedIconOnlyIds, id) >= 0;
+                paintedIcons += hasPaintedIcon ? 1 : 0;
+                string iconFolder = hasPaintedIcon ? PaintedIconsFolder : PlaceholderIconsFolder;
+                Assert.AreEqual(iconFolder + "SPR_Icon_" + id + ".png", AssetDatabase.GetAssetPath(icon), id + " 의 아이콘");
+                Assert.AreEqual(hasPaintedIcon ? IconSize : PlaceholderPixelsPerUnit, Mathf.RoundToInt(icon.rect.width), id + " 의 아이콘의 너비");
+                Assert.IsTrue(File.Exists(PlaceholderIconsFolder + "SPR_Icon_" + id + ".png"), id + " 의 임시 아이콘이 없다");
             }
 
             Assert.AreEqual(PlaceholderCount, seen, "임시 그림을 쓰는 가구의 수");
+            Assert.AreEqual(s_paintedIconOnlyIds.Length, paintedIcons, "아이콘만 화풍 그림인 가구의 수");
         }
 
         [Test]

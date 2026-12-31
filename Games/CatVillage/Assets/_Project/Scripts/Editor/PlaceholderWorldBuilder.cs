@@ -67,9 +67,15 @@ namespace CatGames.CatVillage.Editor
         private const float WakeHopHeight = 0.25f;
         private const float WakeHopSeconds = 0.26f;
 
-        // 정산 판의 바탕 (M10h S4): 검은 막이 걷혀 밤의 방이 보이기까지, 판을 닫은 뒤 밤이 걷히기까지의 시간 (초). 밤의 색은 BuildDaySettings 에 있다.
+        // 정산 판의 바탕 (M10h S4): 검은 막이 걷혀 밤의 방이 보이기까지, 판을 닫은 뒤 밤이 걷히기까지의 시간 (초).
         private const float NightRevealSeconds = 0.3f;
         private const float MorningSeconds = 0.4f;
+
+        // 정산 때의 밤 (M10h S8c): 방에 곱하는 푸른색 (sRGB) 과 침대 곁의 달빛 (sRGB), 달빛이 다 비치는 반지름과 밤으로 다 번지는 반지름 (침대 칸의 가운데에서, 칸).
+        private static readonly Color32 s_nightColor = new Color32(112, 130, 205, 255);
+        private static readonly Color32 s_moonColor = new Color32(168, 182, 234, 255);
+        private const float MoonInnerCells = 0.5f;
+        private const float MoonOuterCells = 2.9f;
         private const int MinutesPerHour = 60;
 
         // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한. 일꾼의 받는 상자의 검증도 쓴다.
@@ -336,7 +342,10 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_bedCoverPuff", BedCoverPuff);
             SetFloat(settings, "_wakeHopHeight", WakeHopHeight);
             SetFloat(settings, "_wakeHopSeconds", WakeHopSeconds);
-            SetColor(settings, "_nightColor", new Color32(16, 22, 52, 153));
+            SetColor(settings, "_nightColor", s_nightColor);
+            SetColor(settings, "_moonColor", s_moonColor);
+            SetFloat(settings, "_moonInnerCells", MoonInnerCells);
+            SetFloat(settings, "_moonOuterCells", MoonOuterCells);
             SetFloat(settings, "_nightRevealSeconds", NightRevealSeconds);
             SetFloat(settings, "_morningSeconds", MorningSeconds);
             SetInt(settings, "_awayDaySeconds", AwayDaySeconds);

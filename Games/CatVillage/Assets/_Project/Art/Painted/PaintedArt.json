@@ -388,6 +388,7 @@
     { "_file": "Icons/SPR_Icon_PumpkinLamp.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Icons/SPR_Icon_PineTree.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Icons/SPR_Icon_WelcomeRug.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
-    { "_file": "Icons/SPR_Icon_HomeExpansion.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
+    { "_file": "Icons/SPR_Icon_HomeExpansion.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_TrophyFurniture.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
   ]
 }

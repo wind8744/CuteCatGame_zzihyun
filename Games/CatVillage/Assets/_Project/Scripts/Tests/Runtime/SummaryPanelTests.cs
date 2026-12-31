@@ -105,10 +105,10 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Night.IsShown);
             Assert.AreEqual(0f, Night.HudAlpha, "판이 떴는데 HUD 가 보인다");
             AssertEveryHudElementIsHidden();
-            Color night = Night.GetComponent<Image>().color;
-            Assert.AreEqual(PlayModeTestHelpers.FindLoadedAsset<DaySettings>().NightColor, night);
-            Assert.Greater(night.a, 0f, "방이 어두워지지 않는다");
-            Assert.Less(night.a, 1f, "밤이 방을 다 가린다");
+
+            // 밤은 방에 곱하는 색이고 (M10h S8c) 어느 길로 잠들었든 침대 곁에 달빛이 있다. 그려진 색은 NightMoonlightTests 가 본다.
+            Assert.AreEqual(1f, Night.GetComponent<CanvasGroup>().alpha, "밤이 다 덮이지 않았다");
+            Assert.IsTrue(Night.HasMoonlight, "침대 곁에 달빛이 없다");
             Assert.IsTrue(Night.GetComponent<Image>().raycastTarget, "밤의 아래로 누름이 샌다");
             Assert.IsFalse(Player.enabled);
             AssertSummaryLayout();

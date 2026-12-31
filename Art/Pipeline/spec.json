@@ -3299,20 +3299,21 @@
       }
     },
     "furniture": {
-      "_comment": "집에 놓는 기본 가구 (M10h, make_furniture.py). material·welcome 이 고른 것이고 materials 가 재질의 시안 표다 (Q2: paint 크림 흰색 칠, walnut 호두색 나무), 집들이 깔개의 모양은 fish·yarn·flower 가운데 하나다 (Q3). 재질의 색: body 큰 면, line 안쪽 선. 붙박이 (시설 넷과 침대) 는 꿀색 나무라 놓는 가구의 큰 면에는 꿀색을 쓰지 않는다: 실내의 빛을 곱한 화면값으로 마루와 ΔE 6 이라 묻힌다. colors 는 가구마다의 파스텔이다 (분홍은 침대 이불과 문 앞 깔개의 색이라 쓰지 않는다). 깔개의 바탕 (mint, sky, lavender) 은 주인공 세 털의 큰 색과 화면값의 ΔE 15 이상이어야 하고 make_furniture.check 가 본다. 색을 바꾸면 make_furniture.py 와 make_icons.py 를 함께 다시 돌린다 (타일과 아이콘이 같은 걸음이다).",
+      "_comment": "집에 놓는 기본 가구 (M10h, make_furniture.py). material·welcome·rug 가 고른 것이고 materials 가 재질의 시안 표다 (Q2: paint 크림 칠, walnut 호두색 나무). paint 의 큰 면은 처음의 (255, 250, 238) 에서 한 톤 내렸다 (M10h 리뷰): 가게와 도감 창의 칸 (255, 251, 240) 과 같은 색이라 아이콘의 속이 비어 보였고, 방에서는 벽지·흰 털과 색차가 2–6 이었다. 지금은 창의 칸과 9, 벽지와 10, 흰 털과 14, 마루와 27 이다 (화면값). 집들이 깔개의 모양 (welcome) 은 fish_hem·fish_stitch·fish_fringe (물고기 모양의 천: 크림 단, 크림 땀, 술 달린 꼬리), fish (처음 것: 점 눈과 짙은 꼬리가 가방의 물고기 아이콘과 같았다), yarn, flower 가운데 하나다 (Q3). 깔개의 무늬 (rug) 는 border·frame·zigzag (가는 술, 둘레의 무늬), band (처음 것: 양 끝의 둥근 가닥이 사탕 포장으로 읽혔다) 가운데 하나다. 재질의 색: body 큰 면, line 안쪽 선. 붙박이 (시설 넷과 침대) 는 꿀색 나무라 놓는 가구의 큰 면에는 꿀색을 쓰지 않는다: 실내의 빛을 곱한 화면값으로 마루와 ΔE 6 이라 묻힌다. colors 는 가구마다의 파스텔이다 (분홍은 침대 이불과 문 앞 깔개의 색이라 쓰지 않는다). 깔개의 바탕 (mint, sky, lavender) 은 주인공 세 털의 큰 색과 화면값의 ΔE 15 이상이어야 하고 make_furniture.check 가 본다. 색을 바꾸면 make_furniture.py 와 make_icons.py 를 함께 다시 돌린다 (타일과 아이콘이 같은 걸음이다).",
       "material": "paint",
-      "welcome": "fish",
+      "welcome": "fish_hem",
+      "rug": "border",
       "materials": {
         "paint": {
           "body": [
-            255,
-            250,
-            238
+            246,
+            234,
+            210
           ],
           "line": [
-            230,
-            216,
-            194
+            220,
+            200,
+            168
           ]
         },
         "walnut": {

@@ -32,8 +32,9 @@ namespace CatGames.CatVillage.Editor
         /// 그 뒤의 다섯은 부엌의 재료 줄에 서는 물고기 둘과 채집물 둘과 양배추다 (M11c S20, §9 187. 임시 그림은 남아 있고 여기서 새 그림으로 바뀐다).
         /// 그 뒤의 열하나는 마지막까지 16 px 이던 씨앗 봉투 둘, 작물 둘, 물고기 셋, 채집물 넷이다 (M11c 병합 뒤. 임시 그림은 위와 같이 남아 있다).
         /// 그 뒤의 셋은 HUD 의 날씨 그림이다 (M10g S2, PlaceholderSeasons.LoadWeatherIcon. 임시 그림은 남아 있다).
-        /// 끝의 열은 기본 가구 여덟과 집들이 깔개와 집 넓히기다 (M10h. 임시 그림이 없다. PlaceholderDecor.IsPainted).
-        /// 쉰두 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
+        /// 그 뒤의 열은 기본 가구 여덟과 집들이 깔개와 집 넓히기다 (M10h. 임시 그림이 없다. PlaceholderDecor.IsPainted).
+        /// 끝의 하나는 도감 보상의 금의자다 (M10h S8c. 아이콘만 새 그림이고 놓인 타일은 임시 그림 그대로라, 임시 아이콘도 남아 있다).
+        /// 쉰세 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
         /// Hoe 와 WateringCan 은 M11 에서 아이템이 없어졌고 그림도 지웠다 (§9 178, PaintedArtBuilder.CreateRetiredFiles).
         /// </summary>
         internal static string[] Names()
@@ -48,6 +49,7 @@ namespace CatGames.CatVillage.Editor
                 "WeatherClear", "WeatherRain", "WeatherSnow",
                 "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree", "WelcomeRug",
                 PlaceholderDecor.ExpansionIconName,
+                "TrophyFurniture",
             };
         }
 

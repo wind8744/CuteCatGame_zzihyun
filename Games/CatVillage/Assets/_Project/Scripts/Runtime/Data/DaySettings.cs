@@ -28,8 +28,14 @@ namespace CatGames.CatVillage.Data
         [SerializeField, Min(0.05f)] private float _wakeHopSeconds = 0.26f;
 
         [Header("Summary")]
-        [Tooltip("Drawn over the room while the day summary is open. Alpha is how dark the night is; it blends in linear space, so it looks lighter than the number suggests.")]
-        [SerializeField] private Color _nightColor = new Color(0.06f, 0.09f, 0.2f, 0.6f);
+        [Tooltip("Multiplied into the room while the day summary is open (sRGB; the multiply runs in linear space). Alpha is not used.")]
+        [SerializeField] private Color _nightColor = new Color(0.44f, 0.51f, 0.8f, 1f);
+        [Tooltip("The same multiply right by the bed: a pool of moonlight, so the sleeping cat stays readable. Alpha is not used.")]
+        [SerializeField] private Color _moonColor = new Color(0.66f, 0.71f, 0.92f, 1f);
+        [Tooltip("Cells from the centre of the bed cell that get the full moonlight.")]
+        [SerializeField, Min(0f)] private float _moonInnerCells = 0.5f;
+        [Tooltip("Cells from the centre of the bed cell where the moonlight has faded into the night. Not less than the inner radius.")]
+        [SerializeField, Min(0f)] private float _moonOuterCells = 2.9f;
         [Tooltip("Seconds from full black to the night room, before the summary appears.")]
         [SerializeField, Min(0f)] private float _nightRevealSeconds = 0.3f;
         [Tooltip("Seconds the night takes to lift after the summary is closed.")]
@@ -81,8 +87,17 @@ namespace CatGames.CatVillage.Data
         /// <summary>깨어난 고양이가 통 튀는 시간 (초).</summary>
         public float WakeHopSeconds => _wakeHopSeconds;
 
-        /// <summary>정산 판이 떠 있는 동안 방을 덮는 밤의 색. 알파가 어둠의 짙기다.</summary>
+        /// <summary>정산 판이 떠 있는 동안 방에 곱하는 밤의 색 (sRGB). 침대에서 먼 곳의 색이다. 알파는 쓰지 않는다.</summary>
         public Color NightColor => _nightColor;
+
+        /// <summary>침대 곁에 곱하는 달빛의 색 (sRGB). 밤의 색보다 밝아 자는 고양이가 침대와 갈린다. 알파는 쓰지 않는다.</summary>
+        public Color MoonColor => _moonColor;
+
+        /// <summary>달빛이 다 비치는 반지름 (침대 칸의 가운데에서, 칸).</summary>
+        public float MoonInnerCells => _moonInnerCells;
+
+        /// <summary>달빛이 밤의 색으로 다 번지는 반지름 (침대 칸의 가운데에서, 칸). 안쪽 반지름보다 작지 않다.</summary>
+        public float MoonOuterCells => Mathf.Max(_moonOuterCells, _moonInnerCells);
 
         /// <summary>날을 넘긴 뒤 검은 막이 걷혀 밤의 방이 보이기까지의 시간 (초). 그 뒤에 정산 판이 뜬다.</summary>
         public float NightRevealSeconds => _nightRevealSeconds;

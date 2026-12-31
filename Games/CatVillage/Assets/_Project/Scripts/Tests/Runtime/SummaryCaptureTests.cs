@@ -59,6 +59,7 @@ namespace CatGames.CatVillage.Tests
                 Player.GetComponent<CatStateDriver>().SetPictureHidden(true);
                 bed.SleepSpot.Show(bed.SleepSpot.Cat.sprite, false);
                 Night.Show();
+                Night.LightBed(bed.transform.position);
                 string prefix = screen.x + (isMirrored ? "-left" : "-right") + "-home" + level + "-" + locale + "-";
                 foreach (KeyValuePair<string, DaySummary> summary in Summaries(GameText.CurrentTable()))
                 {

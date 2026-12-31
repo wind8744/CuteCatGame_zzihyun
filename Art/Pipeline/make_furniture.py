@@ -5,7 +5,7 @@
 다시 굽는다 (make_icons.furniture_icon). 그림과 아이콘이 어긋날 수 없다.
 
   python make_furniture.py --out DIR                              # 고른 재질과 깔개로 타일 아홉 장
-  python make_furniture.py --out DIR --material walnut --welcome yarn   # 시안 (게임 폴더에는 쓰지 않는다)
+  python make_furniture.py --out DIR --material walnut --welcome yarn --rug frame   # 시안 (게임 폴더에는 쓰지 않는다)
   python make_furniture.py --check                                # 규칙만 본다 (파일을 쓰지 않는다)
 
 게임 폴더는 Painted/Village 이고 PaintedArt.json 에 줄이 있다. 실수로 시안을 들이지 않게 --out 을 꼭 준다.
@@ -17,6 +17,9 @@
   x 14–86 은 붙박이 시설의 몸 폭 (make_home.STATION_SPAN) 과 같은 수다: 옆 칸을 감싼 꺾쇠의 획이 이웃 칸으로 0.14 칸까지 들어온다.
 - 깔린 것 (깔개 둘): 위에서 본 그림이고 그림자가 없다. 칸의 가운데에 두고 x 10–90 까지 쓴다.
 가구는 가구 층 (타일맵, 정렬 4) 에 그려져 늘 고양이 아래다. 그림이 제 칸을 넘지 않아 고양이와 앞뒤가 어긋나는 자리가 없다 (설계 §4.2).
+
+깔개 둘은 M10h 리뷰 뒤에 다시 그렸다 (시안은 RUGS, WELCOME 에 남아 있다). 집들이 깔개는 가방의 물고기 아이콘과 갈리는지를 check 가 본다 (check_against_fish).
+도감의 보상 아이콘 (TROPHY_ICONS) 도 여기의 걸음으로 그린다: 타일은 없고 make_icons 가 아이콘만 굽는다.
 """
 import argparse
 import collections
@@ -27,6 +30,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 import make_atelier as at
 import make_home as mh
@@ -48,6 +52,14 @@ BIG_SHARE = 0.10             # 그림의 이만큼을 넘게 차지하는 색이
 # 기준은 M10g 에서 실루엣으로 갈린다고 본 붙박이 시설들이다: 책장·화덕이 0.88, 책장·일감 판이 0.82 다. 가구는 그보다 덜 겹치게 한다.
 SILHOUETTE_MAX = 0.85
 VISIBLE_ALPHA = 8            # 보인다고 치는 알파 (게임의 들여오기와 같다)
+# 집들이 깔개 (물고기 모양) 와 가방의 진짜 물고기 아이콘을 가르는 표시 둘 (M10h 리뷰: 가방에서 물고기와 구별되지 않았다).
+# 모양과 하늘색은 고른 것이라 실루엣과 색으로는 벌어지지 않는다 (피라미·빙어의 큰 색과 ΔE 10 안팎, 아이콘의 IoU 0.6–0.75). 그래서 속의 표시를 잰다.
+FISH_ICONS = ("Minnow", "Smelt", "Trout", "Carp", "Catfish")
+EYE_MAX = 8                  # 깔개의 아이콘 속 어두운 점 (눈) 의 넓이 (128² 의 px) 의 위 한도. 물고기 다섯은 32–45 다
+EYE_FISH_MIN = 20            # 물고기 아이콘의 눈은 이보다 넓다 (재는 법이 물고기를 알아보는지 함께 본다)
+RIM_PX = 9                   # 가장자리의 고리: 겉선 안쪽 면의 바깥 9 px (128² 에서)
+RIM_CREAM_MIN = 0.12         # 고리를 여덟 방향으로 나눈 조각마다 크림색 (바느질의 땀이나 단) 이 차지하는 몫의 아래 한도. 물고기는 0 이다
+RIM_FISH_MAX = 0.05
 
 SHADOW = (122, 84, 52)       # 발밑 그림자의 색 (마루보다 짙은 갈색) 과 알파. 겉선이 없는 납작한 타원 하나다
 SHADOW_ALPHA = 0.30
@@ -100,6 +112,55 @@ def ring(d, cx, cy, rx, ry, color, width):
     d.ellipse(at.S(cx - rx, cy - ry, cx + rx, cy + ry), outline=color, width=int(round(width * at.SS)))
 
 
+def inset(mask_fn, px):
+    """도형 mask_fn 을 px (게임 px) 만큼 안으로 줄인 L 판 (4배). 천의 단 (가장자리의 띠) 안쪽 면을 칠할 때 쓴다: d.bitmap((0, 0), 판, fill=색)."""
+    im = Image.new("L", (CELL * at.SS, CELL * at.SS), 0)
+    mask_fn(ImageDraw.Draw(im))
+    r = int(round(px * at.SS))
+    yy, xx = np.ogrid[-r:r + 1, -r:r + 1]
+    return Image.fromarray(ndimage.grey_erosion(np.asarray(im), footprint=(xx * xx + yy * yy) <= r * r))
+
+
+def dashes(d, pts, color, width, on, off, closed=False):
+    """pts 를 따라가는 끊긴 선 (바느질의 땀): on px 긋고 off px 띈다. 땀의 끝은 둥글다. 닫힌 길은 땀의 수를 정수로 맞춰 이음매가 없다."""
+    pts = [tuple(p) for p in pts] + ([tuple(pts[0])] if closed else [])
+    seg = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
+    total = sum(seg)
+    n = max(1, int(round(total / (on + off))) if closed else int((total + off) // (on + off)))
+    pitch = total / n if closed else on + off
+    start = 0.0 if closed else (total - (n * (on + off) - off)) / 2
+
+    def at_length(t):
+        for (a, b), length in zip(zip(pts, pts[1:]), seg):
+            if t <= length or (a, b) == (pts[-2], pts[-1]):
+                k = 0.0 if length == 0 else min(1.0, t / length)
+                return a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k
+            t -= length
+
+    for i in range(n):
+        t0 = start + i * pitch
+        stitch = [at_length(t0 + on * k / 4) for k in range(5)]
+        at.line(d, stitch, color, width)
+        for x, y in (stitch[0], stitch[-1]):
+            at.dot(d, x, y, width / 2, color)
+
+
+THREAD, THREAD_EDGE = 2.0, 0.85  # 술 한 가닥의 굵기와 그 둘레의 가는 겉선
+
+
+def strands(p, ends, color):
+    """가는 술 가닥들: ends 는 [((x0, y0), (x1, y1))] 이고 끝이 둥글다. 실마다 굵은 겉선을 두르면 서로 붙어 덩어리가 되므로
+    겉선 색의 조금 굵은 선 위에 실을 얹는다 (겉선 없이 그린다). 몸보다 먼저 그려 밑동이 몸 아래로 들어가게 한다."""
+    def lines(width, fill):
+        def draw(d):
+            for a, b in ends:
+                d.line(at.S(*a, *b), fill=fill, width=int(round(width * at.SS)))
+                for x, y in (a, b):
+                    d.ellipse(at.S(x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=fill)
+        return draw
+    p.shape(lines(THREAD + 2 * THREAD_EDGE, 255), EYE, lines(THREAD, color), outline=False)
+
+
 # 도형의 맨 아래 (그 아래 겉선 3.5 px 의 끝이 y 88 이다). Painter.base 와 같이 4배 판의 한 px 를 던다.
 def _base():
     return BOX[3] - mv.load_spec()["village"].get("outline_px", 3.5) - 1 / at.SS
@@ -107,21 +168,22 @@ def _base():
 
 # ---------- 선 가구 여섯과 쿠션 ----------
 
-def chair(c, m):
-    """의자: 둥근 등받이 (가운데가 뚫렸다) 의 좁고 높은 모양. 방석이 하늘색이다. 아홉 가운데 가장 좁다."""
-    b = _base()
+def chair(c, m, lift=0.0):
+    """의자: 둥근 등받이 (가운데가 뚫렸다) 의 좁고 높은 모양. 방석이 하늘색이다. 아홉 가운데 가장 좁다.
+    lift 는 그림을 통째로 올리는 px 다 (받침대 위의 금빛 의자, trophy_chair)."""
+    b = _base() - lift
     body, line = _c(m["body"]), _c(m["line"])
 
     def back(d):
-        d.rounded_rectangle(at.S(30, 19.5, 70, 64), radius=17 * at.SS, fill=255)
-        d.rounded_rectangle(at.S(38.5, 28.5, 61.5, 46.5), radius=8 * at.SS, fill=0)
+        d.rounded_rectangle(at.S(30, 19.5 - lift, 70, 64 - lift), radius=17 * at.SS, fill=255)
+        d.rounded_rectangle(at.S(38.5, 28.5 - lift, 61.5, 46.5 - lift), radius=8 * at.SS, fill=0)
 
     def steps(p):
         p.shape(back, body)
         for x in (30, 63):                                                   # 앞다리
-            p.shape(at.rect(x, 62, x + 7, b, 2.5), body)
-        p.shape(at.rect(27.5, 57, 72.5, 67.5, 3.5), body, lambda d: at.line(d, [(32, 64), (68, 64)], line))
-        p.shape(at.rect(29, 49.5, 71, 61, 5.5), _c(c["sky"]), lambda d: at.line(d, [(35, 57.5), (65, 57.5)], _c(c["sky_line"])))
+            p.shape(at.rect(x, 62 - lift, x + 7, b, 2.5), body)
+        p.shape(at.rect(27.5, 57 - lift, 72.5, 67.5 - lift, 3.5), body, lambda d: at.line(d, [(32, 64 - lift), (68, 64 - lift)], line))
+        p.shape(at.rect(29, 49.5 - lift, 71, 61 - lift, 5.5), _c(c["sky"]), lambda d: at.line(d, [(35, 57.5 - lift), (65, 57.5 - lift)], _c(c["sky_line"])))
     return (steps,)
 
 
@@ -313,7 +375,7 @@ def pine_tree(c, m):
 # ---------- 깔린 것: 깔개와 집들이 깔개 ----------
 
 def rug(c, m):
-    """깔개: 모서리가 둥근 긴 네모. 민트 바탕에 크림 띠 둘과 가운데의 크림 마름모, 짧은 두 변에 올이 갈린 크림 술. 위에서 본 그림이다.
+    """깔개 (처음 것, 시안으로 남긴다): 모서리가 둥근 긴 네모. 민트 바탕에 크림 띠 둘과 가운데의 크림 마름모, 짧은 두 변에 올이 갈린 크림 술. 위에서 본 그림이다.
     처음의 타원은 술을 달아도 접시나 사탕으로 읽혔다 (S1). 곧은 변에 붙은 술과 가로지르는 띠, 짠 무늬의 마름모가 "짠 깔개" 를 말한다.
     술은 끝이 둥근 가닥 넷의 띠 하나이고, 가닥 사이는 겉선 색의 금이 가른다 (가닥마다 겉선을 두르면 서로 붙어 덩어리가 된다)."""
     x0, x1, y0, y1 = 23.5, 76.5, 30.5, 69.5
@@ -352,8 +414,186 @@ def rug(c, m):
     return (steps,)
 
 
+RUG_BODY = (19.5, 23.5, 80.5, 76.5)   # 짠 깔개의 몸 (겉선까지 68 × 60: 띠가 아니라 깔개의 비례). 술까지 79 px
+RUG_REACH = 5.6                      # 술이 몸의 겉선 밖으로 나오는 길이
+
+
+def _fringe(p, ends_x, y0, y1, color, reach=RUG_REACH):
+    """곧은 변에 달린 가는 술: ends_x 는 [(변의 x, 방향 ±1)], 변의 y0–y1 을 실 가닥이 빈틈없이 채운다.
+    둥글게 부푼 가닥 넷은 사탕 포장의 주름으로 읽혔고 (M10h 리뷰), 틈을 두고 선 가닥은 부품의 다리로 읽혔다: 서로 닿게 촘촘히 세운다."""
+    ow = mv.load_spec()["village"].get("outline_px", 3.5)
+    pitch = THREAD + 2 * THREAD_EDGE
+    count = int(round((y1 - y0) / pitch))
+    ys = np.linspace(y0 + pitch / 2, y1 - pitch / 2, count)
+    strands(p, [((x - s * 2, y), (x + s * (ow + reach - THREAD / 2 - THREAD_EDGE), y)) for x, s in ends_x for y in ys], color)
+
+
+def _rug_fringe(p, cream):
+    x0, y0, x1, y1 = RUG_BODY
+    _fringe(p, ((x0, -1), (x1, 1)), y0 + 1.5, y1 - 1.5, cream)
+
+
+def _rug_frame(d, color, gap, width, radius=3.0):
+    """몸의 둘레를 따라 도는 띠 (몸의 변에서 gap 만큼 안): 고양이가 가운데를 덮어도 가장자리에 남는 무늬다."""
+    x0, y0, x1, y1 = RUG_BODY
+    d.rounded_rectangle(at.S(x0 + gap, y0 + gap, x1 - gap, y1 - gap), radius=radius * at.SS, outline=color, width=int(round(width * at.SS)))
+
+
+def _diamond(d, cx, cy, half_w, half_h, color):
+    fill_poly(d, [(cx, cy - half_h), (cx + half_w, cy), (cx, cy + half_h), (cx - half_w, cy)], color)
+
+
+def rug_frame(c, m):
+    """깔개 (가): 민트 바탕, 둘레를 도는 크림 띠 하나, 가운데의 크림 마름모. 짧은 두 변에 가는 술."""
+    mint, cream = _c(c["mint"]), _c(c["cream"])
+
+    def weave(d):
+        _rug_frame(d, cream, 5.2, 3.0)
+        _diamond(d, 50, 50, 13.5, 10.5, cream)
+        _diamond(d, 50, 50, 7.0, 5.4, mint)
+
+    def steps(p):
+        _rug_fringe(p, cream)
+        p.shape(at.rect(*RUG_BODY, 6), mint, weave)
+    return (steps,)
+
+
+def rug_border(c, m):
+    """깔개 (나): 짙은 민트의 넓은 테두리에 크림 구슬 무늬가 돌고, 그 안의 밝은 민트 마당에 크림 마름모. 짧은 두 변에 가는 술."""
+    mint, cream, deep = _c(c["mint"]), _c(c["cream"]), _c(c["mint_line"])
+    x0, y0, x1, y1 = RUG_BODY
+    band = 8.4
+
+    def weave(d):
+        d.rounded_rectangle(at.S(x0 + band, y0 + band, x1 - band, y1 - band), radius=2.5 * at.SS, fill=mint)
+        _rug_frame(d, cream, band - 1.1, 2.2, 3.2)
+        mid = band / 2 - 0.4
+        for x in np.linspace(x0 + mid + 4.6, x1 - mid - 4.6, 7):               # 긴 두 변의 구슬
+            for y in (y0 + mid, y1 - mid):
+                at.dot(d, x, y, 1.75, cream)
+        for y in np.linspace(y0 + mid + 6.5, y1 - mid - 6.5, 4):               # 짧은 두 변의 구슬
+            for x in (x0 + mid, x1 - mid):
+                at.dot(d, x, y, 1.75, cream)
+        _diamond(d, 50, 50, 11.5, 9.0, cream)
+        _diamond(d, 50, 50, 5.6, 4.4, mint)
+
+    def steps(p):
+        _rug_fringe(p, cream)
+        p.shape(at.rect(*RUG_BODY, 6), deep, weave)
+    return (steps,)
+
+
+def rug_zigzag(c, m):
+    """깔개 (다): 민트 바탕, 긴 두 변을 따라 크림 톱니 띠, 짧은 두 변 안쪽에 크림 줄 하나씩, 가운데의 마름모. 짧은 두 변에 가는 술."""
+    mint, cream = _c(c["mint"]), _c(c["cream"])
+    x0, y0, x1, y1 = RUG_BODY
+
+    def weave(d):
+        teeth, depth = 8, 6.4
+        xs = np.linspace(x0 + 4, x1 - 4, teeth + 1)
+        for y, s in ((y0, 1), (y1, -1)):
+            for a, b in zip(xs, xs[1:]):
+                fill_poly(d, [(a, y), (b, y), ((a + b) / 2, y + s * depth)], cream)
+            at.band(d, x0, min(y, y + s * 1.6), x1, max(y, y + s * 1.6), cream)
+        for x in (x0 + 6.5, x1 - 6.5):
+            at.band(d, x - 1.5, y0, x + 1.5, y1, cream)
+        _diamond(d, 50, 50, 12.5, 9.5, cream)
+        _diamond(d, 50, 50, 6.4, 4.8, mint)
+
+    def steps(p):
+        _rug_fringe(p, cream)
+        p.shape(at.rect(*RUG_BODY, 6), mint, weave)
+    return (steps,)
+
+
+RUGS = {"band": rug, "frame": rug_frame, "border": rug_border, "zigzag": rug_zigzag}
+
+
+# 집들이 깔개의 물고기 (새 시안 셋이 함께 쓰는 틀): 타원 몸과 꼬리. 눈은 점이 아니라 단추다 (점 눈은 가방의 진짜 물고기와 같았다, M10h 리뷰).
+FISH_BODY = (44, 50, 29.5, 19.5)     # cx, cy, rx, ry
+FISH_TAIL = ((68, 50), (85.5, 32.5), (80.5, 50), (85.5, 67.5))
+FISH_STRIPES = ((43, 6.5), (57, 5.5))
+
+
+def _fish_stripes(d, color, x_shift=0.0):
+    cx, cy, rx, ry = FISH_BODY
+    for x, w in FISH_STRIPES:                                                # 크림 줄 (몸의 둥근 결을 따라 휜다)
+        at.line(d, curve((x + x_shift, cy - ry - 2), (x + x_shift + 6.5, cy), (x + x_shift, cy + ry + 2), 18), color, w)
+
+
+def _fish_button(d, x, y, face, rim):
+    """단추 눈: 크림 단추에 가는 테와 구멍 둘."""
+    at.dot(d, x, y, 4.3, rim)
+    at.dot(d, x, y, 3.0, face)
+    for dx in (-1.15, 1.15):
+        at.dot(d, x + dx, y, 0.8, rim)
+
+
+def _fish_tail_stitch(d, color, width, on, off):
+    for s in (-1, 1):
+        dashes(d, [(73.6, 50 + s * 3.2), (82.6, 50 + s * 12.4)], color, width, on, off)
+
+
+def welcome_fish_stitch(c, m):
+    """집들이 깔개 (가): 물고기 모양의 천. 꼬리도 몸과 같은 하늘색 천이고, 가장자리를 따라 또렷한 크림 땀이 돈다. 눈은 단추."""
+    sky, cream, dark = _c(c["sky"]), _c(c["cream"]), _c(c["sky_line"])
+    cx, cy, rx, ry = FISH_BODY
+
+    def marks(d):
+        _fish_stripes(d, cream)
+        dashes(d, oval_points(cx, cy, rx - 4.8, ry - 4.8, 0, 96), cream, 2.6, 4.4, 3.6, closed=True)
+        _fish_button(d, 25.5, 45.5, cream, dark)
+
+    def steps(p):
+        p.shape(at.poly(*FISH_TAIL), sky, lambda d: _fish_tail_stitch(d, cream, 2.6, 4.4, 3.6))
+        p.shape(at.oval(cx, cy, rx, ry), sky, marks)
+    return (steps,)
+
+
+def welcome_fish_hem(c, m):
+    """집들이 깔개 (나): 물고기 모양의 천에 크림색 단을 둘렀다. 단 위로 하늘색 땀이 돌고, 꼬리는 같은 하늘색 천에 크림 땀이다. 눈은 단추."""
+    sky, cream, dark = _c(c["sky"]), _c(c["cream"]), _c(c["sky_line"])
+    cx, cy, rx, ry = FISH_BODY
+    hem = 4.8
+
+    def marks(d):
+        d.ellipse(at.S(cx - rx + hem, cy - ry + hem, cx + rx - hem, cy + ry - hem), fill=sky)
+        _fish_stripes(d, cream)
+        dashes(d, oval_points(cx, cy, rx - hem / 2, ry - hem / 2, 0, 96), dark, 1.7, 3.2, 3.0, closed=True)
+        _fish_button(d, 26.5, 45.5, cream, dark)
+
+    def steps(p):
+        p.shape(at.poly(*FISH_TAIL), sky, lambda d: _fish_tail_stitch(d, cream, 2.6, 4.4, 3.6))
+        p.shape(at.oval(cx, cy, rx, ry), cream, marks)
+    return (steps,)
+
+
+def welcome_fish_fringe(c, m):
+    """집들이 깔개 (다): 크림색 단을 두른 물고기 모양의 천. 꼬리는 부채꼴이고 그 끝에 깔개의 술이 달렸다. 눈은 단추."""
+    sky, cream, dark = _c(c["sky"]), _c(c["cream"]), _c(c["sky_line"])
+    cx, cy, rx, ry = 42.5, 50, 28.5, 19.5
+    hem = 4.8
+    fan = ((63, 50), (79.5, 33), (79.5, 67))
+
+    def marks(d):
+        d.ellipse(at.S(cx - rx + hem, cy - ry + hem, cx + rx - hem, cy + ry - hem), fill=sky)
+        _fish_stripes(d, cream, -1.5)
+        dashes(d, oval_points(cx, cy, rx - hem / 2, ry - hem / 2, 0, 96), dark, 1.7, 3.2, 3.0, closed=True)
+        _fish_button(d, 25.0, 45.5, cream, dark)
+
+    def tail(d):
+        at.band(d, 74.6, 0, 100, 100, cream)                                 # 꼬리 끝의 크림 단
+
+    def steps(p):
+        _fringe(p, ((79.5, 1),), 34.4, 65.6, cream)
+        p.shape(at.poly(*fan), sky, tail)
+        p.shape(at.oval(cx, cy, rx, ry), cream, marks)
+    return (steps,)
+
+
 def welcome_fish(c, m):
-    """집들이 깔개 (가): 물고기 모양. 하늘색 몸에 크림 줄 둘, 가장자리를 따라 박음질. 위에서 본 그림이다."""
+    """집들이 깔개 (처음 것, 시안으로 남긴다): 물고기 모양. 하늘색 몸에 크림 줄 둘, 가장자리를 따라 박음질. 위에서 본 그림이다.
+    점 눈과 짙은 꼬리가 가방의 진짜 물고기 아이콘과 같아 구별되지 않았다 (M10h 리뷰)."""
     sky, cream, dark = _c(c["sky"]), _c(c["cream"]), _c(c["sky_line"])
     cx, cy, rx, ry = 44, 50, 29.5, 19.5
 
@@ -421,7 +661,37 @@ def welcome_flower(c, m):
     return (steps,)
 
 
-WELCOME = {"fish": welcome_fish, "yarn": welcome_yarn, "flower": welcome_flower}
+# ---------- 도감의 보상 ----------
+
+GOLD = (255, 208, 88)        # 소나무의 별과 같은 금색
+GOLD_LINE = (234, 168, 56)
+
+
+def trophy_chair(c, m):
+    """도감 가구 탭의 보상 (TrophyFurniture) 의 아이콘: 두 단의 나무 받침대 위에 금빛으로 칠한 의자. 의자의 걸음을 그대로 올려 쓴다.
+    받침대는 재질 표의 호두색 나무다. 아이콘만 굽는다 (칸의 상자를 넘으므로 타일로는 쓰지 않는다)."""
+    wood = furniture_spec()["materials"]["walnut"]
+    plinth, grain = _c(wood["body"]), _c(wood["line"])
+    lift = 15.0
+    top = _base() - lift + 1.0
+
+    def steps(p):
+        p.shape(at.rect(13, top + 8.5, 87, top + 20, 3), plinth, lambda d: at.line(d, [(20, top + 14.6), (80, top + 14.6)], grain))
+        p.shape(at.rect(22, top, 78, top + 10, 3), plinth)
+    return (steps,) + chair(c, {"body": GOLD, "line": GOLD_LINE}, lift)
+
+
+# 도감의 보상 가운데 화풍 아이콘이 있는 것 (아이템 id → 그리는 함수). make_icons 가 SPR_Icon_<id>.png 로 굽는다.
+TROPHY_ICONS = {"TrophyFurniture": trophy_chair}
+
+
+def trophy_steps(name):
+    f = furniture_spec()
+    return TROPHY_ICONS[name](f["colors"], f["materials"][f["material"]])
+
+
+WELCOME = {"fish": welcome_fish, "fish_stitch": welcome_fish_stitch, "fish_hem": welcome_fish_hem, "fish_fringe": welcome_fish_fringe,
+           "yarn": welcome_yarn, "flower": welcome_flower}
 
 # 게임의 가구 id → (그리는 함수, 깔린 것인가). 차례는 가구 표 (PlaceholderDecor) 와 같다. WelcomeRug 는 spec 의 welcome 이 고른 모양이다.
 STANDING = {"Chair": chair, "Table": table, "PlantPot": plant_pot, "CatnipPillow": catnip_pillow, "FishTank": fish_tank,
@@ -431,14 +701,14 @@ IDS = ("Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "Pumpkin
 TILE_PREFIX = "SPR_Tile_Furniture"
 
 
-def steps_of(name, material=None, welcome=None):
-    """그 가구를 그리는 걸음. material·welcome 을 주지 않으면 spec 이 고른 것이다. 좌표는 100² 캔버스의 게임 px."""
+def steps_of(name, material=None, welcome=None, rug=None):
+    """그 가구를 그리는 걸음. material·welcome·rug 를 주지 않으면 spec 이 고른 것이다. 좌표는 100² 캔버스의 게임 px."""
     f = furniture_spec()
     c, m = f["colors"], f["materials"][material or f["material"]]
     if name == "WelcomeRug":
         return WELCOME[welcome or f["welcome"]](c, m)
     if name == "Rug":
-        return rug(c, m)
+        return RUGS[rug or f["rug"]](c, m)
     return STANDING[name](c, m)
 
 
@@ -449,9 +719,9 @@ def paint(steps, outline=None, view=None, size=CELL):
     return p
 
 
-def tile(name, material=None, welcome=None, shadow=True):
+def tile(name, material=None, welcome=None, shadow=True, rug=None):
     """칸에 놓이는 타일 100² (RGBA). 선 가구는 발밑에 옅은 그림자 타원 하나를 깐다 (겉선 없음, 반투명)."""
-    p = paint(steps_of(name, material, welcome))
+    p = paint(steps_of(name, material, welcome, rug))
     arr = p.finish()
     if name in FLAT or not shadow:
         return arr
@@ -518,6 +788,59 @@ def overlap(a, b):
     return float((canvas[0] & canvas[1]).sum() / (canvas[0] | canvas[1]).sum())
 
 
+def cloth_cues(icon):
+    """아이콘 (128² RGBA) 에서 물고기와 천을 가르는 두 값: (속의 어두운 점의 넓이, 가장자리 고리의 여덟 조각 가운데 크림색 몫이 가장 작은 조각의 몫).
+    어두운 점은 바깥 겉선에 이어지지 않은 겉선 색의 덩어리 (눈) 다. 고리는 겉선 안쪽 면의 바깥 RIM_PX 다."""
+    shape = icon[..., 3] >= 128
+    rgb = icon[..., :3].astype(int)
+    dark = shape & (rgb.sum(2) < 150)
+    lab, count = ndimage.label(dark)
+    outer = set(np.unique(lab[ndimage.binary_dilation(~shape) & shape])) - {0}
+    eye = max((int((lab == i).sum()) for i in range(1, count + 1) if i not in outer), default=0)
+    face = ndimage.binary_fill_holes(shape & ~dark) & ~(dark & np.isin(lab, list(outer)))
+    depth = ndimage.distance_transform_edt(face)
+    ring = (depth > 0) & (depth <= RIM_PX)
+    cream = (np.abs(rgb - np.array(furniture_spec()["colors"]["cream"])).max(2) <= 10)
+    ys, xs = np.where(shape)
+    yy, xx = np.mgrid[0:icon.shape[0], 0:icon.shape[1]]
+    angle = (np.degrees(np.arctan2(yy - ys.mean(), xx - xs.mean())) + 360) % 360
+    shares = []
+    for k in range(8):
+        piece = ring & (angle >= k * 45) & (angle < (k + 1) * 45)
+        if piece.sum() > 20:
+            shares.append(float(cream[piece].mean()))
+    return eye, min(shares, default=0.0)
+
+
+def check_against_fish(problems):
+    """집들이 깔개의 아이콘을 가방의 물고기 아이콘 다섯과 견준다. 잰 값 {"eye", "rim", "silhouette": (IoU, 물고기), "color": (ΔE, 물고기)}.
+    막는 것은 속의 표시 둘 (눈 점이 없다, 가장자리를 크림색이 돈다) 과 실루엣의 한도다. 큰 색의 ΔE 는 적기만 한다 (하늘색은 고른 색이다)."""
+    import make_icons as mi                                              # make_icons 가 이 파일을 읽으므로 쓸 때 부른다
+    icon = mi.furniture_icon(steps_of("WelcomeRug"))
+    eye, rim = cloth_cues(icon)
+    if eye > EYE_MAX:
+        problems.append(f"WelcomeRug: 아이콘 속에 물고기의 눈 같은 어두운 점이 있다 (넓이 {eye} > {EYE_MAX})")
+    if rim < RIM_CREAM_MIN:
+        problems.append(f"WelcomeRug: 가장자리를 도는 크림색 (땀·단) 이 끊긴 곳이 있다 (가장 적은 조각 {rim:.2f} < {RIM_CREAM_MIN})")
+    base = big_colors(icon)[0][0]
+    shape = silhouette(icon)
+    worst_shape, worst_color = None, None
+    for name in FISH_ICONS:
+        fish = mi.icon(mi.drawing(name)())
+        fish_eye, fish_rim = cloth_cues(fish)
+        if fish_eye < EYE_FISH_MIN or fish_rim > RIM_FISH_MAX:
+            problems.append(f"WelcomeRug: 재는 법이 물고기 {name} 을 알아보지 못한다 (눈 {fish_eye}, 가장자리 {fish_rim:.2f}). 한도를 다시 잡는다")
+        iou = overlap(shape, silhouette(fish))
+        if worst_shape is None or iou > worst_shape[0]:
+            worst_shape = (iou, name)
+        de = min(mh.delta_e(base, color) for color, _ in big_colors(fish))
+        if worst_color is None or de < worst_color[0]:
+            worst_color = (de, name)
+    if worst_shape[0] > SILHOUETTE_MAX:
+        problems.append(f"WelcomeRug: 아이콘의 실루엣이 물고기 {worst_shape[1]} 과 너무 겹친다 (IoU {worst_shape[0]:.2f} > {SILHOUETTE_MAX})")
+    return {"eye": eye, "rim": rim, "silhouette": worst_shape, "color": worst_color}
+
+
 def check(tiles, floor):
     """설계 §2 의 2: 상자, 마루와의 색차, 깔개와 털의 색차, 실루엣. 어기면 멈춘다. 잰 값을 돌려준다 {이름: {...}}."""
     report, problems = {}, []
@@ -571,20 +894,22 @@ def check(tiles, floor):
         report[a]["silhouette"] = worst
         if worst[0] > SILHOUETTE_MAX:
             problems.append(f"{a}: 실루엣이 {worst[1]} 과 너무 겹친다 (IoU {worst[0]:.2f} > {SILHOUETTE_MAX})")
+    if "WelcomeRug" in report:
+        report["WelcomeRug"]["fish"] = check_against_fish(problems)
     if problems:
         raise ValueError("가구의 그림이 규칙을 어긴다:\n  " + "\n  ".join(problems))
     return report
 
 
-def pieces(material=None, welcome=None):
-    """{이름: RGBA 타일}. material·welcome 을 주지 않으면 spec 이 고른 것이다."""
-    return {TILE_PREFIX + name: tile(name, material, welcome) for name in IDS}
+def pieces(material=None, welcome=None, rug=None):
+    """{이름: RGBA 타일}. material·welcome·rug 를 주지 않으면 spec 이 고른 것이다."""
+    return {TILE_PREFIX + name: tile(name, material, welcome, rug=rug) for name in IDS}
 
 
-def build(out_dir, material=None, welcome=None):
+def build(out_dir, material=None, welcome=None, rug=None):
     f = furniture_spec()
-    tiles = pieces(material, welcome)
-    chosen = (material or f["material"]) == f["material"] and (welcome or f["welcome"]) == f["welcome"]
+    tiles = pieces(material, welcome, rug)
+    chosen = (material or f["material"]) == f["material"] and (welcome or f["welcome"]) == f["welcome"] and (rug or f["rug"]) == f["rug"]
     report = None
     if chosen:                                                               # 시안의 재질·모양은 막지 않는다
         floor = mh.home_spec()["interiors"][mh.home_spec()["interior"]]["floor"]
@@ -602,6 +927,10 @@ def print_report(report):
         fur = f"{row['fur'][0]:5.1f}" if "fur" in row else "    –"
         floor = f"{row['floor'][0]:5.1f}" if row["floor"] else "    –"
         print(f"{name:14s}  {str(row['box']):24s}  {row['size'][0]:3d}×{row['size'][1]:<3d}  {floor}       {fur}     {row['silhouette'][1]} {row['silhouette'][0]:.2f}")
+    fish = report.get("WelcomeRug", {}).get("fish")
+    if fish:
+        print(f"집들이 깔개의 아이콘과 물고기 아이콘 다섯: 속의 어두운 점 {fish['eye']} (한도 {EYE_MAX}), 가장자리의 크림 {fish['rim']:.2f} (한도 {RIM_CREAM_MIN}), "
+              f"가장 겹치는 실루엣 {fish['silhouette'][1]} {fish['silhouette'][0]:.2f}, 가장 가까운 큰 색 {fish['color'][1]} ΔE {fish['color'][0]:.1f}")
 
 
 def main(argv=None):
@@ -610,10 +939,11 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="파일을 쓰지 않고 규칙만 본다")
     ap.add_argument("--material", help="재질 (spec 의 village.furniture.materials). 없으면 고른 것")
     ap.add_argument("--welcome", choices=sorted(WELCOME), help="집들이 깔개의 모양. 없으면 고른 것")
+    ap.add_argument("--rug", choices=sorted(RUGS), help="깔개의 무늬. 없으면 고른 것")
     a = ap.parse_args(argv)
     if not a.out and not a.check:
         ap.error("--out 이나 --check 를 준다")
-    tiles, report = build(None if a.check else a.out, a.material, a.welcome)
+    tiles, report = build(None if a.check else a.out, a.material, a.welcome, a.rug)
     if report:
         print_report(report)
     if a.out and not a.check:

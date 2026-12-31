@@ -45,9 +45,10 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 새 아이콘을 쓰는 아이템: 첫날의 여덟 (씨앗 넷, 무, 당근, 캣닢, 낚싯대) 과 산출물 둘, 가공품 셋, 요리 여덟 (M11b S16),
         // 부엌의 재료 줄에 서는 다섯 (피라미, 송어, 버섯, 클로버, 양배추. M11c S20, §9 187),
-        // 마지막까지 16 px 이던 열하나 (씨앗 봉투 둘, 호박, 토마토, 빙어, 잉어, 메기, 민들레, 산딸기, 도토리, 솔방울. M11c 병합 뒤), 기본 가구 여덟과 집들이 깔개 (M10h). 동전, 톱니, 집 넓히기는 아이템이 아니다.
+        // 마지막까지 16 px 이던 열하나 (씨앗 봉투 둘, 호박, 토마토, 빙어, 잉어, 메기, 민들레, 산딸기, 도토리, 솔방울. M11c 병합 뒤), 기본 가구 여덟과 집들이 깔개 (M10h),
+        // 도감 보상의 금의자 (M10h S8c. 아이콘만 새 그림이다). 동전, 톱니, 집 넓히기는 아이템이 아니다.
         // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림도 지웠다 (R2, §9 178).
-        private const int PaintedItemCount = 46;
+        private const int PaintedItemCount = 47;
 
         [Test]
         public void PaintedIcons_EveryName_IsIconInIconAtlas()

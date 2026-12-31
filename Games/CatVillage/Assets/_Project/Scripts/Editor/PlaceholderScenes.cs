@@ -43,6 +43,10 @@ namespace CatGames.CatVillage.Editor
         /// 이보다 작은 방은 CameraFollow 가 가운데에 고정한다.
         /// </summary>
         internal const float CameraOrthographicSize = 3.75f;
+
+        /// <summary>정산 때의 밤을 곱하는 셰이더 (손으로 쓴 파일) 와, 빌더가 만드는 그 머티리얼 (M10h S8c).</summary>
+        internal const string NightShaderPath = PlaceholderWorldBuilder.ProjectRoot + "/Art/Materials/SH_NightBackdrop.shader";
+        internal const string NightMaterialPath = PlaceholderWorldBuilder.ProjectRoot + "/Art/Materials/MAT_NightBackdrop.mat";
         private const int FaderSortingOrder = 100;
 
         // 접는 핫바 (캔버스 단위, M10c S5). 화면 오른쪽 아래(Safe Area 안)에 지금 든 것 한 칸(Toggle)과 그 위의 꺾쇠만 있고,
@@ -1117,7 +1121,7 @@ namespace CatGames.CatVillage.Editor
             AddWindowTapGuard(dialogue.gameObject, gameSettings);
 
             // 정산 판의 바탕. 여기까지 만든 HUD 전부를 끈다: 위에 더 만드는 것은 막과 확인 창과 정산 판뿐이다.
-            NightBackdrop night = CreateNightBackdrop(hud.transform, settings, notice.GetComponent<CanvasGroup>());
+            NightBackdrop night = CreateNightBackdrop(hud.transform, settings, notice.GetComponent<CanvasGroup>(), camera);
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
             Stretch(faderImage.rectTransform);
             var faderGroup = faderImage.gameObject.AddComponent<CanvasGroup>();
@@ -3622,9 +3626,10 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 정산 판의 바탕 (M10h S4): 방을 덮는 밤의 색과 HUD 끄기. 검은 막의 바로 앞 형제라 그 아래에 그려지고, 꺼진 채로 저장한다. 색은 켜질 때 DaySettings 에서 온다.
+        // 정산 판의 바탕 (M10h S4): 방에 곱하는 밤의 색과 HUD 끄기. 검은 막의 바로 앞 형제라 그 아래에 그려지고, 꺼진 채로 저장한다. 색은 켜질 때 DaySettings 에서 온다.
+        // 달빛을 침대에 겨눌 때 쓰는 월드의 카메라를 함께 받는다.
         // 앞서 만든 형제마다 묶음을 하나씩 달아 끈다. 제 묶음이 이미 있는 셋 가운데 안내는 함께 끄고, 가리킴과 동작 버튼은 조작이 잠긴 동안 스스로 숨으므로 건드리지 않는다.
-        private static NightBackdrop CreateNightBackdrop(Transform parent, DaySettings settings, CanvasGroup noticeGroup)
+        private static NightBackdrop CreateNightBackdrop(Transform parent, DaySettings settings, CanvasGroup noticeGroup, Camera camera)
         {
             var hudGroups = new List<Object> { noticeGroup };
             for (int i = 0; i < parent.childCount; i++)
@@ -3636,7 +3641,10 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            Image tint = CreateImage(parent, "NightBackdrop", settings.NightColor);
+            // 그림은 흰색이고 색은 머티리얼이 곱한다 (M10h S8c). 씬이 그 머티리얼을 가리키므로 셰이더가 빌드에 실린다.
+            Material material = BuildNightMaterial(settings);
+            Image tint = CreateImage(parent, "NightBackdrop", Color.white);
+            tint.material = material;
             Stretch(tint.rectTransform);
             var group = tint.gameObject.AddComponent<CanvasGroup>();
             group.interactable = false;
@@ -3644,9 +3652,33 @@ namespace CatGames.CatVillage.Editor
             SetObject(night, "_settings", settings);
             SetObject(night, "_group", group);
             SetObject(night, "_tint", tint);
+            SetObject(night, "_material", material);
+            SetObject(night, "_camera", camera);
             SetObjectArray(night, "_hud", hudGroups);
             tint.gameObject.SetActive(false);
             return night;
+        }
+
+        // 밤을 곱하는 머티리얼 (M10h S8c). 색과 반지름은 DaySettings 의 것을 옮겨 둔다 (에디터에서 보이는 모습일 뿐이고, 실행 중에는 NightBackdrop 이 제 복사본에 다시 넣는다).
+        // 달빛의 자리는 실행 중에만 안다: 에셋에는 달빛이 꺼져 있다. 있으면 고쳐 쓴다 (GUID 가 그대로라 씬의 참조가 남는다).
+        private static Material BuildNightMaterial(DaySettings settings)
+        {
+            Shader shader = LoadRequiredAsset<Shader>(NightShaderPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(NightMaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, NightMaterialPath);
+            }
+
+            material.shader = shader;
+            material.SetColor("_NightColor", settings.NightColor);
+            material.SetColor("_MoonColor", settings.MoonColor);
+            material.SetVector("_Moon", new Vector4(0.5f, 0.5f, 1f, 1f));
+            material.SetVector("_MoonRadii", new Vector4(settings.MoonInnerCells, settings.MoonOuterCells, 0f, 0f));
+            material.SetFloat("_MoonLight", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         // 하루의 정산과 "그동안" 의 크림 판 (M10h S4): 제목, 첫 줄, 번 재화(동전 그림과 수), 가름줄, 줄들, 받은 선물(그림과 문장), 닫는 법. 어두운 방의 오른쪽에 뜨고 아무 데나 누르면 닫힌다. 씬에는 꺼진 채로 저장한다.

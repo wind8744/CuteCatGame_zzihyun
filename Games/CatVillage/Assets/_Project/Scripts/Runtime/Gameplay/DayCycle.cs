@@ -69,6 +69,7 @@ namespace CatGames.CatVillage.Gameplay
 
         // 잠든 고양이가 든 침대의 자는 자리 (M10h). 깨울 때 끈다. 침대가 없는 곳에서 잠들었으면 null 이고 고양이는 그 자리에 웅크린 제 그림이다.
         private BedSleepSpot _sleepSpot;
+        private Vector3 _bedCenter;
 
         // 잠과 그동안의 흐름이 끝까지 갔으면 그 종류를 남긴다. 흐름이 입력을 푼 뒤에 DayShown 으로 낸다 (듣는 쪽이 그 자리에서 창을 열 수 있게).
         private bool _isDayShownPending;
@@ -563,6 +564,12 @@ namespace CatGames.CatVillage.Gameplay
         // 검은 막 -> 밤의 방 -> 정산 판 -> 아침 (M10h). 잠, 억지 잠, 그동안이 함께 쓴다. 날은 이미 넘어갔고 저장은 디스크에 있다: 여기서 앱이 꺼져도 잃는 것이 없다.
         private async Awaitable ShowSummaryAsync(DaySummary summary, CancellationToken token)
         {
+            // 침대에 든 고양이 곁에 달빛을 둔다 (M10h S8c). 침대가 없는 곳 (깨는 칸으로 옮기지 못했다) 은 달빛 없이 고른 밤이다.
+            if (_sleepSpot != null)
+            {
+                _night.LightBed(_bedCenter);
+            }
+
             // 날을 넘기고 집을 새로 띄운 프레임은 길다. 한 프레임을 넘겨 그 길이가 걷히는 시간을 먹지 않게 한다.
             await Awaitable.NextFrameAsync(token);
             await _fader.FadeAsync(0f, _settings.NightRevealSeconds, token);
@@ -653,6 +660,9 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _sleepSpot = bed.SleepSpot;
+
+            // 침대는 제 칸의 가운데에 있다. 정산 때의 달빛이 여기서 번진다.
+            _bedCenter = bed.transform.position;
             _sleepSpot.Show(_playerCat.Animator.Poses.GetSprite(CatPose.Sleep), settles);
             _playerCat.SetPictureHidden(true);
         }

@@ -158,6 +158,10 @@ namespace CatGames.CatVillage.Tests
                 var gift = new DaySummary(1, 1290, false);
                 gift.SetGift(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), rug.Icon);
                 Night.Show();
+
+                // 흐름이 하는 대로 침대 곁에 달빛을 둔다 (M10h S8c). 없으면 실제와 다른 고른 밤이 찍힌다.
+                Assert.IsTrue(World.CurrentRegion.TryFindInteractable(out Bed bed), "집에 침대가 없다");
+                Night.LightBed(bed.transform.position);
                 yield return ShootSummary(view, directory, prefix + "gift-only", gift);
 
                 // 가장 긴 하루에 선물까지 받았다 (M10h S8): 줄들 아래의 그림과 한 줄.

@@ -9,6 +9,7 @@ GATHERED 는 마지막까지 16 px 임시 그림이던 열하나다: 양배추·
 (같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 여덟과 트로피 여덟은 아직 16 px. 기본 가구 여덟은 M10h 에서 그렸다).
 WEATHER 는 HUD 의 날씨 그림 셋이다 (M10g: 맑음, 비, 눈. 같은 상자와 겉선).
 가구 아홉 (M10h) 은 여기서 그리지 않는다: make_furniture 의 걸음을 같은 상자에 키워 다시 굽는다 (furniture_icon). EXTRAS 는 노점의 집 넓히기 한 장이다.
+도감 가구 탭의 보상 (TrophyFurniture) 도 같은 길이다: 의자의 걸음에 금색 칠과 받침대 (make_furniture.TROPHY_ICONS).
 땅에 놓이는 달걀·우유와 채집물 여섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
@@ -1311,6 +1312,10 @@ def build(out_dir):
     for name in mf.IDS:                                   # 가구: 타일과 같은 걸음을 상자에 맞춰 다시 굽는다
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(furniture_icon(mf.steps_of(name)), p)
+        made[name] = p
+    for name in mf.TROPHY_ICONS:                          # 도감의 보상: 가구의 걸음에 금색 칠과 받침대
+        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
+        pp.save_png(furniture_icon(mf.trophy_steps(name)), p)
         made[name] = p
     return made
 
