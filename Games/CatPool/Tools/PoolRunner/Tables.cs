@@ -108,6 +108,30 @@ namespace CatGames.CatPool.PoolRunner
             }
         }
 
+        /// <summary>진심인 열 판 (허브 §8.3).</summary>
+        public void Hard(int games, double handScale)
+        {
+            Console.WriteLine($"진심, 손의 배율 {handScale}, 상대마다 {games}판");
+            Console.WriteLine("| 상대 | 초보 | 보통 | 전문 | 샷 (보통) |");
+            Console.WriteLine("|---|---|---|---|---|");
+            Hand normal = _data.Hand(PoolData.NormalHand);
+            var all = new[] { new MatchStats(), new MatchStats(), new MatchStats() };
+            foreach (string name in _data.NamesOf(PoolDataKind.Rivals))
+            {
+                Rival rival = _data.Rival(name).InEarnest(handScale);
+                var rows = new MatchStats[s_people.Length];
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i] = PoolSurvey.Against(_data, rival, _data.Hand(s_people[i]), normal, games);
+                    all[i].Add(rows[i]);
+                }
+
+                Console.WriteLine($"| {name} | {rows[0].WinRate:F0} | {rows[1].WinRate:F0} | {rows[2].WinRate:F0} | {rows[1].ShotsPerGame:F1} |");
+            }
+
+            Console.WriteLine($"| 평균 | {all[0].WinRate:F1} | {all[1].WinRate:F1} | {all[2].WinRate:F1} | {all[1].ShotsPerGame:F1} |");
+        }
+
         public void Openings()
         {
             Hand hand = _data.Hand(PoolData.NormalHand);

@@ -1,0 +1,209 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using CatGames.CatPool.Core;
+using CatGames.CatPool.Data;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.UI;
+using CatGames.CatPool.View;
+using CatGames.UI.SceneBuilding;
+using TMPro;
+
+namespace CatGames.CatPool.Editor
+{
+    /// <summary>벽시계 화면을 짠다 (허브 §10.1): 위에 숫자판, 그 밑에 고른 시각의 카드, 맨 밑에 단추. 가장 작은 화면 (320×568) 에 꼭 맞는 크기로 짜고 나머지는 FitBox 가 키운다.</summary>
+    internal static class PoolClockBuilder
+    {
+        private const float Width = 320f;
+        private const float Height = 560f;
+        private const float DialY = 112f;
+        private const float DialSize = 292f;
+        private const float HourRadius = 121f;
+        private const float HourSize = 44f;
+        private const float RowY = -246f;
+        private const float RowHeight = 52f;
+        private const float RowWidth = 304f;
+        private const float CardY = -121f;
+        private const int OnTheClock = 12;
+        private const int MostSlots = 6;
+
+        internal static ClockPanel Build(Transform parent, out Button back)
+        {
+            RectTransform root = UiSceneKit.CreateFill(parent, nameof(ClockPanel));
+            RectTransform box = PoolUi.AddFitBox(root, "Box", new Vector2(Width, Height));
+            var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
+            var panel = root.gameObject.AddComponent<ClockPanel>();
+            RectTransform dial = UiSceneKit.CreateRect(box, "Dial", PoolUi.Middle, new Vector2(0f, DialY), Vector2.one * DialSize);
+            PoolUi.AddImage(dial, "Face", Vector2.zero, Vector2.one * DialSize, PoolArtBuilder.Ui("SPR_Clock_Dial"), Color.white);
+            RectTransform hand = AddHand(dial, shapes);
+            var hours = new Object[OnTheClock - 1];
+            int count = 0;
+            for (int hour = 1; hour <= OnTheClock; hour++)
+            {
+                Vector2 place = Quaternion.Euler(0f, 0f, -30f * hour) * Vector2.up * HourRadius;
+                if (NightHours.IndexOf(hour) >= 0 || hour == ClockPanel.EndingHour) hours[count++] = AddHour(dial, hour, place, shapes);
+                else AddNumber(dial, "Number" + hour, place, hour).alpha = 0.35f;
+            }
+
+            back = AddBack(box, shapes);
+            ClockCard card = AddCard(box, shapes);
+            RectTransform actions = PoolUi.AddRow(box, "Actions", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
+            Button play = PoolUi.AddButton(actions, "PlayButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockPlay, "친다");
+            Button resume = PoolUi.AddButton(actions, "ResumeButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightResume, "이어 하기");
+            Button skip = PoolUi.AddButton(actions, "SkipButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightSkip, "다음 시간으로", 20f);
+            Button hard = PoolUi.AddButton(actions, "HardButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockHard, "진심", 20f);
+            Image hardMark = AddCheck(hard, shapes);
+
+            RectTransform fold = UiSceneKit.CreateRect(box, "Fold", PoolUi.Middle, Vector2.zero, new Vector2(Width, Height));
+            PoolUi.AddPlate(fold, "FoldPlate", PoolUi.Middle, new Vector2(0f, CardY), new Vector2(312f, 164f), out _);
+            TMP_Text foldLine = PoolUi.AddLine(fold, "FoldLine", new Vector2(0f, CardY + 22f), new Vector2(280f, 34f), 22f);
+            TMP_Text foldCost = PoolUi.AddLabel(fold, "FoldCost", new Vector2(0f, CardY - 22f), new Vector2(280f, 26f), GameText.FoldCost, "접으면 한 번 진 것으로 센다.", 17f);
+            RectTransform answers = PoolUi.AddRow(fold, "FoldAnswers", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
+            Button yes = PoolUi.AddButton(answers, "FoldYesButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldYes, "접는다", 21f);
+            Button no = PoolUi.AddButton(answers, "FoldNoButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldNo, "그대로 둔다", 21f);
+
+            SaveNotice notice = AddNotice(box, new Vector2(0f, 269f), new Vector2(300f, 22f));
+            SceneFields.Fill(
+                panel,
+                ("_nightAsset", PoolArtBuilder.Load<NightAsset>(PoolPaths.Night)),
+                ("_hand", hand),
+                ("_notice", notice),
+                ("_card", card),
+                ("_actions", actions.gameObject),
+                ("_play", play),
+                ("_resume", resume),
+                ("_skip", skip),
+                ("_hard", hard),
+                ("_hardMark", hardMark),
+                ("_fold", fold.gameObject),
+                ("_foldLine", foldLine),
+                ("_foldCost", foldCost.gameObject),
+                ("_foldYes", yes),
+                ("_foldNo", no));
+            SceneFields.FillArray(panel, "_hours", hours);
+            return panel;
+        }
+
+        internal static SaveNotice AddNotice(Transform parent, Vector2 position, Vector2 size)
+        {
+            RectTransform rect = UiSceneKit.CreateRect(parent, nameof(SaveNotice), PoolUi.Middle, position, size);
+            var notice = rect.gameObject.AddComponent<SaveNotice>();
+            TMP_Text line = PoolUi.AddLine(UiSceneKit.CreateFill(rect, "NoticeLine"), 15f, PoolUi.Ink);
+            line.gameObject.SetActive(false);
+            SceneFields.Fill(notice, ("_line", line));
+            return notice;
+        }
+
+        private static RectTransform AddHand(Transform dial, PoolShapesAsset shapes)
+        {
+            const float Length = 78f;
+            const float Thick = 7f;
+            RectTransform hand = UiSceneKit.CreateRect(dial, "Hand", PoolUi.Middle, Vector2.zero, new Vector2(Thick, Length));
+            PoolUi.AddImage(hand, "HandBar", new Vector2(0f, Length * 0.5f), new Vector2(Thick, Length), shapes.Square, PoolUi.Ink);
+            PoolUi.AddImage(hand, "HandTip", new Vector2(0f, Length), Vector2.one * 24f, shapes.PawPrint, PoolUi.Ink);
+            PoolUi.AddImage(hand, "HandHub", Vector2.zero, Vector2.one * 16f, shapes.Disc, PoolUi.Ink);
+            return hand;
+        }
+
+        private static ClockHour AddHour(Transform dial, int hour, Vector2 place, PoolShapesAsset shapes)
+        {
+            RectTransform rect = UiSceneKit.CreateRect(dial, "Hour" + hour, PoolUi.Middle, place, Vector2.one * HourSize);
+            var touch = rect.gameObject.AddComponent<Image>();
+            touch.color = Color.clear;
+            Button button = UiSceneKit.AddButton(touch);
+            Image plate = PoolUi.AddImage(rect, "Picked", Vector2.zero, Vector2.one * 44f, shapes.Disc, PoolPalette.Lamp);
+            Image print = PoolUi.AddImage(rect, "Won", Vector2.zero, Vector2.one * 44f, shapes.PawPrint, Color.Lerp(PoolPalette.Of(MatchPlay.Me), Color.white, 0.25f));
+            Image ring = PoolUi.AddImage(rect, "Skipped", Vector2.zero, Vector2.one * 44f, shapes.DashRing, PoolUi.Ink);
+            Image star = PoolUi.AddImage(rect, "HardWon", new Vector2(15f, 15f), Vector2.one * 18f, shapes.Star, PoolUi.Ink);
+            TMP_Text number = AddNumber(rect, "Number", Vector2.zero, hour);
+            var shown = rect.gameObject.AddComponent<ClockHour>();
+            SceneFields.Fill(shown, ("_button", button), ("_plate", plate), ("_number", number), ("_print", print), ("_ring", ring), ("_star", star));
+            var serialized = new SerializedObject(shown);
+            SceneFields.Find(serialized, "_hour").intValue = hour;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return shown;
+        }
+
+        private static TMP_Text AddNumber(Transform parent, string name, Vector2 place, int hour)
+        {
+            TextMeshProUGUI number = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(parent, name, PoolUi.Middle, place, new Vector2(42f, 38f)), PoolStrings.EnglishCode, 25f, PoolUi.Ink);
+            number.text = hour.ToString();
+            return number;
+        }
+
+        // 숫자판의 왼쪽 위 귀퉁이가 빈다
+        private static Button AddBack(Transform box, PoolShapesAsset shapes)
+        {
+            const float Touch = 44f;
+            PoolUi.AddPlate(box, "BackButton", PoolUi.Middle, new Vector2(-138f, 232f), Vector2.one * Touch, out Image plate);
+            Image mark = PoolUi.AddImage(plate.transform, "BackMark", new Vector2(-1f, 0f), Vector2.one * 20f, shapes.Chevron, PoolUi.Ink);
+            mark.rectTransform.localScale = new Vector3(-1f, 1f, 1f);
+            return UiSceneKit.AddButton(plate);
+        }
+
+        // 켜면 별이 차고 끄면 고리만 남는다
+        private static Image AddCheck(Button button, PoolShapesAsset shapes)
+        {
+            const float Side = 20f;
+            const float Room = 40f;
+            var label = (RectTransform)button.transform.GetChild(0);
+            label.offsetMin = new Vector2(Room, label.offsetMin.y);
+            Image ring = PoolUi.AddImage(button.transform, "HardRing", Vector2.zero, Vector2.one * (Side + 6f), shapes.RingInk, PoolUi.Ink);
+            Image mark = PoolUi.AddImage(button.transform, "HardMark", Vector2.zero, Vector2.one * Side, shapes.Star, PoolUi.Ink);
+            foreach (Image image in new[] { ring, mark })
+            {
+                image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                image.rectTransform.anchoredPosition = new Vector2(24f, 0f);
+            }
+
+            return mark;
+        }
+
+        private static ClockCard AddCard(Transform box, PoolShapesAsset shapes)
+        {
+            const float LegHeight = 40f;
+            const float LegX = -58f;
+            RectTransform rect = PoolUi.AddPlate(box, nameof(ClockCard), PoolUi.Middle, new Vector2(0f, CardY), new Vector2(312f, 164f), out _);
+            var card = rect.gameObject.AddComponent<ClockCard>();
+            var looks = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
+            Image portrait = PoolUi.AddImage(rect, "Portrait", new Vector2(-112f, 36f), new Vector2(76f, 76f), null, Color.white);
+            portrait.preserveAspect = true;
+            TMP_Text name = PoolUi.AddLine(rect, "CatName", new Vector2(0f, 62f), new Vector2(140f, 28f), 22f);
+            name.alignment = TextAlignmentOptions.CaplineLeft;
+            TextMeshProUGUI clock = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", PoolUi.Middle, new Vector2(108f, 62f), new Vector2(72f, 28f)), PoolStrings.EnglishCode, 20f, PoolUi.Ink);
+            clock.alignment = TextAlignmentOptions.CaplineRight;
+            Image mine = AddLeg(rect, "MyLeg", new Vector2(LegX, 35f), LegHeight, looks.Mine, MatchPlay.Me, shapes);
+            Image theirs = AddLeg(rect, "TheirLeg", new Vector2(LegX, 13f), LegHeight, looks.Mine, MatchPlay.Rival, shapes);
+            TMP_Text reach = PoolUi.AddLine(rect, "ReachLine", new Vector2(89f, 24f), new Vector2(120f, 24f), 14f);
+            TMP_Text line = PoolUi.AddLine(rect, "HabitLine", new Vector2(0f, -18f), new Vector2(292f, 24f), 17f);
+            TMP_Text target = PoolUi.AddLabel(rect, "TargetLine", new Vector2(-68f, -56f), new Vector2(150f, 22f), GameText.ClockTarget, "먼저 채우면 이긴다.", 16f);
+            target.alignment = TextAlignmentOptions.CaplineLeft;
+            var slots = new Object[MostSlots];
+            for (int i = 0; i < MostSlots; i++) slots[i] = PoolUi.AddImage(rect, "Slot" + i, new Vector2(24f + 22f * i, -56f), Vector2.one * 20f, shapes.MarkOf(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me));
+            SceneFields.Fill(
+                card,
+                ("_looks", looks),
+                ("_tuning", PoolArtBuilder.Load<PoolTuningAsset>(PoolPaths.PoolTuning)),
+                ("_portrait", portrait),
+                ("_name", name),
+                ("_clock", clock),
+                ("_line", line),
+                ("_myLeg", mine.rectTransform),
+                ("_theirLeg", theirs),
+                ("_reach", reach));
+            SceneFields.FillArray(card, "_slots", slots);
+            return card;
+        }
+
+        // 왼쪽 끝이 어깨라 길이만 달라진다. 앞에 편의 표시가 붙는다.
+        private static Image AddLeg(Transform card, string name, Vector2 position, float height, CatLooksAsset.Look look, int side, PoolShapesAsset shapes)
+        {
+            Image leg = PoolUi.AddImage(card, name, position, new Vector2(80f, height), look.Leg, look.Tint);
+            leg.rectTransform.pivot = new Vector2(0f, 0.5f);
+            leg.type = Image.Type.Sliced;
+            leg.pixelsPerUnitMultiplier = look.Leg.rect.height / look.Leg.pixelsPerUnit * 100f / height;
+            PoolUi.AddImage(card, name + "Mark", position + Vector2.left * 8f, Vector2.one * 14f, shapes.MarkOf(side), PoolPalette.Of(side));
+            return leg;
+        }
+    }
+}

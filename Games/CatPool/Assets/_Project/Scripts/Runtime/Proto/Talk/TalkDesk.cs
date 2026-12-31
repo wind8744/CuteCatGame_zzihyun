@@ -4,10 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEngine;
+using UnityEngine.UI;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
+using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.Core;
 using CatGames.Core.Scenes;
@@ -25,7 +27,7 @@ namespace CatGames.CatPool.Proto
         private const string Argument = "-talk";
         private const string AskFile = "ask.txt";
         private const string AnswerFile = "answer.txt";
-        private const string Usage = "못 알아들었다. 쓰는 법: 판 9 (9 10 11 12 1 2 3 4 5 6) / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 그림 / 끝";
+        private const string Usage = "못 알아들었다. 쓰는 법: 판 9 (9 10 11 12 1 2 3 4 5 6) / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 단추 다음 시각 (보이는 단추의 글) / 그림 / 끝";
         private const string NothingHappened = "아무 일도 일어나지 않았다. 지금 화면을 본다.";
         private const int FramesPerSecond = 60;
         private const int IdleFramesPerSecond = 15;
@@ -35,7 +37,7 @@ namespace CatGames.CatPool.Proto
         private readonly TalkPhone _phone = new TalkPhone();
         private string _folder;
         private GameTable _table;
-        private HourPanel _hours;
+        private NightScreen _night;
         private TalkNumbers _numbers;
         private MatchPlay _numbered;
         private PoolRandom _random;
@@ -43,7 +45,10 @@ namespace CatGames.CatPool.Proto
         private bool _hasActed = true;
 
         private MatchPlay Play => _table.Play;
-        private bool IsMine => Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Over;
+        private PlayStage StageNow => Play == null ? PlayStage.Over : Play.Stage;
+
+        // 한 수는 못 풀면 저절로 다시 놓인다
+        private bool IsMine => !_night.IsBusy && (Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || (Play.Stage == PlayStage.Over && Play.Problem == null));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Open()
@@ -64,15 +69,17 @@ namespace CatGames.CatPool.Proto
         {
             _random = new PoolRandom((ulong)DateTime.UtcNow.Ticks);
             ISceneFlow flow = Services.Get<ISceneFlow>();
-            while (flow.IsLoading || FindAnyObjectByType<UI.TitleScreen>() == null) yield return null;
-            LoadGame(flow);
+
+            // 처음 켠 앱은 타이틀을 거치지 않고 들어온다
+            while (flow.IsLoading || (flow.CurrentScene != SceneNames.Title && flow.CurrentScene != SceneNames.Game)) yield return null;
+            if (flow.CurrentScene == SceneNames.Title) LoadGame(flow);
             while (_table == null)
             {
                 yield return null;
                 _table = FindAnyObjectByType<GameTable>();
             }
 
-            _hours = FindAnyObjectByType<HourPanel>();
+            _night = FindAnyObjectByType<NightScreen>();
             _phone.Attach(_table);
             yield return null;
             _phone.Fit();
@@ -150,7 +157,8 @@ namespace CatGames.CatPool.Proto
             }
 
             _hasActed = false;
-            if (order.Hour != null) yield return OpenMatch(order);
+            if (order.ButtonText != null) yield return Press(order.ButtonText);
+            else if (order.Hour != null) yield return OpenMatch(order);
             else if (order.SeatNumber != null) yield return Sit(order.SeatNumber.Value - 1, order.IsLook);
             else if (order.BallNumber != null || order.Degrees != null) yield return Strike(order);
             else _hasActed = true;
@@ -174,9 +182,22 @@ namespace CatGames.CatPool.Proto
             if (Play != null) Play.HoldSeat(PoolMatch.NoSeat);
         }
 
+        // 보이는 단추 가운데 그 글이 적힌 것이나 그 이름의 것
+        private IEnumerator Press(string text)
+        {
+            Button button = FindObjectsByType<Button>().FirstOrDefault(shown => shown.IsInteractable() && (shown.name == text || shown.GetComponentsInChildren<TMP_Text>().Any(label => label.text == text)));
+            if (button == null) yield break;
+            _hasActed = true;
+            button.onClick.Invoke();
+            yield return null;
+
+            // 새 화면이 열리면 글을 이 창의 크기로 다시 그린다
+            yield return null;
+        }
+
         private IEnumerator OpenMatch(TalkOrder order)
         {
-            _hasActed = _hours.Open(order.Hour.Value, (ulong)(order.SeedNumber ?? _random.Next(1000000)));
+            _hasActed = _night.Open(order.Hour.Value, (ulong)(order.SeedNumber ?? _random.Next(1000000)));
             yield return null;
         }
 
@@ -245,13 +266,13 @@ namespace CatGames.CatPool.Proto
         private IEnumerator Film()
         {
             _phone.StartFilm();
-            PlayStage stage = Play.Stage;
+            PlayStage stage = StageNow;
             float wait = 0f;
             while (!IsMine)
             {
-                if (wait <= 0f || Play.Stage != stage)
+                if (wait <= 0f || StageNow != stage)
                 {
-                    stage = Play.Stage;
+                    stage = StageNow;
                     wait = FilmStep;
                     _phone.Shoot(FilmStart);
                 }

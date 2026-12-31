@@ -1,3 +1,5 @@
+using UnityEngine.Localization.Settings;
+
 namespace CatGames.CatPool.Core
 {
     /// <summary>화면 문구와 글꼴의 표 이름, 그리고 코드와 빌더가 함께 쓰는 키. 지금 언어는 패키지의 LocalizationSettings.SelectedLocale 이 전부다 (여기에 상태를 두지 않는다).</summary>
@@ -17,7 +19,64 @@ namespace CatGames.CatPool.Core
         public const string GameBack = "game.back";
         public const string GameWon = "game.won";
         public const string GameLost = "game.lost";
-        public const string ProtoSound = "proto.sound";
+
+        /// <summary>벽시계 (판 고르기). 고양이의 이름은 CatOf 로 찾는다.</summary>
+        public const string CatPrefix = "cat.";
+        public const string ClockPlay = "clock.play";
+        public const string ClockHard = "clock.hard";
+        public const string ClockHardLine = "clock.hard-line";
+        public const string ClockTarget = "clock.target";
+        public const string ClockShorter = "clock.reach-shorter";
+        public const string ClockLonger = "clock.reach-longer";
+        public const string ClockSame = "clock.reach-same";
+
+        /// <summary>하던 판을 접을까. {0} 이 그 시각이다.</summary>
+        public const string FoldAsk = "fold.ask";
+        public const string FoldCost = "fold.cost";
+        public const string FoldYes = "fold.yes";
+        public const string FoldNo = "fold.no";
+
+        /// <summary>판이 끝난 뒤의 단추.</summary>
+        public const string ResultNext = "result.next";
+        public const string ResultAgain = "result.again";
+        public const string ResultClock = "result.clock";
+
+        /// <summary>한 수의 한 줄. 이 머리에 그 판의 시각을 잇는다.</summary>
+        public const string LessonPrefix = "lesson.";
+        public const string LessonSolved = LessonPrefix + "solved";
+        public const string LessonSkip = LessonPrefix + "skip";
+
+        /// <summary>사장님의 두 줄 (허브 §10.2) 과 크레딧.</summary>
+        public const string EndingFirst = "ending.first";
+        public const string EndingSecond = "ending.second";
+        public const string CreditsTagline = "credits.tagline";
+        public const string CreditsBody = "credits.body";
+        public const string CreditsDone = "credits.done";
+
+        /// <summary>저장에 생긴 일 (허브 §17).</summary>
+        public const string SaveFailed = "save.failed";
+        public const string SaveUsedBackup = "save.used-backup";
+        public const string SaveDamaged = "save.damaged";
+        public const string SaveNewer = "save.newer";
+        public const string SaveMatchLost = "save.match-lost";
+
+        /// <summary>판이 끝난 뒤의 한 줄 (MatchTale). 고양이의 줄은 TaleOf 로 찾는다.</summary>
+        public const string TalePrefix = "tale.";
+        public const string TaleStayed = TalePrefix + "stayed";
+        public const string TaleCueFell = TalePrefix + "cue-fell";
+        public const string TaleGifts = TalePrefix + "gifts";
+        public const string TaleNothing = TalePrefix + "nothing";
+        public const string TaleWasAhead = TalePrefix + "was-ahead";
+        public const string TaleOneShort = TalePrefix + "one-short";
+        public const string TaleHardWon = TalePrefix + "hard-won";
+        public const string TaleTurned = TalePrefix + "turned";
+        public const string TaleShutOut = TalePrefix + "shut-out";
+        public const string TaleAllPaw = TalePrefix + "all-paw";
+        public const string TaleNoPaw = TalePrefix + "no-paw";
+        public const string TaleMouseHole = TalePrefix + "mouse-hole";
+        public const string TaleByOne = TalePrefix + "by-one";
+        public const string TaleShort = TalePrefix + "short";
+        public const string TaleLong = TalePrefix + "long";
 
         /// <summary>하던 판으로 돌아가기와, 세 번 이어 진 시각을 두고 가기.</summary>
         public const string NightResume = "night.resume";
@@ -50,8 +109,17 @@ namespace CatGames.CatPool.Core
         /// <summary>첫 판에서 그 순간이 처음 올 때 한 번만 하는 말.</summary>
         public const string TipWhySit = "tip.why-sit";
         public const string TipHoldToSee = "tip.hold-to-see";
+        public const string TipFillSlots = "tip.fill-slots";
 
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
+
+        public static string CatOf(string cat) => CatPrefix + cat.ToLowerInvariant();
+
+        /// <summary>그 고양이와의 판이 끝난 뒤의 줄. number 는 1 이나 2 다.</summary>
+        public static string TaleOf(string cat, bool isWon, int number) => TalePrefix + cat.ToLowerInvariant() + (isWon ? ".won" : ".lost") + number;
+
+        /// <summary>지금 언어의 글. 할당하므로 치는 동안 부르지 않는다.</summary>
+        public static string Find(string key) => LocalizationSettings.StringDatabase.GetLocalizedString(TableName, key);
     }
 }

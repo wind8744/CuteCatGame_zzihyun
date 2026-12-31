@@ -18,13 +18,13 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
-        public void Parse_UsualWords_AreUnderstood([Values("판 9", "판 12 씨앗 4", "공 3 구멍 2", "공 1 세기 40", "각도 -35.5 세기 60", "자리 4", "보기 자리 4", "그림", "끝")] string text)
+        public void Parse_UsualWords_AreUnderstood([Values("판 9", "판 12 씨앗 4", "공 3 구멍 2", "공 1 세기 40", "각도 -35.5 세기 60", "자리 4", "보기 자리 4", "그림", "단추 다음 시각", "끝")] string text)
         {
             Assert.IsTrue(TalkOrder.Parse(text).IsUnderstood);
         }
 
         [Test]
-        public void Parse_AnythingElse_IsNot([Values("", "공", "공 셋", "구멍 2", "세기 40", "공 3 세기 0", "공 3 세기 101", "공 3 자리 4", "공 3 각도 20", "공 3 큐 2", "도와줘")] string text)
+        public void Parse_AnythingElse_IsNot([Values("", "공", "공 셋", "구멍 2", "세기 40", "공 3 세기 0", "공 3 세기 101", "공 3 자리 4", "공 3 각도 20", "공 3 큐 2", "도와줘", "단추")] string text)
         {
             Assert.IsFalse(TalkOrder.Parse(text).IsUnderstood);
         }

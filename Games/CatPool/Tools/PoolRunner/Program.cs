@@ -64,6 +64,15 @@ namespace CatGames.CatPool.PoolRunner
                 case "time":
                     TimeTable.Print(data);
                     return 0;
+                case "oneshots":
+                    OneShotTable.Print(data);
+                    return 0;
+                case "hard":
+                    tables.Hard(Number(args, 2, PlanGames), args.Length > 3 ? double.Parse(args[3]) : data.HardHandScale);
+                    return 0;
+                case "evening":
+                    EveningTable.Print(data, Number(args, 2, PlanGames));
+                    return 0;
                 case "print":
                     Console.WriteLine($"{StampBook.DataKey} {StampBook.ToText(StampBook.OfData(data))}");
                     Console.WriteLine($"{StampBook.RulesKey} {StampBook.ToText(PoolFingerprint.OfRules(data))}");

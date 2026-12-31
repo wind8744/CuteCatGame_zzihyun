@@ -53,6 +53,8 @@ namespace CatGames.CatPool.Editor
 
         public static string HandAsset(string name) => DataFolder + "/" + PoolDataKind.Hands + "/SO_Hand_" + name + ".asset";
 
+        public static string OneShotAsset(string name) => DataFolder + "/" + PoolDataKind.OneShots + "/SO_OneShot_" + name + ".asset";
+
         public static string RivalAsset(string name) => DataFolder + "/" + PoolDataKind.Rivals + "/SO_Rival_" + name + ".asset";
     }
 }

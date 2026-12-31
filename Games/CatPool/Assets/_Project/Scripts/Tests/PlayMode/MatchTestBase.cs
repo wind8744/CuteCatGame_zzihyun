@@ -1,15 +1,20 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
-using CatGames.CatPool.Proto;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
+using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
+using CatGames.Core;
+using CatGames.Core.Save;
+using TMPro;
 using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
@@ -27,7 +32,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         internal PhoneScreen Phone { get; private set; }
         internal GameTable Table { get; private set; }
-        internal HourPanel Hours { get; private set; }
+        internal NightScreen Night { get; private set; }
         internal MatchPlay Play => Table.Play;
         internal TableLayout Layout => Table.Layout;
 
@@ -52,7 +57,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         protected IEnumerator OpenMatch(int hour, ulong seed = 7, int width = 1170, int height = 2532)
         {
             yield return OpenGame(width, height);
-            Assert.IsTrue(Hours.Open(hour, seed), hour + "시의 판이 없다");
+            Assert.IsTrue(Night.Open(hour, seed), hour + "시의 판이 없다");
             yield return null;
         }
 
@@ -66,13 +71,23 @@ namespace CatGames.CatPool.Tests.PlayMode
             if (_frameRateBefore == 0) _frameRateBefore = Application.targetFrameRate;
             Application.targetFrameRate = -1;
             yield return OpenScene(SceneNames.Game);
+            yield return TakePhone(width, height);
+        }
+
+        /// <summary>이미 열린 Game 씬을 그 화면에 건다.</summary>
+        protected IEnumerator TakePhone(int width = 1170, int height = 2532)
+        {
             Phone = PhoneScreen.Of(width, height);
             Phone.Attach();
             yield return null;
             Phone.Fit();
             yield return null;
+
+            // 배율이 바뀐 캔버스는 여백을 진짜 화면의 것으로 되돌린다. 한 번 더 맞춘다.
+            Phone.Fit();
+            yield return null;
             Table = Object.FindAnyObjectByType<GameTable>();
-            Hours = Object.FindAnyObjectByType<HourPanel>();
+            Night = Object.FindAnyObjectByType<NightScreen>();
         }
 
         protected IEnumerator WaitForStage(PlayStage stage)
@@ -198,6 +213,87 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             double until = Time.unscaledTimeAsDouble + SecondsToSettle;
             while (Time.unscaledTimeAsDouble < until) yield return Touch(TouchPhase.Moved, pixel);
+        }
+
+        /// <summary>봇이 내 대신 정하며, 멈출 때가 되거나 판이 끝날 때까지 친다. 판이 바뀔 때마다 지문을 적는다.</summary>
+        /// <param name="mind">없으면 보통 솜씨의 봇이다.</param>
+        protected IEnumerator PlayOn(List<ulong> states, Func<bool> isEnough, PoolBot mind = null)
+        {
+            mind ??= MindOf(Play);
+            while (true)
+            {
+                ulong now = Play.Match.Fingerprint();
+                if (states.Count == 0 || states[states.Count - 1] != now) states.Add(now);
+                if (isEnough() || Play.Stage == PlayStage.Over) yield break;
+                if (Play.Stage == PlayStage.Seat && Play.StageTime > 0.2)
+                {
+                    Play.Sit(mind.ChooseSeat(Play.Match));
+                    continue;
+                }
+
+                if (Play.Stage == PlayStage.Aim && Play.StageTime > 0.2)
+                {
+                    Shot shot = mind.Tremble(Play.Match, mind.ChooseShot(Play.Match));
+                    Play.Aim(shot.DirectionX, shot.DirectionY);
+                    Play.Shoot(shot.Speed / Play.Setup.Tuning.MaxSpeed);
+                    continue;
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>그 시각의 판을 화면 없이 끝까지 돌려, 끝났지만 결과를 아직 보지 않은 저장을 남긴다. 그 씬을 열면 결과부터 보인다.</summary>
+        protected IEnumerator LeaveFinished(int hour, bool isWonByMe, bool isHard = false)
+        {
+            yield return OpenMatch(hour);
+            MatchSetup setup = Play.Setup;
+            PoolBot mind = MindOf(Play);
+            var match = new PoolMatch(setup);
+            for (ulong seed = 1; match.Phase != MatchPhase.Over || match.Winner == MatchPlay.Me != isWonByMe; seed++)
+            {
+                Assert.Less(seed, 400, "그렇게 끝나는 판이 없다");
+                match.Open(seed, MatchPlay.Me);
+                while (match.Phase != MatchPhase.Over)
+                {
+                    if (match.Phase == MatchPhase.Shot) match.Shoot(mind.Tremble(match, mind.ChooseShot(match)));
+                    else match.Sit(mind.ChooseSeat(match));
+                }
+            }
+
+            var book = Services.Get<MatchBook>();
+            var night = Services.Get<NightBook>();
+            book.Begin(hour, match, isHard);
+            if (isHard) night.FinishHard(hour, isWonByMe);
+            else night.Finish(hour, isWonByMe, new[] { new Footprint(500, 400, 90), new Footprint(560, 480, 60), new Footprint(620, 560, 60) });
+            Services.Get<SaveSystem>().Save();
+        }
+
+        /// <summary>그 시각까지의 판을 모두 이긴 밤으로 만든다 (그 시각은 아직이다).</summary>
+        protected static void WinUntil(int hour)
+        {
+            for (int i = 0; i < NightHours.Count && NightHours.At(i) != hour; i++) Services.Get<NightBook>().Finish(NightHours.At(i), true, Array.Empty<Footprint>());
+        }
+
+        /// <summary>지금 언어로 표에 적힌 글.</summary>
+        protected static string TextOf(string key) => GameText.Find(key);
+
+        /// <summary>비치기로 켜고 끄는 글이 지금 보이나.</summary>
+        protected static bool IsShown(string name)
+        {
+            GameObject found = GameObject.Find(name);
+            return found != null && found.GetComponent<CanvasRenderer>().GetAlpha() > 0f;
+        }
+
+        /// <summary>한 줄이고 상자를 넘지 않는다.</summary>
+        protected static void AgreeThatItFits(TMP_Text line)
+        {
+            line.ForceMeshUpdate();
+            Assert.AreEqual(1, line.textInfo.lineCount, line.text);
+            Assert.IsFalse(line.isTextOverflowing, line.text);
+
+            // 줄을 안 바꾸는 글은 상자 밖으로 나가도 넘쳤다고 하지 않는다
+            Assert.LessOrEqual(line.textBounds.size.x, line.rectTransform.rect.width + 0.5f, line.text);
         }
 
         protected static PoolBot MindOf(MatchPlay play, BotStyle style = null)

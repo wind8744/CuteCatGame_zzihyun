@@ -24,6 +24,10 @@ namespace CatGames.CatPool.Data
         [Tooltip("Down one hole and up another. Runs on top of whatever comes next.")]
         [SerializeField] private float _hop = 0.4f;
 
+        [Header("One shot (허브 9)")]
+        [Tooltip("A missed problem is laid out again after this.")]
+        [SerializeField] private float _layAgain = 0.3f;
+
         [Header("Holding the screen to hurry")]
         [SerializeField] private float _fast = 3f;
         [Tooltip("The hush and the taps get shorter but never vanish.")]
@@ -61,6 +65,7 @@ namespace CatGames.CatPool.Data
         public float RivalAim => _rivalAim;
         public float RivalSeat => _rivalSeat;
         public float Hop => _hop;
+        public float LayAgain => _layAgain;
         public float Fast => _fast;
         public float FastRest => _fastRest;
         public float TurnShare => _turnShare;

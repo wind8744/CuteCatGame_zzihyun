@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using CatGames.CatPool.Progress;
 using CatGames.Core;
 using CatGames.Core.Scenes;
 
 namespace CatGames.CatPool.Core
 {
-    /// <summary>Boot 씬의 진입점. 서비스와 언어를 준비하고 타이틀로 넘어간다.</summary>
+    /// <summary>Boot 씬의 진입점. 서비스와 언어를 준비하고 타이틀로 넘어간다. 처음 켠 앱이면 타이틀 없이 고양이가 창으로 들어온다.</summary>
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -28,7 +29,7 @@ namespace CatGames.CatPool.Core
         {
             try
             {
-                await _sceneFlow.LoadAsync(SceneNames.Title);
+                await _sceneFlow.LoadAsync(FirstRun.IsPending ? SceneNames.Game : SceneNames.Title);
             }
             catch (Exception exception)
             {

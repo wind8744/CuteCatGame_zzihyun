@@ -5,6 +5,9 @@
 #   run.sh plan [판 수]           내다보는 봇의 표 (M1 §7.4). 그림마다, 기본 600
 #   run.sh habits [판 수]         버릇, 앞발, 손의 배율마다 보통 솜씨가 이길 % (M1 §7.6 의 첫 줄)
 #   run.sh nights [판 수]         열 판의 승률 (허브 §8.2)
+#   run.sh hard [판 수] [배율]    진심인 열 판의 승률 (허브 §8.3). 배율을 안 주면 Hard.txt 의 것, 기본 600
+#   run.sh evening [판 수]        첫 엔딩까지의 시간 (허브 §10.3). 상대마다, 기본 600
+#   run.sh oneshots               놓아 둔 한 수가 정말 풀리나, 답을 치면 무슨 일이 일어나나 (허브 §9)
 #   run.sh openings               그림마다 가장 좋은 첫 샷 (허브 §7)
 #   run.sh first                  그림마다 첫 샷에 보이는 길과 그것이 되는 비율 (허브 §7)
 #   run.sh lip [판 수]            구멍 턱: 걸쳐 보이다 난간에 튕겨 나온 공, 모서리와 옆 (M1 §7.9). 상대마다, 기본 600
@@ -24,7 +27,7 @@ GAME="$(cd "$HERE/../.." && pwd)"
 SCRIPTS="$GAME/Assets/_Project/Scripts"
 OUT="${OUT:-$GAME/Builds/PoolRunner}"
 DATA="${DATA:-$SCRIPTS/Editor/Data}"
-WORK="${1:?human, plan, habits, nights, openings, first, lip, foretold, compare, catch, again, play, time, print, stamp 가운데 하나}"
+WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, openings, first, lip, foretold, compare, catch, again, play, time, print, stamp 가운데 하나}"
 shift
 
 # 화면을 쓰는 사람과 다른 일을 위해 코어 둘을 남긴다

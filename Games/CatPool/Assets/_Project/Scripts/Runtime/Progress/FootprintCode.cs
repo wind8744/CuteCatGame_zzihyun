@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CatGames.CatPool.Data;
+using CatGames.Core;
 
 namespace CatGames.CatPool.Progress
 {
@@ -32,7 +33,21 @@ namespace CatGames.CatPool.Progress
             return numbers;
         }
 
-        public static List<Footprint> Read(int[] numbers)
+        /// <summary>적힌 발자국. 하나라도 못 쓸 값이면 비어 있다.</summary>
+        public static List<Footprint> ReadOrEmpty(int[] numbers)
+        {
+            try
+            {
+                return Read(numbers);
+            }
+            catch (FormatException exception)
+            {
+                CatLog.Warn("발자국을 읽지 못해 비운다: " + exception.Message);
+                return new List<Footprint>();
+            }
+        }
+
+        private static List<Footprint> Read(int[] numbers)
         {
             if (numbers == null || numbers.Length % Parts != 0 || numbers.Length > Most * Parts) throw new FormatException("발자국의 목록이 아니다");
             var prints = new List<Footprint>(numbers.Length / Parts);

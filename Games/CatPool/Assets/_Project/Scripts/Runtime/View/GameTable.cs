@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Bots;
+using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
@@ -13,7 +15,7 @@ using CatGames.UI;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// Game 씬의 당구대. 판 하나를 열고, 누르는 판의 손가락을 손(TableHand)에 넘기고, 때를 흘리고, 그림을 놓는다. 여기서 정하는 규칙은 없다.
+    /// Game 씬의 당구대. 판 하나나 한 수, 장면 하나를 열고, 누르는 판의 손가락을 손(TableHand)에 넘기고, 때를 흘리고, 그림을 놓는다. 여기서 정하는 규칙은 없다.
     /// 판을 닫거나 씬을 떠나면 상대의 스레드와 만든 메시를 거둔다.
     /// </summary>
     public sealed class GameTable : MonoBehaviour
@@ -38,10 +40,12 @@ namespace CatGames.CatPool.View
         private ShotWatch _watch;
         private MatchKeeper _keeper;
         private int _hour;
+        private TableScene _scene;
         private PoolTable _table;
         private Vector2 _arrangedScreen;
         private Rect _arrangedSafe;
         private float _arrangedPoint;
+        private bool _isFresh;
 
         /// <summary>판에서 일이 일어났다. 그림이 그려지기 전에 온다.</summary>
         public event Action<PlayMoment> Happened;
@@ -57,6 +61,16 @@ namespace CatGames.CatPool.View
         /// <summary>지금 판의 시각. 판이 없으면 NightHours.None 이다.</summary>
         public int Hour => Play == null ? NightHours.None : _hour;
 
+        /// <summary>지금 판의 상대가 진심인가 (허브 §8.3).</summary>
+        public bool IsHard { get; private set; }
+
+        /// <summary>판이 아닌 장면 (첫 장면, 엔딩) 이 돌고 있나.</summary>
+        public bool HasScene => _scene != null;
+
+        /// <summary>그 장면이 흐른 초와, 다 끝났는가.</summary>
+        public float SceneTime => _scene == null ? 0f : _scene.Time;
+        public bool IsSceneOver => _scene != null && _scene.IsOver;
+
         /// <summary>1 pt 의 픽셀 수를 정해 준다 (시험과 그림 남기기). 0 이면 기기에서 읽는다.</summary>
         internal float PointOverride { get; set; }
 
@@ -66,6 +80,9 @@ namespace CatGames.CatPool.View
         /// <summary>보통 솜씨의 손 (말로 치는 창구가 이 오차로 친다).</summary>
         internal HandAsset NormalHand => _normalHand;
         internal PoolShapesAsset Shapes => _shapes;
+
+        /// <summary>한 수에서 앞발이 손짓을 가르치고 있나.</summary>
+        internal bool IsCoaching => _view != null && _view.IsCoaching;
 
         private void Awake()
         {
@@ -96,8 +113,27 @@ namespace CatGames.CatPool.View
         {
             float point = PointOverride > 0f ? PointOverride : ScreenPoints.PixelsPerPoint;
             if (_scaler.scaleFactor != point) _scaler.scaleFactor = point;
+            Advance(Mathf.Min(LongestFrame, Time.deltaTime));
+        }
+
+        // 이 프레임의 Update 뒤에 연 판이나 장면은 아직 아무것도 제자리에 없다. 그리기 전에 놓는다.
+        private void LateUpdate()
+        {
+            if (_isFresh) Advance(0f);
+        }
+
+        private void Advance(float seconds)
+        {
+            _isFresh = false;
+            float point = _scaler.scaleFactor;
+            if (_scene != null)
+            {
+                Arrange(point);
+                _scene.Draw(Layout, seconds);
+                return;
+            }
+
             if (Play == null) return;
-            float seconds = Mathf.Min(LongestFrame, Time.deltaTime);
             Arrange(point);
             Play.Tick(seconds, _hand.IsHurrying);
             _view.Draw(Play, _hand, Layout, seconds);
@@ -109,12 +145,13 @@ namespace CatGames.CatPool.View
             Release();
         }
 
-        /// <summary>그 시각의 판을 새로 연다. 앞의 판과 저장된 판은 버린다. 지난 판을 진 쪽이 먼저 친다. 이 밤에 없는 시각이면 아무것도 하지 않고 false 다.</summary>
-        public bool Open(int hour, ulong seed)
+        /// <summary>그 시각의 판을 새로 연다. 저장된 판은 접는다: 내가 한 샷이라도 친 판이면 그 시각의 연패에 든다. 지난 판을 진 쪽이 먼저 친다. 이 밤에 없는 시각이면 아무것도 하지 않고 false 다.</summary>
+        /// <param name="isHard">상대가 버릇을 버리고 앞을 내다본다 (허브 §8.3).</param>
+        public bool Open(int hour, ulong seed, bool isHard = false)
         {
             if (!_night.TryGet(hour, out RivalAsset rival)) return false;
             Close();
-            Prepare(rival);
+            Prepare(rival, isHard);
             Play.Open(seed, Services.Get<NightBook>().First);
             return true;
         }
@@ -127,21 +164,74 @@ namespace CatGames.CatPool.View
             Release();
             if (_night.TryGet(book.Hour, out RivalAsset rival))
             {
-                Prepare(rival);
+                Prepare(rival, book.IsHard);
                 if (Play.TryResume(book.State)) return true;
             }
 
             CatLog.Warn("하던 판을 되살릴 수 없어 버린다: " + book.Hour + "시");
             NewKeeper().Discard();
+            Services.Get<SessionNotes>().IsMatchLost = true;
             Release();
             return false;
         }
 
-        /// <summary>판을 떠난다. 하던 판이면 저장에 남아 이어 할 수 있고, 끝난 판이면 저장에서도 치운다. 판이 없으면 아무 일도 없다.</summary>
+        /// <summary>그 시각의 판 앞에 나오는 수업을 놓는다 (허브 §9). 하던 판의 저장은 그대로 둔다. 수업이 없는 시각이면 false 다.</summary>
+        public bool Pose(int hour)
+        {
+            if (!_night.TryGetLesson(hour, out OneShotAsset lesson) || !_night.TryGet(hour, out RivalAsset rival)) return false;
+            Close();
+            OneShot problem = lesson.ToOneShot();
+            _hour = hour;
+            _table = lesson.ToTable();
+            MatchSetup setup = problem.ToSetup(_tuning.ToTuning(), _table);
+            Play = new MatchPlay(setup, new RivalMind(setup, Rival.Watching(problem.Cat, problem.Reach, problem.Table), _normalHand.ToHand()), _feel);
+            _view = new MatchView(setup, _feel, _shapes, _art, _looks, problem.Cat, rival.Sky, problem) { Tries = Services.Get<OneShotBook>().MarkOf(problem.Number).Tries };
+            Begin();
+            Play.Pose(problem);
+            return true;
+        }
+
+        /// <summary>첫 실행의 4초를 튼다. 끝나면 첫 수업의 그림과 같다.</summary>
+        public void PlayArrival()
+        {
+            Close();
+            if (!_night.TryGetLesson(NightHours.First, out OneShotAsset lesson) || !_night.TryGet(NightHours.First, out RivalAsset rival)) throw new InvalidOperationException("첫 수업이 없다");
+            _table = lesson.ToTable();
+            Show(new ArrivalScene(_shapes, _art, _looks, _table, lesson.ToOneShot(), _tuning.ToTuning(), rival.Sky, _feel.Hop));
+        }
+
+        /// <summary>엔딩을 튼다. 천에는 그 발자국이 남아 있다.</summary>
+        public void PlayEnding(IReadOnlyList<Footprint> prints)
+        {
+            Close();
+            if (!_night.TryGet(NightHours.Last, out RivalAsset rival)) throw new InvalidOperationException("6시 판이 없다");
+            _table = rival.ToSetup(_tuning.ToTuning(), rival.ToRival()).Table;
+            Show(new EndingScene(_shapes, _art, _looks, _night, _table, prints));
+        }
+
+        /// <summary>장면의 다음 마디로 건너뛴다.</summary>
+        public void SkipScene()
+        {
+            _scene?.Skip();
+        }
+
+        /// <summary>점수 칸을 가리킨다: 이것을 먼저 다 채우면 이긴다.</summary>
+        public void PointAtSlots(float seconds)
+        {
+            _view?.PointAtSlots(seconds);
+        }
+
+        /// <summary>하던 판을 접는다. 내가 한 샷이라도 쳤으면 그 시각에서 한 번 진 것으로 센다 (허브 §8.2).</summary>
+        public void Fold()
+        {
+            NewKeeper().Fold();
+            Release();
+        }
+
+        /// <summary>판이나 장면을 떠난다. 하던 판이면 저장에 남아 이어 할 수 있고, 끝난 판이면 저장에서도 치운다. 아무것도 없으면 아무 일도 없다.</summary>
         public void Close()
         {
-            if (Play == null) return;
-            _keeper.Leave();
+            _keeper?.Leave();
             Release();
         }
 
@@ -155,9 +245,11 @@ namespace CatGames.CatPool.View
         }
 
         // 판에 딸린 것은 모두 여기서 새로 만든다: 앞의 판에서 넘어오는 것이 없다
-        private void Prepare(RivalAsset asset)
+        private void Prepare(RivalAsset asset, bool isHard)
         {
             Rival rival = asset.ToRival();
+            if (isHard) rival = rival.InEarnest(_night.HardHandScale);
+            IsHard = isHard;
             MatchSetup setup = asset.ToSetup(_tuning.ToTuning(), rival);
             _hour = asset.Hour;
             _table = setup.Table;
@@ -165,13 +257,28 @@ namespace CatGames.CatPool.View
             Play = new MatchPlay(setup, new RivalMind(setup, rival, _normalHand.ToHand()), _feel);
             _view = new MatchView(setup, _feel, _shapes, _art, _looks, rival.Cat, asset.Sky);
             _watch = Services.TryGet(out ShotLog log) ? new ShotWatch(Play, log, asset.name) : null;
+            Begin();
+        }
+
+        private void Begin()
+        {
             Play.Happened += OnHappened;
             _hand.Take(Play);
             _arrangedPoint = 0f;
+            _isFresh = true;
+        }
+
+        private void Show(TableScene scene)
+        {
+            _scene = scene;
+            _arrangedPoint = 0f;
+            _isFresh = true;
         }
 
         private void Release()
         {
+            _scene?.Release();
+            _scene = null;
             if (Play == null) return;
             _hand.Take(null);
             Play.Happened -= OnHappened;
@@ -181,11 +288,12 @@ namespace CatGames.CatPool.View
             _view = null;
             _watch = null;
             _keeper = null;
+            IsHard = false;
         }
 
         private static MatchKeeper NewKeeper()
         {
-            return new MatchKeeper(Services.Get<SaveSystem>(), Services.Get<NightBook>(), Services.Get<MatchBook>());
+            return new MatchKeeper(Services.Get<SaveSystem>(), Services.Get<NightBook>(), Services.Get<MatchBook>(), Services.Get<FirstTips>());
         }
 
         // 화면의 크기나 안전 영역이 바뀔 때만 다시 놓는다
@@ -205,7 +313,12 @@ namespace CatGames.CatPool.View
             _hand.Drop();
         }
 
-        private void OnPressed(Vector2 point) => _hand.Press(point, Time.unscaledTimeAsDouble);
+        private void OnPressed(Vector2 point)
+        {
+            // 장면은 누르면 다음 마디로 넘어간다
+            if (_scene != null) SkipScene();
+            else _hand.Press(point, Time.unscaledTimeAsDouble);
+        }
 
         private void OnMoved(Vector2 point) => _hand.Move(point, Time.unscaledTimeAsDouble);
 
@@ -220,8 +333,20 @@ namespace CatGames.CatPool.View
             _view.On(Play, moment);
 
             // 그림이 발자국을 남긴 뒤, 그리고 화면이 다음 프레임을 그리기 전에 적는다
-            _keeper.On(Play, _hour, moment, _view.RunOf(MatchPlay.Me));
+            if (Play.Problem == null) _keeper.On(Play, _hour, moment, _view.RunOf(MatchPlay.Me), IsHard);
+            else WriteProblem(moment.Kind);
             Happened?.Invoke(moment);
+        }
+
+        private void WriteProblem(PlayMomentKind kind)
+        {
+            var book = Services.Get<OneShotBook>();
+            int number = Play.Problem.Number;
+            if (kind == PlayMomentKind.Solved) book.Solve(number);
+            else if (kind == PlayMomentKind.Unsolved) book.Try(number);
+            else return;
+            _view.Tries = book.MarkOf(number).Tries;
+            Services.Get<SaveSystem>().Save();
         }
     }
 }

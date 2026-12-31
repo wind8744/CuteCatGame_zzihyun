@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
@@ -129,7 +130,70 @@ namespace CatGames.CatPool.Tests.Editor
             _bed.PlayToTheEnd();
             clean.PlayToTheEnd();
             Assert.AreEqual(clean.Play.Match.Fingerprint(), _bed.Play.Match.Fingerprint());
-            Assert.AreEqual(clean.Night.CaptureState(), _bed.Night.CaptureState(), "버린 판이 밤에 세어졌다");
+
+            // 밤에는 접은 판의 한 번 진 것만 더 있다
+            Assert.AreEqual(1, _bed.Night.MarkOf(5).Losses);
+            Assert.AreEqual(clean.Night.MarkOf(9), _bed.Night.MarkOf(9));
+            Assert.AreEqual(clean.Night.First, _bed.Night.First);
+        }
+
+        // 질 것 같을 때마다 다시 여는 사람에게도 "다음 시간으로" 가 나온다 (허브 §8.2)
+        [Test]
+        public void Fold_AfterMyShot_CountsOneLoss_AndLeavesWhoGoesFirst([Values(true, false)] bool isFolded)
+        {
+            _bed.Night.Finish(9, true, new Footprint[0]);
+            Assert.AreEqual(MatchPlay.Rival, _bed.Night.First, "전제");
+            for (ulong i = 0; i < NightBook.LossesToSkip; i++)
+            {
+                Assert.IsFalse(_bed.Night.CanSkip);
+                _bed.OpenMatch(10, 3 + i);
+                PlayUntilMyShot();
+
+                // 접겠다고 답하거나, 그냥 같은 시각을 새로 연다
+                if (isFolded) _bed.Keeper.Fold();
+                else _bed.OpenMatch(10, 90 + i);
+                Assert.AreEqual((int)i + 1, _bed.Night.MarkOf(10).Losses);
+                Assert.AreEqual(MatchPlay.Rival, _bed.Night.First);
+            }
+
+            _bed.Open();
+            Assert.IsTrue(_bed.Night.CanSkip);
+            Assert.IsFalse(_bed.Night.MarkOf(10).IsPassed);
+        }
+
+        [Test]
+        public void Fold_BeforeMyShot_CountsNothing()
+        {
+            _bed.Night.Finish(9, true, new Footprint[0]);
+            _bed.OpenMatch(10, 3);
+            while (_bed.Play.Match.ShotCount == 0) _bed.Step();
+            Assert.IsFalse(_bed.Book.HasShot, "상대만 쳤다");
+            _bed.Keeper.Fold();
+            _bed.Open();
+            Assert.AreEqual(0, _bed.Night.MarkOf(10).Losses);
+            Assert.IsFalse(_bed.Book.HasMatch);
+        }
+
+        [Test]
+        public void Fold_AFinishedMatch_CountsItOnlyOnce()
+        {
+            _bed.OpenMatch(9, FindSeed(9, false));
+            _bed.PlayToTheEnd();
+            _bed.Keeper.Fold();
+            _bed.OpenMatch(9, 4);
+            Assert.AreEqual(1, _bed.Night.MarkOf(9).Losses);
+        }
+
+        [Test]
+        public void Fold_AHardMatch_LeavesTheNightAlone()
+        {
+            _bed.OpenMatch(9, 3, true);
+            PlayUntilMyShot();
+            _bed.Open();
+            Assert.IsTrue(_bed.Book.IsHard, "진심인 판으로 이어진다");
+            string night = _bed.Night.CaptureState();
+            _bed.Keeper.Fold();
+            Assert.AreEqual(night, _bed.Night.CaptureState());
         }
 
         // 저장은 옆에 쓰고, 앞의 것을 백업으로 옮기고, 새것을 제자리에 놓는다. 그 사이 어디서 꺼져도 앞이나 뒤의 판이 온전하다.
@@ -262,11 +326,37 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
-        public void Tips_ToldBeforeASeatIsTaken_AreNotToldAgain()
+        public void Tips_KilledOrLeftBeforeASeatIsTaken_AreToldAgain([Values(true, false)] bool isKilled)
         {
             _bed.OpenMatch(9, 7);
             while (_bed.Play.Stage != PlayStage.Seat) _bed.Step();
-            _bed.Tips.Tell(FirstTip.WhySit);
+            _bed.Tips.Say(FirstTip.WhySit);
+            Assert.IsFalse(_bed.Tips.IsTold(FirstTip.WhySit));
+
+            // 앱을 뒤로 보내면 저장된다. 그 저장에도 아직 들지 않는다.
+            _bed.Saves.Save();
+            if (isKilled)
+            {
+                _bed.Open();
+            }
+            else
+            {
+                _bed.Tips.Withdraw();
+                _bed.OpenMatch(9, 8);
+                while (_bed.Play.Stage != PlayStage.Seat) _bed.Step();
+                _bed.Step();
+                _bed.Open();
+            }
+
+            Assert.IsFalse(_bed.Tips.IsTold(FirstTip.WhySit));
+        }
+
+        [Test]
+        public void Tips_OnceASeatIsTaken_AreNotToldAgain()
+        {
+            _bed.OpenMatch(9, 7);
+            while (_bed.Play.Stage != PlayStage.Seat) _bed.Step();
+            _bed.Tips.Say(FirstTip.WhySit);
             _bed.Step();
             _bed.Open();
             Assert.IsTrue(_bed.Tips.IsTold(FirstTip.WhySit));
@@ -289,10 +379,41 @@ namespace CatGames.CatPool.Tests.Editor
                 Assert.IsTrue(_bed.Saves.Save());
             }
 
-            TestContext.WriteLine($"파일 {new FileInfo(_bed.MainFile).Length} 바이트, 한 번에 {clock.Elapsed.TotalMilliseconds / Times:F2} ms");
+            // 샷마다 한 번 쓴다. 이 맥에서 한 프레임 (16.7 ms) 의 절반을 넘으면 기기에서 걸린다.
+            const double Most = 8.0;
+            double once = clock.Elapsed.TotalMilliseconds / Times;
+            TestContext.WriteLine($"파일 {new FileInfo(_bed.MainFile).Length} 바이트, 한 번에 {once:F2} ms");
+            Assert.Less(once, Most);
             _bed.Open();
             Assert.AreEqual(400, _bed.Book.Prints.Count);
             Assert.AreEqual(999, _bed.Book.Prints[399].X, "나중 것이 남는다");
+        }
+
+        [Test]
+        public void Save_IntoAFolderThatCannotBeWritten_SaysSo_AndRecovers()
+        {
+            _bed.OpenMatch(9, 7);
+
+            // 저장 폴더의 자리를 파일이 막고 있다: 어떤 계정으로 돌려도 쓸 수 없다
+            Directory.Delete(_bed.Folder, true);
+            File.WriteAllText(_bed.Folder, "막힌 자리");
+            LogAssert.ignoreFailingMessages = true;
+            while (_bed.Play.Match.ShotCount == 0) _bed.Step();
+            Assert.IsTrue(_bed.Saves.IsFailing);
+            ulong going = _bed.Play.Match.Fingerprint();
+
+            File.Delete(_bed.Folder);
+            Assert.IsTrue(_bed.Saves.Save());
+            Assert.IsFalse(_bed.Saves.IsFailing);
+            LogAssert.ignoreFailingMessages = false;
+            _bed.Open();
+            Assert.IsTrue(_bed.TryResume());
+            Assert.AreEqual(going, _bed.Play.Match.Fingerprint(), "못 쓰는 동안의 샷도 남는다");
+        }
+
+        private void PlayUntilMyShot()
+        {
+            while (!_bed.Book.HasShot) _bed.Step();
         }
 
         private void Restart()

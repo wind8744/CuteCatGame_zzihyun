@@ -14,6 +14,7 @@ namespace CatGames.CatPool.View
         private const float Widest = 460f;
         private const float Face = 40f;
         private const float RowHeight = 48f;
+        private const float Under = 4f;
         private const float SlotStep = 19f;
         private const float SlotSize = 17f;
 
@@ -25,6 +26,11 @@ namespace CatGames.CatPool.View
         private const float WaitingAlpha = 0.45f;
         private const float PopSeconds = 0.35f;
 
+        // 가리킬 때 칸이 차례로 뛴다
+        private const float WaveSeconds = 0.9f;
+        private const float WaveStep = 0.09f;
+        private const float WavePop = 0.4f;
+
         private readonly SpriteRenderer _panel;
         private readonly SpriteRenderer[] _lamps;
         private readonly SpriteRenderer[] _faces = new SpriteRenderer[PoolMatch.Sides];
@@ -34,8 +40,9 @@ namespace CatGames.CatPool.View
         private readonly Vector2[] _nextSlots = new Vector2[PoolMatch.Sides];
         private readonly Vector2[] _paws = new Vector2[PoolMatch.Sides];
         private readonly float[] _faceScales = new float[PoolMatch.Sides];
+        private float _pointing;
 
-        public BoardView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, SeatedCat[] cats, CatLooksAsset.Look[] looks, int target)
+        public BoardView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, SeatedCat[] cats, CatLooksAsset.Look[] looks, int mine, int theirs)
         {
             _panel = pen.AddPanel("Board", art.Board, ViewOrder.Panel, Color.white);
             _lamps = pen.AddMany("BoardLamp", shapes.Disc, ViewOrder.PanelFill, Color.white, PoolMatch.Sides);
@@ -45,7 +52,7 @@ namespace CatGames.CatPool.View
                 _faces[side].flipX = looks[side].IsFlipped;
                 _faceScales[side] = cats[side].Scale / cats[side].Width;
                 _lamps[side].color = PoolPalette.Of(side);
-                _slots[side] = pen.AddMany("BoardSlot" + side + "_", shapes.MarkOf(side), ViewOrder.PanelMark, PoolPalette.Slot, target);
+                _slots[side] = pen.AddMany("BoardSlot" + side + "_", shapes.MarkOf(side), ViewOrder.PanelMark, PoolPalette.Slot, side == MatchPlay.Me ? mine : theirs);
             }
         }
 
@@ -58,15 +65,28 @@ namespace CatGames.CatPool.View
         /// <summary>그 편의 발자국이 서는 자리.</summary>
         public Vector2 PawAt(int side) => _paws[side];
 
+        /// <summary>칸을 몇 번 크게 뛰게 한다: 이것을 다 채우면 이긴다.</summary>
+        public void Point(float seconds)
+        {
+            _pointing = seconds;
+        }
+
+        /// <summary>칠판을 화면의 위에 놓는다. 엔딩의 칠판도 같은 자리다.</summary>
+        public static void Place(SpriteRenderer panel, TableLayout layout, out Vector2 top, out float width)
+        {
+            float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
+            width = Mathf.Min(Widest, layout.Safe.width / layout.PixelsPerPoint - 2f * Margin);
+            top = layout.ToTable(new Vector2(layout.Safe.center.x, layout.Safe.yMax));
+            float height = TableLayout.BoardHeight - 2f * Under;
+            SpritePen.Resize(panel, top + Vector2.down * ((height * 0.5f + Under) * point), new Vector2(width, height) * point, Face * point);
+        }
+
         /// <param name="pips">날아오고 있는 점수는 닿은 뒤에 켠다.</param>
         public void Draw(MatchPlay play, PipView pips, TableLayout layout, float pulse, float seconds)
         {
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
-            float width = Mathf.Min(Widest, layout.Safe.width / layout.PixelsPerPoint - 2f * Margin);
-            Vector2 top = layout.ToTable(new Vector2(layout.Safe.center.x, layout.Safe.yMax));
-            const float Under = 4f;
-            float height = TableLayout.BoardHeight - 2f * Under;
-            SpritePen.Resize(_panel, top + Vector2.down * ((height * 0.5f + Under) * point), new Vector2(width, height) * point, Face * point);
+            Place(_panel, layout, out Vector2 top, out float width);
+            _pointing -= seconds;
             float row = top.y - (Under + RowHeight * 0.5f) * point;
             PawSize = PawPoints * point;
             for (int side = 0; side < PoolMatch.Sides; side++)
@@ -99,6 +119,7 @@ namespace CatGames.CatPool.View
                 bool isWon = i < score;
                 if (i == Mathf.Clamp(score, 0, slots.Length - 1)) _nextSlots[side] = face + Vector2.right * (inward * (Face * 0.5f + First + step * i) * point);
                 float pop = i == score - 1 ? _pops[side] : 0f;
+                if (_pointing > 0f) pop += WavePop * Mathf.Max(0f, Mathf.Sin((_pointing + i * WaveStep) / WaveSeconds * 2f * Mathf.PI));
                 SpritePen.Show(slots[i], true);
                 SpritePen.Put(slots[i], face + Vector2.right * (inward * (Face * 0.5f + First + step * i) * point), Mathf.Min(SlotSize, step) * (1f + pop) * point);
                 SpritePen.Tint(slots[i], isWon ? PoolPalette.Of(side) : PoolPalette.Slot, isWon || isActive ? 1f : 0.7f);

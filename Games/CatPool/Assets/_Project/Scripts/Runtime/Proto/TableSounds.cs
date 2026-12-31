@@ -15,21 +15,19 @@ namespace CatGames.CatPool.Proto
         [SerializeField] private GameTable _table;
 
         private SoundPlayer _player;
-        private SoundCue[] _balls;
+        private SoundCue _ball;
         private SoundCue _cushion;
         private SoundCue _tap;
         private SoundCue _tick;
 
-        public BallSound Ball { get; private set; }
-
         private void Start()
         {
             _player = GameAudio.EnsureStarted();
-            _balls = new[] { ToneKit.Ball(BallSound.Real), ToneKit.Ball(BallSound.Wood), ToneKit.Ball(BallSound.Glass) };
+            _ball = ToneKit.Ball();
             _cushion = ToneKit.Cushion();
             _tap = ToneKit.Tap();
             _tick = ToneKit.Tick();
-            foreach (SoundCue cue in _balls) _player.Prepare(cue);
+            _player.Prepare(_ball);
             _player.Prepare(_cushion);
             _player.Prepare(_tap);
             _player.Prepare(_tick);
@@ -48,33 +46,25 @@ namespace CatGames.CatPool.Proto
         private void OnDestroy()
         {
             // 코드로 만든 소리는 씬과 함께 사라지지 않는다
-            if (_balls == null) return;
+            if (_ball == null) return;
             if (_player != null) _player.StopAllSounds();
-            foreach (SoundCue cue in _balls) Destroy(cue.GetClip(0));
+            Destroy(_ball.GetClip(0));
             Destroy(_cushion.GetClip(0));
             Destroy(_tap.GetClip(0));
             Destroy(_tick.GetClip(0));
-        }
-
-        /// <summary>공 소리를 바꾸고 한 번 들려준다.</summary>
-        public void Choose(BallSound sound)
-        {
-            const float Loud = 0.8f;
-            Ball = sound;
-            _player.Play(_balls[(int)sound], Loud);
         }
 
         private void OnHappened(PlayMoment moment)
         {
             const float SoftVolume = 0.6f;
             const float LowPitch = 0.7f;
-            if (_balls == null) return;
+            if (_ball == null) return;
             var strength = (float)(moment.Speed / _table.Play.Setup.Tuning.MaxSpeed);
             switch (moment.Kind)
             {
                 case PlayMomentKind.Struck:
                 case PlayMomentKind.BallHit:
-                    Hit(_balls[(int)Ball], strength);
+                    Hit(_ball, strength);
                     break;
                 case PlayMomentKind.CushionHit:
                     Hit(_cushion, strength);
@@ -83,7 +73,7 @@ namespace CatGames.CatPool.Proto
                     if (strength > Faintest) _player.Play(_tap, SoftVolume * Mathf.Sqrt(strength), LowPitch);
                     break;
                 case PlayMomentKind.Pocketed:
-                    _player.Play(_balls[(int)Ball], SoftVolume, LowPitch);
+                    _player.Play(_ball, SoftVolume, LowPitch);
                     _player.Play(_cushion, 1f, LowPitch);
                     break;
                 case PlayMomentKind.Hushed:

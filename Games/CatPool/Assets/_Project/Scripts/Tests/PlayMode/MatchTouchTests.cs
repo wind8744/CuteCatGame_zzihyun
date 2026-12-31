@@ -8,6 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
 using CatGames.Core;
@@ -19,6 +20,9 @@ namespace CatGames.CatPool.Tests.PlayMode
     public sealed class MatchTouchTests : MatchTestBase
     {
         private static readonly Vector2 s_nowhere = new Vector2(585f, 1500f);
+
+        // 막 선 단추는 두세 프레임 뒤부터 눌린다
+        private const int SettleFrames = 3;
 
         [UnityTest]
         [Timeout(900000)]
@@ -41,8 +45,16 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual(match.ScoreOf(1), Play.ScoreOf(1));
             Assert.AreEqual(shots, Services.Get<ShotLog>().Notes.Count, "샷의 기록이 빠졌다");
             TestContext.WriteLine("샷 " + match.ShotCount + ", 이긴 쪽 " + match.Winner + ", 점수 " + match.ScoreOf(0) + ":" + match.ScoreOf(1));
-            yield return WaitUntil(() => Play == null, "판 고르기로 돌아옴");
-            yield return TapButton("Hour" + hour);
+
+            yield return WaitUntil(() => GameObject.Find("ResultBar") != null, "결과");
+            Assert.AreEqual(1 - match.Winner, Services.Get<NightBook>().First, "진 쪽이 먼저 쳐야 한다");
+
+            // 이겨서 밤이 나아갔으면 "다음 시각" 이 선다 (NightFlowTests 가 따라간다). 아니면 그 자리에서 다시 친다.
+            if (GameObject.Find("AgainButton") == null) yield break;
+            MatchPlay last = Play;
+            for (int i = 0; i < SettleFrames; i++) yield return null;
+            yield return TapButton("AgainButton");
+            yield return WaitUntil(() => Play != null && Play != last, "다음 판");
             Assert.AreEqual(1 - match.Winner, Play.Match.Shooter, "진 쪽이 먼저 쳐야 한다");
         }
 
@@ -266,6 +278,10 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Greater(allocations.Frames, 200);
             Assert.AreEqual(0, allocations.Count, allocations.Report);
             Assert.Greater(allocations.SaveCount, 0, "저장하는 프레임을 가려내지 못했다");
+
+            // 저장은 글을 만들고 파일을 쓰느라 할당한다. 한 번에 드는 것이 판이 길어져도 불어나지 않는지 본다.
+            const int MostPerSave = 1200;
+            Assert.Less(allocations.SaveCount / allocations.Saves, MostPerSave, allocations.SaveCount + " / " + allocations.Saves);
         }
 
         [UnityTest]

@@ -1,0 +1,13 @@
+# 둘을 한 번에, 4시 앞. 하나는 바로, 하나는 앞발이
+number 31
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 0
+asks 1
+rival 3
+cue 0.5 0.363
+ball 0.845 0.714
+ball 0.191 0.731
+answer 1 0.64546 0.7638 0.429

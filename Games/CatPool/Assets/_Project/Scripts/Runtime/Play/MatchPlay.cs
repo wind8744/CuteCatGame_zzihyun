@@ -23,6 +23,8 @@ namespace CatGames.CatPool.Play
         private bool _hasTouched;
         private BotShot _chosen;
         private Shot _rivalShot;
+        private double _triedX;
+        private double _triedY;
 
         public MatchPlay(MatchSetup setup, RivalMind mind, PoolFeelAsset feel)
         {
@@ -51,6 +53,12 @@ namespace CatGames.CatPool.Play
 
         /// <summary>이 때가 시작하고 흐른 초.</summary>
         public double StageTime { get; private set; }
+
+        /// <summary>풀고 있는 한 수. 판이면 null 이다.</summary>
+        public OneShot Problem { get; private set; }
+
+        /// <summary>한 수를 풀었다.</summary>
+        public bool IsSolved { get; private set; }
 
         /// <summary>보기만 한 초: 겨누기와 자리 고르기가 아닌 때를 모두 더한 것.</summary>
         public double WatchTime { get; private set; }
@@ -130,6 +138,9 @@ namespace CatGames.CatPool.Play
         /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없거나 감추는 상대면 None). 보여 줄 때가 아니거나 아직 모르면 false 다.</summary>
         public bool TryGetLook(out int ball, out int pocket)
         {
+            ball = BallSet.None;
+            pocket = BallSet.None;
+            if (Problem != null) return false;
             BotShot look = _chosen;
             bool isKnown = Stage == PlayStage.RivalThink && Mind.TryGetShot(out look, out _) || Stage == PlayStage.RivalAim;
             if (Stage == PlayStage.Seat) isKnown = Mind.TryGetLook(SeatOf(Me), out look);
@@ -145,6 +156,14 @@ namespace CatGames.CatPool.Play
             Enter(PlayStage.Opening);
             Foresee();
             Tell(new PlayMoment(PlayMomentKind.Opened, first));
+        }
+
+        /// <summary>한 수를 놓는다 (허브 §9). 상대는 앉아만 있고, 못 풀면 저절로 그대로 다시 놓인다.</summary>
+        public void Pose(OneShot problem)
+        {
+            Problem = problem;
+            IsSolved = false;
+            Lay();
         }
 
         /// <summary>적어 둔 판을 이어 간다. 구르던 샷과 앞발은 다시 보이지 않고 그 뒤의 멎은 판에서 시작한다. 이 약속에 맞지 않는 판이면 false 다.</summary>
@@ -182,7 +201,7 @@ namespace CatGames.CatPool.Play
                     if (StageTime < Record.Duration) break;
                     Enter(PlayStage.Hush);
                     Tell(new PlayMoment(PlayMomentKind.Hushed, Match.LastShot.Shooter));
-                    if (Match.Phase != MatchPhase.Over && Match.LastShot.CueLoss != CueLoss.None && !Match.LastShot.IsAgainLost) Tell(new PlayMoment(PlayMomentKind.CueSpared, Match.LastShot.Shooter));
+                    if (Problem == null && Match.Phase != MatchPhase.Over && Match.LastShot.CueLoss != CueLoss.None && !Match.LastShot.IsAgainLost) Tell(new PlayMoment(PlayMomentKind.CueSpared, Match.LastShot.Shooter));
                     break;
                 case PlayStage.Hush:
                     if (StageTime < _feel.Hush) break;
@@ -206,6 +225,9 @@ namespace CatGames.CatPool.Play
                 case PlayStage.RivalSeat:
                     if (Match.Phase == MatchPhase.Seat && Mind.TryGetSeat(out int seat)) TakeSeat(seat);
                     if (StageTime >= _feel.RivalSeat && Match.Phase == MatchPhase.Shot) StartTurn();
+                    break;
+                case PlayStage.Over:
+                    if (Problem != null && !IsSolved && StageTime >= _feel.LayAgain) Lay();
                     break;
             }
         }
@@ -237,7 +259,8 @@ namespace CatGames.CatPool.Play
         {
             if (Stage != PlayStage.Seat || !Match.CanSit(pocket)) return false;
             HeldSeat = PoolMatch.NoSeat;
-            TakeSeat(pocket);
+            if (Problem == null) TakeSeat(pocket);
+            else SitToSolve(pocket);
             StartTurn();
             return true;
         }
@@ -269,6 +292,27 @@ namespace CatGames.CatPool.Play
             for (int side = 0; side < PoolMatch.Sides; side++) _scores[side] = Match.ScoreOf(side);
         }
 
+        private void Lay()
+        {
+            Restore(Problem.Lay(Problem.Seat, Problem.AsksSeat));
+            Begin();
+            if (Problem.AsksSeat) AskSeat();
+            else StartTurn();
+        }
+
+        // 한 수에서는 앉은 다음에 친다: 같은 공을 그 자리에 앉은 채로 다시 놓는다
+        private void SitToSolve(int pocket)
+        {
+            int before = Match.SeatOf(Me);
+            Restore(Problem.Lay(pocket, false));
+            Tell(new PlayMoment(PlayMomentKind.Seated, Me, BallSet.None, before, hasMoved: pocket != before));
+        }
+
+        private void Restore(MatchState state)
+        {
+            if (!Match.TryRestore(state)) throw new InvalidOperationException("놓을 수 없는 한 수다: " + Problem.Number);
+        }
+
         private void Enter(PlayStage stage)
         {
             Stage = stage;
@@ -280,6 +324,8 @@ namespace CatGames.CatPool.Play
             int side = Match.Shooter;
             double x = Match.Balls.X(BallSet.Cue);
             double y = Match.Balls.Y(BallSet.Cue);
+            _triedX = AimX;
+            _triedY = AimY;
             Match.Shoot(shot, Record);
             Array.Clear(_isTapped, 0, _isTapped.Length);
             _showsRecord = true;
@@ -292,6 +338,7 @@ namespace CatGames.CatPool.Play
         // 다음에 필요한 답을 구르는 동안 미리 묻는다. 그래서 상대의 생각이 기다림이 되지 않는다.
         private void Foresee()
         {
+            if (Problem != null) return;
             if (Match.Phase == MatchPhase.Seat)
             {
                 if (Match.Shooter == Rival) Mind.AskSeat(Match);
@@ -393,6 +440,14 @@ namespace CatGames.CatPool.Play
         private void FinishShot()
         {
             _showsRecord = false;
+            if (Problem != null)
+            {
+                IsSolved = Problem.IsSolvedBy(Match.LastShot);
+                Enter(PlayStage.Over);
+                Tell(new PlayMoment(IsSolved ? PlayMomentKind.Solved : PlayMomentKind.Unsolved, Me));
+                return;
+            }
+
             if (Match.Phase == MatchPhase.Over)
             {
                 Enter(PlayStage.Over);
@@ -451,7 +506,10 @@ namespace CatGames.CatPool.Play
             }
 
             Enter(PlayStage.Aim);
-            AimAtNearest();
+
+            // 한 수를 다시 놓으면 방금 친 선에서 시작한다: 조금만 고쳐 보면 되게
+            if (Problem != null && (_triedX != 0.0 || _triedY != 0.0)) Aim(_triedX, _triedY);
+            else AimAtNearest();
             Tell(new PlayMoment(PlayMomentKind.AimAsked, Me));
         }
 

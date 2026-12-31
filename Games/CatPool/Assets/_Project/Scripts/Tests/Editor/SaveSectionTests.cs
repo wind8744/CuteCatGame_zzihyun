@@ -19,6 +19,7 @@ namespace CatGames.CatPool.Tests.Editor
     {
         // 이 글은 저장 파일의 형식이다. 바뀌었다면 이미 깔린 게임의 진행을 읽을 수 있는지부터 따진다 (버전을 올리고 옮기는 길을 만든다).
         private const string Golden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json";
+        private const string OlderGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS5a.json";
         private const int GoldenDay = 9861;
 
         private SaveBed _bed;
@@ -196,12 +197,8 @@ namespace CatGames.CatPool.Tests.Editor
         [TestCase("{\"_first\":0,\"_ending\":0,\"_prints\":[]}")]
         [TestCase("{\"_hours\":[],\"_ending\":0,\"_prints\":[]}")]
         [TestCase("{\"_hours\":[],\"_first\":0,\"_prints\":[]}")]
-        [TestCase("{\"_hours\":[],\"_first\":0,\"_ending\":0}")]
         [TestCase("{\"_hours\":[],\"_first\":2,\"_ending\":0,\"_prints\":[]}")]
         [TestCase("{\"_hours\":[],\"_first\":0,\"_ending\":3,\"_prints\":[]}")]
-        [TestCase("{\"_hours\":[],\"_first\":0,\"_ending\":0,\"_prints\":[1,2]}")]
-        [TestCase("{\"_hours\":[],\"_first\":0,\"_ending\":0,\"_prints\":[1,2,360]}")]
-        [TestCase("{\"_hours\":[],\"_first\":0,\"_ending\":0,\"_prints\":[-1,2,3]}")]
         [TestCase("{\"_hours\":[{\"_hour\":9}],\"_first\":0,\"_ending\":0,\"_prints\":[]}")]
         [TestCase("{\"_hours\":[{\"_hour\":7,\"_won\":1,\"_skipped\":0,\"_hard\":0,\"_losses\":0}],\"_first\":0,\"_ending\":0,\"_prints\":[]}")]
         [TestCase("{\"_hours\":[{\"_hour\":11,\"_won\":1,\"_skipped\":1,\"_hard\":0,\"_losses\":0}],\"_first\":0,\"_ending\":0,\"_prints\":[]}")]
@@ -218,6 +215,58 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsFalse(_bed.Night.MarkOf(11).IsPassed);
         }
 
+        // 발자국은 엔딩의 그림일 뿐이다. 그것 때문에 열 시각의 기록을 잃지 않는다.
+        [TestCase(",\"_prints\":[500,40,90]", "")]
+        [TestCase("[500,40,90]", "[1,2]")]
+        [TestCase("[500,40,90]", "[1,2,360]")]
+        [TestCase("[500,40,90]", "[-1,2,3]")]
+        [TestCase("[500,40,90]", "[500,40,90,1,99999,3]")]
+        public void Night_UnusablePrints_AreDroppedAndTheNightStays(string good, string bad)
+        {
+            _bed.Night.Finish(9, true, new Footprint[0]);
+            _bed.Night.Finish(6, false, new[] { new Footprint(500, 40, 90) });
+            _bed.Night.SeeEnding();
+            _bed.Saves.Save();
+            string whole = _bed.ReadMain();
+            string broken = whole.Replace(good.Replace("\"", "\\\""), bad.Replace("\"", "\\\""));
+            Assert.AreNotEqual(whole, broken, "전제");
+            _bed.Wipe();
+            File.WriteAllText(_bed.MainFile, broken);
+
+            LogAssert.Expect(LogType.Warning, new Regex("발자국"));
+            _bed.Open();
+
+            Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
+            Assert.IsTrue(_bed.Night.MarkOf(9).IsWon && _bed.Night.IsEndingSeen);
+            Assert.AreEqual(1, _bed.Night.MarkOf(6).Losses);
+            Assert.AreEqual(0, _bed.Night.Prints.Count);
+        }
+
+        [Test]
+        public void Match_UnusablePrints_AreDroppedAndTheMatchGoesOn()
+        {
+            WriteGolden();
+            string broken = _bed.Book.CaptureState().Replace("[12,34,56]", "[12,34]");
+            LogAssert.Expect(LogType.Warning, new Regex("발자국"));
+            _bed.Book.RestoreState(MatchBook.Version, broken);
+            Assert.AreEqual(9, _bed.Book.Hour);
+            Assert.AreEqual(0, _bed.Book.Prints.Count);
+            Assert.IsTrue(_bed.TryResume());
+        }
+
+        // S5b 가 두 키를 더하기 앞의 저장
+        [Test]
+        public void Load_FileWithoutTheNewerKeys_RestoresEverything()
+        {
+            Directory.CreateDirectory(_bed.Folder);
+            File.Copy(OlderGolden, _bed.MainFile);
+            _bed.Open();
+            Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
+            Assert.IsFalse(_bed.Book.IsHard);
+            Assert.IsTrue(_bed.Book.HasShot, "발자국이 있으니 내가 친 판이다");
+            Assert.IsTrue(_bed.TryResume());
+        }
+
         // 하던 판의 글에서 키 하나를 빼거나 값 하나를 망가뜨린다
         [TestCase("\"_hour\":9,", "")]
         [TestCase("\"_hour\":9,", "\"_hour\":8,")]
@@ -232,7 +281,8 @@ namespace CatGames.CatPool.Tests.Editor
         [TestCase("\"_seats\":[1,4],", "")]
         [TestCase("\"_seats\":[1,4],", "\"_seats\":[1],")]
         [TestCase("\"_scores\":[0,1],", "")]
-        [TestCase("\"_prints\":[12,34,56]", "\"_prints\":[12,34]")]
+        [TestCase("\"_hard\":0", "\"_hard\":2")]
+        [TestCase("\"_struck\":1", "\"_struck\":5")]
         [TestCase("{\"_on\":0,", "{\"_on\":4,")]
         [TestCase("{\"_on\":0,", "{")]
         public void Match_UnusableValues_ThrowAndLeaveTheStateAlone(string good, string bad)
@@ -328,7 +378,7 @@ namespace CatGames.CatPool.Tests.Editor
         {
             var none = new Footprint[0];
             _bed.Night.Finish(9, true, none);
-            _bed.Night.FinishHard(9);
+            _bed.Night.FinishHard(9, true);
             for (int i = 0; i < NightBook.LossesToSkip; i++) _bed.Night.Finish(10, false, none);
             _bed.Night.Skip();
             _bed.Night.Finish(6, false, new[] { new Footprint(500, 40, 90), new Footprint(480, 1100, 359) });

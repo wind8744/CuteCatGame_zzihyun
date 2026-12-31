@@ -43,5 +43,11 @@ namespace CatGames.CatPool.Play
 
         /// <summary>바로 넣었지만 한 차례의 샷을 다 써서 차례가 끝났다.</summary>
         TurnSpent = 17,
+
+        /// <summary>한 수를 풀었다.</summary>
+        Solved = 18,
+
+        /// <summary>한 수를 못 풀었다. 곧 그대로 다시 놓인다.</summary>
+        Unsolved = 19,
     }
 }

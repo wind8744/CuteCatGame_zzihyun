@@ -58,20 +58,20 @@ namespace CatGames.CatPool.Tests.Editor
             OneShots = new OneShotBook(Saves);
             Looks = new LooksChoice(Saves);
             Tips = new FirstTips(Saves);
-            Keeper = new MatchKeeper(Saves, Night, Book);
+            Keeper = new MatchKeeper(Saves, Night, Book, Tips);
             Play = null;
         }
 
-        public void OpenMatch(int hour, ulong seed)
+        public void OpenMatch(int hour, ulong seed, bool isHard = false)
         {
-            Prepare(hour);
+            Prepare(hour, isHard);
             Play.Open(seed, Night.First);
         }
 
         public bool TryResume()
         {
             if (!Book.HasMatch) return false;
-            Prepare(Book.Hour);
+            Prepare(Book.Hour, Book.IsHard);
             return Play.TryResume(Book.State);
         }
 
@@ -124,7 +124,7 @@ namespace CatGames.CatPool.Tests.Editor
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
         }
 
-        private void Prepare(int hour)
+        private void Prepare(int hour, bool isHard)
         {
             NightPlan.TryGet(hour, out RivalAsset asset);
             Rival rival = asset.ToRival();
@@ -133,7 +133,7 @@ namespace CatGames.CatPool.Tests.Editor
             Mind = new PoolBot(setup, BotStyle.Sight(), hand);
             Play = new MatchPlay(setup, new RivalMind(setup, rival, hand, false), _feel);
             MatchPlay play = Play;
-            play.Happened += moment => Keeper.On(play, hour, moment, s_run);
+            play.Happened += moment => Keeper.On(play, hour, moment, s_run, isHard);
         }
     }
 }

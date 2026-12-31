@@ -37,6 +37,14 @@ def button():
     return im.resize((size, size), Image.LANCZOS)
 
 
+def dial():
+    """벽시계의 숫자판 (지름 292 pt). 숫자와 바늘은 화면이 놓는다."""
+    size, line = 876, 14
+    im = Image.new("RGBA", (size * SMOOTH, size * SMOOTH), INK[:3] + (0,))
+    ImageDraw.Draw(im).ellipse((2, 2, im.width - 3, im.height - 3), PAPER, INK, line * SMOOTH)
+    return im.resize((size, size), Image.LANCZOS)
+
+
 WHITE = (255, 255, 255, 255)
 
 
@@ -242,6 +250,7 @@ def shape(name, size, draw, border=0):
 
 SPRITES = [
     {"name": "SPR_Button_Plain", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [60, 60, 60, 60], "draw": button},
+    {"name": "SPR_Clock_Dial", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [0, 0, 0, 0], "draw": dial},
     shape("SPR_Shape_Square", 16, square),
     shape("SPR_Shape_Disc", 128, disc),
     shape("SPR_Shape_Ring", 256, ring),

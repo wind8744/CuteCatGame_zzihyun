@@ -86,7 +86,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return TapButton("MenuButton");
             yield return null;
             Assert.IsNull(Play);
-            Assert.IsTrue(Hours.Open(9, Seed));
+            Assert.IsTrue(Night.Open(9, Seed));
             yield return null;
             yield return WaitForStage(PlayStage.Aim);
             for (int i = 0; i < 90; i++) yield return null;
@@ -121,7 +121,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             ColdStart(SystemLanguage.English);
             yield return OpenGame();
             Assert.AreEqual(kind != "newer", Play != null, "백업의 판");
-            if (Play == null) Assert.IsTrue(Hours.Open(10, 5));
+            if (Play == null) Assert.IsTrue(Night.Open(10, 5));
             yield return PlayOn(new List<ulong>(), () => false);
             Assert.AreEqual(PlayStage.Over, Play.Stage);
             Assert.IsTrue(Directory.GetFiles(Path.GetDirectoryName(SaveFile)).Any(file => File.ReadAllText(file) == broken), "읽지 못한 원본이 사라졌다");
@@ -162,48 +162,6 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Panel_HoldsTenHoursAndBothButtons_OnEveryScreen(
-            [ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
-        {
-            ColdStart(language);
-            var night = Services.Get<NightBook>();
-            night.Finish(9, true, Array.Empty<Footprint>());
-            for (int i = 0; i < NightBook.LossesToSkip; i++) night.Finish(10, false, Array.Empty<Footprint>());
-            yield return OpenGame(size.x, size.y);
-            Assert.IsTrue(Hours.Open(4, 1));
-
-            // 막 켜진 단추는 한 번 그려진 뒤에야 눌린다
-            for (int i = 0; i < 3; i++) yield return null;
-            yield return TapButton("MenuButton");
-            yield return null;
-            Canvas.ForceUpdateCanvases();
-            string folder = Environment.GetEnvironmentVariable(MatchCaptureTests.DirVariable);
-            if (!string.IsNullOrEmpty(folder)) Phone.SavePng(Path.Combine(folder, "Panel_" + size.x + "x" + size.y + "_" + language + ".png"));
-
-            Button[] buttons = Object.FindObjectsByType<Button>();
-            foreach (string name in Enumerable.Range(0, NightHours.Count).Select(i => "Hour" + NightHours.At(i)).Concat(new[] { "ResumeButton", "SkipButton" }))
-            {
-                Assert.IsTrue(buttons.Any(button => button.name == name), name);
-            }
-
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                Rect rect = RectOf(buttons[i]);
-                Rect safe = Phone.SafeArea;
-                Assert.IsTrue(rect.xMin >= safe.xMin && rect.xMax <= safe.xMax && rect.yMin >= safe.yMin && rect.yMax <= safe.yMax, buttons[i].name + " 이 안전 영역 밖이다");
-                for (int k = 0; k < i; k++) Assert.IsFalse(rect.Overlaps(RectOf(buttons[k])), buttons[i].name + " 과 " + buttons[k].name + " 이 겹친다");
-            }
-
-            foreach (string name in new[] { "ResumeButton", "SkipButton" })
-            {
-                TMP_Text text = GameObject.Find(name).GetComponentInChildren<TMP_Text>();
-                text.ForceMeshUpdate();
-                Assert.IsFalse(text.isTextOverflowing, text.text);
-                Assert.AreEqual(1, text.textInfo.lineCount, text.text);
-            }
-        }
-
-        [UnityTest]
         [Timeout(300000)]
         public IEnumerator Prints_KeptForTheEnding_AreTheOnesThatWereDrawn()
         {
@@ -229,47 +187,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             return Object.FindObjectsByType<SpriteRenderer>().Count(print => print.enabled && print.gameObject.activeInHierarchy && print.name.StartsWith("Print" + MatchPlay.Me + "_", StringComparison.Ordinal));
         }
 
-        private Rect RectOf(Button button)
-        {
-            var corners = new Vector3[4];
-            ((RectTransform)button.transform).GetWorldCorners(corners);
-            Vector2 low = RectTransformUtility.WorldToScreenPoint(Phone.Camera, corners[0]);
-            Vector2 high = RectTransformUtility.WorldToScreenPoint(Phone.Camera, corners[2]);
-            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
-        }
-
         // 저장에서 살린 공과 고양이가 정말 그 자리에 보인다
         private void AgreeOnTheTable()
         {
             Assert.AreEqual(Play.Match.Balls.Count, Enumerable.Range(0, Play.Match.Balls.Count).Count(ball => Play.IsBallShown(ball) == Play.Match.Balls.IsOn(ball)));
             for (int side = 0; side < PoolMatch.Sides; side++) Assert.AreEqual(Play.Match.SeatOf(side), Play.SeatOf(side));
-        }
-
-        // 봇이 내 대신 정하며, 멈출 때가 되거나 판이 끝날 때까지 친다. 판이 바뀔 때마다 지문을 적는다
-        private IEnumerator PlayOn(List<ulong> states, Func<bool> isEnough)
-        {
-            PoolBot mind = MindOf(Play);
-            while (true)
-            {
-                ulong now = Play.Match.Fingerprint();
-                if (states.Count == 0 || states[states.Count - 1] != now) states.Add(now);
-                if (isEnough() || Play.Stage == PlayStage.Over) yield break;
-                if (Play.Stage == PlayStage.Seat && Play.StageTime > 0.2)
-                {
-                    Play.Sit(mind.ChooseSeat(Play.Match));
-                    continue;
-                }
-
-                if (Play.Stage == PlayStage.Aim && Play.StageTime > 0.2)
-                {
-                    Shot shot = mind.Tremble(Play.Match, mind.ChooseShot(Play.Match));
-                    Play.Aim(shot.DirectionX, shot.DirectionY);
-                    Play.Shoot(shot.Speed / Play.Setup.Tuning.MaxSpeed);
-                    continue;
-                }
-
-                yield return null;
-            }
         }
     }
 }

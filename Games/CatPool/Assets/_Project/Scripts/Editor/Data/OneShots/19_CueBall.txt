@@ -1,0 +1,12 @@
+# 흰 공도 공이다, 1시 앞. 흰 공이 따라 들어갈 구멍을 내가 앉아 막는다. 그대로 앉아 같은 샷을 치면 흰 공이 빠진다
+number 19
+hour 1
+cat Mochi
+reach 0.20
+table Plain
+seat 4
+asks 1
+rival 5
+cue 0.419 0.728
+ball 0.204 0.961
+answer 1 -0.79016 0.61291 0.857

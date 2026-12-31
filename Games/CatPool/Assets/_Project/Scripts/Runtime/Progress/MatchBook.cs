@@ -41,12 +41,22 @@ namespace CatGames.CatPool.Progress
         /// <summary>이 판에서 내가 흰 공까지 뛰어나가며 남긴 발자국. 남긴 차례다.</summary>
         public IReadOnlyList<Footprint> Prints => _prints;
 
+        /// <summary>상대가 진심인 판이다 (허브 §8.3).</summary>
+        public bool IsHard { get; private set; }
+
+        /// <summary>이 판에서 내가 한 샷이라도 쳤다.</summary>
+        public bool HasShot { get; private set; }
+
+        /// <summary>아직 끝나지 않은 판을 하고 있다.</summary>
+        public bool IsUnfinished => HasMatch && State.Phase != MatchPhase.Over;
+
         /// <summary>새 판을 적는다. 앞의 판은 남지 않는다.</summary>
-        public void Begin(int hour, PoolMatch match)
+        public void Begin(int hour, PoolMatch match, bool isHard = false)
         {
             if (NightHours.IndexOf(hour) < 0) throw new ArgumentOutOfRangeException(nameof(hour), hour, "이 밤에 없는 시각이다");
             Clear();
             Hour = hour;
+            IsHard = isHard;
             State = new MatchState(match.Balls.Count);
             match.WriteTo(State);
         }
@@ -58,9 +68,10 @@ namespace CatGames.CatPool.Progress
             match.WriteTo(State);
         }
 
-        /// <summary>내가 한 번 뛰어나간 길을 보탠다.</summary>
+        /// <summary>내가 한 번 쳤다. 그때 뛰어나간 길을 보탠다.</summary>
         public void AddPrints(IReadOnlyList<Footprint> prints)
         {
+            HasShot = true;
             _prints.AddRange(prints);
             if (_prints.Count > FootprintCode.Most) _prints.RemoveRange(0, _prints.Count - FootprintCode.Most);
         }
@@ -69,13 +80,15 @@ namespace CatGames.CatPool.Progress
         {
             Hour = NightHours.None;
             State = null;
+            IsHard = false;
+            HasShot = false;
             _prints.Clear();
         }
 
         // null 을 주면 앞의 섹션이 그대로 남는다. 판이 없는 것도 적는다.
         public string CaptureState()
         {
-            return JsonUtility.ToJson(new Data(Hour, State, _prints));
+            return JsonUtility.ToJson(new Data(Hour, State, IsHard, HasShot, _prints));
         }
 
         public void RestoreState(int version, string json)
@@ -85,8 +98,12 @@ namespace CatGames.CatPool.Progress
             int hour = data.ReadHour();
             MatchState state = hour == NightHours.None ? null : data.ReadState();
             List<Footprint> prints = data.ReadPrints();
+            bool isHard = data.ReadHard();
+            bool hasShot = data.ReadShot(prints.Count > 0);
             Hour = hour;
             State = state;
+            IsHard = isHard;
+            HasShot = hasShot;
             _prints.Clear();
             _prints.AddRange(prints);
         }
@@ -110,14 +127,20 @@ namespace CatGames.CatPool.Progress
             [SerializeField] private BallEntry[] _balls = Array.Empty<BallEntry>();
             [SerializeField] private int[] _prints = FootprintCode.Missing();
 
+            // S5b 에 더한 키. 없는 저장은 진심이 아닌 판이고, 내가 쳤는지는 발자국으로 안다.
+            [SerializeField] private int _hard = SaveFlag.Missing;
+            [SerializeField] private int _struck = SaveFlag.Missing;
+
             public Data()
             {
             }
 
-            public Data(int hour, MatchState state, IReadOnlyList<Footprint> prints)
+            public Data(int hour, MatchState state, bool isHard, bool hasShot, IReadOnlyList<Footprint> prints)
             {
                 _hour = hour;
                 _prints = FootprintCode.Write(prints);
+                _hard = SaveFlag.Write(isHard);
+                _struck = SaveFlag.Write(hasShot);
                 if (state == null) return;
                 _seed = state.Seed.ToString(CultureInfo.InvariantCulture);
                 _phase = (int)state.Phase;
@@ -159,7 +182,11 @@ namespace CatGames.CatPool.Progress
                 return state;
             }
 
-            public List<Footprint> ReadPrints() => FootprintCode.Read(_prints);
+            public List<Footprint> ReadPrints() => FootprintCode.ReadOrEmpty(_prints);
+
+            public bool ReadHard() => _hard != SaveFlag.Missing && SaveFlag.Read(_hard, nameof(_hard));
+
+            public bool ReadShot(bool usual) => _struck == SaveFlag.Missing ? usual : SaveFlag.Read(_struck, nameof(_struck));
         }
 
         // 자리는 double 의 비트다. 글로 적은 소수는 마지막 자리가 달라질 수 있다.

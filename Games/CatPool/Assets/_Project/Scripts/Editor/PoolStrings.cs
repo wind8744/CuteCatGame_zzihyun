@@ -9,6 +9,10 @@ namespace CatGames.CatPool.Editor
         public const string KoreanCode = "ko";
         public const string EnglishCode = "en";
 
+        // 받은 것과 그 라이선스의 이름. 전문은 설정 화면 (S7) 에서 연다.
+        private const string CreditsKorean = "만든 곳  Cat Games\n\n고양이의 자세를 그린 모델\nAnimagine XL 4.0\n(CreativeML Open RAIL++-M)\nControlNet, IP-Adapter (Apache 2.0)\n\n글꼴 (SIL Open Font License 1.1)\nJua, Fredoka One, Liberation Sans\n\n함께 쳐 줘서 고맙다.";
+        private const string CreditsEnglish = "Made by  Cat Games\n\nCat poses drawn with\nAnimagine XL 4.0\n(CreativeML Open RAIL++-M)\nControlNet, IP-Adapter (Apache 2.0)\n\nFonts (SIL Open Font License 1.1)\nJua, Fredoka One, Liberation Sans\n\nThank you for playing along.";
+
         /// <summary>화면 문구의 시작 글.</summary>
         public static TextLine[] Lines()
         {
@@ -18,7 +22,6 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.GameBack, "돌아가기", "Back"),
                 Line(GameText.GameWon, "내가 이겼다!", "I won!"),
                 Line(GameText.GameLost, "내가 졌다.", "I lost."),
-                Line(GameText.ProtoSound, "공 소리", "Ball sound"),
                 Line(GameText.NightResume, "이어 하기", "Continue"),
                 Line(GameText.NightSkip, "다음 시간으로", "Next hour"),
                 Line(GameText.BoardNine, "모찌는 앉으면 안 일어난다.", "Mochi sits down and stays down."),
@@ -39,6 +42,79 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.", "Block a hole, or eat a ball on your line."),
                 Line(GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
                 Line(GameText.SeatPrompt, "앉을 구멍을 누르자.\n내 고양이를 누르면 그대로 있는다.", "Tap a hole to sit in it.\nTap your cat to stay."),
+                Line(GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.", "Fill your row first and you win."),
+
+                Line(GameText.CatOf("Mochi"), "모찌", "Mochi"),
+                Line(GameText.CatOf("Nabi"), "나비", "Nabi"),
+                Line(GameText.CatOf("Kkami"), "까미", "Kkami"),
+                Line(GameText.CatOf("Reflection"), "창 속 고양이", "Cat in the window"),
+                Line(GameText.ClockPlay, "친다", "Play"),
+                Line(GameText.ClockHard, "진심", "In earnest"),
+                Line(GameText.ClockHardLine, "버릇을 지웠다. 앞을 내다본다.", "No habits now. It thinks ahead."),
+                Line(GameText.ClockTarget, "먼저 채우면 이긴다.", "Fill these first to win."),
+                Line(GameText.ClockShorter, "앞발이 나보다 짧다.", "Shorter reach."),
+                Line(GameText.ClockLonger, "앞발이 나보다 길다.", "Longer reach."),
+                Line(GameText.ClockSame, "앞발이 나랑 같다.", "Same reach."),
+                Line(GameText.FoldAsk, "하던 {0}시 판을 접을까?", "Fold the {0}:00 game?"),
+                Line(GameText.FoldCost, "접으면 한 번 진 것으로 센다.", "Folding counts as a loss."),
+                Line(GameText.FoldYes, "접는다", "Fold"),
+                Line(GameText.FoldNo, "그대로 둔다", "Keep it"),
+                Line(GameText.ResultNext, "다음 시각", "Next hour"),
+                Line(GameText.ResultAgain, "다시", "Again"),
+                Line(GameText.ResultClock, "시계", "Clock"),
+
+                Line(GameText.LessonPrefix + 9, "빈 구멍으로 보낸다.", "Send it into an open pocket."),
+                Line(GameText.LessonPrefix + 10, "앉은 자리 앞에 두면 앞발이 먹는다.", "Leave it by my seat and my paw takes it."),
+                Line(GameText.LessonPrefix + 11, "저 앞발 곁에 두면 저쪽 것이 된다.", "Left by that paw, it's theirs."),
+                Line(GameText.LessonPrefix + 1, "흰 공이 따라 빠지면 헛일이다.", "No good if the cue ball follows it in."),
+                Line(GameText.LessonPrefix + 2, "자는 고양이는 푹신하다. 공이 멎는다.", "A sleeping cat is soft. Balls stop there."),
+                Line(GameText.LessonPrefix + 4, "공이 둘, 샷은 하나.", "Two balls, one shot."),
+                Line(GameText.LessonSolved, "됐다.", "Got it."),
+                Line(GameText.LessonSkip, "넘기기", "Skip"),
+
+                Line(GameText.EndingFirst, "밤새 누가 쳤을까.", "Who was playing all night?"),
+                Line(GameText.EndingSecond, "창문은 조금 열어 둔다.", "I'll leave the window open a little."),
+                Line(GameText.CreditsTagline, "당구장 고양이 삼 년이면 공을 친다.", "Three years in a pool hall and a cat can play."),
+                Line(GameText.CreditsBody, CreditsKorean, CreditsEnglish),
+                Line(GameText.CreditsDone, "시계로", "To the clock"),
+
+                Line(GameText.SaveFailed, "저장하지 못했다. 기기의 자리를 비워 보자.", "Couldn't save. Try freeing up space."),
+                Line(GameText.SaveUsedBackup, "마지막 저장을 못 읽어 앞의 것을 잇는다.", "Last save unreadable. Using the one before."),
+                Line(GameText.SaveDamaged, "저장을 다 읽지 못했다. 원본은 남아 있다.", "Couldn't read all of it. Original is kept."),
+                Line(GameText.SaveNewer, "더 새로운 앱의 저장이다. 앱을 올리자.", "Save is from a newer app. Please update."),
+                Line(GameText.SaveMatchLost, "하던 판을 되살리지 못해 접었다.", "Couldn't restore the last game."),
+
+                Line(GameText.TaleStayed, "한 구멍에만 앉아 있었다.", "I sat in one hole the whole time."),
+                Line(GameText.TaleCueFell, "흰 공이 자꾸 떨어졌다. 다 고양이가 그랬다.", "The cue ball kept falling. Cats did it."),
+                Line(GameText.TaleGifts, "저 앞발 앞에 자꾸 놓아 줬다.", "I kept leaving balls by that paw."),
+                Line(GameText.TaleNothing, "내 칸은 하나도 안 켜졌다.", "Not one of my slots lit up."),
+                Line(GameText.TaleWasAhead, "이기고 있었는데.", "I was ahead, too."),
+                Line(GameText.TaleOneShort, "한 알이 모자랐다.", "One ball short."),
+                Line(GameText.TaleHardWon, "진심으로 쳤는데 저쪽이 졌다.", "They meant it, and still lost."),
+                Line(GameText.TaleTurned, "지고 있던 판이 뒤집혔다.", "I was behind. Then I wasn't."),
+                Line(GameText.TaleShutOut, "저쪽 칸은 하나도 안 켜졌다.", "Not one of their slots lit up."),
+                Line(GameText.TaleAllPaw, "하나도 안 넣었다. 다 앞발이 먹었다.", "Potted nothing. My paw ate them all."),
+                Line(GameText.TaleNoPaw, "앞발은 한 번도 안 먹었다.", "My paw never got a bite."),
+                Line(GameText.TaleMouseHole, "공 하나가 쥐구멍으로 갔다.", "One ball went down the mouse hole."),
+                Line(GameText.TaleByOne, "한 알 차이였다.", "It came down to one ball."),
+                Line(GameText.TaleShort, "금세 끝났다. 초크도 안 말랐다.", "Over already. The chalk is still wet."),
+                Line(GameText.TaleLong, "긴 판이었다. 초크가 반이 됐다.", "A long one. Half the chalk is gone."),
+                Line(GameText.TaleOf("Mochi", true, 1), "모찌가 졌다. 자는 척한다.", "Mochi lost. Pretends to be asleep."),
+                Line(GameText.TaleOf("Mochi", true, 2), "모찌가 졌다. 그래도 안 일어난다.", "Mochi lost. Still won't get up."),
+                Line(GameText.TaleOf("Mochi", false, 1), "모찌가 이겼다. 그대로 잠들었다.", "Mochi won. Fell asleep right there."),
+                Line(GameText.TaleOf("Mochi", false, 2), "모찌가 이겼다. 앞발을 핥는다.", "Mochi won. Licks a paw."),
+                Line(GameText.TaleOf("Nabi", true, 1), "나비가 졌다. 꼬리만 탁탁 친다.", "Nabi lost. The tail goes thump."),
+                Line(GameText.TaleOf("Nabi", true, 2), "나비가 졌다. 벌써 창밖을 본다.", "Nabi lost. Already looking outside."),
+                Line(GameText.TaleOf("Nabi", false, 1), "나비가 이겼다. 한 바퀴 돌고 앉는다.", "Nabi won. Turns once and sits."),
+                Line(GameText.TaleOf("Nabi", false, 2), "나비가 이겼다. 수염이 앞으로 섰다.", "Nabi won. Whiskers point forward."),
+                Line(GameText.TaleOf("Kkami", true, 1), "까미가 졌다. 눈만 깜빡인다.", "Kkami lost. Only blinks."),
+                Line(GameText.TaleOf("Kkami", true, 2), "까미가 졌다. 구멍에서 안 나온다.", "Kkami lost. Won't come out."),
+                Line(GameText.TaleOf("Kkami", false, 1), "까미가 이겼다. 아무 말도 안 한다.", "Kkami won. Says nothing."),
+                Line(GameText.TaleOf("Kkami", false, 2), "까미가 이겼다. 하품을 한다.", "Kkami won. Yawns."),
+                Line(GameText.TaleOf("Reflection", true, 1), "창 속 고양이가 먼저 고개를 돌렸다.", "The cat in the window looked away."),
+                Line(GameText.TaleOf("Reflection", true, 2), "창 속 고양이도 숨이 찼다.", "The cat in the window is panting, too."),
+                Line(GameText.TaleOf("Reflection", false, 1), "창 속 고양이가 이겼다. 나랑 똑같다.", "The window cat won. Looks just like me."),
+                Line(GameText.TaleOf("Reflection", false, 2), "창 속 고양이가 똑같이 하품했다.", "The window cat yawned when I did."),
             };
         }
 

@@ -1,0 +1,12 @@
+# 받기, 10시 앞. 내 고양이 앞에 살살
+number 7
+hour 10
+cat Mochi
+reach 0.20
+table Plain
+seat 4
+asks 1
+rival 1
+cue 0.5 0.363
+ball 0.598 1.14
+answer 3 0.06279 0.99803 0.571

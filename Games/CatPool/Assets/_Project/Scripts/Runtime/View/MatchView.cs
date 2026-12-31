@@ -30,6 +30,7 @@ namespace CatGames.CatPool.View
         private readonly LookView _look;
         private readonly PipView _pips;
         private readonly TurnView _turn;
+        private readonly LessonView _lesson;
         private readonly SeatedCat[] _cats = new SeatedCat[PoolMatch.Sides];
         private readonly CueCat[] _cueCats = new CueCat[PoolMatch.Sides];
         private readonly PawArc[] _arcs = new PawArc[PoolMatch.Sides];
@@ -41,7 +42,7 @@ namespace CatGames.CatPool.View
         private bool _isHard;
         private float _shake = 1f;
 
-        public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, string rival, NightSky sky)
+        public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, string rival, NightSky sky, OneShot problem = null)
         {
             _setup = setup;
             _feel = feel;
@@ -70,11 +71,12 @@ namespace CatGames.CatPool.View
             _balls = new BallsView(pen, shapes, art, setup);
             _aim = new AimView(pen, shapes, setup, both[MatchPlay.Me], both[MatchPlay.Rival]);
             _band = new BandView(panel, shapes, art, both[MatchPlay.Me]);
-            _board = new BoardView(panel, shapes, art, _cats, both, setup.Rack.Target);
+            _board = new BoardView(panel, shapes, art, _cats, both, problem?.ColourCount ?? setup.Rack.Target, problem == null ? setup.Rack.Target : 0);
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
             _pips = new PipView(panel, shapes);
             _turn = new TurnView(panel, shapes);
+            if (problem != null) _lesson = new LessonView(pen, shapes, both[MatchPlay.Me]);
         }
 
         /// <summary>그 편이 마지막으로 흰 공까지 뛰어나온 길의 발자국.</summary>
@@ -91,6 +93,18 @@ namespace CatGames.CatPool.View
         public void LeaveChalk(double power)
         {
             _band.Leave((float)power);
+        }
+
+        /// <summary>이 한 수를 못 푼 수. 귀띔이 이것으로 나온다.</summary>
+        public int Tries { get; set; }
+
+        /// <summary>앞발이 손짓을 가르치고 있나.</summary>
+        public bool IsCoaching => _lesson != null && _lesson.IsCoaching;
+
+        /// <summary>점수 칸을 가리킨다.</summary>
+        public void PointAtSlots(float seconds)
+        {
+            _board.Point(seconds);
         }
 
         /// <summary>방금 일어난 일을 그림에 보탠다.</summary>
@@ -131,6 +145,9 @@ namespace CatGames.CatPool.View
                     if (moment.Side == MatchPlay.Rival) _cats[moment.Side].HopFrom(moment.Other);
                     else _cats[moment.Side].Rise();
                     break;
+                case PlayMomentKind.Solved:
+                    _cats[moment.Side].Cheer(float.PositiveInfinity);
+                    break;
                 case PlayMomentKind.Won:
                     _cats[moment.Side].Cheer(float.PositiveInfinity);
                     _cats[1 - moment.Side].Sink();
@@ -160,6 +177,7 @@ namespace CatGames.CatPool.View
             _board.Draw(play, _pips, layout, pulse, seconds);
             _turn.Draw(play, _board, pulse, seconds);
             _sparks.Draw(seconds);
+            _lesson?.Draw(play, layout, Tries, hand.IsTouched, pulse, seconds);
         }
 
         public void Release()

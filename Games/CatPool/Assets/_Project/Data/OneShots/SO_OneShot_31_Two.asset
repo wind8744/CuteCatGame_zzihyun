@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3704eb0fcb0b4ec5b2f186faf667229, type: 3}
+  m_Name: SO_OneShot_31_Two
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.OneShotAsset
+  _text: "# \uB458\uC744 \uD55C \uBC88\uC5D0, 4\uC2DC \uC55E. \uD558\uB098\uB294 \uBC14\uB85C, \uD558\uB098\uB294 \uC55E\uBC1C\uC774\nnumber 31\nhour 4\ncat Nabi\nreach 0.24\ntable Plain\nseat 0\nasks 1\nrival 3\ncue 0.5 0.363\nball 0.845 0.714\nball 0.191 0.731\nanswer 1 0.64546 0.7638 0.429\n"
+  _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
+  _hour: 4
+  _lineKey: lesson.4

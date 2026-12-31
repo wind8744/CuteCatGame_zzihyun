@@ -318,7 +318,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
 
             Assert.IsTrue(hasWon, "이긴 판이 없다");
-            Hours.Open(Next, 900);
+            Night.Open(Next, 900);
             yield return WaitForStage(PlayStage.RivalAim);
             Assert.AreEqual(TextOf(GameText.BoardRivalFirst), line.text);
             Assert.AreEqual(MatchPlay.Rival, Play.Match.Shooter);
@@ -373,7 +373,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 // 자리를 한 번만 고르고 끝나는 판도 있다. 못 한 말은 다음 9시 판이 한다.
                 for (ulong seed = 20; Play.Stage != PlayStage.Seat; seed++)
                 {
-                    if (Play.Stage == PlayStage.Over) Assert.IsTrue(Hours.Open(9, seed));
+                    if (Play.Stage == PlayStage.Over) Assert.IsTrue(Night.Open(9, seed));
                     mind = MindOf(Play);
                     while (Play.Stage != PlayStage.Seat && Play.Stage != PlayStage.Over)
                     {
@@ -388,7 +388,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 Assert.IsFalse(IsShown(tip), "앉으면 걷힌다");
             }
 
-            Assert.IsTrue(Hours.Open(9, 8));
+            Assert.IsTrue(Night.Open(9, 8));
             yield return PlayToMySeat(MindOf(Play));
             for (float until = Time.time + 4f; Time.time < until;)
             {
@@ -434,23 +434,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         // 칠판의 한 줄 자리에 비치는 것의 이름. 둘이 겹치면 안 된다
-        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardCueSpared", "TipWhySit", "TipHoldToSee" }.Where(IsShown));
-
-        private static bool IsShown(string name) => GameObject.Find(name).GetComponent<TMP_Text>().canvasRenderer.GetAlpha() > 0f;
+        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee" }.Where(IsShown));
 
         private static TMP_Text BoardLine() => GameObject.Find("BoardLine").GetComponent<TMP_Text>();
-
-        private static string TextOf(string key) => LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, key);
-
-        private static void AgreeThatItFits(TMP_Text line)
-        {
-            line.ForceMeshUpdate();
-            Assert.AreEqual(1, line.textInfo.lineCount, line.text);
-            Assert.IsFalse(line.isTextOverflowing, line.text);
-
-            // 줄을 안 바꾸는 글은 상자 밖으로 나가도 넘쳤다고 하지 않는다
-            Assert.LessOrEqual(line.textBounds.size.x, line.rectTransform.rect.width + 0.5f, line.text);
-        }
 
         // 발자국은 지금 칠 샷 하나뿐이고 차례인 쪽에만 선다. 날아오고 있거나 가위표가 지우고 있으면 보지 않는다 (false).
         private bool AgreeOnTurnPaws()

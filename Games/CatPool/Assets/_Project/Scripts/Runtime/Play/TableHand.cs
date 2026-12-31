@@ -50,6 +50,9 @@ namespace CatGames.CatPool.Play
         /// <summary>띠를 당기고 있나.</summary>
         public bool IsPulling => _grip == Grip.Pulling;
 
+        /// <summary>손가락이 닿아 있나.</summary>
+        public bool IsTouched => _grip != Grip.None;
+
         /// <summary>당긴 세기 0–1.</summary>
         public double Power { get; private set; }
 

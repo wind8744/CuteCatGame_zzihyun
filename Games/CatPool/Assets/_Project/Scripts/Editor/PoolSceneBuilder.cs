@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -8,31 +7,21 @@ using CatGames.CatPool.Play;
 using CatGames.CatPool.Proto;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
-using CatGames.Cats;
 using CatGames.UI;
 using CatGames.UI.SceneBuilding;
 using TMPro;
 
 namespace CatGames.CatPool.Editor
 {
-    /// <summary>Boot, Title, Game 씬을 다시 만든다. 씬에서 손으로 고친 것은 남지 않는다. 크기와 자리는 390 폭의 화면의 pt 다. 화면의 모양은 전부 임시다.</summary>
+    /// <summary>Boot, Title, Game 씬을 다시 만든다. 씬에서 손으로 고친 것은 남지 않는다. 크기와 자리는 390 폭의 화면의 pt 다. 벽시계는 PoolClockBuilder 가 짠다.</summary>
     internal static class PoolSceneBuilder
     {
         private const float ReferenceWidth = 390f;
         private const float ReferenceHeight = 844f;
-
-        // 그림은 3 px 이 1 pt 다
-        private const float ArtScale = 3f;
         private const float NameSize = 46f;
-        private const float ButtonTextSize = 25f;
         private const float BoardTextSize = 17f;
-        private const float LeastTextSize = 13f;
-        private const string ButtonArt = "SPR_Button_Plain";
 
         internal static Color Background => new Color32(0xF3, 0xEC, 0xDD, 0xFF);
-        private static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
-        private static Vector2 Middle => new Vector2(0.5f, 0.5f);
-        private static LabelKit Labels => new LabelKit(GameText.TableName, GameText.AssetTableName, GameText.FontKey);
 
         public static void Build()
         {
@@ -52,10 +41,10 @@ namespace CatGames.CatPool.Editor
         {
             Scene scene = UiSceneKit.OpenEmptied(PoolPaths.TitleScene, PoolPaths.TemplateScene, Background, out _);
             RectTransform content = AddScreen("UI_Title");
-            RectTransform name = UiSceneKit.CreateRect(content, "GameName", Middle, new Vector2(0f, 150f), new Vector2(340f, 80f));
-            Labels.AddLabel(name, GameText.TitleName, GameName.Korean, NameSize, LeastTextSize, Ink);
-            Button start = AddButton(content, "StartButton", Middle, new Vector2(0f, -120f), new Vector2(220f, 72f), GameText.TitleStart, "시작");
-            SceneFields.Fill(new GameObject(nameof(TitleScreen)).AddComponent<TitleScreen>(), ("_start", start));
+            RectTransform name = UiSceneKit.CreateRect(content, "GameName", PoolUi.Middle, new Vector2(0f, 150f), new Vector2(340f, 80f));
+            PoolUi.Labels.AddLabel(name, GameText.TitleName, GameName.Korean, NameSize, PoolUi.LeastTextSize, PoolUi.Ink);
+            Button start = PoolUi.AddButton(content, "StartButton", PoolUi.Middle, new Vector2(0f, -120f), new Vector2(220f, 72f), GameText.TitleStart, "시작");
+            SceneFields.Fill(new GameObject(nameof(TitleScreen)).AddComponent<TitleScreen>(), ("_start", start), ("_notice", PoolClockBuilder.AddNotice(content, new Vector2(0f, -200f), new Vector2(340f, 26f))));
             UiSceneKit.Save(scene);
         }
 
@@ -73,21 +62,12 @@ namespace CatGames.CatPool.Editor
             var pad = padRect.gameObject.AddComponent<TouchPad>();
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
             UiSceneKit.FitSafeArea(canvas, content);
-            TextMeshProUGUI line = AddBoardLine(content);
-            TMP_Text again = AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.");
-            TMP_Text againLost = AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.");
-            TMP_Text turnSpent = AddBoardNews(content, "BoardTurnSpent", GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.");
-            TMP_Text cueSpared = AddBoardNews(content, "BoardCueSpared", GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.");
-            TMP_Text whySit = AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.");
-            TMP_Text holdToSee = AddBoardNews(content, "TipHoldToSee", GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.");
-            TMP_Text seatPrompt = AddSeatPrompt(content);
+            BoardLines board = AddBoardLines(content);
             Button menu = AddMenuButton(content);
-            RectTransform panel = UiSceneKit.CreateFill(content, "HourPanel");
-            Button[] hours = AddHours(panel);
-            Button resume = AddButton(panel, "ResumeButton", Middle, new Vector2(-74f, -100f), new Vector2(140f, 52f), GameText.NightResume, "이어 하기");
-            Button skip = AddButton(panel, "SkipButton", Middle, new Vector2(74f, -100f), new Vector2(140f, 52f), GameText.NightSkip, "다음 시간으로");
-            Button[] sounds = AddSounds(panel);
-            Button back = AddButton(panel, "BackButton", Middle, new Vector2(0f, -226f), new Vector2(180f, 52f), GameText.GameBack, "돌아가기");
+            Button skipLesson = AddLessonSkip(content);
+            ResultBar result = AddResultBar(content);
+            EndingPanel ending = AddEnding(content);
+            ClockPanel clock = PoolClockBuilder.Build(content, out Button back);
             SceneFields.Fill(new GameObject(nameof(GameScreen)).AddComponent<GameScreen>(), ("_back", back));
 
             var table = new GameObject(nameof(GameTable)).AddComponent<GameTable>();
@@ -107,27 +87,34 @@ namespace CatGames.CatPool.Editor
             var tones = table.gameObject.AddComponent<TableSounds>();
             SceneFields.Fill(tones, ("_table", table));
 
-            var picker = new GameObject(nameof(HourPanel)).AddComponent<HourPanel>();
-            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_resume", resume), ("_skip", skip), ("_line", line), ("_again", again), ("_againLost", againLost), ("_turnSpent", turnSpent), ("_cueSpared", cueSpared), ("_whySit", whySit), ("_holdToSee", holdToSee), ("_seatPrompt", seatPrompt));
-            SceneFields.FillArray(picker, "_hours", hours);
-            SceneFields.FillArray(picker, "_ballSounds", sounds);
+            SceneFields.Fill(board, ("_table", table));
+            SceneFields.Fill(ending, ("_table", table));
+            SceneFields.Fill(new GameObject(nameof(NightScreen)).AddComponent<NightScreen>(), ("_table", table), ("_board", board), ("_clock", clock), ("_result", result), ("_ending", ending), ("_menu", menu), ("_skipLesson", skipLesson));
             UiSceneKit.Save(scene);
         }
 
-        private static TextMeshProUGUI AddBoardLine(Transform parent)
+        private static BoardLines AddBoardLines(Transform content)
         {
-            TextMeshProUGUI line = Labels.AddNumber(AddBoardRow(parent, "BoardLine"), null, BoardTextSize, PoolPalette.Chalk);
-            line.text = string.Empty;
-            line.enableAutoSizing = true;
-            line.fontSizeMin = LeastTextSize;
-            line.fontSizeMax = BoardTextSize;
-            return line;
+            var board = new GameObject(nameof(BoardLines)).AddComponent<BoardLines>();
+            SceneFields.Fill(
+                board,
+                ("_line", PoolUi.AddLine(AddBoardRow(content, "BoardLine"), BoardTextSize, PoolPalette.Chalk)),
+                ("_again", AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.")),
+                ("_againLost", AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.")),
+                ("_turnSpent", AddBoardNews(content, "BoardTurnSpent", GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.")),
+                ("_cueSpared", AddBoardNews(content, "BoardCueSpared", GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.")),
+                ("_fillSlots", AddBoardNews(content, "TipFillSlots", GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.")),
+                ("_whySit", AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.")),
+                ("_holdToSee", AddBoardNews(content, "TipHoldToSee", GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.")),
+                ("_saveFailed", AddBoardNews(content, "BoardSaveFailed", GameText.SaveFailed, "저장하지 못했다.")),
+                ("_seatPrompt", AddSeatPrompt(content)));
+            return board;
         }
 
         // 버릇의 줄과 같은 자리에 잠깐 비치는 줄
         private static TMP_Text AddBoardNews(Transform parent, string name, string key, string preview)
         {
-            return Labels.AddLabel(AddBoardRow(parent, name), key, preview, BoardTextSize, LeastTextSize, PoolPalette.Chalk);
+            return PoolUi.Labels.AddLabel(AddBoardRow(parent, name), key, preview, BoardTextSize, PoolUi.LeastTextSize, PoolPalette.Chalk);
         }
 
         private static RectTransform AddBoardRow(Transform parent, string name)
@@ -148,7 +135,7 @@ namespace CatGames.CatPool.Editor
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = new Vector2(1f, 0f);
             rect.sizeDelta = new Vector2(-2f * Side, TableLayout.BandHeight - 16f);
-            return Labels.AddLabel(rect, GameText.SeatPrompt, "앉을 구멍을 누른다.", Size, LeastTextSize, Ink);
+            return PoolUi.Labels.AddLabel(rect, GameText.SeatPrompt, "앉을 구멍을 누른다.", Size, PoolUi.LeastTextSize, PoolUi.Ink);
         }
 
         // 칠판 한가운데의 세 줄. 판을 그만두고 판 고르기로 간다.
@@ -160,7 +147,7 @@ namespace CatGames.CatPool.Editor
             plate.color = Color.clear;
             for (int i = -1; i <= 1; i++)
             {
-                RectTransform bar = UiSceneKit.CreateRect(rect, "Bar" + (i + 1), Middle, new Vector2(0f, i * 6f), new Vector2(18f, 2.5f));
+                RectTransform bar = UiSceneKit.CreateRect(rect, "Bar" + (i + 1), PoolUi.Middle, new Vector2(0f, i * 6f), new Vector2(18f, 2.5f));
                 var image = bar.gameObject.AddComponent<Image>();
                 image.color = PoolPalette.Chalk;
                 image.raycastTarget = false;
@@ -169,44 +156,61 @@ namespace CatGames.CatPool.Editor
             return UiSceneKit.AddButton(plate);
         }
 
-        // 밤이 가는 차례로 왼쪽 줄 다섯, 오른쪽 줄 다섯. 진짜 벽시계는 S5b 에서 만든다.
-        private static Button[] AddHours(Transform panel)
+        // 한 수의 상대는 점수 칸이 없어 칠판의 오른쪽이 빈다
+        private static Button AddLessonSkip(Transform parent)
         {
-            const float Top = 222f;
-            const float Step = 64f;
-            const float Aside = 74f;
-            const int Rows = NightHours.Count / 2;
-            IReadOnlyList<RivalAsset> rivals = PoolArtBuilder.Load<NightAsset>(PoolPaths.Night).Rivals;
-            var looks = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
-            var buttons = new Button[rivals.Count];
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                RectTransform rect = AddPlate(panel, "Hour" + rivals[i].Hour, new Vector2(i < Rows ? -Aside : Aside, Top - Step * (i % Rows)), new Vector2(140f, 58f), out Image plate);
-                CatLooksAsset.Look look = looks.Find(rivals[i].ToRival().Cat);
-                var cat = UiSceneKit.CreateRect(rect, "Cat", new Vector2(0f, 0.5f), new Vector2(34f, 2f), new Vector2(52f, 52f)).gameObject.AddComponent<Image>();
-                cat.sprite = look.Poses.GetSprite(CatPose.Stand);
-                cat.color = look.Tint;
-                cat.raycastTarget = false;
-                Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", Middle, new Vector2(26f, 0f), new Vector2(80f, 40f)), PoolStrings.EnglishCode, ButtonTextSize, Ink).text = rivals[i].Hour + ":00";
-                buttons[i] = UiSceneKit.AddButton(plate);
-            }
-
-            return buttons;
+            return PoolUi.AddButton(parent, "LessonSkipButton", new Vector2(0.5f, 1f), new Vector2(64f, -27f), new Vector2(76f, 44f), GameText.LessonSkip, "넘기기", 18f);
         }
 
-        private static Button[] AddSounds(Transform panel)
+        // 쉬는 세기 띠의 자리에 선다. 위에 누가 이겼는지, 밑에 다음에 할 일.
+        private static ResultBar AddResultBar(Transform parent)
         {
-            const float Row = -144f;
-            Labels.AddLabel(UiSceneKit.CreateRect(panel, "SoundName", Middle, new Vector2(-98f, Row - 18f), new Vector2(92f, 30f)), GameText.ProtoSound, "공 소리", 17f, LeastTextSize, Ink);
-            var buttons = new Button[3];
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                RectTransform rect = AddPlate(panel, "Sound" + i, new Vector2(-18f + 58f * i, Row - 18f), new Vector2(52f, 52f), out Image plate);
-                Labels.AddNumber(UiSceneKit.CreateFill(rect, "Number"), PoolStrings.EnglishCode, 20f, Ink).text = (i + 1).ToString();
-                buttons[i] = UiSceneKit.AddButton(plate);
-            }
+            const float Width = 304f;
+            RectTransform rect = PoolUi.AddPlate(parent, nameof(ResultBar), new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(316f, 96f), out Image plate);
+            plate.raycastTarget = true;
+            TMP_Text verdict = PoolUi.AddLine(rect, "Verdict", new Vector2(-24f, 29f), new Vector2(210f, 28f), 21f);
+            TextMeshProUGUI score = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Score", PoolUi.Middle, new Vector2(112f, 29f), new Vector2(72f, 28f)), PoolStrings.EnglishCode, 21f, PoolUi.Ink);
+            RectTransform row = PoolUi.AddRow(rect, "ResultActions", new Vector2(0f, -17f), new Vector2(Width - 8f, 48f));
+            Button next = PoolUi.AddButton(row, "NextButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultNext, "다음 시각", 21f);
+            Button again = PoolUi.AddButton(row, "AgainButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultAgain, "다시", 21f);
+            Button clock = PoolUi.AddButton(row, "ClockButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultClock, "시계", 21f);
+            Button skip = PoolUi.AddButton(row, "ResultSkipButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightSkip, "다음 시간으로", 17f);
+            var bar = rect.gameObject.AddComponent<ResultBar>();
+            SceneFields.Fill(bar, ("_verdict", verdict), ("_score", score), ("_next", next), ("_again", again), ("_skip", skip), ("_clock", clock));
+            return bar;
+        }
 
-            return buttons;
+        // 사장님의 글씨는 기울고 노랗다. 다른 글은 모두 고양이가 본 것이라 반듯하다.
+        private static EndingPanel AddEnding(Transform parent)
+        {
+            RectTransform root = UiSceneKit.CreateFill(parent, nameof(EndingPanel));
+            TMP_Text first = AddOwnerLine(root, "OwnerFirst", GameText.EndingFirst, "밤새 누가 쳤을까.", -27f);
+            TMP_Text second = AddOwnerLine(root, "OwnerSecond", GameText.EndingSecond, "창문은 조금 열어 둔다.", -58f);
+            Image chalk = PoolUi.AddImage(root, "Chalk", Vector2.zero, Vector2.one * 18f, PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt).Chalk, Color.white);
+            chalk.rectTransform.pivot = Vector2.zero;
+
+            RectTransform credits = UiSceneKit.CreateFill(root, "Credits");
+            RectTransform box = PoolUi.AddFitBox(credits, "CreditsBox", new Vector2(320f, 560f));
+            PoolUi.AddPlate(box, "CreditsPlate", PoolUi.Middle, new Vector2(0f, -10f), new Vector2(308f, 400f), out Image plate);
+            plate.raycastTarget = true;
+            PoolUi.AddLabel(box, "CreditsTagline", new Vector2(0f, 156f), new Vector2(284f, 30f), GameText.CreditsTagline, "당구장 고양이 삼 년이면 공을 친다.", 19f);
+            TMP_Text body = PoolUi.AddLabel(box, "CreditsBody", new Vector2(0f, 14f), new Vector2(284f, 236f), GameText.CreditsBody, "만든 곳", 15f);
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.alignment = TextAlignmentOptions.Center;
+            Button done = PoolUi.AddButton(box, "CreditsDoneButton", PoolUi.Middle, new Vector2(0f, -166f), new Vector2(200f, 56f), GameText.CreditsDone, "시계로", 22f);
+            var ending = root.gameObject.AddComponent<EndingPanel>();
+            SceneFields.Fill(ending, ("_first", first), ("_second", second), ("_chalk", chalk.rectTransform), ("_credits", credits.gameObject), ("_done", done));
+            return ending;
+        }
+
+        private static TMP_Text AddOwnerLine(Transform parent, string name, string key, string preview, float y)
+        {
+            const float Tilt = 1.2f;
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, new Vector2(0.5f, 1f), new Vector2(0f, y), new Vector2(262f, 28f));
+            rect.localRotation = Quaternion.Euler(0f, 0f, Tilt);
+            TMP_Text text = PoolUi.Labels.AddLabel(rect, key, preview, 21f, PoolUi.LeastTextSize, PoolPalette.Lamp);
+            text.fontStyle = FontStyles.Italic;
+            return text;
         }
 
         // 입력을 듣는 캔버스 하나. 돌려준 자리는 안전 영역 안이다.
@@ -217,31 +221,6 @@ namespace CatGames.CatPool.Editor
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
             UiSceneKit.FitSafeArea(canvas, content);
             return content;
-        }
-
-        private static RectTransform AddPlate(Transform parent, string name, Vector2 position, Vector2 size, out Image plate)
-        {
-            RectTransform rect = UiSceneKit.CreateRect(parent, name, Middle, position, size);
-            plate = rect.gameObject.AddComponent<Image>();
-            plate.sprite = PoolArtBuilder.Ui(ButtonArt);
-            plate.type = Image.Type.Sliced;
-            plate.pixelsPerUnitMultiplier = ArtScale;
-            return rect;
-        }
-
-        private static Button AddButton(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, string key, string preview)
-        {
-            const float Margin = 14f;
-            RectTransform rect = UiSceneKit.CreateRect(parent, name, anchor, position, size);
-            var plate = rect.gameObject.AddComponent<Image>();
-            plate.sprite = PoolArtBuilder.Ui(ButtonArt);
-            plate.type = Image.Type.Sliced;
-            plate.pixelsPerUnitMultiplier = ArtScale;
-            RectTransform label = UiSceneKit.CreateFill(rect, name + "Text");
-            label.offsetMin = Vector2.one * Margin;
-            label.offsetMax = Vector2.one * -Margin;
-            Labels.AddLabel(label, key, preview, ButtonTextSize, LeastTextSize, Ink);
-            return UiSceneKit.AddButton(plate);
         }
     }
 }

@@ -34,9 +34,12 @@ namespace CatGames.CatPool.Editor
             WriteTexts<RackAsset>(data, PoolDataKind.Racks, PoolPaths.RackAsset);
             WriteTexts<HandAsset>(data, PoolDataKind.Hands, PoolPaths.HandAsset);
             WriteTexts<RivalAsset>(data, PoolDataKind.Rivals, PoolPaths.RivalAsset);
+            WriteTexts<OneShotAsset>(data, PoolDataKind.OneShots, PoolPaths.OneShotAsset);
             string[] rivals = data.NamesOf(PoolDataKind.Rivals);
             foreach (string name in rivals) Link(name, data.Rival(name));
-            WriteNight(rivals);
+            string[] problems = data.NamesOf(PoolDataKind.OneShots);
+            foreach (string name in problems) Link(name, data.OneShot(name));
+            WriteNight(rivals, problems, data.HardHandScale);
             AssetDatabase.SaveAssets();
         }
 
@@ -47,6 +50,13 @@ namespace CatGames.CatPool.Editor
             foreach (string name in data.NamesOf(PoolDataKind.Tables)) data.Table(name);
             foreach (string name in data.NamesOf(PoolDataKind.Racks)) data.Rack(name);
             foreach (string name in data.NamesOf(PoolDataKind.Rivals)) data.Setup(data.Rival(name));
+            foreach (string name in data.NamesOf(PoolDataKind.OneShots))
+            {
+                OneShot problem = data.OneShot(name);
+                if (NumberOf(name) != problem.Number) throw new InvalidDataException("한 수의 이름과 번호가 다르다: " + name);
+                var match = new PoolMatch(problem.ToSetup(data.Tuning, data.Table(problem.Table)));
+                if (!match.TryRestore(problem.Lay(problem.Seat, problem.AsksSeat))) throw new InvalidDataException("놓을 수 없는 한 수다: " + name);
+            }
         }
 
         private static void WriteTuning(PoolTuning tuning)
@@ -92,7 +102,16 @@ namespace CatGames.CatPool.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void WriteNight(string[] rivals)
+        private static void Link(string name, OneShot problem)
+        {
+            var serialized = new SerializedObject(Load<OneShotAsset>(PoolPaths.OneShotAsset(name)));
+            SceneFields.Find(serialized, "_table").objectReferenceValue = Load<PoolTableAsset>(PoolPaths.TableAsset(problem.Table));
+            SceneFields.Find(serialized, "_hour").intValue = problem.Hour;
+            SceneFields.Find(serialized, "_lineKey").stringValue = GameText.LessonPrefix + problem.Hour.ToString(CultureInfo.InvariantCulture);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void WriteNight(string[] rivals, string[] problems, double hardHandScale)
         {
             if (rivals.Length != NightHours.Count) throw new InvalidDataException("하룻밤은 열 판이다. 상대의 글은 " + rivals.Length + "개다");
             for (int i = 0; i < rivals.Length; i++)
@@ -102,6 +121,11 @@ namespace CatGames.CatPool.Editor
 
             UnityEngine.Object[] assets = Array.ConvertAll(rivals, name => (UnityEngine.Object)Load<RivalAsset>(PoolPaths.RivalAsset(name)));
             SceneFields.FillArray(LoadOrCreate<NightAsset>(PoolPaths.Night), "_rivals", assets);
+            var night = Load<NightAsset>(PoolPaths.Night);
+            SceneFields.FillArray(night, "_lessons", Array.ConvertAll(problems, name => (UnityEngine.Object)Load<OneShotAsset>(PoolPaths.OneShotAsset(name))));
+            var serialized = new SerializedObject(night);
+            SceneFields.Find(serialized, "_hardHandScale").doubleValue = hardHandScale;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // 이름은 `<몇 번째 판>_<시각의 영어 이름>` 이다

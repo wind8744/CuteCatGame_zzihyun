@@ -13,6 +13,7 @@ namespace CatGames.CatPool.UI
     public sealed class TitleScreen : MonoBehaviour
     {
         [SerializeField] private Button _start;
+        [SerializeField] private SaveNotice _notice;
 
         private ISceneFlow _sceneFlow;
 
@@ -22,6 +23,11 @@ namespace CatGames.CatPool.UI
             GameServices.EnsureLanguage();
             GameAudio.EnsureStarted();
             _sceneFlow = Services.Get<ISceneFlow>();
+        }
+
+        private void Start()
+        {
+            _notice.Refresh();
         }
 
         private void OnEnable()
@@ -38,6 +44,7 @@ namespace CatGames.CatPool.UI
         private void OnApplicationPause(bool isPaused)
         {
             if (isPaused) Services.Get<SaveSystem>().Save();
+            else _notice.Refresh();
         }
 
         private async void OnStartClicked()

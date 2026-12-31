@@ -33,6 +33,9 @@ namespace CatGames.CatPool.View
             _chalk = pen.Add("SillChalk", art.Chalk, ViewOrder.SillTop, Color.white);
         }
 
+        /// <summary>창턱의 위. 여기부터가 창밖이다.</summary>
+        public static float SillTop(float length) => length + SillGap + SillHeight * 0.5f;
+
         public void Draw(TableLayout layout)
         {
             Vector2 low = layout.ToTable(Vector2.zero);

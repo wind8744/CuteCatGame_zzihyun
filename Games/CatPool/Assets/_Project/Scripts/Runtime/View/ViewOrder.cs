@@ -4,8 +4,11 @@ namespace CatGames.CatPool.View
     internal static class ViewOrder
     {
         /// <summary>당구대의 뒤: 마루, 창밖, 창턱.</summary>
-        public const int Floor = -5;
-        public const int Sky = -4;
+        public const int Floor = -6;
+        public const int Sky = -5;
+
+        /// <summary>창밖에 있는 고양이.</summary>
+        public const int Outside = -4;
         public const int Sill = -3;
         public const int SillTop = -2;
         public const int Table = 0;
@@ -73,5 +76,12 @@ namespace CatGames.CatPool.View
 
         /// <summary>잃은 차례의 발자국으로 날아가는 가위표.</summary>
         public const int PipLoss = 57;
+
+        /// <summary>손짓을 가르치는 앞발.</summary>
+        public const int Coach = 58;
+
+        /// <summary>불 꺼진 방과 아침 볕 (첫 장면과 엔딩).</summary>
+        public const int Sun = 28;
+        public const int Dark = 40;
     }
 }

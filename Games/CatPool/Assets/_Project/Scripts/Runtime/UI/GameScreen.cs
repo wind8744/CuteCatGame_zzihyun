@@ -9,7 +9,7 @@ using CatGames.Core.Scenes;
 
 namespace CatGames.CatPool.UI
 {
-    /// <summary>Game 씬의 진입점. 아직 빈 화면이고 돌아가기 단추만 있다.</summary>
+    /// <summary>Game 씬의 진입점. 앱이 뒤로 갈 때 저장하고, 돌아가기 단추로 타이틀에 간다. 밤의 길은 NightScreen 이 맡는다.</summary>
     public sealed class GameScreen : MonoBehaviour
     {
         [SerializeField] private Button _back;

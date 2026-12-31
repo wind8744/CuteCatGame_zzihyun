@@ -19,6 +19,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             bool isKorean = language == SystemLanguage.Korean;
             ColdStart(language);
+            PassTheFirstRun();
             yield return OpenScene(SceneNames.Boot);
             yield return WaitForScene(SceneNames.Title);
             AssertLabel("GameName", isKorean ? "고양이 당구" : "Cat Pool", isKorean);
@@ -27,7 +28,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
             yield return TapButton("StartButton");
             yield return WaitForScene(SceneNames.Game);
-            AssertLabel("BackButtonText", isKorean ? "돌아가기" : "Back", isKorean);
+            AssertLabel("PlayButtonText", isKorean ? "친다" : "Play", isKorean);
 
             yield return TapButton("BackButton");
             yield return WaitForScene(SceneNames.Title);
@@ -45,7 +46,11 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Game_OpenedAlone_Works()
         {
+            PassTheFirstRun();
             yield return OpenScene(SceneNames.Game);
+
+            // 막 켜진 단추는 한 번 그려진 뒤에야 눌린다
+            for (int i = 0; i < 3; i++) yield return null;
             yield return TapButton("BackButton");
             yield return WaitForScene(SceneNames.Title);
         }

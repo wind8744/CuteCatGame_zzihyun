@@ -1,0 +1,12 @@
+# 찜 뺏기, 11시 앞. 상대 앞발 안의 공을 치운다
+number 13
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 4
+asks 1
+rival 1
+cue 0.5 0.363
+ball 0.149 0.763
+answer 2 -0.74314 0.66913 0.643

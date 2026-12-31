@@ -55,6 +55,9 @@ namespace CatGames.CatPool.View
             _falls = pen.AddMany("Fall", art.Ball(BallSet.Cue), ViewOrder.Falling, Color.white, Falls);
         }
 
+        /// <summary>그림자가 비켜난 만큼.</summary>
+        public static Vector2 ShadowOffset => new Vector2(0.006f, -0.01f);
+
         /// <summary>공 하나가 그 구멍으로 떨어진다.</summary>
         public void Drop(int ball, Vector2 from, Vector2 hole)
         {
@@ -99,7 +102,7 @@ namespace CatGames.CatPool.View
                 }
 
                 SpritePen.Put(_balls[ball], place, size);
-                SpritePen.Put(_shadows[ball], place + new Vector2(0.006f, -0.01f), size);
+                SpritePen.Put(_shadows[ball], place + ShadowOffset, size);
             }
 
             DrawRing(play, MatchPlay.Me, mine, mine == theirs, pulse);

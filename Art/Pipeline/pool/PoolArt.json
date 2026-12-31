@@ -1,6 +1,7 @@
 {
   "sprites": [
     {"name": "SPR_Button_Plain", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [60, 60, 60, 60], "size": [144, 144]},
+    {"name": "SPR_Clock_Dial", "group": "UI", "pivot": [0.5, 0.5], "ppu": 100, "border": [0, 0, 0, 0], "size": [876, 876]},
     {"name": "SPR_Shape_Square", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 16, "border": [0, 0, 0, 0], "size": [16, 16]},
     {"name": "SPR_Shape_Disc", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
     {"name": "SPR_Shape_Ring", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},

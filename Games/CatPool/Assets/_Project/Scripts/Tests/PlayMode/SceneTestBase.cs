@@ -10,6 +10,8 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
@@ -93,6 +95,13 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
             ColdStart(deviceLanguage);
+        }
+
+        /// <summary>처음 켠 앱이 아니게 한다: 들어오는 장면과 첫 수업을 이미 지났다.</summary>
+        protected static void PassTheFirstRun()
+        {
+            Services.Get<FirstTips>().Tell(FirstTip.CameIn);
+            Services.Get<OneShotBook>().Solve(1);
         }
 
         /// <summary>이 시험의 게임 저장 파일.</summary>

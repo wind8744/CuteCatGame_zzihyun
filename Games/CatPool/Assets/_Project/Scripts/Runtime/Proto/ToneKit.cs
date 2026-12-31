@@ -9,26 +9,12 @@ namespace CatGames.CatPool.Proto
         private const int Rate = 44100;
         private const ulong NoiseSeed = 7;
 
-        /// <summary>공끼리. 진짜에 가까운 것은 짧고 단단하고, 나무는 낮고 둥글고, 유리는 높고 오래 운다.</summary>
-        public static SoundCue Ball(BallSound sound)
+        /// <summary>공끼리. 짧고 단단하다.</summary>
+        public static SoundCue Ball()
         {
             const int Voices = 6;
             const float Jitter = 0.03f;
-            AudioClip clip;
-            switch (sound)
-            {
-                case BallSound.Wood:
-                    clip = Strike("BallWood", 0.09f, 0.25f, 0.004f, (820f, 0.022f, 0.8f), (1730f, 0.012f, 0.4f), (2650f, 0.006f, 0.2f));
-                    break;
-                case BallSound.Glass:
-                    clip = Strike("BallGlass", 0.22f, 0.15f, 0.001f, (3150f, 0.06f, 0.5f), (5240f, 0.04f, 0.35f), (7910f, 0.02f, 0.2f));
-                    break;
-                default:
-                    clip = Strike("BallReal", 0.07f, 0.5f, 0.0015f, (1950f, 0.009f, 0.7f), (3420f, 0.006f, 0.55f), (5600f, 0.003f, 0.35f));
-                    break;
-            }
-
-            return new SoundCue(new[] { clip }, 1f, Jitter, Voices);
+            return new SoundCue(new[] { Strike("Ball", 0.07f, 0.5f, 0.0015f, (1950f, 0.009f, 0.7f), (3420f, 0.006f, 0.55f), (5600f, 0.003f, 0.35f)) }, 1f, Jitter, Voices);
         }
 
         public static SoundCue Cushion()

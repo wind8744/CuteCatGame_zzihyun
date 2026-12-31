@@ -60,22 +60,31 @@ namespace CatGames.CatPool.Progress
         public void Finish(int hour, bool isWon, IReadOnlyList<Footprint> prints)
         {
             int index = IndexOf(hour);
-            HourMark mark = _marks[index];
-            _marks[index] = isWon
-                ? new HourMark(true, false, mark.IsHardWon, 0)
-                : new HourMark(mark.IsWon, mark.IsSkipped, mark.IsHardWon, Math.Min(mark.Losses + 1, HourMark.MostLosses));
+            if (isWon) _marks[index] = new HourMark(true, false, _marks[index].IsHardWon, 0);
+            else AddLoss(index);
             First = isWon ? 1 : 0;
             if (hour != NightHours.Last) return;
             _prints.Clear();
             _prints.AddRange(prints);
         }
 
-        /// <summary>진심인 상대를 이겼다.</summary>
-        public void FinishHard(int hour)
+        /// <summary>
+        /// 내가 한 샷이라도 친 그 시각의 판을 끝내지 않고 접었다. 진 것으로 세어 두고 갈 길이 열린다. 진 판이 아니니 다음에 누가 먼저 치는지는 그대로다.
+        /// </summary>
+        /// <param name="prints">그 판에서 내가 남긴 발자국. 끝낸 6시 판이 하나도 없는 사람의 엔딩에 쓴다.</param>
+        public void Abandon(int hour, IReadOnlyList<Footprint> prints)
+        {
+            AddLoss(IndexOf(hour));
+            if (hour == NightHours.Last && _prints.Count == 0) _prints.AddRange(prints);
+        }
+
+        /// <summary>진심인 상대와의 판이 끝났다. 밤의 이김과 연패는 그대로고, 다음에 먼저 칠 편은 여느 판과 같이 정한다.</summary>
+        public void FinishHard(int hour, bool isWon)
         {
             int index = IndexOf(hour);
             HourMark mark = _marks[index];
-            _marks[index] = new HourMark(mark.IsWon, mark.IsSkipped, true, mark.Losses);
+            _marks[index] = new HourMark(mark.IsWon, mark.IsSkipped, mark.IsHardWon || isWon, mark.Losses);
+            First = isWon ? 1 : 0;
         }
 
         /// <summary>지금 시각을 빈 동그라미로 두고 다음 시간으로 간다. 아직 그럴 수 없으면 false 다.</summary>
@@ -97,7 +106,7 @@ namespace CatGames.CatPool.Progress
             return JsonUtility.ToJson(new Data(_marks, First, IsEndingSeen, _prints));
         }
 
-        // 다 읽고 확인한 뒤에만 옮긴다
+        // 다 읽고 확인한 뒤에만 옮긴다. 발자국은 엔딩의 그림일 뿐이라 못 쓸 값이면 그것만 비우고 밤은 살린다.
         public void RestoreState(int version, string json)
         {
             var data = JsonUtility.FromJson<Data>(json);
@@ -111,6 +120,12 @@ namespace CatGames.CatPool.Progress
             IsEndingSeen = isEndingSeen;
             _prints.Clear();
             _prints.AddRange(prints);
+        }
+
+        private void AddLoss(int index)
+        {
+            HourMark mark = _marks[index];
+            _marks[index] = new HourMark(mark.IsWon, mark.IsSkipped, mark.IsHardWon, Math.Min(mark.Losses + 1, HourMark.MostLosses));
         }
 
         private static int IndexOf(int hour)
@@ -166,7 +181,7 @@ namespace CatGames.CatPool.Progress
 
             public bool ReadEnding() => SaveFlag.Read(_ending, nameof(_ending));
 
-            public List<Footprint> ReadPrints() => FootprintCode.Read(_prints);
+            public List<Footprint> ReadPrints() => FootprintCode.ReadOrEmpty(_prints);
         }
 
         [Serializable]

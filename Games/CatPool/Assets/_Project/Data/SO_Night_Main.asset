@@ -23,3 +23,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2284e7b65ac734d8cb500cf28f9f02b0, type: 2}
   - {fileID: 11400000, guid: 58212557aa8c242f3bc4ec8ab3101d38, type: 2}
   - {fileID: 11400000, guid: 9b00bb27bf9ba461eb5dd8c85da0170e, type: 2}
+  _lessons:
+  - {fileID: 11400000, guid: 69a4c087ed4b0485fbf91fe8b1bb9f79, type: 2}
+  - {fileID: 11400000, guid: da2285c4c503043f1b0edb4ee43472e7, type: 2}
+  - {fileID: 11400000, guid: 4546cc0acd46e43f092226b73223f874, type: 2}
+  - {fileID: 11400000, guid: 78d223d0ebcd44987b3bca9e4fff8483, type: 2}
+  - {fileID: 11400000, guid: 54f9afd8469da4f95a581a239cf0e1b6, type: 2}
+  - {fileID: 11400000, guid: 014004ee5b1944fc3bdf4ba2b4a3be87, type: 2}
+  _hardHandScale: 2.2

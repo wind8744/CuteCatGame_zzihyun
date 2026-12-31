@@ -35,6 +35,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         /// <summary>치거나 앉아서 저장한 프레임의 할당.</summary>
         public int SaveCount { get; private set; }
+
+        /// <summary>그렇게 저장한 횟수.</summary>
+        public int Saves { get; private set; }
         public string Report => Frames + " 프레임, 할당 " + Count + "번, 저장하는 프레임에 " + SaveCount + "번. " + _worst;
 
         private void Awake()
@@ -66,7 +69,12 @@ namespace CatGames.CatPool.Tests.PlayMode
             int count = _recorder.sampleBlockCount;
             _recorder.CollectFromAllThreads();
             bool isSaving = _saveFrame == Frames;
-            if (where == "LateUpdate") Frames++;
+            if (where == "LateUpdate")
+            {
+                Frames++;
+                if (isSaving) Saves++;
+            }
+
             if (count == 0) return;
             if (isSaving)
             {

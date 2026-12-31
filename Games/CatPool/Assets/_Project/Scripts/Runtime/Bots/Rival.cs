@@ -13,6 +13,12 @@ namespace CatGames.CatPool.Bots
             Rack = rack;
         }
 
+        /// <summary>진심인 같은 상대 (허브 §8.3): 버릇을 버리고 6시의 상대처럼 내다본다. 앞발과 당구대는 그대로다.</summary>
+        public Rival InEarnest(double handScale) => new Rival(Cat, Reach, handScale, BotStyle.Planner(), Table, Rack);
+
+        /// <summary>치지 않고 앉아만 있는 상대. 한 수에 나온다.</summary>
+        public static Rival Watching(string cat, double reach, string table) => new Rival(cat, reach, 1.0, BotStyle.Sight(SeatHabit.Stay), table, string.Empty);
+
         /// <summary>로스터의 이름. 창에 비친 나는 Reflection 이다.</summary>
         public string Cat { get; }
 

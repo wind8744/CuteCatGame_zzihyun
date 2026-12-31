@@ -35,10 +35,6 @@ MonoBehaviour:
     m_Key: game.lost
     m_Metadata:
       m_Items: []
-  - m_Id: 69646081318913
-    m_Key: proto.sound
-    m_Metadata:
-      m_Items: []
   - m_Id: 69646081318914
     m_Key: board.nine
     m_Metadata:
@@ -117,6 +113,278 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 161894978543621
     m_Key: board.five
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753740201984
+    m_Key: tip.fill-slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590592
+    m_Key: cat.mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590593
+    m_Key: cat.nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590594
+    m_Key: cat.kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590595
+    m_Key: cat.reflection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590596
+    m_Key: clock.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590597
+    m_Key: clock.hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590598
+    m_Key: clock.hard-line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590599
+    m_Key: clock.target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590600
+    m_Key: clock.reach-shorter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590601
+    m_Key: clock.reach-longer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590602
+    m_Key: clock.reach-same
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590603
+    m_Key: fold.ask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590604
+    m_Key: fold.cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590605
+    m_Key: fold.yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590606
+    m_Key: fold.no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590607
+    m_Key: result.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590608
+    m_Key: result.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590609
+    m_Key: result.clock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590610
+    m_Key: lesson.9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590611
+    m_Key: lesson.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590612
+    m_Key: lesson.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590613
+    m_Key: lesson.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590614
+    m_Key: lesson.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590615
+    m_Key: lesson.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590616
+    m_Key: lesson.solved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590617
+    m_Key: lesson.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590618
+    m_Key: ending.first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590619
+    m_Key: ending.second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590620
+    m_Key: credits.tagline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590621
+    m_Key: credits.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590622
+    m_Key: credits.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590623
+    m_Key: save.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590624
+    m_Key: save.used-backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590625
+    m_Key: save.damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590626
+    m_Key: save.newer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590627
+    m_Key: save.match-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590628
+    m_Key: tale.stayed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590629
+    m_Key: tale.cue-fell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590630
+    m_Key: tale.gifts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590631
+    m_Key: tale.nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590632
+    m_Key: tale.was-ahead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590633
+    m_Key: tale.one-short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590634
+    m_Key: tale.hard-won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590635
+    m_Key: tale.turned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590636
+    m_Key: tale.shut-out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590637
+    m_Key: tale.all-paw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590638
+    m_Key: tale.no-paw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590639
+    m_Key: tale.mouse-hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590640
+    m_Key: tale.by-one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590641
+    m_Key: tale.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590642
+    m_Key: tale.long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590643
+    m_Key: tale.mochi.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590644
+    m_Key: tale.mochi.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590645
+    m_Key: tale.mochi.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590646
+    m_Key: tale.mochi.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590647
+    m_Key: tale.nabi.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590648
+    m_Key: tale.nabi.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590649
+    m_Key: tale.nabi.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590650
+    m_Key: tale.nabi.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590651
+    m_Key: tale.kkami.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590652
+    m_Key: tale.kkami.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590653
+    m_Key: tale.kkami.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590654
+    m_Key: tale.kkami.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590655
+    m_Key: tale.reflection.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590656
+    m_Key: tale.reflection.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590657
+    m_Key: tale.reflection.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590658
+    m_Key: tale.reflection.lost2
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -45,6 +45,19 @@ namespace CatGames.CatPool.Editor
 
         public Rival Rival(string name) => RivalText.Parse(TextOf(PoolDataKind.Rivals, name));
 
+        public OneShot OneShot(string name) => OneShotText.Parse(TextOf(PoolDataKind.OneShots, name));
+
+        /// <summary>진심인 상대의 손의 배율 (허브 §8.3). 열 판이 같은 값을 쓴다.</summary>
+        public double HardHandScale
+        {
+            get
+            {
+                string line = DataLines.Read(File.ReadAllText(Path.Combine(_folder, "Hard.txt")))[0];
+                if (DataLines.Key(line) != "hand") throw new System.FormatException("Hard.txt 의 줄은 `hand 배율` 이다: " + line);
+                return DataLines.Number(DataLines.Words(line, 1)[1]);
+            }
+        }
+
         /// <summary>두 편의 앞발이 같은 판.</summary>
         public MatchSetup Setup(string table, string rack, bool hasCats = true)
         {
