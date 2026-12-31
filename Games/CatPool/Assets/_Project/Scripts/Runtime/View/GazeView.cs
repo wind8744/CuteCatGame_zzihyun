@@ -35,6 +35,9 @@ namespace CatGames.CatPool.View
             _isCue[side] = ball == BallSet.Cue;
         }
 
+        /// <summary>멎어 가며 어느 앞발의 끝에 들락 말락 하는 공이 있나.</summary>
+        public bool IsTeetering => _teetering != BallSet.None;
+
         public CatGaze Of(int side) => _gazes[side];
 
         public void Draw(MatchPlay play, float seconds)

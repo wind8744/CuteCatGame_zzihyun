@@ -34,6 +34,12 @@ namespace CatGames.CatPool.Editor
         public const string TableArt = DataFolder + "/SO_TableArt_Main.asset";
         public const string CatLooks = DataFolder + "/SO_CatLooks_Main.asset";
 
+        // 소리와 곡, 그 표 (Art/Pipeline/pool/sound/make_sounds.py 가 쓴다. 프로젝트 폴더에서 센 경로다)
+        public const string AudioFolder = ProjectRoot + "/Audio";
+        public const string SoundManifest = "../../Art/Pipeline/pool/sound/sounds.json";
+        public const string SoundSet = DataFolder + "/SO_SoundSet_Main.asset";
+        public const string SoundCues = DataFolder + "/SO_SoundCue_";
+
         // 공통 고양이 그림과, 조명을 받지 않는 그림의 재질
         public const string CatPoses = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatPoseSet_";
         public const string CatRunBacks = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatRunBackSet_";

@@ -63,9 +63,6 @@ namespace CatGames.CatPool.UI
         private bool _hasTips;
         private bool _isFailureTold;
 
-        // 지금 적힌 것이 상대가 한 일이다
-        private bool _isOfRival;
-
         private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _saveFailed, _seatPrompt, _missedCue, _missedRival, _missedOne, _seatStays, _hintSeat, _hintMore, _hintAim };
 
         private void Awake()
@@ -140,14 +137,14 @@ namespace CatGames.CatPool.UI
             {
                 case PlayMomentKind.Struck:
                     _miss = null;
-                    SayUsual();
+                    TurnPage(moment.Side);
                     break;
                 case PlayMomentKind.Unsolved:
                     SayMiss();
                     break;
                 case PlayMomentKind.Again:
                     if (moment.Side == MatchPlay.Me) SayNews(_again, NewsSeconds);
-                    else SayOfRival(_rivalAgain);
+                    else SayNews(_rivalAgain, ReasonSeconds);
                     break;
                 case PlayMomentKind.AgainLost:
                     if (moment.Side == MatchPlay.Me) SayNews(_againLost, ReasonSeconds);
@@ -159,11 +156,11 @@ namespace CatGames.CatPool.UI
                     if (moment.Side == MatchPlay.Rival) SayWhyRivalStops(_table.Play.Match.LastShot);
                     break;
                 case PlayMomentKind.CueSpared:
-                    if (moment.Side == MatchPlay.Me) SayNews(_cueSpared, ReasonSeconds);
-                    else SayOfRival(_cueSpared);
+                    SayNews(_cueSpared, ReasonSeconds);
                     break;
                 case PlayMomentKind.AimAsked:
-                    if (_isOfRival) SayUsual();
+                    // "저쪽이 한 번 더 친다" 는 내 차례에 거짓말이 된다. 차례가 왜 왔는지의 줄은 겨누는 동안에도 다 읽게 둔다.
+                    if (_news == _rivalAgain) SayUsual();
                     SayDue();
                     break;
                 case PlayMomentKind.SeatAsked:
@@ -223,18 +220,20 @@ namespace CatGames.CatPool.UI
             return _hasMissed && problem.AsksSeat && !_isSeatStayTold ? _seatStays : null;
         }
 
-        // 상대의 차례가 왜 끝나는지는 공이 멎자마자 말한다: 내 차례가 시작되면 걷으므로 그 사이에 읽어야 한다
+        // 새 샷이 나갔다. 내가 쳤으면 그 전의 이야기는 끝이다. 상대가 쳤으면 읽고 있던 줄은 제 때를 다 채운다:
+        // 상대는 1.8 초 만에, 빨리 감으면 0.6 초 만에 치므로 여기서 걷으면 읽을 수 없다.
+        private void TurnPage(int side)
+        {
+            if (side == MatchPlay.Me || float.IsPositiveInfinity(_untilUsual)) SayUsual();
+            else _line.text = _usual;
+        }
+
+        // 상대의 차례가 왜 끝나는지는 공이 멎자마자 말한다: 그 까닭이 "이제 내 차례다" 까지 말한다
         private void SayWhyRivalStops(in ShotOutcome outcome)
         {
             if (_table.Play.Problem != null || _table.Play.Match.Phase == MatchPhase.Over) return;
-            if (outcome.IsAgainLost) SayOfRival(_rivalAgainLost);
-            else if (outcome.Direct > 0 && !outcome.IsAgain) SayOfRival(_rivalTurnSpent);
-        }
-
-        private void SayOfRival(TMP_Text news)
-        {
-            SayNews(news, ReasonSeconds);
-            _isOfRival = true;
+            if (outcome.IsAgainLost) SayNews(_rivalAgainLost, ReasonSeconds);
+            else if (outcome.Direct > 0 && !outcome.IsAgain) SayNews(_rivalTurnSpent, ReasonSeconds);
         }
 
         // 못 쓰게 된 순간에 한 번만 말한다. 다시 써지면 다음 실패를 또 말한다.
@@ -299,7 +298,6 @@ namespace CatGames.CatPool.UI
         private void EndNews()
         {
             _untilUsual = float.PositiveInfinity;
-            _isOfRival = false;
             if (_news == null) return;
             Show(_news, false);
             Show(_line, true);

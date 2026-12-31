@@ -15,10 +15,10 @@ namespace CatGames.CatPool.View
         private const float Peeked = 0.95f;
         private const float Climb = 1.25f;
         private const float Climbed = 1.5f;
-        private const float Leap = 1.65f;
-        private const float Landed = 2.1f;
-        private const float Home = 2.8f;
-        private const float RivalUp = 3.2f;
+        internal const float Leap = 1.65f;
+        internal const float Landed = 2.1f;
+        internal const float Home = 2.8f;
+        internal const float RivalUp = 3.2f;
         private const float End = 4f;
         private const float DarkAtFirst = 0.62f;
         private const float StepLength = 0.075f;

@@ -10,6 +10,9 @@ namespace CatGames.CatPool.View
     internal sealed class BandView
     {
         private const int Ticks = 9;
+
+        /// <summary>눈금이 나누는 칸의 수. 소리와 진동이 이 칸마다 한 번이다.</summary>
+        public const int Cells = Ticks + 1;
         private const int Chevrons = 3;
         private const float Knob = 52f;
         private const float Track = 34f;

@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.10.0] - 2027-01-01
+- `ButtonCue`: 단추를 누르면 `SoundCueAsset` 하나를 낸다 (core 0.17.0 이 필요하다). 이름이 `ButtonSound` 가 아닌 까닭: CatMakja 와 CatVillage 에 `CatGames.UI` 와 제 `ButtonSound` 를 함께 쓰는 파일이 있어 같은 이름이면 컴파일되지 않는다
+
 ## [0.9.0] - 2026-12-24
 - 영어 글꼴 Fredoka One (`Runtime/Fonts/FNT_FredokaOne*`, TTF·TMP 정적 에셋·OFL)과 `FredokaFontBuilder`. CatMakja 안의 같은 글꼴은 그대로 두었다 (GUID 가 다르다)
 - 에디터 `TmpEssentials`: TextMeshPro 의 필수 리소스를 창 없이 들여오고 (배치 모드는 `ImportFromCommandLine`, `-quit` 없이) 한글을 띄어쓰기에서 끊게 한다

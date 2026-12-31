@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Progress;
@@ -40,6 +41,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _foldYes;
         [SerializeField] private Button _foldNo;
         [SerializeField] private Button _shelf;
+        [SerializeField] private SoundSetAsset _sounds;
 
         private NightBook _night;
         private MatchBook _match;
@@ -49,6 +51,7 @@ namespace CatGames.CatPool.UI
         private float _handTo;
         private float _handTime = 1f;
         private float _untilHabit = float.PositiveInfinity;
+        private float _untilStamped = float.PositiveInfinity;
 
         /// <summary>그 시각의 판을 새로 치겠다 (시각, 진심인가). 하던 판이 있었으면 접겠다고 답한 뒤다.</summary>
         public event Action<int, bool> Played;
@@ -85,6 +88,13 @@ namespace CatGames.CatPool.UI
         private void Update()
         {
             foreach (ClockHour hour in _hours) hour.Tick(Time.deltaTime);
+            _untilStamped -= Time.deltaTime;
+            if (_untilStamped <= 0f)
+            {
+                _untilStamped = float.PositiveInfinity;
+                _sounds.Play(PoolSoundId.ChalkMark);
+            }
+
             _untilHabit -= Time.deltaTime;
             if (_untilHabit <= 0f) SayHabit();
             if (_handTime >= 1f) return;
@@ -107,11 +117,13 @@ namespace CatGames.CatPool.UI
             _picked = _night.Now != NightHours.None ? _night.Now : from != NightHours.None ? from : NightHours.Last;
             _handTo = -DegreesPerHour * now;
             _handTime = 1f;
+            _untilStamped = float.PositiveInfinity;
             if (from != NightHours.None && from != now)
             {
                 _handFrom = _handTo + DegreesPerHour * ((now - from + OnTheClock) % OnTheClock);
                 _handTime = 0f;
-                if (_night.MarkOf(from).IsWon) Find(from).Stamp();
+                _sounds.Play(PoolSoundId.ClockWind);
+                if (_night.MarkOf(from).IsWon) Stamp(from);
             }
 
             Turn(_handTime < 1f ? _handFrom : _handTo);
@@ -124,6 +136,13 @@ namespace CatGames.CatPool.UI
         {
             _notice.Forget();
             gameObject.SetActive(false);
+        }
+
+        // 발자국이 내려앉는 때에 소리가 난다
+        private void Stamp(int hour)
+        {
+            Find(hour).Stamp();
+            _untilStamped = ClockHour.StampSeconds;
         }
 
         // 열 판을 다 지났으면 엔딩의 시각에 가 있다

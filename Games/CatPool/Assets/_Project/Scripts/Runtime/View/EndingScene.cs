@@ -83,10 +83,13 @@ namespace CatGames.CatPool.View
             DrawMorning(layout);
         }
 
+        /// <summary>그 고양이가 창턱에서 뛰어 나가는 때 (초).</summary>
+        internal static float LeaveAt(int cat) => EndingBeats.Flee + LeaveStep * cat + LeaveSeconds;
+
         private void Leave(int i)
         {
             float start = EndingBeats.Flee + LeaveStep * i;
-            float away = start + LeaveSeconds;
+            float away = LeaveAt(i);
             RunnerCat cat = _cats[i];
             var gate = new Vector2(Mathf.Lerp((float)Table.Width * 0.5f, _from[i].x, 0.45f), _sill - 0.04f);
             if (Time >= away + LeapSeconds)

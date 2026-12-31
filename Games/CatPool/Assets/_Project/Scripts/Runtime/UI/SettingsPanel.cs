@@ -4,9 +4,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
-using CatGames.CatPool.Proto;
 using CatGames.Core;
-using CatGames.Core.Audio;
 using CatGames.Core.Settings;
 using CatGames.Haptics;
 using CatGames.UI;
@@ -19,6 +17,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _back;
         [SerializeField] private Button _credits;
         [SerializeField] private GameObject _unsaved;
+        [SerializeField] private SoundSetAsset _sounds;
 
         [Header("Rows")]
         [SerializeField] private ChoiceButton _korean;
@@ -33,8 +32,6 @@ namespace CatGames.CatPool.UI
 
         private DeviceSettings _device;
         private PoolSettings _pool;
-        private SoundPlayer _player;
-        private SoundCue _sample;
 
         /// <summary>돌아가기를 눌렀다.</summary>
         public event Action Left;
@@ -57,14 +54,6 @@ namespace CatGames.CatPool.UI
             _alwaysFast.Changed += isOn => Keep(() => _pool.SetAlwaysFast(isOn));
         }
 
-        private void OnDestroy()
-        {
-            // 코드로 만든 소리는 씬과 함께 사라지지 않는다
-            if (_sample == null) return;
-            if (_player != null) _player.StopAllSounds();
-            Destroy(_sample.GetClip(0));
-        }
-
         private void OnApplicationPause(bool isPaused)
         {
             if (!isPaused && _pool != null) _unsaved.SetActive(_pool.CannotSave());
@@ -72,7 +61,8 @@ namespace CatGames.CatPool.UI
 
         public void Open()
         {
-            Prepare();
+            _device = Services.Get<DeviceSettings>();
+            _pool = Services.Get<PoolSettings>();
             gameObject.SetActive(true);
             ShowLanguage();
             _music.Show(_device.MusicVolume);
@@ -88,17 +78,6 @@ namespace CatGames.CatPool.UI
         public void Close()
         {
             gameObject.SetActive(false);
-        }
-
-        // 한 번도 열지 않는 사람이 더 많다: 소리는 처음 열 때 만든다
-        private void Prepare()
-        {
-            if (_sample != null) return;
-            _device = Services.Get<DeviceSettings>();
-            _pool = Services.Get<PoolSettings>();
-            _player = GameAudio.EnsureStarted();
-            _sample = ToneKit.Ball();
-            _player.Prepare(_sample);
         }
 
         private void Keep(Action change)
@@ -124,7 +103,7 @@ namespace CatGames.CatPool.UI
         private void OnEffectsChanged(float volume)
         {
             Keep(() => _device.SetSfxVolume(volume));
-            _player.Play(_sample);
+            _sounds.Play(PoolSoundId.BallMid);
         }
 
         private void OnVibrationChanged(bool isOn)

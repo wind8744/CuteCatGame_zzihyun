@@ -8,7 +8,7 @@ namespace CatGames.CatPool.UI
     public sealed class ClockHour : MonoBehaviour
     {
         private const float ClosedAlpha = 0.35f;
-        private const float StampSeconds = 0.4f;
+        internal const float StampSeconds = 0.4f;
         private const float StampFrom = 2.4f;
 
         [SerializeField] private int _hour;

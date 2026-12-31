@@ -46,6 +46,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _touch = InputSystem.AddDevice<Touchscreen>("PoolTestTouch");
             Time.timeScale = 1f;
+
+            // 시험이 스피커로 소리를 내지 않는다. 섞은 소리를 재는 시험만 스스로 켠다 (그때는 장치로 나가지 않는다).
+            AudioListener.volume = 0f;
             _dataRoot = Path.Combine(Application.temporaryCachePath, "PlayModeTests", Guid.NewGuid().ToString("N"));
             ColdStart(SystemLanguage.English);
         }
@@ -58,6 +61,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             string settingsPath = Services.TryGet(out DeviceSettings device) ? device.FilePath : null;
             if (Services.TryGet(out ISceneFlow flow)) yield return WaitUntil(() => !flow.IsLoading, "씬 로드의 끝");
             InputSystem.RemoveDevice(_touch);
+            AudioListener.volume = 1f;
             InputSettings settings = InputSystem.settings;
             settings.backgroundBehavior = _previousBackgroundBehavior;
             settings.editorInputBehaviorInPlayMode = _previousEditorBehavior;

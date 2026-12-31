@@ -12,6 +12,7 @@ using CatGames.Core.Save;
 using CatGames.Core.Scenes;
 using CatGames.Core.Settings;
 using CatGames.Haptics;
+using CatGames.OtherAudio;
 
 namespace CatGames.CatPool.Core
 {
@@ -36,7 +37,7 @@ namespace CatGames.CatPool.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), DayClock, SessionNotes, ISystemLanguageSource, DeviceSettings, PoolSettings, ShotLog, IHaptics.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), DayClock, SessionNotes, ISystemLanguageSource, DeviceSettings, PoolSettings, ShotLog, IHaptics, IOtherAudio.
         /// 저장은 dataRoot 아래의 세 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 나 PoolSettings 가 없으면 그 설정은 파일이 없다.
         /// </summary>
         /// <param name="utcNow">저장과 오늘의 한 수가 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
@@ -79,6 +80,7 @@ namespace CatGames.CatPool.Core
             }
 
             if (!Services.IsRegistered<IHaptics>()) Services.Register(HapticsFactory.Create());
+            if (!Services.IsRegistered<IOtherAudio>()) Services.Register(OtherAudioFactory.Create());
         }
 
         /// <summary>

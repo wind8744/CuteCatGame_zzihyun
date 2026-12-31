@@ -75,6 +75,18 @@ namespace CatGames.CatPool.View
         /// <summary>판이 아닌 장면 (첫 장면, 엔딩) 이 돌고 있나.</summary>
         public bool HasScene => _scene != null;
 
+        /// <summary>돌고 있는 장면이 엔딩인가.</summary>
+        public bool IsEnding => _scene is EndingScene;
+
+        /// <summary>지금 판의 창밖.</summary>
+        public NightSky Sky { get; private set; }
+
+        /// <summary>느린 끝 구름에 앞발의 끝에서 들락 말락 하는 공이 있나.</summary>
+        public bool IsTeetering => _view != null && _view.IsTeetering;
+
+        /// <summary>당긴 세기가 띠의 몇째 칸인가. 당기지 않으면 0 이다.</summary>
+        internal int PullCell => _hand.IsPulling ? (int)(_hand.Power * BandView.Cells) : 0;
+
         /// <summary>창턱의 초크의 자리 (픽셀).</summary>
         public Vector2 SillChalk
         {
@@ -221,6 +233,7 @@ namespace CatGames.CatPool.View
             _day = day;
             _hour = problem.Hour;
             _table = table;
+            Sky = rival.Sky;
             MatchSetup setup = problem.ToSetup(_tuning.ToTuning(), _table);
             Play = new MatchPlay(setup, new RivalMind(setup, Rival.Watching(problem.Cat, problem.Reach, problem.Table), _normalHand.ToHand()), _feel);
             _view = new MatchView(setup, _feel, _shapes, NewStyle(), problem.Cat, rival.Sky, problem) { Tries = MarkOf(problem).Tries };
@@ -289,6 +302,7 @@ namespace CatGames.CatPool.View
             IsHard = isHard;
             MatchSetup setup = asset.ToSetup(_tuning.ToTuning(), rival);
             _hour = asset.Hour;
+            Sky = asset.Sky;
             _table = setup.Table;
             _keeper = NewKeeper();
             Play = new MatchPlay(setup, new RivalMind(setup, rival, _normalHand.ToHand()), _feel);

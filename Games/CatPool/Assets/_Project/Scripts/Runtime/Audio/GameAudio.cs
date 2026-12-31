@@ -10,11 +10,14 @@ namespace CatGames.CatPool.Audio
     /// </summary>
     public static class GameAudio
     {
+        // 첫 샷에 공 아홉이 흩어지는 동안에도 앞의 소리가 밀려나지 않는 수
+        private const int Voices = 24;
+
         /// <summary>재생기가 없으면 만들어 등록한다. GameServices.EnsureRegistered 다음에 부른다.</summary>
         public static SoundPlayer EnsureStarted()
         {
             if (Services.TryGet(out SoundPlayer player)) return player;
-            player = SoundPlayer.Create(Services.Get<DeviceSettings>());
+            player = SoundPlayer.Create(Services.Get<DeviceSettings>(), Voices);
             Services.Register(player);
             return player;
         }

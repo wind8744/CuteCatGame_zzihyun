@@ -13,6 +13,9 @@ namespace CatGames.CatPool.View
         private const float CheerSeconds = 1.1f;
         private const float HeldAlpha = 0.8f;
 
+        /// <summary>안 닿은 앞발이 다 뻗고 젓기 시작하는 때 (TapProgress).</summary>
+        internal const float VainSwingFrom = 0.25f;
+
         private readonly PoolFeelAsset _feel;
         private readonly TableStyle _style;
         private readonly MatchSetup _setup;
@@ -103,6 +106,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>앞발이 손짓을 가르치고 있나.</summary>
         public bool IsCoaching => _lesson != null && _lesson.IsCoaching;
+
+        /// <summary>느린 끝 구름에 앞발의 끝에서 들락 말락 하는 공이 있나.</summary>
+        public bool IsTeetering => _gaze.IsTeetering;
 
         /// <summary>점수 칸을 가리킨다.</summary>
         public void PointAtSlots(float seconds)
@@ -320,16 +326,15 @@ namespace CatGames.CatPool.View
         // 끝까지 뻗어도 공의 바로 앞이다: 허공을 두 번 젓고 거둔다. 발끝은 호의 끝을 넘지 않는다.
         private void Miss(MatchPlay play, SeatedCat cat, Vector2 ball, float progress)
         {
-            const float OutShare = 0.25f;
             const float BackShare = 0.8f;
             const float Swings = 2f;
             const float SwingDegrees = 13f;
             ref readonly Pocket hole = ref _setup.Table.PocketAt(play.Match.SeatOf(play.TapSide));
             var from = new Vector2((float)hole.X, (float)hole.Y);
-            float swing = Mathf.Clamp01((progress - OutShare) / (BackShare - OutShare));
+            float swing = Mathf.Clamp01((progress - VainSwingFrom) / (BackShare - VainSwingFrom));
             float angle = SwingDegrees * Mathf.Sin(swing * Swings * 2f * Mathf.PI);
             Vector2 tip = (ball - from).normalized * (float)EdgeReach(play.TapSide);
-            float outward = progress < OutShare ? progress / OutShare : progress > BackShare ? (1f - progress) / (1f - BackShare) : 1f;
+            float outward = progress < VainSwingFrom ? progress / VainSwingFrom : progress > BackShare ? (1f - progress) / (1f - BackShare) : 1f;
             cat.Reach(from + (Vector2)(Quaternion.Euler(0f, 0f, angle) * tip), Mathf.SmoothStep(0f, 1f, outward));
         }
 

@@ -1,11 +1,11 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
-using CatGames.CatPool.Proto;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.UI;
@@ -41,6 +41,10 @@ namespace CatGames.CatPool.Editor
         {
             Scene scene = UiSceneKit.OpenEmptied(PoolPaths.TitleScene, PoolPaths.TemplateScene, Background, out _);
             PoolTitleBuilder.Build();
+            var sounds = new GameObject(nameof(TitleAudio)).AddComponent<TitleAudio>();
+            SceneFields.Fill(sounds, ("_set", PoolArtBuilder.Load<SoundSetAsset>(PoolPaths.SoundSet)));
+            sounds.gameObject.AddComponent<BackdropYield>();
+            PoolAudioBuilder.AddButtonCues(scene);
             UiSceneKit.Save(scene);
         }
 
@@ -83,12 +87,17 @@ namespace CatGames.CatPool.Editor
                 ("_shapes", PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes)),
                 ("_art", PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt)),
                 ("_looks", PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks)));
-            var tones = table.gameObject.AddComponent<TableSounds>();
-            SceneFields.Fill(tones, ("_table", table));
+            var sounds = PoolArtBuilder.Load<SoundSetAsset>(PoolPaths.SoundSet);
+            SceneFields.Fill(table.gameObject.AddComponent<TableAudio>(), ("_table", table), ("_set", sounds));
+            SceneFields.Fill(table.gameObject.AddComponent<TableMusic>(), ("_table", table), ("_set", sounds));
+            SceneFields.Fill(table.gameObject.AddComponent<TableHaptics>(), ("_table", table));
+            table.gameObject.AddComponent<BackdropYield>();
+            SceneFields.Fill(clock, ("_sounds", sounds));
 
             SceneFields.Fill(board, ("_table", table));
             SceneFields.Fill(ending, ("_table", table));
             SceneFields.Fill(new GameObject(nameof(NightScreen)).AddComponent<NightScreen>(), ("_table", table), ("_board", board), ("_clock", clock), ("_shelf", shelf), ("_result", result), ("_solved", solved), ("_ending", ending), ("_menu", menu), ("_skipLesson", skipLesson));
+            PoolAudioBuilder.AddButtonCues(scene);
             UiSceneKit.Save(scene);
         }
 

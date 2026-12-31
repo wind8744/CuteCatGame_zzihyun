@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.UI;
@@ -47,6 +48,7 @@ namespace CatGames.CatPool.Editor
                 ("_back", back),
                 ("_credits", credits),
                 ("_unsaved", unsaved.gameObject),
+                ("_sounds", PoolArtBuilder.Load<SoundSetAsset>(PoolPaths.SoundSet)),
                 ("_korean", korean),
                 ("_english", english),
                 ("_music", music),

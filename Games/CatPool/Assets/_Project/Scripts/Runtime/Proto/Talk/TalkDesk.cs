@@ -66,6 +66,9 @@ namespace CatGames.CatPool.Proto
             var desk = new GameObject(nameof(TalkDesk)).AddComponent<TalkDesk>();
             desk._folder = folder;
             DontDestroyOnLoad(desk.gameObject);
+
+            // 창 없이 띄워 두는 창구다. 스피커로 소리가 나지 않게 한다.
+            AudioListener.volume = 0f;
         }
 
         private IEnumerator Start()

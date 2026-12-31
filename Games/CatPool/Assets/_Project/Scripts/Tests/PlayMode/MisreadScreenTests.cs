@@ -14,7 +14,7 @@ using TMPro;
 
 namespace CatGames.CatPool.Tests.PlayMode
 {
-    /// <summary>처음 친 사람이 화면에서 막힌 곳 (M1 S6b): 겨눌 때의 흰 공, 상대의 이야기가 내 차례까지 남던 칠판, 시계의 막다른 데.</summary>
+    /// <summary>처음 친 사람이 화면에서 막힌 곳 (M1 S6b): 겨눌 때의 흰 공, 내 차례에 거짓말이 되는 상대의 줄, 시계의 막다른 데.</summary>
     public sealed class MisreadScreenTests : MatchTestBase
     {
         [UnityTest]
@@ -51,7 +51,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator Board_WhenMyTurnBegins_NoLongerTellsWhatTheRivalDid()
+        public IEnumerator Board_WhenMyTurnBegins_TellsOnlyWhyItIsMine()
         {
             var told = new HashSet<PlayMomentKind>();
             for (ulong seed = 0; seed < 60 && told.Count < 2; seed++)
@@ -74,7 +74,11 @@ namespace CatGames.CatPool.Tests.PlayMode
                     if (Play.Stage == PlayStage.Aim && rivals != PlayMomentKind.Opened)
                     {
                         yield return null;
-                        Assert.IsTrue(IsShown("BoardLine"), "내 차례인데 상대의 일이 적혀 있다: " + rivals);
+                        Assert.IsFalse(IsShown("BoardRivalAgain"), "내 차례인데 저쪽이 한 번 더 친다고 적혀 있다");
+
+                        // 차례가 왜 왔는지는 남아도 된다. 그 줄은 "이제 내 차례다" 로 끝난다.
+                        string why = rivals == PlayMomentKind.TurnSpent ? "BoardRivalTurnSpent" : "BoardRivalAgainLost";
+                        Assert.IsTrue(IsShown("BoardLine") || IsShown(why), "내 차례에 다른 줄이 적혀 있다: " + rivals);
                         told.Add(rivals);
                         rivals = PlayMomentKind.Opened;
                     }
