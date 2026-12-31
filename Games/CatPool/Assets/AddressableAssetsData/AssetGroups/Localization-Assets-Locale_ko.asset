@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Localization-Assets-Locale_ko
   m_GUID: 7c4ff2e94fd0c4c4a9446bbad9d18d35
   m_SerializeEntries:
+  - m_GUID: cc9ae704b768043e2818ff6626a051dc
+    m_Address: SPR_Logo_Ko
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ko
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ef201d267f3f84756a2fe4c8a2ae44e9
     m_Address: FNT_Jua_SDF
     m_ReadOnly: 1

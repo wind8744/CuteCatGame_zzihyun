@@ -72,10 +72,27 @@
     {"name": "SPR_Room_Band", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "border": [45, 45, 45, 45], "size": [96, 96]},
     {"name": "SPR_Room_Chalk", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
     {"name": "SPR_Room_Sash", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "border": [22, 22, 22, 22], "size": [96, 96]},
+    {"name": "SPR_Room_Mullion", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "border": [0, 8, 0, 8], "size": [24, 96]},
     {"name": "SPR_Room_Floor", "group": "Room", "pivot": [0.5, 0.5], "ppu": 512, "tiled": true, "size": [256, 256]},
     {"name": "SPR_Room_ChalkPink", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
     {"name": "SPR_Room_ChalkOrange", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
     {"name": "SPR_Room_ChalkYellow", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
-    {"name": "SPR_Room_ChalkWhite", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]}
+    {"name": "SPR_Room_ChalkWhite", "group": "Room", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
+    {"name": "SPR_Title_Wall", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "tiled": true, "size": [96, 96]},
+    {"name": "SPR_Title_Skirt", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "tiled": true, "size": [96, 180]},
+    {"name": "SPR_Title_Frame", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "border": [42, 42, 42, 42], "size": [144, 144]},
+    {"name": "SPR_Title_Sash", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "border": [30, 30, 30, 30], "size": [96, 96]},
+    {"name": "SPR_Title_Rack", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "size": [234, 450]},
+    {"name": "SPR_Title_Clock", "group": "Title", "pivot": [0.5, 0.5], "ppu": 300, "size": [162, 162]},
+    {"name": "SPR_Title_ClockHand", "group": "Title", "pivot": [0.5, 0.25], "ppu": 300, "size": [36, 72]},
+    {"name": "SPR_Title_Sign", "group": "Title", "pivot": [0.5, 0.9166666666666666], "ppu": 300, "size": [174, 180]},
+    {"name": "SPR_Title_Cord", "group": "Title", "pivot": [0.5, 0.22916666666666666], "ppu": 300, "border": [0, 36, 0, 18], "size": [36, 72]},
+    {"name": "SPR_Hand_Pull", "group": "Hand", "pivot": [0.5, 0.7115], "ppu": 300, "size": [252, 312]},
+    {"name": "SPR_Hand_Rest", "group": "Hand", "pivot": [0.5, 0.4808], "ppu": 300, "size": [252, 312]},
+    {"name": "SPR_Hand_Write", "group": "Hand", "pivot": [0.1786, 0.8077], "ppu": 300, "size": [252, 312]},
+    {"name": "SPR_Hand_Sleeve", "group": "Hand", "pivot": [0.5, 1.0], "ppu": 300, "border": [24, 12, 24, 42], "size": [144, 144]},
+    {"name": "SPR_Logo_Ko", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "고양이 당구", "size": [900, 276]},
+    {"name": "SPR_Logo_En", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "Cat Pool", "size": [900, 276]},
+    {"name": "SPR_App_Icon", "group": "App", "pivot": [0.5, 0.5], "ppu": 100, "size": [1024, 1024]}
   ]
 }

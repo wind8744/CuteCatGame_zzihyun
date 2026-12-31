@@ -61,6 +61,7 @@ namespace CatGames.CatPool.Editor
                 asset,
                 ("_lip", PoolArtBuilder.Art("Table", "Table_Lip")),
                 ("_mat", PoolArtBuilder.Art("Table", "Table_Mat")),
+                ("_mullion", PoolArtBuilder.Art("Room", "Room_Mullion")),
                 ("_sill", PoolArtBuilder.Art("Room", "Room_Sill")),
                 ("_floor", PoolArtBuilder.Art("Room", "Room_Floor")),
                 ("_stillRain", PoolArtBuilder.Art("Sky", "Sky_RainStill")),

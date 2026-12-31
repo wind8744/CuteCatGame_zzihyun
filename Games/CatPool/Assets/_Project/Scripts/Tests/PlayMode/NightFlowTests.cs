@@ -139,6 +139,35 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.IsTrue(GameObject.Find("Hour9").transform.Find("Skipped").GetComponent<UnityEngine.UI.Image>().enabled);
         }
 
+        /// <summary>사장님의 손: 불을 켤 때와 쓸 때 있고, 쓰는 동안 창턱의 초크가 비고 손의 초크가 글의 끝에 있고, 다 쓰면 초크가 돌아오고 손이 없다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Ending_TheOwnersHand_TakesTheChalkWritesAndPutsItBack()
+        {
+            PassTheFirstRun();
+            WinUntil(NightHours.None);
+            yield return OpenGame();
+            yield return Press("Hour7");
+            Assert.IsNull(GameObject.Find("OwnerHand"), "고양이가 있을 때는 없다");
+            yield return WaitUntil(() => Table.SceneTime >= EndingBeats.Grip, "줄");
+            yield return null;
+            StringAssert.EndsWith("Pull", GameObject.Find("OwnerHand").GetComponent<UnityEngine.UI.Image>().sprite.name);
+            Assert.IsNotNull(GameObject.Find("LampCord"));
+            Assert.IsNotNull(GameObject.Find("SillChalk"));
+            yield return WaitUntil(() => Table.SceneTime >= EndingBeats.First + 0.6f, "첫 줄");
+            yield return null;
+            Assert.IsNull(GameObject.Find("SillChalk"), "초크가 둘이다");
+            TMP_Text line = GameObject.Find("OwnerFirst").GetComponent<TMP_Text>();
+            TMP_CharacterInfo last = line.textInfo.characterInfo[line.maxVisibleCharacters - 1];
+            Vector3 chalk = line.transform.InverseTransformPoint(GameObject.Find("Chalk").transform.position);
+            Assert.That(chalk.x, Is.InRange(last.origin - 3f, last.xAdvance + 3f), "초크가 글의 끝에 없다");
+            Assert.AreEqual(GameObject.Find("Chalk").transform.position, GameObject.Find("OwnerHand").transform.position);
+            yield return WaitUntil(() => Table.SceneTime >= EndingBeats.Gone + 0.1f, "나감");
+            yield return null;
+            Assert.IsNull(GameObject.Find("OwnerHand"));
+            Assert.IsNotNull(GameObject.Find("SillChalk"));
+        }
+
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator AfterSix_WonOrPassed_TheEndingPlaysWithTheRealPrints([Values(true, false)] bool isWon)

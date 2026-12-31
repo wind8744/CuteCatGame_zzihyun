@@ -3,6 +3,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatPool.Core;
 using CatGames.Core;
 using CatGames.Core.Audio;
@@ -22,7 +23,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             PassTheFirstRun();
             yield return OpenScene(SceneNames.Boot);
             yield return WaitForScene(SceneNames.Title);
-            AssertLabel("GameName", isKorean ? "고양이 당구" : "Cat Pool", isKorean);
+            Assert.AreEqual(isKorean ? "SPR_Logo_Ko" : "SPR_Logo_En", GameObject.Find("Logo").GetComponent<Image>().sprite.name);
             AssertLabel("StartButtonText", isKorean ? "시작" : "Start", isKorean);
             Assert.IsTrue(Services.IsRegistered<SoundPlayer>(), "소리 재생기가 없다");
 

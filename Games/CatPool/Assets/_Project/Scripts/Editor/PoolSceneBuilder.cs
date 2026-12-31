@@ -208,8 +208,7 @@ namespace CatGames.CatPool.Editor
             TMP_Text first = AddOwnerLine(root, "OwnerFirst", GameText.EndingFirst, "밤새 누가 쳤을까.", -27f);
             TMP_Text second = AddOwnerLine(root, "OwnerSecond", GameText.EndingSecond, "창문은 조금 열어 둔다.", -58f);
             var art = PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt);
-            Image chalk = PoolUi.AddImage(root, "Chalk", Vector2.zero, Vector2.one * 18f, art.Chalk(ChalkChoice.Blue), Color.white);
-            chalk.rectTransform.pivot = Vector2.zero;
+            OwnerHand hand = AddOwnerHand(root, art);
 
             RectTransform credits = UiSceneKit.CreateFill(root, "Credits");
             RectTransform box = PoolUi.AddFitBox(credits, "CreditsBox", new Vector2(320f, 560f));
@@ -218,8 +217,42 @@ namespace CatGames.CatPool.Editor
             AddCredits(box);
             Button done = PoolUi.AddButton(box, "CreditsDoneButton", PoolUi.Middle, new Vector2(0f, -166f), new Vector2(200f, 56f), GameText.CreditsDone, "시계로", 22f);
             var ending = root.gameObject.AddComponent<EndingPanel>();
-            SceneFields.Fill(ending, ("_first", first), ("_second", second), ("_chalk", chalk), ("_art", art), ("_credits", credits.gameObject), ("_done", done));
+            SceneFields.Fill(ending, ("_first", first), ("_second", second), ("_hand", hand), ("_art", art), ("_credits", credits.gameObject), ("_done", done));
             return ending;
+        }
+
+        // 초크는 손가락 밑에 있고, 소매는 손목에서 화면 밖까지 간다
+        private static OwnerHand AddOwnerHand(RectTransform root, TableArtAsset art)
+        {
+            const float SleeveLength = 900f;
+            const float CordLength = 900f;
+            const float Overlap = 6f;
+            Image cord = PoolUi.AddImage(root, "LampCord", Vector2.zero, new Vector2(12f, CordLength), PoolArtBuilder.Art("Title", "Title_Cord"), Color.white);
+            cord.type = Image.Type.Sliced;
+            RectTransform line = cord.rectTransform;
+            line.anchorMin = line.anchorMax = new Vector2(0.5f, 1f);
+            line.pivot = new Vector2(0.5f, 0f);
+            Image chalk = PoolUi.AddImage(root, "Chalk", Vector2.zero, Vector2.one * 18f, art.Chalk(ChalkChoice.Blue), Color.white);
+            chalk.rectTransform.pivot = new Vector2(0.3f, 0.2f);
+            Sprite pull = PoolArtBuilder.Art("Hand", "Hand_Pull");
+            Image hand = PoolUi.AddImage(root, "OwnerHand", Vector2.zero, pull.rect.size / 3f, pull, Color.white);
+            Image sleeve = PoolUi.AddImage(hand.transform, "Sleeve", Vector2.zero, new Vector2(48f, SleeveLength), PoolArtBuilder.Art("Hand", "Hand_Sleeve"), Color.white);
+            sleeve.type = Image.Type.Sliced;
+            RectTransform arm = sleeve.rectTransform;
+            arm.anchorMin = arm.anchorMax = new Vector2(0.5f, 0f);
+            arm.pivot = new Vector2(0.5f, 1f);
+            arm.anchoredPosition = Vector2.up * Overlap;
+            var owner = root.gameObject.AddComponent<OwnerHand>();
+            SceneFields.Fill(
+                owner,
+                ("_hand", hand),
+                ("_chalk", chalk),
+                ("_cord", line),
+                ("_pull", pull),
+                ("_rest", PoolArtBuilder.Art("Hand", "Hand_Rest")),
+                ("_write", PoolArtBuilder.Art("Hand", "Hand_Write")));
+            foreach (Image one in new[] { cord, chalk, hand }) one.gameObject.SetActive(false);
+            return owner;
         }
 
         internal static void AddCredits(Transform parent)

@@ -66,6 +66,12 @@ namespace CatGames.CatPool.Editor
         public const string AtlasFolder = ArtFolder + "/Atlases";
         public const string ArtManifest = "../../Art/Pipeline/pool/PoolArt.json";
 
+        /// <summary>앱 아이콘. 게임 안에서는 쓰지 않는다.</summary>
+        public const string AppIcon = ArtFolder + "/App/SPR_App_Icon.png";
+
+        /// <summary>그 언어의 로고. 지금 이름(GameName)으로 구운 것이다.</summary>
+        public static string Logo(string code) => ArtFolder + "/Logo/SPR_Logo_" + (code == PoolStrings.KoreanCode ? "Ko" : "En") + ".png";
+
         public static string TableAsset(string name) => DataFolder + "/" + PoolDataKind.Tables + "/SO_PoolTable_" + name + ".asset";
 
         public static string RackAsset(string name) => DataFolder + "/" + PoolDataKind.Racks + "/SO_Rack_" + name + ".asset";

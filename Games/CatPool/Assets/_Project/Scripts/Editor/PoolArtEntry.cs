@@ -7,6 +7,8 @@ namespace CatGames.CatPool.Editor
     [Serializable]
     internal sealed class PoolArtEntry
     {
+        private const string AppGroup = "App";
+        private const string LogoGroup = "Logo";
         private const int PivotAxes = 2;
         private const int SizeAxes = 2;
         private const int BorderSides = 4;
@@ -19,6 +21,7 @@ namespace CatGames.CatPool.Editor
         [SerializeField] private float ppu;
         [SerializeField] private float[] border = Array.Empty<float>();
         [SerializeField] private bool tiled;
+        [SerializeField] private string text;
 
         public string Name => name;
         public string Group => group;
@@ -30,8 +33,17 @@ namespace CatGames.CatPool.Editor
         /// <summary>늘일 때 지키는 가장자리 (왼쪽, 아래, 오른쪽, 위 픽셀).</summary>
         public Vector4 Border => HasBorder ? new Vector4(border[0], border[1], border[2], border[3]) : Vector4.zero;
 
-        /// <summary>되풀이해 까는 그림. 아틀라스에 넣지 않는다.</summary>
+        /// <summary>되풀이해 까는 그림.</summary>
         public bool IsTiled => tiled;
+
+        /// <summary>그림에 구운 글 (로고의 이름).</summary>
+        public string Text => text;
+
+        /// <summary>Xcode 에 그대로 넘기는 앱의 그림. 스프라이트가 아니고 ProjectSetup 이 들여온다.</summary>
+        public bool IsApp => group == AppGroup;
+
+        /// <summary>제 텍스처로 쓰는 그림: 되풀이하는 것과, 언어마다 하나만 읽는 로고.</summary>
+        public bool IsAlone => tiled || group == LogoGroup;
 
         public string Path => PoolPaths.ArtFolder + "/" + group + "/" + name + ".png";
 

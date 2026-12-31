@@ -8,13 +8,13 @@ using TMPro;
 
 namespace CatGames.CatPool.UI
 {
-    /// <summary>엔딩의 글: 사장님의 두 줄이 초크를 따라 칠판에 적히고, 볕이 다 들면 크레딧이 선다.</summary>
+    /// <summary>엔딩의 글: 사장님의 두 줄이 손에 쥔 초크를 따라 그 초크의 색으로 칠판에 적히고, 볕이 다 들면 크레딧이 선다.</summary>
     public sealed class EndingPanel : MonoBehaviour
     {
         [SerializeField] private GameTable _table;
         [SerializeField] private TMP_Text _first;
         [SerializeField] private TMP_Text _second;
-        [SerializeField] private Image _chalk;
+        [SerializeField] private OwnerHand _hand;
         [SerializeField] private TableArtAsset _art;
         [SerializeField] private GameObject _credits;
         [SerializeField] private Button _done;
@@ -31,7 +31,9 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(true);
             _credits.SetActive(false);
-            _chalk.sprite = _art.Chalk(WornLooks.Now().Chalk);
+            ChalkChoice chalk = WornLooks.Now().Chalk;
+            _hand.Open(_art.Chalk(chalk));
+            foreach (TMP_Text line in new[] { _first, _second }) line.color = PoolPalette.ChalkOf(chalk);
             Write();
         }
 
@@ -53,21 +55,25 @@ namespace CatGames.CatPool.UI
         private void Write()
         {
             float time = _table.HasScene ? _table.SceneTime : 0f;
-            _chalk.gameObject.SetActive(false);
-            Write(_first, time, EndingBeats.First, EndingBeats.FirstDone);
-            Write(_second, time, EndingBeats.Second, EndingBeats.SecondDone);
+            Vector2 first = Write(_first, time, EndingBeats.First, EndingBeats.FirstDone);
+            Vector2 second = Write(_second, time, EndingBeats.Second, EndingBeats.SecondDone);
+            _hand.Draw(time, _table.Layout, _table.HasScene ? _table.SillChalk : Vector2.zero, first, second);
         }
 
-        // 적힌 마지막 글자의 끝에 초크가 있다
-        private void Write(TMP_Text text, float time, float from, float to)
+        // 때만큼 적고, 초크가 닿은 자리(적힌 마지막 글자의 끝, 쓰기 전에는 첫 글자의 앞)를 준다
+        private Vector2 Write(TMP_Text text, float time, float from, float to)
         {
             int count = text.textInfo.characterCount;
-            int shown = Mathf.Clamp(Mathf.CeilToInt(count * (time - from) / (to - from)), 0, count);
+            float share = Mathf.Clamp01((time - from) / (to - from));
+            int shown = Mathf.Clamp(Mathf.CeilToInt(count * share), 0, count);
             text.maxVisibleCharacters = shown;
-            if (time <= from || time >= to || shown == 0) return;
-            TMP_CharacterInfo last = text.textInfo.characterInfo[shown - 1];
-            _chalk.gameObject.SetActive(true);
-            _chalk.rectTransform.position = text.transform.TransformPoint(new Vector3(last.xAdvance, last.baseLine, 0f));
+            if (count == 0) return Vector2.zero;
+            TMP_CharacterInfo last = text.textInfo.characterInfo[Mathf.Max(0, shown - 1)];
+
+            // 글자의 폭 안에서도 이어서 간다: 한 자씩 건너뛰면 손이 튄다
+            float within = shown == 0 ? 0f : count * share - (shown - 1);
+            float x = Mathf.Lerp(last.origin, last.xAdvance, within);
+            return transform.InverseTransformPoint(text.transform.TransformPoint(new Vector3(x, last.baseLine, 0f)));
         }
     }
 }

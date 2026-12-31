@@ -175,11 +175,15 @@ python make_creatures.py Cow --out DIR --marks-out DIR2
 
 ## 당구장 (고양이 당구 M1 S4, `pool/`)
 ```bash
-python pool/pool_build.py    # → Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 pool/PoolArt.json. pillow 만 쓴다, 7초
+python pool/pool_build.py    # → Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 pool/PoolArt.json. pillow, numpy, scipy 를 쓴다, 35초
+python pool/pool_logo.py     # 로고 시안 셋 × 이름 둘 × 언어 둘 → pool/logo/
+python pool/pool_icon.py     # 아이콘 시안 셋 → pool/icon/
+python pool/pool_hand.py OUT.png   # 손 시안 셋의 시트
 ```
 그 뒤 Unity 에서 `PoolWorldBuilder.Build` 를 돌린다 (`PoolArt.json` 대로 들여와 묶음마다 아틀라스 한 장).
 
-- **출처: 모두 이 폴더의 코드가 그린다.** 생성 모델도 받은 그림도 없다. 고양이의 얼굴과 몸은 공통 패키지(`com.catgames.cats`)의 그림을 자르기만 한다.
+- **출처: 모두 이 폴더의 코드가 그린다.** 생성 모델도 받은 그림도 없다. 고양이의 얼굴과 몸은 공통 패키지(`com.catgames.cats`)의 그림을 자르기만 한다. 로고와 아이콘의 얼굴은 냥막자의 붓(`makja/art_logo.py`)이 그린다 (`pool_kit.py`). 글꼴은 `com.catgames.ui` 의 Jua 와 Fredoka One.
+- **이름을 바꾸면** `GameName.cs` 를 고치고 `pool_build.py` 를 돌린다. 로고가 그 이름을 읽어 굽는다. 고양이를 가리키는 낱말만 털색이다 (`pool_logo.py` 의 `CAT_WORDS`).
 - 결정적: 두 번 돌리면 같은 바이트. 화풍은 `Docs/art-style-guide.md` (고른 먹선, 납작한 색, 명암 없음).
 
 | 묶음 | 그리는 파일 | 그림 | PNG 용량 | 아틀라스 |
@@ -187,8 +191,12 @@ python pool/pool_build.py    # → Games/CatPool/Assets/_Project/Art/<묶음>/SP
 | Table | `pool_table.py` | 당구대(마개 포함), 열린 쥐구멍, 앞 테, 방석 = 4 | 58 KB | 2048×2048 |
 | Balls | `pool_balls.py` | 흰 공과 무늬 공 아홉 = 10 | 44 KB | 1024×512 |
 | Paws | `pool_paws.py` | 털 여섯의 앞다리, 발바닥, 꼬리 = 18 | 71 KB | 1024×1024 |
-| Sky | `pool_room.py` | 초저녁, 깊은 밤, 비, 새벽 = 4 | 74 KB | 1024×2048 |
-| Room | `pool_room.py` | 창턱, 칠판, 띠, 초크, 마루(되풀이, 아틀라스 밖) = 5 | 7 KB | 256×256 |
+| Sky | `pool_room.py` | 초저녁, 깊은 밤, 비, 빗줄기 없는 비, 새벽 = 5 | 125 KB | 2048×2048 |
+| Room | `pool_room.py` | 창살, 창턱, 칠판, 띠, 창짝, 초크 다섯, 마루(되풀이, 아틀라스 밖) = 11 | 13 KB | 512×256 |
+| Title | `pool_title.py` | 타이틀의 벽과 아랫단(되풀이, 아틀라스 밖), 창틀, 창짝, 큐걸이, 시계와 바늘, 팻말, 끈 = 9 | 26 KB | 512×512 |
+| Hand | `pool_hand.py` | 사장님의 손 셋과 소매 = 4 | 25 KB | 512×512 |
+| Logo | `pool_logo.py` | 언어마다 하나 = 2 | 117 KB | 없음 (저마다 900×276) |
+| App | `pool_icon.py` | 앱 아이콘 1024×1024 = 1 | 65 KB | 없음 (게임에서 안 쓴다) |
 | Shapes | `pool_build.py` | 색을 입혀 쓰는 표시 = 18 | 156 KB | 1024×1024 |
 
 고양이 그림은 고양이마다 한 장(`ATL_Cat<이름>`, 1024×1024, ASTC 4×4)으로 이 게임이 묶는다. 당구대의 픽셀은 규칙의 단위에서 나온다 (안쪽 폭 1 = 1000 px). 어귀와 난간의 숫자를 바꾸면 규칙(`Sim`)과 어긋나니 함께 바꾼다.

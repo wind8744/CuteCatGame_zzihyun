@@ -5,12 +5,14 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.Core;
 using CatGames.Core.Scenes;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatPool.Tests.PlayMode
 {
@@ -26,6 +28,19 @@ namespace CatGames.CatPool.Tests.PlayMode
             FreshStart(language);
             yield return OpenTitle(size);
             Look("01_Title_First");
+            AgreeThatTheLogoFits();
+
+            // 창밖의 나머지 하늘: 밤과 비 (새벽은 엔딩 뒤의 것으로 본다)
+            foreach ((int hour, string sky) in new[] { (12, "Night"), (2, "Rain") })
+            {
+                PassTheFirstRun();
+                WinUntil(hour);
+                yield return OpenTitle(size);
+                Look("01_Title_" + sky);
+            }
+
+            FreshStart(language);
+            yield return OpenTitle(size);
             yield return Press("LooksButton");
             Look("02_Looks_First");
             foreach (string locked in new[] { "ChalkColour1", "Cloth1" }) yield return Press(locked);
@@ -57,9 +72,19 @@ namespace CatGames.CatPool.Tests.PlayMode
             Services.Get<SessionNotes>().IsMatchLost = true;
             yield return OpenTitle(size);
             Look("09_Title_Going");
+            AgreeThatTheLogoFits();
             yield return Press("LooksButton");
             foreach (string choice in new[] { "Fur2", "ChalkColour1", "Cloth3" }) yield return Press(choice);
             Look("10_Looks_Earned");
+        }
+
+        // 로고의 그림은 글이 아니라 Look 이 못 본다: 안전 영역 안에 있고 단추에 닿지 않는다
+        private void AgreeThatTheLogoFits()
+        {
+            Rect logo = RectOf(GameObject.Find("Logo").transform);
+            Assert.IsTrue(Contains(Phone.SafeArea, logo), "로고가 잘린다");
+            Assert.Greater(logo.width / Phone.PixelsPerPoint, 260f, "로고가 작다");
+            foreach (Button button in Object.FindObjectsByType<Button>()) Assert.IsFalse(logo.Overlaps(RectOf(button.transform)), button.name + " 이 로고를 덮는다");
         }
 
         private IEnumerator OpenTitle(Vector2Int size)

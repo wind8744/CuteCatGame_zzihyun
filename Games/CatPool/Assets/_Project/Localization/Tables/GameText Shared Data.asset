@@ -19,10 +19,6 @@ MonoBehaviour:
     m_Key: title.start
     m_Metadata:
       m_Items: []
-  - m_Id: 2041569280
-    m_Key: title.name
-    m_Metadata:
-      m_Items: []
   - m_Id: 69646072930304
     m_Key: game.won
     m_Metadata:

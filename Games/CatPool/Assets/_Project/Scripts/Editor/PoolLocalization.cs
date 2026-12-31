@@ -1,3 +1,9 @@
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.Localization;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Tables;
 using CatGames.CatPool.Core;
 using CatGames.Core.Localization.Editor;
 using CatGames.UI.Editor;
@@ -22,7 +28,22 @@ namespace CatGames.CatPool.Editor
             FredokaFontBuilder.Ensure();
             LocalizationProject.Ensure(Plan);
             TextTables.AddMissing(GameText.TableName, PoolStrings.Lines());
-            TextTables.Write(GameText.TableName, PoolStrings.Names());
+            foreach (LocaleFont locale in Plan.Locales) EnsureLogo(locale.LocaleCode);
+        }
+
+        // 로고는 언어마다 다른 그림이다. 표가 가리키고, 타이틀이 지금 언어의 것만 읽는다.
+        private static void EnsureLogo(string code)
+        {
+            AssetTableCollection assets = LocalizationEditorSettings.GetAssetTableCollection(GameText.AssetTableName);
+            var table = (AssetTable)assets.GetTable(new LocaleIdentifier(code));
+            string path = PoolPaths.Logo(code);
+            string guid = AssetDatabase.AssetPathToGUID(path);
+            AssetTableEntry entry = table.GetEntry(GameText.LogoKey);
+            if (entry != null && entry.Guid == guid && AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(guid) != null) return;
+            assets.AddAssetToTable(table, GameText.LogoKey, PoolArtBuilder.Load<Sprite>(path));
+            EditorUtility.SetDirty(table);
+            EditorUtility.SetDirty(assets);
+            EditorUtility.SetDirty(assets.SharedData);
         }
     }
 }

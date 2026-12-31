@@ -74,6 +74,9 @@ namespace CatGames.CatPool.View
             Object.Destroy(_root);
         }
 
+        /// <summary>창턱의 초크가 제자리에 있나.</summary>
+        protected void ShowChalk(bool isThere) => _room.ShowChalk(isThere);
+
         /// <summary>지금 방이 얼마나 어두운가 0–1.</summary>
         protected abstract float Darkness { get; }
 

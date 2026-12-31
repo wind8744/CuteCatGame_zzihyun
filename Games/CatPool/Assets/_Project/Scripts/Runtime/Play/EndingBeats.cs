@@ -3,6 +3,16 @@ namespace CatGames.CatPool.Play
     /// <summary>엔딩의 마디 (허브 §10.2). 당구대의 그림과 칠판의 글씨가 같은 때를 본다. 초.</summary>
     public static class EndingBeats
     {
+        /// <summary>사장님의 손: 줄로 다가와 당기고, 난간에 얹혀 천을 내려다보고, 창턱의 초크를 집고, 다 쓰면 돌려놓고 나간다. 글씨의 때 사이에 든다.</summary>
+        public const float Reach = 2f;
+        public const float Grip = 2.6f;
+        public const float LetGo = 3.3f;
+        public const float Rest = 3.9f;
+        public const float Rise = 4.6f;
+        public const float Pick = 5.1f;
+        public const float PutBack = 10.9f;
+        public const float Gone = 11.6f;
+
         /// <summary>고양이 넷이 창으로 나간다.</summary>
         public const float Flee = 0.5f;
         public const float Fled = 2.6f;

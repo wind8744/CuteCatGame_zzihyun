@@ -36,6 +36,37 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
+        public void Icon_EveryIosSlot_IsTheOpaqueStoreIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(PoolPaths.AppIcon);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(PoolPaths.AppIcon);
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            Assert.AreEqual(new Vector2Int(1024, 1024), new Vector2Int(width, height));
+            Assert.IsFalse(importer.DoesSourceTextureHaveAlpha(), "아이콘에 투명한 자리가 있으면 안 된다");
+
+            PlatformIconKind[] kinds = PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS);
+            Assert.IsNotEmpty(kinds);
+            foreach (PlatformIconKind kind in kinds)
+            {
+                foreach (PlatformIcon slot in PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind))
+                {
+                    Assert.AreSame(icon, slot.GetTexture(0), kind + " " + slot.width);
+                }
+            }
+        }
+
+        /// <summary>맥에서 해 보는 앱도 같은 아이콘이다. 걸지 않으면 아이콘 없는 앱이 된다.</summary>
+        [Test]
+        public void Icon_EveryMacSlot_IsTheStoreIcon()
+        {
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(PoolPaths.AppIcon);
+
+            Texture2D[] slots = PlayerSettings.GetIcons(NamedBuildTarget.Standalone, IconKind.Application);
+            Assert.IsNotEmpty(slots);
+            foreach (Texture2D slot in slots) Assert.AreSame(icon, slot);
+        }
+
+        [Test]
         public void LaunchScreen_IsTheTitleColorWithoutUnitySplash()
         {
             Assert.IsFalse(PlayerSettings.SplashScreen.show);

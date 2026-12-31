@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CatGames.CatPool.Editor
 {
     /// <summary>
-    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 씬 셋과 빌드 등록, 플레이어 설정, 실행 화면의 바탕색.
+    /// 프로젝트 초기 구성을 코드로 재현한다: 폴더, 씬 셋과 빌드 등록, 플레이어 설정, 앱 아이콘, 실행 화면의 바탕색.
     /// 메뉴 또는 -executeMethod 로 부르고 여러 번 불러도 결과가 같다. 씬의 내용은 PoolWorldBuilder 가 채운다.
     /// </summary>
     public static class ProjectSetup
@@ -92,6 +92,7 @@ namespace CatGames.CatPool.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
+            ApplyIcons();
             ApplyLaunchScreen();
 
             // 기기 통계를 Unity 에 보내지 않는다
@@ -100,7 +101,40 @@ namespace CatGames.CatPool.Editor
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 앱 아이콘과 실행 화면의 그림은 아직 없다. 그림이 오면 CatGolf 의 ProjectSetup(ApplyIcons, LoadAppPicture)처럼 건다.
+        // iOS 와 맥(해 보는 앱)의 모든 칸에 같은 1024 그림을 건다. 크기마다 줄이는 것은 Unity 가 한다.
+        private static void ApplyIcons()
+        {
+            Texture2D icon = LoadAppPicture(PoolPaths.AppIcon);
+            foreach (PlatformIconKind kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
+            {
+                PlatformIcon[] slots = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
+                foreach (PlatformIcon slot in slots) slot.SetTexture(icon, 0);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, slots);
+            }
+
+            var macIcons = new Texture2D[PlayerSettings.GetIconSizes(NamedBuildTarget.Standalone, IconKind.Application).Length];
+            Array.Fill(macIcons, icon);
+            PlayerSettings.SetIcons(NamedBuildTarget.Standalone, macIcons, IconKind.Application);
+        }
+
+        // 게임 안에서 그리지 않는 그림이다. 줄이거나 누르지 않고 그대로 Xcode 에 넘긴다.
+        private static Texture2D LoadAppPicture(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new FileNotFoundException("그림이 없다. Art/Pipeline/pool 의 pool_build.py 를 돌린다: " + path);
+            if (importer.textureType != TextureImporterType.GUI || importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.textureType = TextureImporterType.GUI;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        // 실행 화면은 바탕색뿐이다: 그림 없이 타이틀로 이어진다
         private static void ApplyLaunchScreen()
         {
             PlayerSettings.SplashScreen.show = false;

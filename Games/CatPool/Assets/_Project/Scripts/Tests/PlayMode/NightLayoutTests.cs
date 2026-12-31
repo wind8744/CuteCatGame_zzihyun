@@ -120,7 +120,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Services.Get<NightBook>().Finish(6, true, Enumerable.Range(0, 12).Select(i => new Footprint(300 + 30 * i, 300 + 70 * i, 65)).ToArray());
             yield return OpenGame(size.x, size.y);
             yield return TapButton("Hour7");
-            foreach (float time in new[] { 1.4f, 4.5f, 6.4f, 9.6f, 12.8f, 15f })
+            foreach (float time in new[] { 1.4f, 2.9f, 4.4f, 5f, 6.4f, 9.6f, 12.8f, 15f })
             {
                 yield return WaitUntil(() => Table.SceneTime >= time, "엔딩");
                 Look("13_Ending_" + time.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture));

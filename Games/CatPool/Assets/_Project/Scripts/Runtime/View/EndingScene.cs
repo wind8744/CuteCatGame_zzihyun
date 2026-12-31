@@ -8,7 +8,7 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 7시의 엔딩 (허브 §10.2): 고양이 넷이 창으로 나가고, 불이 켜지고, 천에 6시 판에서 정말 남긴 발자국이 있고, 아침 볕이 천을 가로질러 쥐구멍까지 든다.
-    /// 칠판의 글씨는 화면의 UI 가 같은 때 (EndingBeats) 에 적는다. 사장님의 손 그림은 S8a 의 것이다.
+    /// 칠판의 글씨와 사장님의 손은 화면의 UI 가 같은 때 (EndingBeats) 에 그린다 (OwnerHand).
     /// </summary>
     internal sealed class EndingScene : TableScene
     {
@@ -78,6 +78,7 @@ namespace CatGames.CatPool.View
         protected override void Play(TableLayout layout, float seconds)
         {
             BoardView.Place(_board, layout, out _, out _);
+            ShowChalk(Time < EndingBeats.Pick || Time >= EndingBeats.PutBack);
             for (int i = 0; i < Cats; i++) Leave(i);
             DrawMorning(layout);
         }

@@ -22,6 +22,10 @@ MonoBehaviour:
     m_Localized: f6449c3b8f3464e3984e63a0f1b0e8c9
     m_Metadata:
       m_Items: []
+  - m_Id: 254443181301760
+    m_Localized: '94b9114cb85b14f75a16c71782b381aa[SPR_Logo_En]'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

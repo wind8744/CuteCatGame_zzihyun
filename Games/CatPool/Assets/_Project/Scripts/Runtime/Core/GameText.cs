@@ -16,11 +16,13 @@ namespace CatGames.CatPool.Core
         /// <summary>글꼴 표의 키.</summary>
         public const string FontKey = "font.ui";
 
+        /// <summary>글꼴 표에 함께 있는 로고의 키. 이름은 그림에만 있다.</summary>
+        public const string LogoKey = "art.logo";
+
         /// <summary>두 언어의 코드.</summary>
         public const string Korean = "ko";
         public const string English = "en";
 
-        public const string TitleName = "title.name";
         public const string TitleStart = "title.start";
 
         /// <summary>하던 판. {0} 이 시각, {1} 과 {2} 가 나와 상대의 점수다.</summary>

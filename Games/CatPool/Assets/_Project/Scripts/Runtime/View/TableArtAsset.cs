@@ -22,6 +22,7 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite[] _skies;
         [Tooltip("The rainy sky with no rain falling, for reduced motion.")]
         [SerializeField] private Sprite _stillRain;
+        [SerializeField] private Sprite _mullion;
         [SerializeField] private Sprite _sill;
         [SerializeField] private Sprite _floor;
         [Tooltip("In the order of ChalkChoice.")]
@@ -40,6 +41,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>자는 고양이의 방석.</summary>
         public Sprite Mat => _mat;
+
+        /// <summary>큰 창의 창살. 위아래로 늘인다.</summary>
+        public Sprite Mullion => _mullion;
         public Sprite Sill => _sill;
         public Sprite Floor => _floor;
         public Sprite Chalk(ChalkChoice chalk) => _chalks[(int)chalk];

@@ -349,10 +349,12 @@ namespace CatGames.CatPool.Tests.PlayMode
             var room = Object.FindAnyObjectByType<TitleRoom>();
             float shut = GameObject.Find("SashLower").transform.localPosition.y;
             Assert.IsFalse(room.IsOpen);
+            Assert.AreEqual(90f, GameObject.Find("ClockHand").transform.localEulerAngles.z, 0.1f, "9시");
             StringAssert.EndsWith("Dusk", ImageOf("Sky").name);
             WinUntil(2);
             yield return OpenTitle();
             StringAssert.EndsWith("Rain", ImageOf("Sky").name);
+            Assert.AreEqual(300f, GameObject.Find("ClockHand").transform.localEulerAngles.z, 0.1f, "2시");
             WinUntil(NightHours.None);
             Services.Get<NightBook>().SeeEnding();
             Services.Get<SaveSystem>().Save();
@@ -361,6 +363,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.IsTrue(Object.FindAnyObjectByType<TitleRoom>().IsOpen);
             StringAssert.EndsWith("Dawn", ImageOf("Sky").name);
             Assert.Greater(GameObject.Find("SashLower").transform.localPosition.y, shut + 10f);
+            Assert.AreEqual(150f, GameObject.Find("ClockHand").transform.localEulerAngles.z, 0.1f, "7시");
         }
 
         private static void EarnEverything()

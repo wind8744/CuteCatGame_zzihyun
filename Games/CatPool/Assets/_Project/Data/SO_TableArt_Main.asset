@@ -41,6 +41,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 0a5b5fe5ad0a645e5b2b5af5e5c5fc7b, type: 3}
   - {fileID: 21300000, guid: b2da3a64d5b8e474dbe7ae7b572dad46, type: 3}
   _stillRain: {fileID: 21300000, guid: ceacb1c7276cf43dd9fdd79d917ab17a, type: 3}
+  _mullion: {fileID: 21300000, guid: 570b6a21d5ece4a1eb59c44aa8e1579e, type: 3}
   _sill: {fileID: 21300000, guid: fc89b00128f0f4692a8720ca316d1907, type: 3}
   _floor: {fileID: 21300000, guid: f87073c3d45644f94b05e24c488b51f0, type: 3}
   _chalks:

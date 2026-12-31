@@ -61,7 +61,7 @@ namespace CatGames.CatPool.Tests.Editor
         public void Tables_EveryKey_HasTextInEveryLanguageAndIsPreloaded()
         {
             StringTableCollection collection = Strings();
-            foreach (TextLine line in PoolStrings.Lines().Concat(PoolStrings.Names()))
+            foreach (TextLine line in PoolStrings.Lines())
             {
                 Assert.IsTrue(collection.SharedData.Contains(line.Key), "표에 키가 없다. 빌더를 돌린다: " + line.Key);
             }
@@ -81,7 +81,7 @@ namespace CatGames.CatPool.Tests.Editor
         [Test]
         public void Tables_HaveNoKeyThatNothingShows()
         {
-            string[] known = PoolStrings.Lines().Concat(PoolStrings.Names()).Select(line => line.Key).ToArray();
+            string[] known = PoolStrings.Lines().Select(line => line.Key).ToArray();
             CollectionAssert.AreEquivalent(known, Strings().SharedData.Entries.Select(entry => entry.Key).ToArray());
 
             string code = string.Concat(Directory.GetFiles(PoolPaths.ScriptsFolder, "*.cs", SearchOption.AllDirectories)
@@ -94,12 +94,19 @@ namespace CatGames.CatPool.Tests.Editor
             }
         }
 
+        /// <summary>이름은 그림에 굽는다: GameName 만 고치고 로고를 다시 굽지 않으면 여기서 걸린다.</summary>
         [Test]
-        public void Names_InTheTable_AreTheNamesOfTheirSources()
+        public void Logos_CarryTheNameOfTheGame_AndTheTablePointsAtThem()
         {
+            var names = new Dictionary<string, string> { { PoolStrings.KoreanCode, GameName.Korean }, { PoolStrings.EnglishCode, GameName.English } };
+            AssetTableCollection assets = LocalizationEditorSettings.GetAssetTableCollection(GameText.AssetTableName);
             foreach (string code in Codes)
             {
-                foreach (TextLine line in PoolStrings.Names()) Assert.AreEqual(line.Get(code), Table(code).GetEntry(line.Key).Value, "빌더를 다시 돌린다: " + line.Key);
+                string path = PoolPaths.Logo(code);
+                PoolArtEntry entry = PoolArtManifest.Load().Sprites.Single(one => one.Path == path);
+                Assert.AreEqual(names[code], entry.Text, "pool_build.py 를 다시 돌린다: " + path);
+                var table = (AssetTable)assets.GetTable(new LocaleIdentifier(code));
+                Assert.AreEqual(AssetDatabase.AssetPathToGUID(path), table.GetEntry(GameText.LogoKey)?.Guid, code);
             }
         }
 
@@ -107,7 +114,6 @@ namespace CatGames.CatPool.Tests.Editor
         public void Builder_OnFilledTable_ChangesNothing()
         {
             Assert.IsFalse(TextTables.AddMissing(GameText.TableName, PoolStrings.Lines()));
-            Assert.IsFalse(TextTables.Write(GameText.TableName, PoolStrings.Names()));
         }
 
         [Test]

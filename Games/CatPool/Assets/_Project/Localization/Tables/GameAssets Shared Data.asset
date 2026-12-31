@@ -19,9 +19,14 @@ MonoBehaviour:
     m_Key: font.ui
     m_Metadata:
       m_Items: []
+  - m_Id: 254443181301760
+    m_Key: art.logo
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 8722683730570772509
+    - rid: 8722683746473738240
   m_KeyGenerator:
     rid: 8722683730570772508
   references:
@@ -40,3 +45,12 @@ MonoBehaviour:
           - ko
           - en
         m_TypeString: TMPro.TMP_FontAsset, Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+    - rid: 8722683746473738240
+      type: {class: AssetTypeMetadata, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries:
+        - m_KeyId: 254443181301760
+          m_TableCodes:
+          - ko
+          - en
+        m_TypeString: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null

@@ -5,7 +5,8 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 겨눔선과 흰 공 뒤에 선 앞다리. 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
+    /// 겨눔선과 흰 공 뒤에 선 앞다리. 고양이가 옆으로 돌아 섰으면 팔꿈치에서 꺾어, 발은 늘 치는 쪽을 가리킨다.
+    /// 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
     /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 그 편의 색으로 가로막는 빗장이 선다. 흰 공이 구멍으로 곧장 가면 선이 구멍에서 끝난다.
     /// </summary>
     internal sealed class AimView
@@ -26,6 +27,7 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _objectArrow;
         private readonly SpriteRenderer _ghost;
         private readonly SpriteRenderer _leg;
+        private readonly SpriteRenderer _upper;
         private readonly SpriteRenderer _cuff;
         private readonly SpriteRenderer _bar;
         private readonly CatLooksAsset.Look _mine;
@@ -42,6 +44,7 @@ namespace CatGames.CatPool.View
             _objectArrow = pen.Add("ObjectArrow", shapes.Chevron, ViewOrder.Arrow, PoolPalette.Line);
             _ghost = pen.Add("Ghost", shapes.GhostRing, ViewOrder.Ghost, PoolPalette.Line);
             _leg = pen.AddPanel("CueLeg", mine.Leg, ViewOrder.CueLeg, mine.Tint);
+            _upper = pen.AddPanel("CueUpperLeg", mine.Leg, ViewOrder.CueUpperLeg, mine.Tint);
             _cuff = pen.AddPanel("CueCuff", shapes.Arm, ViewOrder.CueCuff, PoolPalette.Of(MatchPlay.Me));
             _bar = pen.AddPanel("Bar", shapes.Arm, ViewOrder.Arrow, Color.white);
         }
@@ -56,17 +59,32 @@ namespace CatGames.CatPool.View
             bool isShown = isCatThere && (isRival || (play.Stage == PlayStage.Aim && isPulling));
             SpritePen.Show(_leg, isShown);
             SpritePen.Show(_cuff, isShown);
+            bool isBent = isShown && stance.IsBent;
+            SpritePen.Show(_upper, isBent);
             if (!isShown) return;
 
             float share = stance.Length / CueStance.FullLeg;
-            SpritePen.PutLeg(_leg, stance.Tip, stance.Way, stance.Length, LegUnit * share);
+            Vector2 paw = stance.Paw;
+            Vector2 elbow = stance.Elbow;
+            SpritePen.PutLeg(_leg, stance.Tip, paw, (stance.Tip - elbow).magnitude, LegUnit * share);
             CatLooksAsset.Look look = isRival ? _rival : _mine;
             if (_leg.sprite != look.Leg) _leg.sprite = look.Leg;
             _leg.color = look.Tint;
 
+            // 같은 그림을 거꾸로 놓는다: 발은 몸 뒤에 숨고 다리만 어깨에서 팔꿈치까지 보인다
+            if (isBent)
+            {
+                const float Overlap = 0.012f;
+                Vector2 shoulder = stance.Body;
+                Vector2 toBody = (shoulder - elbow).normalized;
+                if (_upper.sprite != look.Leg) _upper.sprite = look.Leg;
+                _upper.color = look.Tint;
+                SpritePen.PutLeg(_upper, shoulder, toBody, (shoulder - elbow).magnitude + Overlap, LegUnit * share);
+            }
+
             // 다리 끝의 띠가 누구의 앞발인지 말한다
-            SpritePen.Resize(_cuff, stance.Root + stance.Way * (CuffWidth * 0.5f), new Vector2(CuffWidth, CuffLength * share), CuffWidth);
-            SpritePen.Turn(_cuff, stance.Way);
+            SpritePen.Resize(_cuff, elbow + paw * (CuffWidth * 0.5f), new Vector2(CuffWidth, CuffLength * share), CuffWidth);
+            SpritePen.Turn(_cuff, paw);
             _cuff.color = PoolPalette.Of(isRival ? MatchPlay.Rival : MatchPlay.Me);
         }
 

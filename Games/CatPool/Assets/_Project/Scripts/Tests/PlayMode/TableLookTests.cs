@@ -131,6 +131,10 @@ namespace CatGames.CatPool.Tests.PlayMode
                             Assert.That(stance.Root.y, Is.InRange(-Margin, 1.65f + Margin), place);
                             Assert.LessOrEqual(stance.Body.y, 1.65f, place + " 창가에 선다");
                             Assert.Greater(Vector2.Dot(cue - stance.Tip, toward), 0f, place + " 발끝은 흰 공의 뒤다");
+
+                            // 옆으로 돌아 서도 발은 치는 쪽을 가리킨다. 흰 공 앞에 선 것(반대쪽)만 팔이 다 못 꺾인다.
+                            float turned = Vector2.Angle(stance.Way, toward);
+                            Assert.LessOrEqual(Vector2.Angle(stance.Paw, toward), Mathf.Max(10f, turned - 80f) + 0.1f, place + " 발이 딴 데를 본다");
                             all++;
                             if (CueStance.BodyAt(stance.Body).Overlaps(other))
                             {

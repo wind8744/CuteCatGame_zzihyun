@@ -3,10 +3,12 @@
   python pool_build.py
 
   pool_table.py  당구대, 쥐구멍과 마개, 구멍의 앞 테, 목걸이, 방석   pool_balls.py  공 아홉과 흰 공
-  pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창턱, 마루, 칠판, 띠, 초크
+  pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창살, 창턱, 마루, 칠판, 띠, 초크
+  pool_title.py  타이틀의 창가: 벽, 창, 큐걸이, 벽시계, 팻말     pool_hand.py  엔딩의 사장님 손 셋과 소매
+  pool_logo.py   로고 (GameName.cs 의 지금 이름)               pool_icon.py  앱 아이콘
 
 나오는 곳: Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 이 폴더의 PoolArt.json (들여오기 표).
-pillow 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.md). 결정적이다: 두 번 돌려도 같은 바이트.
+pillow, numpy, scipy 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.md). 결정적이다: 두 번 돌려도 같은 바이트.
 
 표의 pivot 은 Unity 식 (0..1, 아래에서 위), border 는 왼·아래·오른·위 px, ppu 는 픽셀 단위,
 tiled 는 되풀이하는 조각이다 (아틀라스에 넣지 않는다). 화면 그림은 3 px 이 1 pt 다.
@@ -18,9 +20,13 @@ import os
 from PIL import Image, ImageDraw
 
 import pool_balls
+import pool_hand
+import pool_icon
+import pool_logo
 import pool_paws
 import pool_room
 import pool_table
+import pool_title
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "../../../Games/CatPool/Assets/_Project/Art")
@@ -286,7 +292,7 @@ SPRITES = [
     shape("SPR_Shape_Dust", 96, dust),
     shape("SPR_Shape_Lock", 96, lock),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
-] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES
+] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES + pool_title.SPRITES + pool_hand.SPRITES + pool_logo.SPRITES + pool_icon.SPRITES
 
 
 def main():

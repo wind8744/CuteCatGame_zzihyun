@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
@@ -14,7 +16,7 @@ namespace CatGames.CatPool.Tests.Editor
         [Test]
         public void Sprites_AreImportedAsTheTableSays()
         {
-            foreach (PoolArtEntry entry in PoolArtManifest.Load().Sprites)
+            foreach (PoolArtEntry entry in PoolArtManifest.Load().Sprites.Where(entry => !entry.IsApp))
             {
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(entry.Path);
                 Assert.IsNotNull(sprite, entry.Path);
@@ -39,7 +41,7 @@ namespace CatGames.CatPool.Tests.Editor
         [Test]
         public void Sprites_AreInTheAtlasOfTheirGroup()
         {
-            foreach (PoolArtEntry entry in PoolArtManifest.Load().Sprites.Where(entry => !entry.IsTiled))
+            foreach (PoolArtEntry entry in PoolArtManifest.Load().Sprites.Where(entry => !entry.IsAlone && !entry.IsApp))
             {
                 var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(PoolArtBuilder.AtlasPath(entry.Group));
                 Assert.IsNotNull(atlas, entry.Group);
@@ -64,6 +66,46 @@ namespace CatGames.CatPool.Tests.Editor
                 foreach (Sprite sprite in sprites) Object.DestroyImmediate(sprite);
                 TestContext.WriteLine(atlas.name + " " + sizes);
                 Assert.AreEqual(1, pages.Length, atlas.name + ": " + sizes);
+            }
+        }
+
+        /// <summary>사장님의 손 셋은 손목의 자리가 같아야 소매가 어긋나지 않는다: 크기가 같고 그림의 아래 끝이 소매에 닿아 있다.</summary>
+        [Test]
+        public void Hands_ShareTheSizeAndTheWrist()
+        {
+            var wrists = new List<Vector2Int>();
+            foreach (string name in new[] { "Hand_Pull", "Hand_Rest", "Hand_Write" })
+            {
+                var picture = new Texture2D(2, 2);
+                Assert.IsTrue(picture.LoadImage(File.ReadAllBytes(PoolPaths.ArtFolder + "/Hand/SPR_" + name + ".png")));
+                Assert.AreEqual(new Vector2Int(252, 312), new Vector2Int(picture.width, picture.height), name);
+                int[] solid = Enumerable.Range(0, picture.width).Where(x => picture.GetPixel(x, 0).a > 0.9f).ToArray();
+                Assert.IsNotEmpty(solid, name);
+                wrists.Add(new Vector2Int(solid.First(), solid.Last()));
+                for (int y = 0; y < picture.height; y++) Assert.AreEqual(0f, picture.GetPixel(0, y).a + picture.GetPixel(picture.width - 1, y).a, name + " 의 옆이 잘렸다");
+                for (int x = 0; x < picture.width; x++) Assert.AreEqual(0f, picture.GetPixel(x, picture.height - 1).a, name + " 의 위가 잘렸다");
+                Object.DestroyImmediate(picture);
+            }
+
+            Assert.AreEqual(1, wrists.Distinct().Count(), string.Join(" ", wrists));
+        }
+
+        /// <summary>저장소는 공개다: 그림에 만든 곳의 자취(글 조각)를 싣지 않는다.</summary>
+        [Test]
+        public void Pictures_CarryNoText()
+        {
+            string[] files = Directory.GetFiles(PoolPaths.ArtFolder, "*.png", SearchOption.AllDirectories).Concat(Directory.GetFiles("../../Art/Pipeline/pool", "*.png", SearchOption.AllDirectories)).ToArray();
+            Assert.IsNotEmpty(files);
+            foreach (string file in files)
+            {
+                byte[] bytes = File.ReadAllBytes(file);
+                for (int at = 8; at < bytes.Length;)
+                {
+                    int length = bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3];
+                    string kind = System.Text.Encoding.ASCII.GetString(bytes, at + 4, 4);
+                    CollectionAssert.Contains(new[] { "IHDR", "PLTE", "tRNS", "IDAT", "IEND" }, kind, file);
+                    at += length + 12;
+                }
             }
         }
 

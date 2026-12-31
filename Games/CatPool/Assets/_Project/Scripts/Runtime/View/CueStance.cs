@@ -23,11 +23,17 @@ namespace CatGames.CatPool.View
         private const float NearEnd = 0.05f;
         private const float FarEnd = 0.03f;
 
+        // 이보다 돌면 팔꿈치를 꺾고, 많아야 이만큼 꺾는다
+        private const float StraightDegrees = 10f;
+        private const float MostBend = 80f;
+        private const float ForeShare = 0.72f;
+
         private const float StepDegrees = 15f;
         private const int Turns = 12;
 
-        private CueStance(Vector2 tip, Vector2 way, float length, Vector2 body)
+        private CueStance(Vector2 tip, Vector2 way, float length, Vector2 body, Vector2 shot)
         {
+            Shot = shot;
             Tip = tip;
             Way = way;
             Length = length;
@@ -37,12 +43,24 @@ namespace CatGames.CatPool.View
         /// <summary>발끝.</summary>
         public Vector2 Tip { get; }
 
+        /// <summary>치는 쪽. 옆으로 돌아 섰으면 앞다리의 쪽과 다르다.</summary>
+        public Vector2 Shot { get; }
+
         /// <summary>앞다리가 뻗은 쪽.</summary>
         public Vector2 Way { get; }
         public float Length { get; }
 
         /// <summary>앞다리의 뿌리.</summary>
         public Vector2 Root => Tip - Way * Length;
+
+        /// <summary>팔꿈치를 꺾어야 할 만큼 옆으로 돌아 섰나.</summary>
+        public bool IsBent => Vector2.Angle(Way, Shot) > StraightDegrees;
+
+        /// <summary>발이 가리키는 쪽. 치는 쪽이되, 팔이 꺾일 만큼만 꺾는다.</summary>
+        public Vector2 Paw => IsBent ? (Vector2)Vector3.RotateTowards(Way, Shot, MostBend * Mathf.Deg2Rad, 0f) : Way;
+
+        /// <summary>발이 달린 다리의 뒤끝. 곧게 뻗었으면 뿌리다.</summary>
+        public Vector2 Elbow => IsBent ? Tip - Paw * (Length * ForeShare) : Root;
 
         /// <summary>몸의 한가운데.</summary>
         public Vector2 Body { get; }
@@ -74,7 +92,7 @@ namespace CatGames.CatPool.View
                 {
                     float degrees = (i + 1) / 2 * StepDegrees * (i % 2 == 0 ? 1f : -1f);
                     Vector2 way = Quaternion.Euler(0f, 0f, degrees) * toward;
-                    if (IsFree(table, near, way, length, other) && IsFree(table, far, way, length, other)) return new CueStance(tip, way, length, tip - way * (length + Behind));
+                    if (IsFree(table, near, way, length, other) && IsFree(table, far, way, length, other)) return new CueStance(tip, way, length, tip - way * (length + Behind), toward);
                 }
             }
 
@@ -83,7 +101,7 @@ namespace CatGames.CatPool.View
             body.x = Mathf.Clamp(body.x, Inset, (float)table.Width - Inset);
             body.y = Mathf.Clamp(body.y, -NearEnd, (float)table.Length - FarEnd);
             Vector2 reach = tip - body;
-            return new CueStance(tip, reach.normalized, Mathf.Max(FullLeg * 0.5f, reach.magnitude - Behind), body);
+            return new CueStance(tip, reach.normalized, Mathf.Max(FullLeg * 0.5f, reach.magnitude - Behind), body, toward);
         }
 
         // 발끝이 화면 밖이나 앉은 고양이의 몸까지 물러나지 않게 당기는 길이

@@ -85,11 +85,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             if (!string.IsNullOrEmpty(folder)) Phone.SavePng(Path.Combine(folder, _prefix + name + "_" + _size.x + "_" + _language + ".png"));
         }
 
-        private static bool Contains(Rect whole, Rect part) => part.xMin >= whole.xMin && part.xMax <= whole.xMax && part.yMin >= whole.yMin && part.yMax <= whole.yMax;
+        protected static bool Contains(Rect whole, Rect part) => part.xMin >= whole.xMin && part.xMax <= whole.xMax && part.yMin >= whole.yMin && part.yMax <= whole.yMax;
 
         private static Rect Grown(Rect rect, float by) => Rect.MinMaxRect(rect.xMin - by, rect.yMin - by, rect.xMax + by, rect.yMax + by);
 
-        private Rect RectOf(Transform shown)
+        protected Rect RectOf(Transform shown)
         {
             var corners = new Vector3[4];
             ((RectTransform)shown).GetWorldCorners(corners);

@@ -183,12 +183,6 @@ namespace CatGames.CatPool.Editor
             };
         }
 
-        /// <summary>원천이 표 밖에 있는 글.</summary>
-        public static TextLine[] Names()
-        {
-            return new[] { Line(GameText.TitleName, GameName.Korean, GameName.English) };
-        }
-
         private static TextLine Line(string key, string korean, string english)
         {
             return new TextLine(key, (KoreanCode, korean), (EnglishCode, english));

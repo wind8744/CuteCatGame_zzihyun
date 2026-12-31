@@ -75,6 +75,16 @@ namespace CatGames.CatPool.View
         /// <summary>판이 아닌 장면 (첫 장면, 엔딩) 이 돌고 있나.</summary>
         public bool HasScene => _scene != null;
 
+        /// <summary>창턱의 초크의 자리 (픽셀).</summary>
+        public Vector2 SillChalk
+        {
+            get
+            {
+                Vector2 place = RoomView.ChalkPlace((float)_table.Width, (float)_table.Length);
+                return Layout.ToPixel(place.x, place.y);
+            }
+        }
+
         /// <summary>그 장면이 흐른 초와, 다 끝났는가.</summary>
         public float SceneTime => _scene == null ? 0f : _scene.Time;
         public bool IsSceneOver => _scene != null && _scene.IsOver;

@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using UnityEditor.Events;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Localization.Components;
 using UnityEngine.UI;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Progress;
+using CatGames.CatPool.Sim;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.Cats;
@@ -20,12 +25,9 @@ namespace CatGames.CatPool.Editor
     internal static class PoolTitleBuilder
     {
         private const float HeadY = 252f;
-        private const float WindowWidth = 288f;
-        private const float WindowHeight = 200f;
-        private const float WindowY = 66f;
         private const float SillY = -40f;
 
-        // 창짝의 그림은 3 px 이 1 pt 가 아니라 테의 굵기로 맞춘다 (그림 96 px, 테 22 px)
+        // 꾸미기의 미리보기 틀은 3 px 이 1 pt 가 아니라 테의 굵기로 맞춘다 (그림 96 px, 테 22 px)
         private const float SashScale = 1.5f;
 
         // 가장 작은 화면에서도 글과 단추의 pt 가 줄지 않게 거기에 맞춘다
@@ -47,13 +49,13 @@ namespace CatGames.CatPool.Editor
             RectTransform box = PoolUi.AddFitBox(home, "HomeBox", Box);
             AddWall(backdrop, art);
             TitleRoom room = AddRoom(box, shapes, art, cats);
-            AddName(box, art);
-            Button start = PoolUi.AddButton(box, "StartButton", PoolUi.Middle, new Vector2(0f, -119f), new Vector2(236f, 76f), GameText.TitleStart, "시작", 28f);
+            AddLogo(box);
+            Button start = PoolUi.AddButton(box, "StartButton", PoolUi.Middle, new Vector2(0f, -131f), new Vector2(216f, 76f), GameText.TitleStart, "시작", 28f);
             GameObject startText = start.transform.GetChild(0).gameObject;
             TMP_Text resume = PoolUi.AddLabel(start.transform, "ResumeText", new Vector2(0f, 10f), new Vector2(212f, 34f), GameText.NightResume, "이어 하기", 26f);
             TMP_Text going = PoolUi.AddLine(start.transform, "GoingLine", new Vector2(0f, -19f), new Vector2(212f, 22f), 16f);
-            Button openLooks = PoolUi.AddButton(box, "LooksButton", PoolUi.Middle, new Vector2(-62f, -202f), new Vector2(112f, 56f), GameText.LooksTitle, "꾸미기", 21f);
-            Button openSettings = PoolUi.AddButton(box, "SettingsButton", PoolUi.Middle, new Vector2(62f, -202f), new Vector2(112f, 56f), GameText.SettingsTitle, "설정", 21f);
+            Button openLooks = PoolUi.AddButton(box, "LooksButton", PoolUi.Middle, new Vector2(-56f, -205f), new Vector2(104f, 56f), GameText.LooksTitle, "꾸미기", 21f);
+            Button openSettings = PoolUi.AddButton(box, "SettingsButton", PoolUi.Middle, new Vector2(56f, -205f), new Vector2(104f, 56f), GameText.SettingsTitle, "설정", 21f);
             SaveNotice notice = PoolClockBuilder.AddNotice(box, new Vector2(0f, 269f), new Vector2(304f, 20f));
 
             LooksPanel looks = AddLooks(content, shapes, art, cats);
@@ -86,7 +88,7 @@ namespace CatGames.CatPool.Editor
             return root;
         }
 
-        // 화면 끝까지 가는 마루. 창가의 상자는 안전 영역 안에 있고 이것만 그 밖으로 나간다.
+        // 꾸미기와 설정의 뒤에서 화면 끝까지 가는 마루. 창가는 제 벽과 마루로 이것을 덮는다. 상자는 안전 영역 안에 있고 이것만 그 밖으로 나간다.
         private static void AddWall(RectTransform backdrop, TableArtAsset art)
         {
             const float FloorShare = 0.16f;
@@ -98,31 +100,88 @@ namespace CatGames.CatPool.Editor
             image.raycastTarget = false;
         }
 
-        private static void AddName(Transform box, TableArtAsset art)
+        // 이름은 언어마다 다른 그림이다 (Art/Pipeline/pool/pool_logo.py)
+        private static void AddLogo(Transform box)
         {
-            Image board = PoolUi.AddImage(box, "NameBoard", new Vector2(0f, 217f), new Vector2(288f, 72f), art.Board, Color.white);
-            board.type = Image.Type.Sliced;
-            RectTransform name = UiSceneKit.CreateRect(box, "GameName", PoolUi.Middle, new Vector2(0f, 217f), new Vector2(256f, 52f));
-            PoolUi.Labels.AddLabel(name, GameText.TitleName, GameName.Korean, 38f, PoolUi.LeastTextSize, PoolPalette.Chalk);
+            const float LogoY = 218f;
+            const float CordAt = 130f;
+            const float CordTop = 700f;
+            foreach (float side in new[] { -CordAt, CordAt })
+            {
+                Image cord = PoolUi.AddImage(box, "LogoCord", new Vector2(side, LogoY + 28f + CordTop * 0.5f), new Vector2(12f, CordTop), PoolArtBuilder.Art("Title", "Title_Cord"), Color.white);
+                cord.type = Image.Type.Sliced;
+            }
+
+            Image logo = PoolUi.AddImage(box, "Logo", new Vector2(0f, LogoY), new Vector2(282f, 86.5f), PoolArtBuilder.Load<Sprite>(PoolPaths.Logo(PoolStrings.KoreanCode)), Color.white);
+            logo.preserveAspect = true;
+            var localized = logo.gameObject.AddComponent<LocalizeSpriteEvent>();
+            localized.AssetReference.SetReference(GameText.AssetTableName, GameText.LogoKey);
+            var setSprite = (UnityAction<Sprite>)Delegate.CreateDelegate(typeof(UnityAction<Sprite>), logo, "set_sprite");
+            UnityEventTools.AddPersistentListener(localized.OnUpdateAsset, setSprite);
+        }
+
+        // 벽은 상자를 넘쳐 화면 끝까지 간다: 창과 당구대가 벽의 단에 꼭 맞아야 해서 상자 안에 둔다
+        private static Image[] AddWalls(Transform box, TableArtAsset art)
+        {
+            const float Wide = 2400f;
+            const float Tall = 1400f;
+            const float SkirtTop = -26f;
+            const float SkirtHeight = 60f;
+            Image wall = PoolUi.AddImage(box, "Wall", new Vector2(0f, SkirtTop + Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Wall"), Color.white);
+            Image floor = PoolUi.AddImage(box, "Floor", new Vector2(0f, SkirtTop - Tall * 0.5f), new Vector2(Wide, Tall), art.Floor, Color.white);
+            Image skirt = PoolUi.AddImage(box, "Skirt", new Vector2(0f, SkirtTop - SkirtHeight * 0.5f), new Vector2(Wide, SkirtHeight), PoolArtBuilder.Art("Title", "Title_Skirt"), Color.white);
+            foreach (Image tiled in new[] { wall, floor, skirt }) tiled.type = Image.Type.Tiled;
+            return new[] { wall, floor, skirt };
         }
 
         private static TitleRoom AddRoom(Transform box, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset cats)
         {
-            RectTransform window = UiSceneKit.CreateRect(box, "Window", PoolUi.Middle, new Vector2(0f, WindowY), new Vector2(WindowWidth, WindowHeight));
+            var dim = new List<Object>(AddWalls(box, art));
+
+            // 창: 유리 밖의 하늘, 오르내리는 창짝 둘, 벽에 박힌 틀
+            var middle = new Vector2(-40f, 68f);
+            var size = new Vector2(222f, 212f);
+            const float Rim = 10f;
+            const float SkyHeight = 196f;
+            RectTransform window = UiSceneKit.CreateRect(box, "Window", PoolUi.Middle, middle, size - Vector2.one * (Rim * 2f));
             window.gameObject.AddComponent<RectMask2D>();
+            Image sky = PoolUi.AddImage(window, "Sky", Vector2.zero, new Vector2(SkyHeight * 2f, SkyHeight), art.Sky(NightSky.Dusk), Color.white);
+            float half = size.y * 0.5f - 11f;
+            Image lower = AddSash(window, "SashLower", new Vector2(0f, -half * 0.5f), new Vector2(size.x - Rim * 2f, half + 4f), "Title", "Title_Sash");
+            Image upper = AddSash(window, "SashUpper", new Vector2(0f, half * 0.5f), new Vector2(size.x - Rim * 2f, half + 6f), "Title", "Title_Sash");
+            Image frame = AddSash(box, "WindowFrame", middle, size, "Title", "Title_Frame");
+            Image sign = Prop(box, "TitleSign", "Title_Sign", new Vector2(-46f, 125f));
+            Image clock = Prop(box, "TitleClock", "Title_Clock", new Vector2(114f, 146f));
+            Image hand = Prop(box, "ClockHand", "Title_ClockHand", new Vector2(114f, 146f));
+            hand.rectTransform.pivot = new Vector2(0.5f, 0.25f);
+            hand.rectTransform.anchoredPosition = clock.rectTransform.anchoredPosition;
+            Image rack = Prop(box, "TitleRack", "Title_Rack", new Vector2(114f, 34f));
+            dim.AddRange(new Object[] { lower, upper, frame, sign, clock, hand, rack });
 
-            // 하늘의 그림은 2:1 이다. 높이를 채우고 양옆이 잘린다.
-            Image sky = PoolUi.AddImage(window, "Sky", Vector2.zero, new Vector2(WindowHeight * 2f, WindowHeight), art.Sky(NightSky.Dusk), Color.white);
-            const float Overlap = 10f;
-            float half = WindowHeight * 0.5f;
-            RectTransform lower = AddSash(window, "SashLower", new Vector2(0f, -half * 0.5f), new Vector2(WindowWidth, half));
-            AddSash(window, "SashUpper", new Vector2(0f, half * 0.5f - Overlap * 0.5f), new Vector2(WindowWidth, half + Overlap));
-
-            Image sill = PoolUi.AddImage(box, "Sill", new Vector2(0f, SillY), new Vector2(312f, 18f), art.Sill, Color.white);
+            Image table = AddTable(box, shapes, art);
+            Image sill = PoolUi.AddImage(box, "Sill", new Vector2(middle.x, SillY - 4f), new Vector2(244f, 18f), art.Sill, Color.white);
             sill.type = Image.Type.Sliced;
-            Image cat = PoolUi.AddImage(box, "TitleCat", new Vector2(-64f, SillY + 68f), Vector2.one * 136f, cats.Mine(FurChoice.Cheese).Poses.GetSprite(CatPose.Stand), Color.white);
+            dim.AddRange(new Object[] { table, sill });
+
+            Image cat = PoolUi.AddImage(box, "TitleCat", new Vector2(-92f, SillY + 67f), Vector2.one * 136f, cats.Mine(FurChoice.Cheese).Poses.GetSprite(CatPose.Stand), Color.white);
             cat.preserveAspect = true;
-            Image chalk = PoolUi.AddImage(box, "TitleChalk", new Vector2(74f, SillY + 21f), Vector2.one * 28f, art.Chalk(ChalkChoice.Blue), Color.white);
+            Image chalk = PoolUi.AddImage(box, "TitleChalk", new Vector2(30f, SillY + 17f), Vector2.one * 28f, art.Chalk(ChalkChoice.Blue), Color.white);
+
+            // 흰 공까지 걸어간 발자국
+            var prints = new Object[6];
+            for (int i = 0; i < prints.Length; i++)
+            {
+                const float Step = 25f;
+                Image print = PoolUi.AddImage(box, "TitlePrint" + i, new Vector2(68f - Step * i, i % 2 == 0 ? -262f : -249f), Vector2.one * 15f, shapes.PawPrint, PoolPalette.ChalkOf(ChalkChoice.Blue));
+                print.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                prints[i] = print;
+            }
+
+            foreach ((int ball, Vector2 place) in new[] { (0, new Vector2(-104f, -255f)), (3, new Vector2(98f, -264f)), (5, new Vector2(119f, -244f)) })
+            {
+                PoolUi.AddImage(box, "TitleBall" + ball, place, Vector2.one * 25f, art.Ball(ball), Color.white);
+            }
+
             var room = window.gameObject.AddComponent<TitleRoom>();
             SceneFields.Fill(
                 room,
@@ -130,18 +189,47 @@ namespace CatGames.CatPool.Editor
                 ("_cats", cats),
                 ("_art", art),
                 ("_sky", sky),
-                ("_sash", lower),
+                ("_sash", lower.rectTransform),
+                ("_clockHand", hand.rectTransform),
+                ("_table", table),
                 ("_cat", cat),
                 ("_chalk", chalk));
+            SceneFields.FillArray(room, "_dim", dim.ToArray());
+            SceneFields.FillArray(room, "_prints", prints);
             return room;
         }
 
-        private static RectTransform AddSash(Transform window, string name, Vector2 position, Vector2 size)
+        // 놀이의 당구대를 그대로 놓는다. 단추가 천 위에 선다. 구멍의 자리는 당구대의 것이다.
+        private static Image AddTable(Transform box, PoolShapesAsset shapes, TableArtAsset art)
         {
-            Image sash = PoolUi.AddImage(window, name, position, size, PoolArtBuilder.Art("Room", "Room_Sash"), Color.white);
+            const float Top = -56f;
+            const float Unit = 273f;
+            PoolTable table = PoolArtBuilder.Load<PoolTableAsset>(PoolPaths.TableAsset("Plain")).ToTable();
+            Sprite picture = art.Table(ClothChoice.Green);
+            Vector2 size = picture.bounds.size * Unit;
+            Image image = PoolUi.AddImage(box, "TitleTable", new Vector2(0f, Top - size.y * 0.5f), size, picture, Color.white);
+            Vector2 corner = picture.pivot / picture.pixelsPerUnit * Unit - size * 0.5f;
+            for (int i = 0; i < table.PocketCount; i++)
+            {
+                ref readonly Pocket hole = ref table.PocketAt(i);
+                PoolUi.AddImage(image.transform, "TitleHole" + i, corner + new Vector2((float)hole.X, (float)hole.Y) * Unit, Vector2.one * ((float)hole.Radius * 2f * Unit), shapes.Disc, PoolPalette.Hole);
+            }
+
+            return image;
+        }
+
+        // 창가의 물건. 그림의 크기 그대로다 (3 px 이 1 pt).
+        private static Image Prop(Transform box, string name, string art, Vector2 position)
+        {
+            Sprite sprite = PoolArtBuilder.Art("Title", art);
+            return PoolUi.AddImage(box, name, position, sprite.rect.size / 3f, sprite, Color.white);
+        }
+
+        private static Image AddSash(Transform window, string name, Vector2 position, Vector2 size, string group, string art)
+        {
+            Image sash = PoolUi.AddImage(window, name, position, size, PoolArtBuilder.Art(group, art), Color.white);
             sash.type = Image.Type.Sliced;
-            sash.pixelsPerUnitMultiplier = SashScale;
-            return sash.rectTransform;
+            return sash;
         }
 
         private static LooksPanel AddLooks(Transform content, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset cats)
@@ -153,7 +241,7 @@ namespace CatGames.CatPool.Editor
             const float PreviewY = 154f;
             RectTransform preview = UiSceneKit.CreateRect(box, "Preview", PoolUi.Middle, new Vector2(0f, PreviewY), new Vector2(300f, 132f));
             Image cloth = PoolUi.AddImage(preview, "PreviewCloth", Vector2.zero, new Vector2(284f, 116f), shapes.Square, PoolPalette.ClothOf(ClothChoice.Green));
-            AddSash(preview, "PreviewRail", Vector2.zero, new Vector2(300f, 132f));
+            AddSash(preview, "PreviewRail", Vector2.zero, new Vector2(300f, 132f), "Room", "Room_Sash").pixelsPerUnitMultiplier = SashScale;
             var prints = new Object[6];
             for (int i = 0; i < prints.Length; i++)
             {

@@ -13,7 +13,7 @@ namespace CatGames.CatPool.Editor
 {
     /// <summary>
     /// 그림을 표(`PoolArt.json`)대로 들여오고 묶음(폴더)마다 아틀라스 하나(ATL_<묶음>)로 묶는다. 설정이 이미 같은 그림은 다시 들여오지 않는다.
-    /// 되풀이하는 그림(tiled)은 제 텍스처라야 해서 아틀라스에 넣지 않는다.
+    /// 되풀이하는 그림(tiled)과 언어마다 하나만 읽는 로고는 제 텍스처로 두고 아틀라스에 넣지 않는다. 앱 아이콘은 ProjectSetup 이 들여온다.
     /// </summary>
     internal static class PoolArtBuilder
     {
@@ -31,10 +31,10 @@ namespace CatGames.CatPool.Editor
         public static void Build()
         {
             PoolArtManifest manifest = PoolArtManifest.Load();
-            foreach (PoolArtEntry entry in manifest.Sprites) Import(entry);
+            foreach (PoolArtEntry entry in manifest.Sprites.Where(entry => !entry.IsApp)) Import(entry);
 
             EnsureFolder(PoolPaths.AtlasFolder);
-            foreach (IGrouping<string, PoolArtEntry> group in manifest.Sprites.Where(entry => !entry.IsTiled).GroupBy(entry => entry.Group))
+            foreach (IGrouping<string, PoolArtEntry> group in manifest.Sprites.Where(entry => !entry.IsAlone && !entry.IsApp).GroupBy(entry => entry.Group))
             {
                 // 가는 선이 많은 화면 그림만 덜 누른다
                 TextureImporterFormat format = group.Key == UiGroup ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
@@ -85,8 +85,8 @@ namespace CatGames.CatPool.Editor
             }
 
             // 늘이거나 되풀이하는 그림은 사각형이어야 조각이 맞는다. 나머지는 투명한 곳을 덜 그리게 외곽을 딴다.
-            SpriteMeshType mesh = entry.IsTiled || entry.HasBorder || entry.Group == UiGroup ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
-            Apply(importer, entry.PixelsPerUnit, entry.Pivot, entry.Border, mesh, entry.IsTiled, entry.IsTiled ? TextureImporterFormat.ASTC_6x6 : (TextureImporterFormat?)null);
+            SpriteMeshType mesh = entry.IsAlone || entry.HasBorder || entry.Group == UiGroup ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+            Apply(importer, entry.PixelsPerUnit, entry.Pivot, entry.Border, mesh, entry.IsTiled, !entry.IsAlone ? (TextureImporterFormat?)null : entry.IsTiled ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4);
         }
 
         // ios 가 있으면 제 텍스처로 쓰는 그림이라 여기서 압축한다. 없으면 아틀라스가 한 번만 압축한다 (두 번 하면 선이 뭉개진다).
