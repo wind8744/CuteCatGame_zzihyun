@@ -420,17 +420,20 @@ namespace CatGames.CatVillage.Tests
             AssertNoPiece(_eastColumnMiddle);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "거둔 가구가 가방에 들지 않았다");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "고른 의자가 그대로가 아니다");
-            Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "거뒀더니 찬 칸의 선택이 풀렸다");
+            Assert.AreEqual(
+                PlayModeTestHelpers.TableItemId, Bag.SelectedItem != null ? Bag.SelectedItem.Id : null,
+                "거둔 가구를 들고 있지 않다 (집은 것은 손에 든다, M10h S8)");
             Assert.IsTrue(
                 pathfinder.TryFindPath(World.CurrentRegion.WalkGrid, PlayerCell, _newRoomCell, path),
                 "하나를 거뒀는데 새 방까지 길이 없다");
 
-            // 이제 새 방까지 걸어가서 놓는다.
+            // 이제 거둔 탁자를 든 채 새 방까지 걸어가서 놓는다 (가방을 펴지 않는다).
             Assert.IsTrue(UseCell(_newRoomCell), "길이 열렸는데 동작이 거절됐다");
-            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 5, "새 방까지 걸어가서 의자를 놓음");
+            yield return PlayModeTestHelpers.WaitUntil(() => Decor.PieceCount == 5, "새 방까지 걸어가서 탁자를 놓음");
 
-            AssertPiece(_newRoomCell, PlayModeTestHelpers.ChairItemId);
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "놓은 가구가 가방에 남았다");
+            AssertPiece(_newRoomCell, PlayModeTestHelpers.TableItemId);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TableItemId), "놓은 가구가 가방에 남았다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "들고 있지 않던 의자가 놓였다");
         }
 
         [UnityTest]

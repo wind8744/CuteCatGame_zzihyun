@@ -766,7 +766,8 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(MaxAwayDays, summary.AwayDays);
                 Assert.AreEqual(SeededDay, summary.EndedDay);
                 Assert.AreEqual(SeededMinute, summary.SleptAtMinute);
-                Assert.AreEqual(FieldAndBinLineCount + 1, summary.Lines.Count, "정산 줄은 성장, 출하 둘과 첫 아침의 선물이어야 한다");
+                Assert.AreEqual(FieldAndBinLineCount, summary.Lines.Count, "정산 줄은 성장, 출하 둘이어야 한다");
+                Assert.IsTrue(summary.HasGift, "첫 아침의 선물이 제 줄로 실리지 않았다");
                 AssertLine(summary, 0, GrewLabel, GrewValue);
                 AssertLine(summary, 1, ShippedLabel, ShippedValue);
                 Assert.AreEqual(EarnedCoins, summary.CoinsEarned, "번 재화");

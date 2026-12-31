@@ -659,6 +659,7 @@ namespace CatGames.CatVillage.Gameplay
 
         // 깨우는 곳은 여기 하나다 (RunFlow 의 끝. 확인에서 아니오로 끝난 흐름도, 예외로 끝난 흐름도 지난다). 침대의 자는 자리를 끄고 고양이의 제 그림을 켠다.
         // 잠들었던 고양이는 제자리에서 한 번 통 튀고 방 쪽(아래)을 본다: 침대를 본 채 깨면 동작 버튼이 다시 "자기"다. 바라보는 방향은 저장에 없다.
+        // 그 앞 칸에 가구가 놓여 있어도 버튼은 "집기" 가 아니다 (PlayerController.FaceOnWaking).
         // 씬이 내려가는 중이면 고양이와 지역이 먼저 파괴됐을 수 있다.
         private void WakePlayer()
         {
@@ -682,9 +683,10 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             // 입력이 풀린 뒤라 방향을 받는다 (잠긴 동안의 Face 는 아무 일도 하지 않는다).
+            // 플레이어가 고른 방향이 아니므로, 스스로 걷거나 돌아볼 때까지 앞 칸에 놓인 가구는 집으라고 하지 않는다 (M10h S8).
             if (_player != null)
             {
-                _player.Face(Vector2Int.down);
+                _player.FaceOnWaking(Vector2Int.down);
             }
 
             _playerCat.Animator.Nudge(_settings.WakeHopHeight, 0f, _settings.WakeHopSeconds);

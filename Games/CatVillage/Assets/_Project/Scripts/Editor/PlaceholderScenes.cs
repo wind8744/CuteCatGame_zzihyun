@@ -679,12 +679,22 @@ namespace CatGames.CatVillage.Editor
         private const float SummaryDividerHeight = 3f;
         private const float SummaryLinesFontSize = 36f;
         private const float SummaryLinesMinFontSize = 28f;
-        private const float SummaryHintFontSize = 30f;
-        private const float SummaryHintHeight = 40f;
+
+        // 받은 선물의 줄 (M10h S8): 그림과 한 문장. 글자는 줄들과 같은 크기로 띄울 때 정해진다.
+        private const string SummaryGiftName = "Gift";
+        private const float SummaryGiftIconSize = 64f;
+        private const float SummaryGiftGap = 16f;
+
+        // 닫는 법은 가장 작은 폰에서도 읽혀야 한다 (M10h S8): 본문과 같은 36 단위 (SE 에서 12.5 pt), 색은 판 위에서 대비 4.5:1 이상인 UiStyle.HintText.
+        private const float SummaryHintFontSize = 36f;
+        private const float SummaryHintHeight = 44f;
         private const float SummaryScreenMargin = 24f;
         private const float SummaryTopPadding = 44f;
         private const float SummaryBottomPadding = 40f;
         private const float SummaryRowGap = 24f;
+
+        // 줄들의 글자를 다 줄이고도 넘치는 날 (줄이 전부 있고 선물도 받은 날의 19.5:9) 에 틈이 좁아지는 끝 (M10h S8).
+        private const float SummaryMinRowGap = 12f;
 
         // 새 게임의 털 고르기 (M10b S5). 창은 화면 가운데의 1500 × 860, 카드 셋이 가운데 줄에, 버튼 둘이 아래 줄에 있다.
         private const string FurPickerName = "UI_FurPicker";
@@ -3639,7 +3649,7 @@ namespace CatGames.CatVillage.Editor
             return night;
         }
 
-        // 하루의 정산과 "그동안" 의 크림 판 (M10h S4): 제목, 첫 줄, 번 재화(동전 그림과 수), 가름줄, 줄들, 닫는 법. 어두운 방의 오른쪽에 뜨고 아무 데나 누르면 닫힌다. 씬에는 꺼진 채로 저장한다.
+        // 하루의 정산과 "그동안" 의 크림 판 (M10h S4): 제목, 첫 줄, 번 재화(동전 그림과 수), 가름줄, 줄들, 받은 선물(그림과 문장), 닫는 법. 어두운 방의 오른쪽에 뜨고 아무 데나 누르면 닫힌다. 씬에는 꺼진 채로 저장한다.
         // 글자는 닫는 법만 표에 묶여 있고 나머지는 DaySummaryPanel 이 쓴다. 세로 자리와 판의 높이도 띄울 때 그 컴포넌트가 정한다.
         // Sheet 는 자리만 갖는 빈 틀이다: SafeAreaFitter 는 자기 대상의 크기를 씬의 값으로 되돌리므로, 높이가 바뀌는 판은 그 아래에 둔다.
         private static DaySummaryPanel CreateSummaryPanel(Transform parent, string name, Sprite coinSprite)
@@ -3705,7 +3715,23 @@ namespace CatGames.CatVillage.Editor
             lines.alignment = TextAlignmentOptions.TopLeft;
             HangSummaryRow(lines.rectTransform, SummaryContentWidth, SummaryHintHeight);
 
-            TextMeshProUGUI hint = CreateLocalizedText(window.transform, "Hint", TextKeys.SummaryHint, SummaryHintFontSize, style.Line,
+            // 받은 선물의 줄: 그림과 문장. 폭과 높이는 문장에 맞춰 띄울 때 정해지고, 받지 않은 밤에는 꺼진다.
+            var gift = new GameObject(SummaryGiftName, typeof(RectTransform));
+            gift.transform.SetParent(window.transform, false);
+            HangSummaryRow((RectTransform)gift.transform, SummaryContentWidth, SummaryGiftIconSize);
+            Image giftIcon = CreateImage(gift.transform, "Icon", Color.white);
+            giftIcon.preserveAspect = true;
+            giftIcon.raycastTarget = false;
+            PlaceAt(giftIcon.rectTransform, middleLeft, Vector2.zero, new Vector2(SummaryGiftIconSize, SummaryGiftIconSize));
+            TextMeshProUGUI giftLabel = CreateText(gift.transform, "Label", "A neighbor left you a welcome rug.", SummaryLinesFontSize, style.Text,
+                Vector2.zero, Vector2.zero);
+            PlaceAt(
+                giftLabel.rectTransform, middleLeft, new Vector2(SummaryGiftIconSize + SummaryGiftGap, 0f),
+                new Vector2(SummaryContentWidth - SummaryGiftIconSize - SummaryGiftGap, SummaryGiftIconSize));
+            giftLabel.textWrappingMode = TextWrappingModes.Normal;
+            giftLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+            TextMeshProUGUI hint = CreateLocalizedText(window.transform, "Hint", TextKeys.SummaryHint, SummaryHintFontSize, style.HintText,
                 Vector2.zero, Vector2.zero);
             HangSummaryRow(hint.rectTransform, SummaryContentWidth, SummaryHintHeight);
 
@@ -3723,11 +3749,15 @@ namespace CatGames.CatVillage.Editor
             SetObject(panel, "_coinsLabel", coinsLabel);
             SetObject(panel, "_divider", divider.rectTransform);
             SetObject(panel, "_lines", lines);
+            SetObject(panel, "_gift", (RectTransform)gift.transform);
+            SetObject(panel, "_giftIcon", giftIcon);
+            SetObject(panel, "_giftLabel", giftLabel);
             SetObject(panel, "_hint", hint.rectTransform);
             SetFloat(panel, "_screenMargin", SummaryScreenMargin);
             SetFloat(panel, "_topPadding", SummaryTopPadding);
             SetFloat(panel, "_bottomPadding", SummaryBottomPadding);
             SetFloat(panel, "_gap", SummaryRowGap);
+            SetFloat(panel, "_minGap", SummaryMinRowGap);
             SetFloat(panel, "_linesMaxFontSize", SummaryLinesFontSize);
             SetFloat(panel, "_linesMinFontSize", SummaryLinesMinFontSize);
 

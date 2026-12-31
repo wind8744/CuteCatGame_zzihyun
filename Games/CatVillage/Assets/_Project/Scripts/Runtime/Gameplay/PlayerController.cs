@@ -31,6 +31,7 @@ namespace CatGames.CatVillage.Gameplay
     /// 같은 종류의 일이 되는 칸마다 한 번 한다. 걷기를 멈추지 않고 칸 사이에 쉬지 않는다 (지나간 칸은 프레임 사이도 이어 본다). 갈고 심기는 그 칸을 FarmTaskSeconds 뒤에 심는다.
     /// 반복하는 동안 제안(Offer)은 잠긴 종류의 지금 할 칸이고, 없으면 방금 한 칸이다. 일이 안 되면(가방 가득, 철 지난 씨앗) 반복을 그친다.
     /// 그림의 좌우는 바라보는 방향을 따른다 (서서 방향만 바꿔도, 시계가 멈춰 있어도). 위·아래를 보면 누른 방향의 가로 성분을 따른다.
+    /// 앞 칸에 놓인 가구의 집기는 플레이어가 그쪽을 스스로 본 뒤에만 제안한다 (M10h S8): 씬이 막 떴거나 잠에서 깬 방향은 게임이 정한 것이라, 한 번 걷거나 돌아볼 때까지 그 가구는 대상이 아니다.
     /// </summary>
     [RequireComponent(typeof(CatMover))]
     public sealed class PlayerController : MonoBehaviour
@@ -114,6 +115,10 @@ namespace CatGames.CatVillage.Gameplay
         // 마지막으로 읽은 Move 값과, 장치 설정 변경 뒤 그 값을 대신 쓸 남은 프레임 (M10d R2).
         private Vector2 _lastMove;
         private int _rebindGraceFrames;
+
+        // 지금 바라보는 쪽을 플레이어가 골랐다 (스스로 걷거나 돌아봤다). 씬이 뜬 자리와 깨어난 자리의 방향은 게임이 정한 것이라 false 다 (M10h S8).
+        // 그동안은 앞 칸에 놓인 가구를 집으라고 하지 않는다: 깨면 방을 보고, 배운 대로 놓은 깔개가 바로 그 앞 칸이라 아침마다 큰 버튼이 "집기" 였다.
+        private bool _hasChosenFacing;
 
         /// <summary>바라보는 방향 (위·아래·왼쪽·오른쪽 가운데 하나의 단위 벡터). 조종이 바꾸고, 동작 버튼의 앞 칸이 이것으로 정해진다.</summary>
         public Vector2Int Facing => _facing;
@@ -264,6 +269,7 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 걷지 않고 바라보는 방향만 facing(위·아래·왼쪽·오른쪽 가운데 하나)으로 정한다. 그림의 좌우는 가로면 그쪽을 보고, 위·아래면 그대로다.
         /// 꺼져 있거나 낚시 중이면(조종과 같이 방향을 붙든다) 아무 일도 없다. 시험이 자리를 세운 뒤 방향을 정할 때 쓴다.
+        /// 스스로 돌아본 것으로 친다 (앞 칸의 가구를 집을 수 있다).
         /// </summary>
         public void Face(Vector2Int facing)
         {
@@ -273,10 +279,21 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             _facing = facing;
+            _hasChosenFacing = true;
             if (facing.x != 0)
             {
                 _mover.FaceToward(transform.position + new Vector3(facing.x, 0f, 0f));
             }
+        }
+
+        /// <summary>
+        /// 잠에서 깬 고양이가 facing 을 본다 (Face 와 같다). 다만 이 방향은 플레이어가 고른 것이 아니다:
+        /// 스스로 걷거나 돌아볼 때까지 앞 칸에 놓인 가구의 집기를 제안하지 않는다 (놓기는 그대로다. M10h S8). 깨우는 쪽 (DayCycle) 만 부른다.
+        /// </summary>
+        public void FaceOnWaking(Vector2Int facing)
+        {
+            Face(facing);
+            _hasChosenFacing = false;
         }
 
         // 동작 버튼 한 번: 보인 제안을 하고, 동반의 기다림에 그 누름을 알린다 (일을 한 자리에서 연달아 누르는 손이 동반에게 가지 않게).
@@ -701,7 +718,11 @@ namespace CatGames.CatVillage.Gameplay
             facts |= hasTarget ? ActionFacts.Interactable : ActionFacts.None;
             facts |= hasTarget && target is StationProp ? ActionFacts.Station : ActionFacts.None;
             facts |= hasTarget && target.IsSettled ? ActionFacts.Settled : ActionFacts.None;
-            facts |= _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
+
+            // 게임이 정한 방향의 앞 칸에 놓인 가구는 묻지 않는다 (깬 아침의 헛집기, M10h S8). 빈 칸에 놓기는 그대로 묻는다: 첫 아침의 "한 번 눌러 놓기" 다.
+            // 가구의 일은 앞 칸에서만 고르므로 (ActionPicker) 앞 칸만 가리면 된다. 누른 프레임의 다시 묻기도 이 길이라 보인 것과 하는 것이 같다.
+            bool isUnchosenPiece = !_hasChosenFacing && cell == start + _facing && _decor.TryGetPieceAt(cell, out _);
+            facts |= !isUnchosenPiece && _decor.CanUseAt(cell) ? ActionFacts.Decor : ActionFacts.None;
             if (_pets.CanUseAt(cell))
             {
                 facts |= ActionFacts.Pet;
@@ -809,6 +830,9 @@ namespace CatGames.CatVillage.Gameplay
             _heading = SteerRules.NextEightWay(_heading, input, _controls.HeadingHysteresisDegrees);
             Vector2 direction = _heading;
             _facing = SteerRules.NextFacing(_facing, input, _controls.FacingHysteresisDegrees);
+
+            // 벽에 막혀 제자리여도, 같은 쪽을 다시 밀어도 스스로 고른 방향이다.
+            _hasChosenFacing = true;
 
             Vector3 position = transform.position;
             Vector2Int before = region.WorldToCell(position);

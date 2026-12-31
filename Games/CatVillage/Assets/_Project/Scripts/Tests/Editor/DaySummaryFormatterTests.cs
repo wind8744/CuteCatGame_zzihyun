@@ -89,13 +89,33 @@ namespace CatGames.CatVillage.Editor.Tests
             var summary = new DaySummary(1, 1360, false);
             Assert.IsFalse(DaySummaryFormatter.HasCounts(summary));
 
-            summary.AddLine("A neighbor left you a welcome rug.", string.Empty, 20);
+            summary.AddLine("Summer has come.", string.Empty, 20);
             Assert.IsFalse(DaySummaryFormatter.HasCounts(summary), "문장뿐이다");
-            Assert.IsFalse(DaySummaryFormatter.IsRestful(summary), "선물을 받은 날에 쉰 날의 줄이 함께 뜬다");
 
             summary.AddCount("Shipped", 2, DaySummary.EconomyLineOrder);
             Assert.IsTrue(DaySummaryFormatter.HasCounts(summary));
-            Assert.AreEqual("Shipped: 2\nA neighbor left you a welcome rug.", DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
+            Assert.AreEqual("Shipped: 2\nSummer has come.", DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
+        }
+
+        [Test]
+        public void Gift_IsItsOwnRow_NotALine_AndTheDayIsNotRestful()
+        {
+            // M10h S8: 선물은 수 줄들에 섞이지 않는다. 정산 판이 그림 옆의 제 줄로 보인다.
+            var summary = new DaySummary(1, 1360, false);
+            Assert.IsFalse(summary.HasGift);
+            Assert.AreEqual(string.Empty, summary.GiftLabel);
+
+            summary.SetGift("A neighbor left you a welcome rug.", null);
+            Assert.IsTrue(summary.HasGift);
+            Assert.AreEqual("A neighbor left you a welcome rug.", summary.GiftLabel);
+            Assert.AreEqual(0, summary.Lines.Count, "선물이 줄들에 섞였다");
+            Assert.IsFalse(DaySummaryFormatter.HasCounts(summary));
+            Assert.IsFalse(DaySummaryFormatter.IsRestful(summary), "선물을 받은 날에 쉰 날의 줄이 함께 뜬다");
+            Assert.AreEqual(string.Empty, DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason), "선물이 줄들의 글에 들었다");
+
+            summary.AddCount("Shipped", 2, DaySummary.EconomyLineOrder);
+            Assert.AreEqual("Shipped: 2", DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
+            Assert.Throws<ArgumentException>(() => summary.SetGift(string.Empty, null));
         }
 
         [Test]

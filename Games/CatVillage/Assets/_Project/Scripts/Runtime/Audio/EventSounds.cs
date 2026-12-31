@@ -409,7 +409,9 @@ namespace CatGames.CatVillage.Audio
             bool isMoved = _hasSelection && message.SelectedIndex != _selectedIndex;
             _hasSelection = true;
             _selectedIndex = message.SelectedIndex;
-            if (isMoved)
+
+            // 날이 넘어가는 동안의 바뀜은 손이 고른 것이 아니다 (첫 아침의 선물을 골라 둔다). 검은 막 뒤에서 고르는 소리를 내지 않는다
+            if (isMoved && !_isDayTurning)
             {
                 _board.Request(SoundId.UiSelect);
             }

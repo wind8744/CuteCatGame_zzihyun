@@ -75,7 +75,7 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
-        /// 더해진 줄을 한 줄씩 "\n" 으로 잇는다. 보일 것이 없는 날(IsRestful)은 "A restful day." 한 줄이다. 번 재화는 줄이 아니다 (판의 재화 줄이 보인다).
+        /// 더해진 줄을 한 줄씩 "\n" 으로 잇는다. 보일 것이 없는 날(IsRestful)은 "A restful day." 한 줄이다. 번 재화와 받은 선물은 줄이 아니다 (판이 그림 옆의 제 줄로 보인다).
         /// 이 정산이 끝난 뒤 맞는 날이 다른 계절이면 끝줄 "Summer has come." 을 붙인다. 맞는 날은 끝난 날 + 1 이고, 앱을 꺼 둔 사이의 정산이면 끝난 날 + AwayDays 다.
         /// daysPerSeason 이 1 보다 작으면 예외를 던진다.
         /// </summary>
@@ -119,12 +119,12 @@ namespace CatGames.CatVillage.UI
         }
 
         /// <summary>
-        /// 쉰 날인가: 스스로 잤고, 더해진 줄도 번 재화도 없다. 쉰 날도 하루라 빈 판 대신 한 줄을 보인다. 계절이 바뀐 것은 세지 않는다.
+        /// 쉰 날인가: 스스로 잤고, 더해진 줄도 번 재화도 받은 선물도 없다. 쉰 날도 하루라 빈 판 대신 한 줄을 보인다. 계절이 바뀐 것은 세지 않는다.
         /// 억지 잠과 그동안에는 아니다: 쓰러져 잠든 밤이나 비운 며칠에 "푹 쉬었어요" 는 맞지 않고, 첫 줄이 이미 그날을 말한다.
         /// </summary>
         public static bool IsRestful(DaySummary summary)
         {
-            return !summary.WasForced && !summary.IsAway && summary.Lines.Count == 0 && summary.CoinsEarned == 0;
+            return !summary.WasForced && !summary.IsAway && summary.Lines.Count == 0 && summary.CoinsEarned == 0 && !summary.HasGift;
         }
 
         /// <summary>값이 있는 줄 ("거둔 것: 3") 이 하나라도 있는가. 문장뿐이면 (선물, 쉰 날, 계절) 판이 줄을 가운데에 놓고 가르지 않는다.</summary>

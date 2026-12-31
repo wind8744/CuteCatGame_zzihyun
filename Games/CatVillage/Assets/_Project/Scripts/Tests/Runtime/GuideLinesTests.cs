@@ -355,6 +355,45 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(IsWaiting("rain"), "비 온 날의 말이 다음 날까지 기다린다");
         }
 
+        [UnityTest]
+        public IEnumerator DayTurns_BeforeTheLineIsRead_DropsWhatWasOnlyTrueThen_AndNeverMarksItSeen([ValueSource(nameof(LineIds))] string id)
+        {
+            // M10h S8: 그 순간에만 맞는 줄 (일어난 자리의 이야기, 그때의 상태, 그날의 소식) 은 밤을 넘기지 않는다. 집에서 잠들면 지역이 바뀌지 않아 아침까지 줄을 서 있었다.
+            // 다음 날에도 그대로 맞는 줄은 남는다: 산 가구는 놓을 때까지, 맡길 이웃은 맡길 때까지다.
+            yield return Open(id, AllBut(id));
+            yield return Meet(id);
+            yield return PlayModeTestHelpers.WaitUntil(() => IsQueued(id), "전제: 줄을 섰거나 판에 맡겨졌다: " + id);
+            bool staysTrue = id == "furniture" || id == "worker";
+
+            _bus = Services.Get<EventBus>();
+            _bus.Publish(new DayStarted(Cycle.Day + 1, null, false));
+
+            Assert.AreEqual(staysTrue, IsQueued(id), staysTrue ? "다음 날에도 맞는 줄을 버렸다" : "어제의 줄이 날을 넘겨 기다린다");
+            Assert.IsFalse(Guide.HasSeenLine(id), "읽지 않은 줄을 본 것으로 적었다");
+            if (!staysTrue)
+            {
+                Notice.Advance(Tick);
+                Assert.AreNotEqual(TextOf(id), Notice.IsVisible ? Notice.Text : string.Empty, "거둔 줄이 판에 남았다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DayTurns_DroppedLine_IsSaidWhenItHappensAgain([Values("kitchen", "almanac", "board", "seasonEnd")] string id)
+        {
+            // 못 읽은 한 번뿐인 배움은 사라지지 않는다: 같은 일을 다시 하거나 (창) 같은 상태가 이어지면 (늦은 씨앗) 그 자리에서 다시 줄을 서고, 읽으면 그때 적힌다.
+            yield return Open(id, AllBut(id));
+            yield return Meet(id);
+            yield return PlayModeTestHelpers.WaitUntil(() => IsQueued(id), "전제: 줄을 섰거나 판에 맡겨졌다: " + id);
+            _bus = Services.Get<EventBus>();
+            _bus.Publish(new DayStarted(Cycle.Day + 1, null, false));
+            Assert.IsFalse(IsQueued(id), "전제: 날이 넘어가며 거뒀다");
+
+            yield return Meet(id);
+            yield return WaitForLine(id);
+            Notice.Advance(MinSeconds);
+            Assert.IsTrue(Guide.HasSeenLine(id), "다시 뜬 줄을 읽었는데 적지 않았다");
+        }
+
         // ------------------------------------------------------------------ 부딪힐 때
 
         [UnityTest]
@@ -814,6 +853,24 @@ namespace CatGames.CatVillage.Tests
                 if (Settings.GetGuideLine(i).Id == id)
                 {
                     return queue.IsWanted(i);
+                }
+            }
+
+            Assert.Fail("표에 없는 줄이다: " + id);
+            return false;
+        }
+
+        // 줄을 섰거나 안내 판에 맡겨졌다 (급한 줄은 선 프레임에 맡겨진다).
+        private static bool IsQueued(string id)
+        {
+            FieldInfo field = typeof(GuideLines).GetField("_queue", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            var queue = (GuideLineQueue)field.GetValue(Lines);
+            for (int i = 0; i < Settings.LineCount; i++)
+            {
+                if (Settings.GetGuideLine(i).Id == id)
+                {
+                    return queue.IsWanted(i) || queue.Given == i;
                 }
             }
 

@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -34,6 +36,10 @@ namespace CatGames.CatVillage.Tests
         private const int WakeMinute = 360;
         private const int WidestCoins = 999999;
         private const float SummaryGuardSeconds = 0.35f;
+
+        // 깬 뒤에 지켜보는 프레임의 수와 한 프레임에 흘리는 알림 판의 시간 (초).
+        private const int MorningFrames = 30;
+        private const float MorningTick = 0.02f;
 
         // 판의 왼변과 침대의 그림 사이에 비어 있어야 하는 폭 (캔버스 단위).
         private const float MinBedGap = 24f;
@@ -206,18 +212,25 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Window_LongestSummaries_FitEveryScreenInBothLanguages(
-            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(EnglishCode, KoreanCode)] string locale)
+        public IEnumerator Window_LongestSummaries_FitEveryScreenHandAndLanguage(
+            [ValueSource(nameof(Screens))] Vector3Int screen, [Values(EnglishCode, KoreanCode)] string locale, [Values(false, true)] bool isMirrored)
         {
             UseDeviceLanguage(locale == KoreanCode ? SystemLanguage.Korean : SystemLanguage.English);
             yield return LoadGameFrozen();
-            yield return BeginView(screen, false);
+            yield return BeginView(screen, isMirrored);
 
+            // 가장 긴 하루: 줄이 전부 있고 선물도 받았다 (그림과 한 줄의 제 줄, M10h S8).
             StringTable table = GameText.CurrentTable();
-            yield return AssertSummaryFits(CreateWidestSummary(false, LinesOf(table, AllLineKeys()), WidestCoins));
+            yield return OpenSummary(WithGift(table, CreateWidestSummary(false, LinesOf(table, AllLineKeys()), WidestCoins)));
+            AssertSummaryLayout();
+            Assert.AreEqual(GameText.Get(table, TextKeys.SummaryLineGift), SummaryGift, "전제: 선물 줄이 떠 있다");
+            Assert.AreEqual(SummaryLinesFontSize(), GiftFontSize(), "선물의 글자가 줄들의 글자와 크기가 다르다");
             float tallest = SummaryWindow.Window.rect.height;
-            Debug.Log("[summary-font] " + screen + " " + locale + ": height " + tallest + ", lines " + SummaryLinesFontSize());
-            yield return AssertSummaryFits(CreateWidestSummary(true, LinesOf(table, AwayLineKeys()), WidestCoins));
+            Debug.Log("[summary-font] " + screen + " " + locale + (isMirrored ? " left-handed" : " right-handed")
+                + ": height " + tallest + ", lines " + SummaryLinesFontSize());
+            yield return CloseSummary();
+            yield return AssertSummaryFits(WithGift(table, CreateWidestSummary(true, LinesOf(table, AwayLineKeys()), WidestCoins)));
+            yield return AssertSummaryFits(WithGift(table, CreateWidestSummary(false, string.Empty, WidestCoins)));
             yield return AssertSummaryFits(CreateWidestSummary(false, string.Empty, WidestCoins));
             yield return AssertSummaryFits(CreateWidestSummary(false, string.Empty, 0));
 
@@ -288,26 +301,48 @@ namespace CatGames.CatVillage.Tests
             AssertSummaryLayout();
             yield return CloseSummary();
 
-            // 선물 한 줄뿐인 아침: 쉰 날처럼 가운데다.
+            // 선물뿐인 아침: 줄들은 없고, 받은 것의 그림과 한 줄이 가운데의 제 줄이다 (M10h S8. 그 전에는 줄들에 섞인 글 한 줄이었다).
             string gift = GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift);
+            ItemDefinition rug = WelcomeRug();
+            var giftRow = (RectTransform)window.Find("Gift");
             var given = new DaySummary(1, 1360, false);
-            given.AddLine(gift, string.Empty);
+            given.SetGift(gift, rug.Icon);
             yield return OpenSummary(given);
             Assert.AreEqual("Fell asleep at 22:40.\n" + gift, SummaryText, "선물이 온 아침에 다른 말이 붙었다");
-            Assert.AreEqual(TMPro.TextAlignmentOptions.Top, lines.alignment);
+            Assert.AreEqual(gift, SummaryGift);
+            Assert.AreSame(rug.Icon, SummaryWindow.GiftIcon, "선물 줄의 그림이 받은 것의 그림이 아니다");
+            Assert.IsFalse(body.activeSelf, "선물이 줄들에 섞였다");
             Assert.IsFalse(divider.activeSelf);
+            Assert.AreEqual(0f, window.InverseTransformPoint(giftRow.TransformPoint(giftRow.rect.center)).x, 0.5f, "그림과 글의 묶음이 가운데가 아니다");
             Assert.Greater(SummaryWindow.Window.rect.height, forced);
             AssertSummaryLayout();
             yield return CloseSummary();
 
-            // 센 줄이 하나라도 있으면 왼쪽으로 맞추고 가른다.
+            // 센 줄이 있으면 줄들은 왼쪽으로 맞추고 가른다. 선물은 그 줄들에 섞이지 않고 아래의 제 줄이다.
             given = new DaySummary(1, 1360, false);
             given.AddLine("Harvested", "4");
-            given.AddLine(gift, string.Empty);
+            given.SetGift(gift, rug.Icon);
             yield return OpenSummary(given);
             Assert.AreEqual(TMPro.TextAlignmentOptions.TopLeft, lines.alignment);
             Assert.IsTrue(divider.activeSelf);
+            Assert.AreEqual("Harvested: 4", SummaryPanel.BodyText, "선물이 수 줄들에 섞였다");
+            Assert.AreEqual(gift, SummaryGift);
+            Assert.Less(giftRow.localPosition.y, body.transform.localPosition.y, "선물 줄이 수 줄들의 아래가 아니다");
             AssertSummaryLayout();
+            yield return CloseSummary();
+
+            // 그림이 없는 선물은 글만 보인다. 선물이 없는 다음 판에는 그 자리가 없다.
+            given = new DaySummary(1, 1360, false);
+            given.SetGift(gift, null);
+            yield return OpenSummary(given);
+            Assert.AreEqual(gift, SummaryGift);
+            Assert.IsNull(SummaryWindow.GiftIcon);
+            AssertSummaryLayout();
+            yield return CloseSummary();
+            yield return OpenSummary(new DaySummary(3, 1360, false));
+            Assert.IsFalse(giftRow.gameObject.activeSelf, "앞 정산의 선물 줄이 남았다");
+            Assert.AreEqual(string.Empty, SummaryGift);
+            Assert.IsNull(SummaryWindow.GiftIcon);
             yield return CloseSummary();
         }
 
@@ -397,6 +432,66 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator GuideHint_CoveredByTheNight_IsNotSaidAgainInTheMorning()
+        {
+            // M10h S8: 막힌 사람에게 준 "어떻게" 가 다 읽히기 전에 밤이 HUD 를 끄면 다시 줄을 섰다가 아침에 어제의 말로 떴다.
+            // 일꾼의 한 번뿐인 말 (위의 시험) 은 다음 날에도 맞아 그대로 돌아온다.
+            yield return LoadWild(true, PlayModeTestHelpers.HomeRegionId, _elsewhere, GiftlessDay, WakeMinute, null);
+            EventBus bus = Services.Get<EventBus>();
+            bus.Publish(new GuideHint(true, TextKeys.NoticeGuidePlace));
+            Notice.Advance(0.01f);
+            Assert.IsTrue(Notice.IsVisible, "전제: 힌트가 떴다");
+            string hint = Notice.Text;
+            Assert.AreEqual(GameText.Get(GameText.CurrentTable(), TextKeys.NoticeGuidePlace), hint);
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+            Assert.IsFalse(Notice.IsVisible, "정산 판이 떴는데 안내가 켜져 있다");
+            yield return DismissSummary();
+
+            for (int i = 0; i < MorningFrames; i++)
+            {
+                yield return null;
+                Notice.Advance(MorningTick);
+                Assert.IsFalse(Notice.IsVisible && Notice.Text == hint, "어제의 힌트가 아침에 떴다");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Layout_Throws_TheNightStillEndsWhenTheWindowIsTapped()
+        {
+            // 판을 띄운 뒤 배치가 던지면 닫히기를 기다리지 않은 채 흐름이 끝나, 뜬 판이 남고 다음 정산이 "이미 떠 있다" 로 막혔다 (M10h S8).
+            yield return LoadWild(true, PlayModeTestHelpers.HomeRegionId, _elsewhere, GiftlessDay, WakeMinute, null);
+            FieldInfo safeArea = typeof(DaySummaryPanel).GetField("_safeArea", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(safeArea, "DaySummaryPanel 에 _safeArea 가 없다 (이름이 바뀌었으면 여기도 고친다)");
+            object fitter = safeArea.GetValue(SummaryWindow);
+            safeArea.SetValue(SummaryWindow, null);
+            try
+            {
+                LogAssert.Expect(LogType.Exception, new Regex("NullReferenceException"));
+                RequestSleep(true);
+                yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 판이 뜸");
+                Assert.IsTrue(Cycle.IsBusy, "배치가 던졌다고 흐름이 판을 띄운 채 끝났다");
+                yield return null;
+                Assert.IsTrue(Cycle.IsBusy, "배치가 던졌다고 흐름이 판을 띄운 채 끝났다");
+                yield return DismissSummary();
+            }
+            finally
+            {
+                safeArea.SetValue(SummaryWindow, fitter);
+            }
+
+            Assert.IsFalse(SummaryPanel.IsOpen, "닫았는데 판이 남았다");
+            Assert.AreEqual(GiftlessDay + 1, Cycle.Day);
+            AssertNightIsOver();
+
+            // 다음 밤의 정산이 막히지 않는다.
+            yield return SleepToSummary();
+            AssertSummaryLayout();
+            yield return DismissSummary();
+            Assert.AreEqual(GiftlessDay + 2, Cycle.Day);
+        }
+
+        [UnityTest]
         public IEnumerator Gain_ShownBeforeSleep_IsGoneInTheMorning()
         {
             // 선물이 오지 않는 밤이다.
@@ -428,7 +523,6 @@ namespace CatGames.CatVillage.Tests
                 TextKeys.SummaryLineHarvested, TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineForaged,
                 TextKeys.SummaryLineCaught, TextKeys.SummaryLineCollected, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
                 TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting, TextKeys.SummaryLineQuestCompleted,
-                TextKeys.SummaryLineGift,
             };
         }
 
@@ -437,7 +531,7 @@ namespace CatGames.CatVillage.Tests
             return new[]
             {
                 TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
-                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting, TextKeys.SummaryLineGift,
+                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting,
             };
         }
 
@@ -447,7 +541,7 @@ namespace CatGames.CatVillage.Tests
             var lines = new List<string>();
             foreach (string key in keys)
             {
-                bool isSentence = key == TextKeys.SummaryLineQuestCompleted || key == TextKeys.SummaryLineGift;
+                bool isSentence = key == TextKeys.SummaryLineQuestCompleted;
                 lines.Add(GameText.Get(table, key) + (isSentence ? string.Empty : ": 444"));
             }
 
@@ -457,6 +551,27 @@ namespace CatGames.CatVillage.Tests
         private float SummaryLinesFontSize()
         {
             return SummaryWindow.Window.Find("Body").GetComponent<TMPro.TMP_Text>().fontSize;
+        }
+
+        private float GiftFontSize()
+        {
+            return SummaryWindow.Window.Find("Gift/Label").GetComponent<TMPro.TMP_Text>().fontSize;
+        }
+
+        // 그 정산에 집들이 선물 (그림과 한 줄) 을 얹는다.
+        private static DaySummary WithGift(StringTable table, DaySummary summary)
+        {
+            summary.SetGift(GameText.Get(table, TextKeys.SummaryLineGift), WelcomeRug().Icon);
+            return summary;
+        }
+
+        private static ItemDefinition WelcomeRug()
+        {
+            Assert.IsTrue(
+                PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem(PlayModeTestHelpers.WelcomeRugItemId, out ItemDefinition rug),
+                "도감에 집들이 깔개가 없다");
+            Assert.IsNotNull(rug.Icon, "집들이 깔개에 그림이 없다");
+            return rug;
         }
 
         // 밤 아래에 그려지는 것은 하나도 빠짐없이 꺼져 있다 (빌더가 새 HUD 요소를 빠뜨리거나, 제 묶음을 가진 것이 숨지 않는 때를 잡는다).

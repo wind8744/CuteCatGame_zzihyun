@@ -29,7 +29,6 @@ namespace CatGames.CatVillage.Tests
         private const string ResidentsSectionId = "residents";
         private const string TrophyWord = "Trophy";
         private const string CatnipItemId = "Catnip";
-        private const string ShippedOneText = "Shipped 1";
         private const string ShippedOneLine = "Shipped: 1";
 
         // 저장의 글자에서 받을 자격의 목록 (S18).
@@ -325,8 +324,9 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Trophy_InShippingBin_IsOwned()
+        public IEnumerator Trophy_SelectedAtTheBox_IsNotShipped()
         {
+            // M10h S8: 팔아서 0 인 것은 상자가 받지 않는다. 그 전에는 한 번 물은 뒤 값 없이 가져갔다.
             yield return LoadWithCrops(true, CropCount, null);
             yield return OpenAlmanac();
             yield return ClickAlmanacClaim();
@@ -334,12 +334,27 @@ namespace CatGames.CatVillage.Tests
             yield return CloseAlmanac();
 
             SelectItem(PlayModeTestHelpers.TrophyCropsItemId);
-            yield return ShipSelected();
+            using (var asked = new EventLog<ShipConfirmChanged>())
+            {
+                yield return WaitForShipConfirmGap();
+                RequestShip();
+                yield return WaitForShipConfirmGap();
+                RequestShip();
+                Assert.AreEqual(0, asked.Count, "기념 가구를 팔지 물었다");
+            }
 
-            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TrophyCropsItemId), "출하했는데 가방에 남아 있다");
-            Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.TrophyCropsItemId), "출하 상자에 들지 않았다");
-            Assert.IsTrue(Notice.IsVisible, "출하했는데 안내가 뜨지 않았다");
-            Assert.AreEqual(ShippedOneText, Notice.Text);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TrophyCropsItemId), "기념 가구가 가방에서 빠졌다");
+            Assert.AreEqual(0, Economy.ShippedCount, "기념 가구가 상자에 들었다");
+            Assert.AreEqual(AlmanacClaimState.Owned, Almanac.GetClaimState(PlayModeTestHelpers.CropsTab));
+        }
+
+        [UnityTest]
+        public IEnumerator Trophy_InShippingBin_IsOwned()
+        {
+            // 이제 상자가 받지 않으므로 (M10h S8) 예전 빌드에서 넣어 둔 저장으로 세운다.
+            yield return LoadWithTrophyInBin();
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TrophyCropsItemId), "전제: 가방에는 없다");
+            Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.TrophyCropsItemId), "전제: 출하 상자에 들어 있다");
 
             // 아직 팔리지 않았다. 상자에 있는 동안은 가진 것이다.
             yield return OpenAlmanac();
@@ -352,12 +367,8 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator Trophy_SoldForZero_BecomesReadyAgain()
         {
-            yield return LoadWithCrops(true, CropCount, null);
-            yield return OpenAlmanac();
-            yield return ClickAlmanacClaim();
-            yield return CloseAlmanac();
-            SelectItem(PlayModeTestHelpers.TrophyCropsItemId);
-            yield return ShipSelected();
+            // 이제 상자가 받지 않으므로 (M10h S8) 예전 빌드에서 넣어 둔 저장으로 세운다: 그 상자는 전처럼 0 에 팔린다.
+            yield return LoadWithTrophyInBin();
             Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.TrophyCropsItemId), "전제: 출하 상자에 들었다");
             int coins = Economy.Coins;
 
@@ -806,6 +817,14 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 집에서 시작한다: 작물 탭의 앞에서부터 그 수만큼을 아는 도감. 가방이 null 이면 진짜 시작 가방이다.
+        // 작물의 탭을 다 채웠고, 받은 기념 가구가 출하 상자에 들어 있는 저장 (상자가 값이 없는 것도 받던 빌드의 것).
+        private IEnumerator LoadWithTrophyInBin()
+        {
+            yield return LoadHome(
+                true, _homeFloor, null, PlayModeTestHelpers.AlmanacSectionId, CropsJson(CropCount),
+                "economy", PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyCropsItemId, 1)));
+        }
+
         private IEnumerator LoadWithCrops(bool isFrozen, int knownCrops, string inventoryJson)
         {
             yield return LoadHome(

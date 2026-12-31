@@ -32,9 +32,8 @@ namespace CatGames.CatVillage.Gameplay
         // 한 번 살 때 가방에 드는 수.
         private const int BoughtPerOrder = 1;
 
-        // 선물의 수와, 정산에서 그 줄의 자리: 세는 줄들의 맨 아래 (가장 큰 것이 공방의 14 다).
+        // 선물의 수.
         private const int GiftCount = 1;
-        private const int GiftLineOrder = 20;
 
         // 가게의 줄은 값 칸을 하나만 쓴다 (동전과 값).
         private const int PriceSlotCount = 1;
@@ -191,6 +190,7 @@ namespace CatGames.CatVillage.Gameplay
 
         /// <summary>
         /// 지금 지역(집)의 그 칸에 놓인 조각을 거두거나, 고른 가구를 놓는다. 거리는 보지 않는다. 배치가 바뀌었으면 true.
+        /// 거둔 조각은 가방에 들어가 고른 칸이 된다 (다음 누름이 빈 바닥에 그것을 놓는다).
         /// 가방이 가득 차 거두지 못하면 InventoryFull 을, 길이 막혀 놓지 못하면 PlacementBlocked 를 내고 false. 그때는 가방도 조각도 그림도 길도 그대로다.
         /// 바뀌었으면 DecorMoved 를 하나 낸다.
         /// </summary>
@@ -466,7 +466,7 @@ namespace CatGames.CatVillage.Gameplay
             return layout;
         }
 
-        // 조각이 가방에 들어갈 때만 거둔다. 안 들어가면 배치도 가방도 그대로 두고 알리기만 한다.
+        // 조각이 가방에 들어갈 때만 거둔다. 안 들어가면 배치도 가방도 그대로 두고 알리기만 한다. 거둔 가구는 고른 칸이 된다.
         private bool PickUp(Region region, Vector2Int cell, DecorPiece piece)
         {
             // 복원이 모르는 id 를 버리므로 오지 않는다.
@@ -485,9 +485,10 @@ namespace CatGames.CatVillage.Gameplay
 
             _layout.Remove(cell, out _);
 
-            // 거둔 가구가 골라진 빈 칸에 들어와 고른 것이 되지 않게 한다 (걸으려던 다음 탭이 그것을 놓는다).
-            DropEmptySelection();
+            // 집은 것은 손에 든다 (M10h S8): 집기 -> 걷기 -> 놓기가 가방을 펴지 않고 이어진다. 월드를 누르던 때 (M10d 전) 에는 걸으려던 다음 탭이 그것을 놓아 버려 고르지 않았다.
+            // 다른 것을 들고 있었어도 집은 가구로 바꿔 든다: 집에서 다음에 할 일은 그것을 놓는 것이다.
             _inventory.TryAdd(item, ReturnedPerPickup);
+            Hold(item.Id);
             region.SetDecorTile(cell, null, false);
             _bus.Publish(new DecorMoved(item.Id, region.CellToWorld(cell), false));
             return true;
@@ -645,10 +646,15 @@ namespace CatGames.CatVillage.Gameplay
                 return;
             }
 
-            message.Summary.AddLine(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), string.Empty, GiftLineOrder);
+            // 정산 없이 날만 넘기는 쪽 (시험, 뒤에 생길 흐름) 에서도 선물은 준다. 줄은 수 줄들에 섞지 않고 제 줄로, 받은 것의 그림과 함께 보인다 (M10h S8).
+            if (message.Summary != null)
+            {
+                message.Summary.SetGift(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), gift.Icon);
+            }
         }
 
-        // 사거나 만든 가구는 고르지 않지만 (다음 누름이 놓아 버린다) 선물은 골라 둔다: 다음 누름이 놓는 것이 가르치려는 것이다.
+        // 그 가구가 든 첫 칸을 고른다. 사거나 만든 가구는 고르지 않지만 (창을 닫은 다음 누름이 놓아 버린다) 선물과 집은 가구는 골라 둔다:
+        // 선물은 다음 누름이 놓는 것이 가르치려는 것이고, 집은 가구는 옮기려고 집은 것이다.
         private void Hold(string itemId)
         {
             for (int i = 0; i < _inventory.SlotCount; i++)

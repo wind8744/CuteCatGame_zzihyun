@@ -29,8 +29,9 @@ namespace CatGames.CatVillage.Editor
         // 줍기를 배운 날부터 이틀. 들의 꽃이 처음 가방에 들어오는 때다 (결정 200).
         private const int GiftLastDay = 4;
 
-        // 선물이 온 아침부터 이틀 (M10h). 그 안에 놓지 않았으면 조용히 지나간다.
-        private const int FurnishDays = 2;
+        // 선물이 온 아침부터 엿새, 7일째까지다 (M10h S8. 처음에는 이틀이었다). 첫날의 목표를 남긴 채 잔 사람과 며칠 뒤에야 집에서 가구를 든 사람에게도 한 번은 보인다.
+        // 집에서 가구를 들었을 때만 보이는 줄이라 길어도 다른 목표를 가리지 않는다. 그 안에 놓지 않았으면 조용히 지나간다.
+        private const int FurnishDays = 6;
 
         private const float PointerStep = 0.25f;
         private const float PointerSwitchCells = 1f;

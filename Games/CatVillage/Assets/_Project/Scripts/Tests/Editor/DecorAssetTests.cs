@@ -194,14 +194,15 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Settings_RestDelay_OutlastsLinesAndPrecedesLateHint()
+        public void Settings_RestDelay_OutlastsNoticesAndPrecedesLateHint()
         {
             var controls = AssetDatabase.LoadAssetAtPath<ControlSettings>(PlaceholderScenes.ControlSettingsAssetPath);
             var game = AssetDatabase.LoadAssetAtPath<GameSettings>("Assets/_Project/Data/SO_GameSettings_Main.asset");
             var guide = AssetDatabase.LoadAssetAtPath<GuideSettings>("Assets/_Project/Data/SO_GuideSettings_Main.asset");
 
-            // 떠 있는 글을 읽는 사이에는 눕지 않는다. 늦은 힌트가 올 때는 이미 쉬고 있다 (힌트에 놀라 눕는 것처럼 보이지 않는다).
-            Assert.Greater(controls.RestDelaySeconds, game.HintSeconds, "안내의 한 줄이 떠 있는 동안 눕는다");
+            // 알림을 읽는 사이에는 눕지 않는다. 늦은 힌트가 올 때는 이미 쉬고 있다 (힌트에 놀라 눕는 것처럼 보이지 않는다).
+            // 안내의 한 줄 (3초) 보다 길어야 한다는 단언은 뺐다 (M10h S8): 어떤 입력이든 그 프레임에 깨므로 2.5초로 일찍 눕는다.
+            Assert.AreEqual(2.5f, controls.RestDelaySeconds, 0.001f, "쉬기까지의 시간");
             Assert.Greater(controls.RestDelaySeconds, game.NoticeSeconds, "알림이 떠 있는 동안 눕는다");
             Assert.Less(controls.RestDelaySeconds, guide.HintIdleSeconds, "늦은 힌트보다 늦게 눕는다");
         }

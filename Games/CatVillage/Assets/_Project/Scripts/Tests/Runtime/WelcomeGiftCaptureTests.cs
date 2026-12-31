@@ -23,6 +23,9 @@ namespace CatGames.CatVillage.Tests
     public sealed class WelcomeGiftCaptureTests : SceneTestBase
     {
         private const string FilePrefix = "m10h-s5-";
+        private const string ReviewPrefix = "m10h-s8-";
+        private const string FurnishedJson = "{\"_isOn\":true,\"_goalIds\":[\"harvest\",\"plant\",\"water\",\"ship\",\"sleep\",\"furnish\"],\"_lineIds\":[\"press\",\"walk\",\"map\",\"furniture\",\"rearrange\"]}";
+        private const int LongestCoins = 999999;
         private const string PngExtension = ".png";
         private const string TitleCanvasName = "UI_TitleScreen";
         private const string CatnipSeedsId = "CatnipSeeds";
@@ -148,10 +151,19 @@ namespace CatGames.CatVillage.Tests
                 Services.Get<EventBus>().Publish(new GuideHint(true, TextKeys.NoticeGuidePickFurniture));
                 yield return ShootText(view, directory, prefix + "hint-pick", TextKeys.NoticeGuidePickFurniture);
 
+                // 바로 위에서 고른 칸을 놓았으므로 그림은 표에서 찾는다 (그림 없는 선물 줄을 찍지 않게).
+                Assert.IsTrue(
+                    PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().TryGetItem(PlayModeTestHelpers.WelcomeRugItemId, out ItemDefinition rug),
+                    "집들이 깔개가 표에 없다");
                 var gift = new DaySummary(1, 1290, false);
-                gift.AddLine(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), string.Empty);
+                gift.SetGift(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineGift), rug.Icon);
                 Night.Show();
                 yield return ShootSummary(view, directory, prefix + "gift-only", gift);
+
+                // 가장 긴 하루에 선물까지 받았다 (M10h S8): 줄들 아래의 그림과 한 줄.
+                DaySummary longest = CreateWidestSummary(false, LongestLines(), LongestCoins);
+                longest.SetGift(gift.GiftLabel, gift.GiftIcon);
+                yield return ShootSummary(view, directory, ReviewPrefix + screen.x + "-" + locale + "-gift-longest", longest, false);
                 yield return ShootSummary(view, directory, prefix + "forced", new DaySummary(5, 1440, true));
                 yield return ShootSummary(view, directory, prefix + "away", DaySummary.CreateAway(12, 900, 3));
                 yield return ShootSummary(view, directory, prefix + "rest", new DaySummary(5, 1290, false));
@@ -163,11 +175,72 @@ namespace CatGames.CatVillage.Tests
             }
         }
 
-        private IEnumerator ShootSummary(PhoneView view, string directory, string name, DaySummary summary)
+        [UnityTest]
+        public IEnumerator Capture_ThirdMorning_RugInFrontOfTheBed([ValueSource(nameof(Screens))] Vector3Int screen, [Values(KoreanCode, EnglishCode)] string locale)
+        {
+            // M10h S8: 둘째 날에 배운 대로 깬 자리의 앞 칸에 깔개를 놓아 둔 방. 셋째 날 아침의 큰 버튼은 "집기" 가 아니고, 스스로 그쪽을 다시 밀면 집기다.
+            string directory = RequireDirectory();
+            UseLanguage(locale);
+            yield return LoadWild(
+                false, PlayModeTestHelpers.HomeRegionId, s_wakeCell, GiftDay, Morning, null,
+                PlayModeTestHelpers.DecorSectionId,
+                PlayModeTestHelpers.DecorJson(0, PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.WelcomeRugItemId, s_wakeCell.x, s_wakeCell.y - 1)),
+                GuideSectionId, FurnishedJson);
+            PhoneView view = PhoneView.Begin(screen.x, screen.y);
+            try
+            {
+                yield return view.Settle(screen.z != 0);
+                yield return SleepInBed();
+                yield return DismissSummary();
+                yield return PlayModeTestHelpers.WaitForRealSeconds(SettleSeconds);
+                ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+                Assert.AreNotEqual(ActionKind.Take, button.ShownKind, "셋째 날 아침의 버튼이 집기다");
+                string prefix = ReviewPrefix + screen.x + "-" + locale + "-third-";
+                view.Save(Path.Combine(directory, prefix + "1-awake" + PngExtension));
+
+                Player.Face(Vector2Int.down);
+                yield return PlayModeTestHelpers.WaitUntil(() => button.ShownKind == ActionKind.Take, "스스로 본 뒤의 집기");
+                yield return PlayModeTestHelpers.WaitForRealSeconds(SettleSeconds * 0.5f);
+                view.Save(Path.Combine(directory, prefix + "2-turned" + PngExtension));
+            }
+            finally
+            {
+                view.End();
+            }
+        }
+
+        private IEnumerator ShootSummary(PhoneView view, string directory, string name, DaySummary summary, bool hasStepPrefix = true)
         {
             yield return OpenSummary(summary);
-            Save(view, directory, name);
+            if (hasStepPrefix)
+            {
+                Save(view, directory, name);
+            }
+            else
+            {
+                view.Save(Path.Combine(directory, name + PngExtension));
+            }
+
             yield return CloseSummary();
+        }
+
+        // 정산에 나올 수 있는 줄 전부 (SummaryPanelTests 의 가장 긴 하루와 같다). 4 는 Jua 의 가장 넓은 숫자다.
+        private static string LongestLines()
+        {
+            string[] counted =
+            {
+                TextKeys.SummaryLineHarvested, TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineForaged,
+                TextKeys.SummaryLineCaught, TextKeys.SummaryLineCollected, TextKeys.SummaryLineShipped, TextKeys.SummaryLineBrought,
+                TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped, TextKeys.SummaryLineAtelierWaiting,
+            };
+            var lines = new List<string>();
+            foreach (string key in counted)
+            {
+                lines.Add(GameText.Get(GameText.CurrentTable(), key) + ": 444");
+            }
+
+            lines.Add(GameText.Get(GameText.CurrentTable(), TextKeys.SummaryLineQuestCompleted));
+            return string.Join("\n", lines);
         }
 
         private IEnumerator ShootHint(PhoneView view, string directory, string name, string key)

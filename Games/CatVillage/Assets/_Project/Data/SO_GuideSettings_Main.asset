@@ -60,7 +60,7 @@ MonoBehaviour:
     _isOpening: 0
     _picture: 17
     _fromDay: 2
-    _toDay: 3
+    _toDay: 7
   - _id: waterAgain
     _kind: 6
     _count: 0

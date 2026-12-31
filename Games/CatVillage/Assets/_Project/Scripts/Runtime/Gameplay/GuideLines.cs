@@ -711,21 +711,25 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 그날의 줄은 그날에만 맞다.
+        // 그날의 줄은 그날에만 맞다 (비, 축제 전날). 그 순간에만 맞는 줄도 밤을 넘기지 않는다 (M10h S8): 일어난 자리의 이야기 (놓은 가구, 닫은 창, 주운 것) 와
+        // 그때의 상태 (드리운 줄, 침대 앞, 가리키던 곳) 는 자고 일어난 침대 옆에서는 어제의 말이다. 집에서 잠들면 지역이 바뀌지 않아 그 줄들이 아침까지 줄을 서 있었다.
+        // 본 것으로 적지 않는다: 같은 일이 다시 일어나거나 같은 상태가 다시 오면 그 자리에서 다시 줄을 선다. 잠, 억지 잠, 자리를 비운 사이의 날마다 온다.
         private void OnDayStarted(DayStarted message)
         {
             _hasWatered = false;
-            Forget(GuideLineKind.Rain);
-            Forget(GuideLineKind.Festival);
+            for (int i = 0; i < _settings.LineCount; i++)
+            {
+                if (!KeepsOvernight(_settings.GetGuideLine(i).Kind))
+                {
+                    Withdraw(_queue.Drop(i));
+                }
+            }
         }
 
-        private void Forget(GuideLineKind kind)
+        // 다음 날에도 그대로 맞는 줄: 산 가구는 놓을 때까지, 맡길 이웃은 맡길 때까지 어디서든 할 말이다.
+        private static bool KeepsOvernight(GuideLineKind kind)
         {
-            int row = _rows[(int)kind];
-            if (row != GuideLineQueue.NoRow)
-            {
-                Withdraw(_queue.Drop(row));
-            }
+            return kind == GuideLineKind.Furniture || kind == GuideLineKind.Worker;
         }
 
         private void OnDayShown(DayShown message)

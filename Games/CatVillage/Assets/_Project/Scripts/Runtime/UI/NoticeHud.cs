@@ -660,10 +660,13 @@ namespace CatGames.CatVillage.UI
         }
 
         // 날이 넘어가면 기다리던 전날 안내를 버린다. 축제의 날이나 그 뒤에 "내일" 이라고 뜨지 않는다. 이미 뜬 안내는 그대로 둔다.
+        // 막힌 사람에게 주던 말도 버린다 (M10h S8): 밤이 HUD 를 끄며 다시 줄을 세운 어제의 "어떻게" 는 아침의 목표와 맞지 않는다. 아침에도 막혀 있으면 안내의 주인이 다시 준다.
+        // 첫 만남의 한 줄은 그 주인 (GuideLines) 이 같은 때에 거둔다. 일꾼의 한 번뿐인 말은 다음 날에도 맞아 그대로 기다린다.
         // 잠, 강제 취침, 자리를 비운 사이의 날마다 온다.
         private void OnDayStarted(DayStarted message)
         {
             _waiting &= ~Waiting.FestivalEve;
+            _waiting &= ~Waiting.GuideHint;
         }
 
         // 전날 안내는 떠 있는 안내를 덮지 않는다. 계절만 적어 두고 Advance 가 판이 비었을 때 띄운다.

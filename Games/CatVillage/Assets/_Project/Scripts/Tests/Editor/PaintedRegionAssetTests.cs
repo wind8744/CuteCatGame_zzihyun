@@ -95,7 +95,6 @@ namespace CatGames.CatVillage.Editor.Tests
             // 걸을 수 있는 칸이 있는 곳(바닥 타일이 있는 칸)은 모두 그림 바닥이 있다.
             Tilemap ground = Layer(region, "Ground");
             Tilemap painted = Layer(region, PaintedRegions.GroundLayerName);
-            ground.CompressBounds();
             foreach (Vector3Int cell in ground.cellBounds.allPositionsWithin)
             {
                 if (ground.HasTile(cell))
@@ -126,7 +125,6 @@ namespace CatGames.CatVillage.Editor.Tests
                 }
 
                 var tilemap = renderer.GetComponent<Tilemap>();
-                tilemap.CompressBounds();
                 foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
                 {
                     Sprite sprite = tilemap.GetSprite(cell);
@@ -186,8 +184,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Tilemap painted = Layer(region, PaintedRegions.GroundLayerName);
             Tilemap edges = Layer(region, PaintedRegions.EdgesLayerName);
             Tilemap tall = Layer(region, PaintedRegions.TallLayerName);
-            ground.CompressBounds();
-            BoundsInt inside = ground.cellBounds;
+            BoundsInt inside = TilemapProbe.TileBounds(ground);
             Assert.AreEqual(Vector3Int.zero, inside.min, prefabName + " 의 지형 층이 바깥으로 넓어졌다");
             int margin = PaintedRegions.OutsideMargin;
             for (int y = inside.yMin - margin; y < inside.yMax + margin; y++)
@@ -248,8 +245,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(TilemapRenderer.Mode.Individual, tallRenderer.mode, "키 큰 층은 타일마다 앞뒤를 가려야 한다");
 
             Tilemap terrain = Layer(region, "Ground");
-            terrain.CompressBounds();
-            BoundsInt room = terrain.cellBounds;
+            BoundsInt room = TilemapProbe.TileBounds(terrain);
             Assert.AreEqual(Vector3Int.zero, room.min, prefabName + " 의 지형 층이 바깥으로 넓어졌다");
             Assert.AreEqual(HomeHeight, room.size.y, prefabName + " 의 지형 층의 높이");
             int east = room.xMax - 1;
@@ -340,8 +336,7 @@ namespace CatGames.CatVillage.Editor.Tests
             Region small = LoadPrefab("P_Region_Home");
             Region large = LoadPrefab("P_Region_HomeLarge");
             Tilemap terrain = Layer(small, "Ground");
-            terrain.CompressBounds();
-            int smallEast = terrain.cellBounds.xMax - 1;
+            int smallEast = TilemapProbe.TileBounds(terrain).xMax - 1;
             foreach (string name in new[] { PaintedRegions.GroundLayerName, PaintedRegions.EdgesLayerName, PaintedRegions.MarksLayerName, PaintedRegions.TallLayerName })
             {
                 Tilemap a = Layer(small, name);
@@ -506,7 +501,6 @@ namespace CatGames.CatVillage.Editor.Tests
         // 타일이 놓인 칸의 수 (GetUsedTilesCount 는 타일의 가짓수다).
         private static int CountTiles(Tilemap tilemap)
         {
-            tilemap.CompressBounds();
             int count = 0;
             foreach (Vector3Int cell in tilemap.cellBounds.allPositionsWithin)
             {
@@ -522,6 +516,8 @@ namespace CatGames.CatVillage.Editor.Tests
             return tile != null ? tile.name : null;
         }
 
+        // 돌려주는 것은 프리팹 에셋 그 자체다. 읽기만 한다: 고치면 (Tilemap.CompressBounds 도 고친다) 다음 에셋 저장 때 프리팹이 다시 쓰인다 (M10h S8).
+        // 상자를 재려면 TilemapProbe.TileBounds 를, 바꿔 보려면 Object.Instantiate 한 사본을 쓴다.
         private static Region LoadPrefab(string name)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFolder + name + ".prefab");

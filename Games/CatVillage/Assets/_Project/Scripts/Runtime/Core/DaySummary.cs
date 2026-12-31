@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using UnityEngine;
 
 namespace CatGames.CatVillage.Core
 {
@@ -58,6 +59,15 @@ namespace CatGames.CatVillage.Core
         /// <summary>일꾼이 받는 상자에 새로 가져온 것의 수 (0 이상). 여러 날의 정산이면 모두 합친 것이다.</summary>
         public int ItemsBrought { get; private set; }
 
+        /// <summary>밤사이 받은 선물의 한 줄 (M10h S8). 이미 표에서 꺼낸 글자다. 선물이 없으면 빈 문자열.</summary>
+        public string GiftLabel { get; private set; } = string.Empty;
+
+        /// <summary>그 선물의 그림. 선물이 없거나 그림이 없으면 null.</summary>
+        public Sprite GiftIcon { get; private set; }
+
+        /// <summary>밤사이 받은 선물이 있으면 true. 줄들 (Lines) 에는 들지 않고, 정산 판이 그림과 함께 제 줄로 보인다.</summary>
+        public bool HasGift => GiftLabel.Length > 0;
+
         /// <summary>
         /// 앱을 꺼 둔 사이에 넘어간 날들을 한데 모으는 정산. endedDay 는 그 가운데 첫날, leftAtMinute 는 자리를 비운 때의 분이다.
         /// WasForced 는 true 다 (집에서 깨어난다). awayDays 가 1 보다 작으면 ArgumentOutOfRangeException.
@@ -87,6 +97,21 @@ namespace CatGames.CatVillage.Core
         public void SetItemsBrought(int count)
         {
             ItemsBrought = Math.Max(0, count);
+        }
+
+        /// <summary>
+        /// 밤사이 받은 선물을 적는다: 정산 판이 수 줄들과 떼어 그림 옆의 한 줄로 보인다. 선물은 한 정산에 하나라 다시 부르면 바뀐다.
+        /// icon 은 null 이어도 된다 (글만 보인다). label 이 비면 ArgumentException.
+        /// </summary>
+        public void SetGift(string label, Sprite icon)
+        {
+            if (string.IsNullOrEmpty(label))
+            {
+                throw new ArgumentException("label 이 비어 있다", nameof(label));
+            }
+
+            GiftLabel = label;
+            GiftIcon = icon;
         }
 
         /// <summary>정산 화면에 보일 글자 줄을 더한다. 순서는 DefaultLineOrder 다. label 과 value 는 영어와 숫자만 쓴다.</summary>

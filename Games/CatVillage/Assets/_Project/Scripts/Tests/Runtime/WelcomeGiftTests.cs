@@ -6,6 +6,8 @@ using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
+using CatGames.Core;
+using CatGames.Core.Events;
 using NUnit.Framework;
 using Object = UnityEngine.Object;
 
@@ -28,10 +30,14 @@ namespace CatGames.CatVillage.Tests
         private const string FarmEntrance = "FromHome";
         private const string HomeEntrance = "FromFarm";
         private const int GiftDay = 2;
+        private const int LastFurnishDay = 7;
         private const int Morning = 600;
         private const int LongAwayDays = 5;
         private const float HelpStep = 0.05f;
         private const float Tick = 0.02f;
+
+        // 깬 뒤에 지켜보는 프레임의 수: 틈을 기다리지 않는 줄은 몇 프레임 안에 뜬다.
+        private const int MorningFrames = 30;
 
         private static readonly Vector2Int s_wakeCell = new Vector2Int(1, 4);
         private static readonly Vector2Int s_bedCell = new Vector2Int(1, 5);
@@ -71,7 +77,13 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(RugId), "선물의 수");
             StringAssert.Contains(RugId, PlayModeTestHelpers.ReadSection(SaveDirectory, InventorySectionId), "선물이 날짜와 같은 저장에 실리지 않았다");
             Assert.AreEqual(1, CountOf(GiftLine, SummaryText), "정산의 선물 줄: " + SummaryText);
-            Assert.AreEqual(1, CountOf(GiftLine, SummaryPanel.BodyText), "선물이 첫 줄에 섞였다");
+
+            // 선물은 수 줄들에 섞이지 않고 받은 것의 그림 옆의 제 줄이다 (M10h S8).
+            Assert.AreEqual(GiftLine, SummaryGift, "선물이 제 줄에 없다");
+            Assert.AreEqual(0, CountOf(GiftLine, SummaryPanel.BodyText), "선물이 수 줄들에 섞였다");
+            Assert.AreEqual(0, CountOf(GiftLine, SummaryWindow.LeadText), "선물이 첫 줄에 섞였다");
+            Assert.IsNotNull(Bag.SelectedItem, "전제: 선물을 들고 있다");
+            Assert.AreSame(Bag.SelectedItem.Icon, SummaryWindow.GiftIcon, "선물 줄의 그림이 받은 것의 그림이 아니다");
             yield return DismissSummary();
 
             Assert.AreEqual(HomeId, World.CurrentRegion.Id);
@@ -133,6 +145,7 @@ namespace CatGames.CatVillage.Tests
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("GiftLost"));
             yield return PassNight(NightPath.Bed);
             Assert.AreEqual(0, CountOf(GiftLine, SummaryText), SummaryText);
+            Assert.IsNull(SummaryWindow.GiftIcon, "받지 못한 선물의 그림이 떴다");
             yield return DismissSummary();
             Assert.AreEqual(pieces.Length, Decor.PieceCount);
             Assert.AreEqual(GiftDay, Cycle.Day);
@@ -190,8 +203,162 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(RugId), "이어하니 선물의 수가 다르다");
             yield return SleepToSummary();
             Assert.AreEqual(0, CountOf(GiftLine, SummaryText), SummaryText);
+            Assert.IsFalse(SummaryWindow.Window.Find("Gift").gameObject.activeSelf, "어제의 선물 줄이 다음 정산에 남았다");
             yield return DismissSummary();
             Assert.AreEqual(1, Bag.CountOf(RugId), "다음 날 또 왔다");
+        }
+
+        [UnityTest]
+        public IEnumerator FirstMorning_DayStartedWithoutASummary_StillGivesTheRug()
+        {
+            // 정산 없이 날만 알리는 쪽 (시험, 뒤에 생길 흐름) 에서도 선물은 온다. 그 전에는 가방에 넣은 뒤 줄을 적다가 던졌다 (M10h S8).
+            yield return LoadNight(NightPath.Bed, null);
+            Services.Get<EventBus>().Publish(new DayStarted(GiftDay, null, false));
+            Assert.AreEqual(1, Bag.CountOf(RugId), "정산이 없다고 선물이 오지 않았다");
+            Assert.AreEqual(RugId, Bag.SelectedItem != null ? Bag.SelectedItem.Id : null, "선물이 골라져 있지 않다");
+        }
+
+        // ------------------------------------------------------------------ 깬 아침의 헛집기 (M10h S8)
+
+        [UnityTest]
+        public IEnumerator Waking_PieceInFront_EveryPath_IsNotOfferedUntilThePlayerSteersOrTurns(
+            [Values] NightPath path, [Values(false, true)] bool isTurnedNotSteered)
+        {
+            // 배운 대로 깬 자리의 앞 칸에 놓은 깔개다. 다음 아침마다 큰 버튼이 "집기" 였다: 깨면 아래를 보는데 그 방향은 손이 고른 것이 아니다.
+            yield return LoadLaterNight(path, PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot));
+            yield return PassNight(path);
+            yield return DismissSummary();
+            Assert.AreEqual(s_wakeCell, PlayerCell, "전제: 침대 옆에서 깬다");
+            AssertPiece(s_wakeFront, RugId);
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            yield return null;
+            Player.Steer(Vector2.zero);
+            yield return null;
+
+            // 버튼도 꺾쇠도 (같은 제안 하나를 쓴다) 앞 칸의 깔개가 아니다. 눌러도 집히지 않는다.
+            ActionOffer offer = Player.PickOffer();
+            Assert.AreNotEqual(ActionKind.Take, offer.Kind, "깨자마자 앞 칸의 가구를 집으라고 한다");
+            Assert.AreNotEqual(ActionKind.Take, Player.Offer.Kind, "깬 아침의 꺾쇠가 앞 칸의 가구를 가리킨다");
+            Assert.AreNotEqual(ActionKind.Take, button.ShownKind, "깬 아침의 버튼이 집기다");
+            Act();
+            if (SleepConfirm.IsOpen)
+            {
+                // 곁의 침대가 "자기" 를 묻는다 (있던 규칙). 답하지 않으면 하루는 넘어가지 않는다.
+                PlayModeTestHelpers.Click(SleepConfirm, SecondaryButtonName);
+                yield return PlayModeTestHelpers.WaitUntil(() => !SleepConfirm.IsOpen && Player.enabled, "잠 확인 창이 닫힘");
+            }
+
+            AssertPiece(s_wakeFront, RugId);
+            Assert.AreEqual(0, Bag.CountOf(RugId), "깨자마자 누른 것이 앞 칸의 깔개를 집었다");
+
+            // 스스로 그쪽을 다시 밀거나 (제자리여도) 돌아보면 고른 방향이다: 집기가 된다.
+            if (isTurnedNotSteered)
+            {
+                Player.Face(Vector2Int.right);
+                Player.Face(Vector2Int.down);
+            }
+            else
+            {
+                // 창이 닫힌 뒤에는 엄지를 한 번 떼어야 민 것이 먹는다 (있던 규칙).
+                Player.Steer(Vector2.zero);
+                Player.Steer(Vector2.down);
+                Player.Steer(Vector2.zero);
+            }
+
+            yield return null;
+            Player.Steer(Vector2.zero);
+            Assert.AreEqual(s_wakeCell, PlayerCell, "전제: 한 프레임 밀어서는 칸을 떠나지 않는다");
+            Assert.AreEqual(ActionKind.Take, Player.PickOffer().Kind, "스스로 본 앞 칸의 가구인데 집기가 아니다");
+            Assert.AreEqual(s_wakeFront, Player.PickOffer().Cell);
+            Assert.IsTrue(Act());
+            AssertNoPiece(s_wakeFront);
+            Assert.AreEqual(1, Bag.CountOf(RugId));
+        }
+
+        [UnityTest]
+        public IEnumerator Waking_EmptyCellInFront_StillPlacesWithOnePress_AndMashingDoesNotTakeItBack([Values] NightPath path)
+        {
+            // 놓기는 그대로다: 둘째 날의 "한 번 눌러 놓기". 놓은 그 자리에서 이어 눌러도 (아직 스스로 움직이지 않았다) 도로 집히지 않는다.
+            yield return LoadNight(path, null);
+            yield return PassNight(path);
+            yield return DismissSummary();
+            yield return null;
+            Player.Steer(Vector2.zero);
+            int day = Cycle.Day;
+            Assert.AreEqual(ActionKind.Place, Player.PickOffer().Kind, "깨자마자 놓기가 버튼에 없다");
+            Assert.IsTrue(Act());
+            AssertPiece(s_wakeFront, RugId);
+
+            Assert.AreNotEqual(ActionKind.Take, Player.PickOffer().Kind, "놓자마자 같은 버튼이 집기가 됐다");
+            Act();
+            if (SleepConfirm.IsOpen)
+            {
+                PlayModeTestHelpers.Click(SleepConfirm, SecondaryButtonName);
+                yield return PlayModeTestHelpers.WaitUntil(() => !SleepConfirm.IsOpen && Player.enabled, "잠 확인 창이 닫힘");
+            }
+
+            AssertPiece(s_wakeFront, RugId);
+            Assert.AreEqual(0, Bag.CountOf(RugId), "연타가 놓은 깔개를 도로 집었다");
+            Assert.AreEqual(day, Cycle.Day, "연타가 하루를 넘겼다");
+        }
+
+        [UnityTest]
+        public IEnumerator Continue_FacingAPiece_IsNotOfferedUntilThePlayerTurns()
+        {
+            // 이어하면 저장된 칸에 오른쪽을 보고 선다 (방향은 저장하지 않는다). 그 방향도 손이 고른 것이 아니다.
+            Vector2Int piece = s_firstGiftCell + Vector2Int.right;
+            yield return LoadWild(
+                true, HomeId, s_firstGiftCell, GiftDay, Morning, PlayModeTestHelpers.StarterInventoryJson(PlayModeTestHelpers.RodSlot),
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(0, PlayModeTestHelpers.PieceJson(RugId, piece.x, piece.y)));
+            AssertPiece(piece, RugId);
+            yield return null;
+            Player.Steer(Vector2.zero);
+            Assert.AreNotEqual(ActionKind.Take, Player.PickOffer().Kind, "이어하자마자 앞 칸의 가구를 집으라고 한다");
+
+            // 창을 열었다 닫는 것은 방향을 고른 것이 아니다. 돌아보면 고른 것이다.
+            Player.enabled = false;
+            Player.enabled = true;
+            Player.Steer(Vector2.zero);
+            Assert.AreNotEqual(ActionKind.Take, Player.PickOffer().Kind, "조작이 풀렸을 뿐인데 집기가 됐다");
+            Player.Face(Vector2Int.right);
+            Assert.AreEqual(ActionKind.Take, Player.PickOffer().Kind, "스스로 본 앞 칸의 가구인데 집기가 아니다");
+        }
+
+        // ------------------------------------------------------------------ 밤을 넘긴 한 줄 (M10h S8)
+
+        [UnityTest]
+        public IEnumerator RearrangeLine_UnreadWhenTheNightFalls_IsNotSaidInTheMorning_AndComesBackOnTheNextPlacing(
+            [Values(NightPath.Bed, NightPath.Forced, NightPath.AwayOneDay)] NightPath path)
+        {
+            // 놓자마자 (한 줄을 읽기 전에) 잤다. 집에서 잠들면 지역이 바뀌지 않아 그 줄이 아침까지 줄을 서 있다가, 집기가 버튼에 없는 침대 옆에서 "다시 집을 수 있다" 고 했다.
+            yield return LoadWild(
+                true, HomeId, s_wakeCell, GiftDay, Morning,
+                PlayModeTestHelpers.InventoryJson(0, PlayModeTestHelpers.SlotJson(RugId, 1), PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.RugItemId, 1)),
+                GuideSectionId, GuideJson(FirstDayIds + "," + FurnishId, "\"press\",\"walk\",\"map\",\"furniture\""));
+            StandFacing(s_wakeCell, Vector2Int.down);
+            Assert.IsTrue(Act());
+            AssertPiece(s_wakeFront, RugId);
+            Assert.IsTrue(IsWaiting(RearrangeId), "전제: 놓아서 줄을 섰다");
+
+            yield return PassNight(path);
+            yield return DismissSummary();
+            Assert.IsFalse(IsWaiting(RearrangeId), "어제의 줄이 아침까지 줄을 서 있다");
+            string line = Text(TextKeys.GuideLine(RearrangeId));
+            for (int i = 0; i < MorningFrames; i++)
+            {
+                yield return null;
+                Notice.Advance(Tick);
+                Assert.IsFalse(Notice.IsVisible && Notice.Text == line, "어제 놓은 가구의 말이 깬 아침에 떴다");
+            }
+
+            // 읽지 못한 배움은 사라지지 않는다: 본 것으로 적지 않았으니 다음에 가구를 놓는 그 자리에서 뜬다.
+            Assert.IsFalse(Guide.HasSeenLine(RearrangeId), "읽지 않은 줄을 본 것으로 적었다");
+            SelectItem(PlayModeTestHelpers.RugItemId);
+            Assert.IsTrue(UseCell(s_secondGiftCell));
+            AssertPiece(s_secondGiftCell, PlayModeTestHelpers.RugItemId);
+            yield return WaitForLine(RearrangeId);
+            Notice.Advance(Settings.LineReadSeconds);
+            Assert.IsTrue(Guide.HasSeenLine(RearrangeId));
         }
 
         // ------------------------------------------------------------------ 놓아 보라는 안내
@@ -217,8 +384,11 @@ namespace CatGames.CatVillage.Tests
             Assert.AreNotEqual(GuideGoalKind.Furnish, Guide.Shown.Goal);
             GuideGoalKind next = Guide.Shown.Goal;
 
-            // 같은 자리에서 한 번 더 눌렀다: 다시 집힌다. 목표는 그대로 다음 것이고 도장도 다시 찍히지 않는다.
+            // 돌아봤다가 다시 그쪽을 보고 눌렀다 (깬 그대로는 집기가 나오지 않는다, M10h S8): 다시 집힌다.
+            // 목표는 그대로 다음 것이고 도장도 다시 찍히지 않는다.
             goals.Clear();
+            Player.Face(Vector2Int.right);
+            Player.Face(Vector2Int.down);
             Assert.AreEqual(ActionKind.Take, Player.PickOffer().Kind, "전제: 놓은 것을 다시 집는 버튼이다");
             Assert.IsTrue(Act());
             AssertNoPiece(s_wakeFront);
@@ -238,9 +408,8 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Saver.SaveNow());
             StringAssert.Contains(FurnishId, PlayModeTestHelpers.ReadSection(SaveDirectory, GuideSectionId));
 
-            // 거둔 가구는 골라져 있지 않다 (있던 규칙). 골라서 또 놓아도 같은 말을 하지 않고, 이어해도 목표가 다시 나오지 않는다.
-            Assert.IsNull(Bag.SelectedItem);
-            SelectItem(RugId);
+            // 거둔 가구는 손에 들려 있다 (M10h S8). 그대로 또 놓아도 같은 말을 하지 않고, 이어해도 목표가 다시 나오지 않는다.
+            Assert.AreEqual(RugId, Bag.SelectedItem != null ? Bag.SelectedItem.Id : null, "집은 가구를 들고 있지 않다");
             Assert.IsTrue(UseCell(s_wakeFront));
             AssertPiece(s_wakeFront, RugId);
             Assert.IsFalse(IsWaiting(RearrangeId));
@@ -253,7 +422,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Furnish_NotPlaced_IsAskedTheNextDayAndThenPasses()
+        public IEnumerator Furnish_NotPlaced_IsAskedEachMorningThroughTheSeventhDayAndThenPasses()
         {
             yield return LoadNight(NightPath.Forced, null, GuideSectionId, GuideJson(FirstDayIds, "\"press\",\"walk\""));
             yield return PassNight(NightPath.Forced);
@@ -269,13 +438,19 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreNotEqual(GuideGoalKind.Furnish, Guide.Shown.Goal);
             }
 
+            // 7일째까지 날마다 다시 묻고 (M10h S8. 그 전에는 3일째까지였다), 8일째에는 조용히 지나간다.
+            for (int day = GiftDay + 1; day <= LastFurnishDay; day++)
+            {
+                yield return Sleep();
+                Assert.AreEqual(day, Cycle.Day);
+                yield return WaitForGoal(GuideGoalKind.Furnish);
+            }
+
             yield return Sleep();
-            Assert.AreEqual(GiftDay + 1, Cycle.Day);
-            yield return WaitForGoal(GuideGoalKind.Furnish);
-            yield return Sleep();
-            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.None, "넷째 날의 목표");
+            Assert.AreEqual(LastFurnishDay + 1, Cycle.Day);
+            yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal != GuideGoalKind.None, "여드레째의 목표");
             yield return null;
-            Assert.AreNotEqual(GuideGoalKind.Furnish, Guide.Shown.Goal, "사흘째가 지났는데 남았다");
+            Assert.AreNotEqual(GuideGoalKind.Furnish, Guide.Shown.Goal, "이레째가 지났는데 남았다");
             Assert.AreEqual(1, Bag.CountOf(RugId), "선물은 그대로다");
             Saver.SaveNow();
             StringAssert.DoesNotContain(FurnishId, PlayModeTestHelpers.ReadSection(SaveDirectory, GuideSectionId), "하지 않은 것을 해낸 것으로 적었다");
@@ -362,6 +537,16 @@ namespace CatGames.CatVillage.Tests
                 : path == NightPath.Bed
                     ? LoadHome(true, s_wakeCell, bag, extraSections)
                     : LoadWild(true, FarmId, s_farmDoorSpot, 1, Morning, bag, extraSections);
+        }
+
+        // 깬 자리의 앞 칸에 깔개가 놓인 채로 그 길의 밤을 맞을 자리에서 둘째 날을 연다 (선물은 이미 받았다).
+        private IEnumerator LoadLaterNight(NightPath path, string bag)
+        {
+            string room = PlayModeTestHelpers.DecorJson(0, PlayModeTestHelpers.PieceJson(RugId, s_wakeFront.x, s_wakeFront.y));
+            return path == NightPath.Bed
+                ? LoadWild(true, HomeId, s_wakeCell, GiftDay, Morning, bag, PlayModeTestHelpers.DecorSectionId, room)
+                : LoadWild(
+                    true, FarmId, path == NightPath.Forced ? s_farmSpot : s_farmDoorSpot, GiftDay, Morning, bag, PlayModeTestHelpers.DecorSectionId, room);
         }
 
         // 밤을 넘기고 정산 판이 뜰 때까지 기다린다.

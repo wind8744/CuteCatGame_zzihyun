@@ -525,12 +525,13 @@ namespace CatGames.CatVillage.Editor.Tests
         // ------------------------------------------------------------------ 가구를 놓아 보기 (M10h)
 
         [Test]
-        public void Furnish_OnTheGiftMorningAndTheNextOnly([Values(1, 2, 3, 4)] int day)
+        public void Furnish_FromTheGiftMorningThroughTheSeventhDay([Values(1, 2, 3, 4, 7, 8)] int day)
         {
+            // M10h S8: 이틀 (2–3일째) 에서 7일째까지로 늘렸다. 집에서 가구를 든 때만 보이는 줄이라 길어도 다른 목표를 가리지 않는다.
             FinishFirstDay();
             HoldGiftAtHome();
             SetDay(day);
-            Assert.AreEqual(day == 2 || day == 3, Judge().Goal == GuideGoalKind.Furnish, "날: " + day);
+            Assert.AreEqual(day >= 2 && day <= 7, Judge().Goal == GuideGoalKind.Furnish, "날: " + day);
             Assert.IsFalse(_ledger.HasGoal("furnish"), "하지 않은 것을 해낸 것으로 적었다");
         }
 
@@ -575,11 +576,14 @@ namespace CatGames.CatVillage.Editor.Tests
             HoldGiftAtHome();
             GuidePick furnish = Judge();
             Assert.AreEqual(GuideGoalKind.Furnish, furnish.Goal, "전제");
-            SetDay(4);
+
+            // 놓아 보라는 날들은 7일째까지다 (M10h S8. 그 전에는 3일째까지였다). 그 안에는 끝의 인사가 기다린다: 아직 해 보지 않은 것이 있다.
+            SetDay(7);
+            Assert.AreEqual(GuideGoalKind.Furnish, Judge().Goal, "7일째에도 묻는다");
+            SetDay(8);
             Assert.IsFalse(_rules.IsReached(furnish, 0, Judge(), _facts, _ledger), "놓지 않은 가구에 도장을 찍었다");
 
-            // 이웃에게 선물하기의 날도 지난 다섯째 날에 축사까지 끝냈다.
-            SetDay(5);
+            // 이웃에게 선물하기의 날도 놓아 보기의 날도 지난 여드레째에 축사까지 끝냈다.
             CompleteQuest();
             _facts.HasVisitedRanch = true;
             _facts.HasTendedAnimal = true;
@@ -648,6 +652,9 @@ namespace CatGames.CatVillage.Editor.Tests
         public void Gift_StampOnlyWhenGiven_AndNeverHoldsTheFarewell()
         {
             MakeGiftDay(4);
+
+            // 선물 받은 깔개는 이미 놓아 봤다 (놓아 보기는 7일째까지 기다린다. 여기는 선물하기만 본다).
+            _ledger.MarkGoal("furnish");
             GuidePick gift = Judge();
             Assert.AreEqual(GuideGoalKind.Gift, gift.Goal, "전제");
             SetDay(5);

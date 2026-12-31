@@ -68,7 +68,7 @@ namespace CatGames.CatVillage.Data
 
         [Header("Rest on walkable furniture (M10h)")]
         [Tooltip("Seconds of standing still, with no finger or key down, before the cat curls up on a rug or pillow.")]
-        [SerializeField, Min(0.5f)] private float _restDelaySeconds = 4f;
+        [SerializeField, Min(0.5f)] private float _restDelaySeconds = 2.5f;
         [Tooltip("Seconds the cat takes to hop to the middle of the furniture as it curls up.")]
         [SerializeField, Min(0.05f)] private float _restSettleSeconds = 0.25f;
         [Tooltip("Hop on waking. Drawn over the walk or the action, never before it.")]
@@ -229,7 +229,7 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>
         /// 밟는 가구 (깔개, 캣닙 쿠션) 위에 아무것도 누르지 않고 이만큼 (초, 게임 시간) 서 있으면 고양이가 웅크려 쉰다 (M10h).
-        /// 안내의 한 줄이 떠 있는 3초보다 길어 읽는 사이에는 눕지 않고, 늦은 힌트의 20초보다 짧다.
+        /// 알림이 떠 있는 1.5초보다 길고 늦은 힌트의 20초보다 짧다. 어떤 입력이든 그 프레임에 깨므로 일찍 눕는 값이 싸다.
         /// </summary>
         public float RestDelaySeconds => _restDelaySeconds;
 

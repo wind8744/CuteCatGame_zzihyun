@@ -10,7 +10,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatVillage.Gameplay
 {
     /// <summary>
-    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물을 의뢰에 낼 만큼 남기고 (없으면 한 번 더 물어 고른 칸의 씨앗이나 가구, 의뢰의 것을) 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
+    /// 세이브 섹션 "economy" 의 주인. 재화와 출하 상자를 갖고, 가방의 수확물을 의뢰에 낼 만큼 남기고 (없으면 한 번 더 물어 고른 칸의 씨앗이나 가구, 의뢰의 것을. 팔아서 0 인 씨앗과 가구는 받지 않는다) 상자로 옮기고, 하루가 끝나면 상자를 팔아 정산 줄을 더하고,
     /// 가게에서 산 것을 가방에 넣는다. 재화가 바뀌면 버스로 알린다. 규칙은 Wallet 과 Shipment 가, 복원 검증은 EconomySaveCodec 이 갖는다.
     /// 출하와 구매는 버스의 요청으로만 일어난다. 가게는 지금 계절에 파는 것만 판다.
     /// </summary>
@@ -356,9 +356,11 @@ namespace CatGames.CatVillage.Gameplay
         }
 
         // 고른 칸일 때만 상자가 받는 것: 씨앗과 가구. 도구는 받지 않는다.
+        // 팔아서 0 인 것도 받지 않는다 (M10h S8): 하나뿐인 집들이 깔개와 축제·트로피 가구가 값 없이 사라진다. 묻지도 않고, 가득 찬 가방에서 팔 것으로 꼽지도 않는다.
         private bool CanSellAt(int slot)
         {
-            return slot != Inventory.NoSelection && (IsKindAt(slot, ItemKind.Seed) || IsKindAt(slot, ItemKind.Furniture));
+            return slot != Inventory.NoSelection && (IsKindAt(slot, ItemKind.Seed) || IsKindAt(slot, ItemKind.Furniture))
+                && _catalog.GetSellPrice(_inventory.GetItemId(slot)) > 0;
         }
 
         private bool IsKindAt(int slot, ItemKind kind)

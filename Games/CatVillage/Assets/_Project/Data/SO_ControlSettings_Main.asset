@@ -56,7 +56,7 @@ MonoBehaviour:
   _stickHintBounceSeconds: 0.35
   _stickHintInset: 70
   _stickTapSeconds: 0.3
-  _restDelaySeconds: 4
+  _restDelaySeconds: 2.5
   _restSettleSeconds: 0.25
   _restWakeSeconds: 0.16
   _restHopHeight: 0.12

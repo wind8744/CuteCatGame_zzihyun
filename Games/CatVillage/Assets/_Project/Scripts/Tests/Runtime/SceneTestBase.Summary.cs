@@ -24,7 +24,7 @@ namespace CatGames.CatVillage.Tests
         private const int MaxLeadLines = 2;
 
         // 판의 줄들의 이름, 위에서 아래로.
-        private static readonly string[] s_summaryRowNames = { "Title", "Lead", "Coins", "Divider", "Body", "Hint" };
+        private static readonly string[] s_summaryRowNames = { "Title", "Lead", "Coins", "Divider", "Body", "Gift", "Hint" };
 
         /// <summary>정산 판의 글을 채우는 컴포넌트.</summary>
         protected DaySummaryPanel SummaryWindow { get; private set; }
@@ -32,10 +32,23 @@ namespace CatGames.CatVillage.Tests
         /// <summary>정산 판의 바탕: 어두운 방과 꺼진 HUD.</summary>
         protected NightBackdrop Night { get; private set; }
 
-        /// <summary>정산 판에 보이는 글: 첫 줄과 그 아래의 줄들. 제목과 번 재화 (SummaryCoins) 는 빠진다.</summary>
-        protected string SummaryText => SummaryPanel.BodyText.Length > 0
-            ? SummaryWindow.LeadText + "\n" + SummaryPanel.BodyText
-            : SummaryWindow.LeadText;
+        /// <summary>
+        /// 정산 판에 보이는 글, 위에서 아래로: 첫 줄, 그 아래의 줄들, 받은 선물의 한 줄 (받은 밤에만. 판에서는 줄들과 떨어진 그림 옆의 제 줄이다, SummaryGift).
+        /// 제목과 번 재화 (SummaryCoins) 는 빠진다.
+        /// </summary>
+        protected string SummaryText
+        {
+            get
+            {
+                string text = SummaryWindow.LeadText;
+                text += SummaryPanel.BodyText.Length > 0 ? "\n" + SummaryPanel.BodyText : string.Empty;
+                text += SummaryGift.Length > 0 ? "\n" + SummaryGift : string.Empty;
+                return text;
+            }
+        }
+
+        /// <summary>정산 판의 선물 줄의 글. 받은 것이 없으면 빈 문자열이다.</summary>
+        protected string SummaryGift => SummaryWindow.GiftText;
 
         /// <summary>정산 판의 번 재화 ("+50"). 번 것이 없으면 빈 문자열이다.</summary>
         protected string SummaryCoins => SummaryWindow.CoinsText;

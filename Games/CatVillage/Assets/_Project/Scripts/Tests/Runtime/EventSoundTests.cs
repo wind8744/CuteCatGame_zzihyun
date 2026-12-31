@@ -268,6 +268,33 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hotbar_SelectionMovedWhileTheDayTurns_IsSilent_AndTheMorningSelectionSoundsAgain()
+        {
+            // M10h S8: 첫 밤에 선물을 골라 두는 것은 손이 고른 것이 아니다. 검은 막 뒤에서 고르는 소리가 났다.
+            yield return OpenAudioOnly();
+            _bus.Publish(new HotbarSelectionChanged(5));
+            yield return Settle();
+            _bus.Publish(new DayEnded(Earned(0)));
+            yield return Settle();
+            ClearPlayed();
+
+            _bus.Publish(new HotbarSelectionChanged(0));
+            yield return Settle();
+            CollectionAssert.DoesNotContain(PlayedClips, "SFX_UI_Select", "날이 넘어가는 동안 고르는 소리가 났다");
+
+            // 아침이 보인 뒤 손이 옮기면 다시 난다. 밤사이 옮겨진 칸을 기억하고 있어, 같은 칸을 다시 알리는 것에는 나지 않는다.
+            _bus.Publish(new DayShown(DayShownKind.Slept, DayIn(Season.Spring), Dawn));
+            yield return Settle();
+            ClearPlayed();
+            _bus.Publish(new HotbarSelectionChanged(0));
+            yield return Settle();
+            CollectionAssert.DoesNotContain(PlayedClips, "SFX_UI_Select", "밤사이 옮겨진 칸을 다시 알렸을 뿐인데 소리가 났다");
+            _bus.Publish(new HotbarSelectionChanged(3));
+            yield return Settle();
+            AssertPlayed("SFX_UI_Select");
+        }
+
+        [UnityTest]
         public IEnumerator Chain_WithinASecond_ClimbsThenSwaysNearTheTop()
         {
             yield return OpenAudioOnly();

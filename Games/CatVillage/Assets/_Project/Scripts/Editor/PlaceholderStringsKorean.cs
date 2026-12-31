@@ -279,7 +279,7 @@ namespace CatGames.CatVillage.Editor
             ("guide.goal.farewell", "마음대로 지내고, 내일 목장도 봐요"),
             ("guide.quest", "축사 {0}"),
 
-            // 이제 쓰지 않는 두 글. 표에서 키를 지우는 일은 사람이 정한다 (UpdateTable 이 막는다).
+            // 이제 쓰지 않는 세 글 (번 돈은 정산 판의 재화 줄이 되었다, M10h S4). 표에서 키를 지우는 일은 사람이 정한다 (UpdateTable 이 막는다).
             ("guide.goal.gatherItem", "축사에 낼 {0} {1}"),
             ("guide.goal.gatherCoins", "축사에 낼 돈 {0}"),
             ("summary.line.earned", "번 돈"),

@@ -379,9 +379,13 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Advance_WaitingRestingAndWaking_DoesNotAllocate()
+        public IEnumerator Advance_WaitingRestingWakingAndAPress_DoesNotAllocate()
         {
             yield return LoadOn(true, PlayModeTestHelpers.CatnipPillowItemId, s_cell, 0);
+
+            // 기기가 붙어 있어야 쥔 것을 묻는 고리가 돈다. 기기가 없으면 묶인 컨트롤이 하나도 없어 재는 것이 없다 (M10h S8).
+            AddDevices();
+            yield return null;
             PlayerRest rest = Rest();
             yield return RestNow();
             Mover.Teleport(World.CurrentRegion.CellToWorld(s_cell + Vector2Int.right));
@@ -391,17 +395,74 @@ namespace CatGames.CatVillage.Tests
             Vector3 off = World.CurrentRegion.CellToWorld(s_cell + Vector2Int.right);
             float delay = Controls().RestDelaySeconds;
 
-            Assert.That(
-                () =>
-                {
-                    Mover.Teleport(on);
-                    rest.Advance(Tick);
-                    rest.Advance(delay);
-                    rest.Advance(Tick);
-                    Mover.Teleport(off);
-                    rest.Advance(Tick);
-                },
-                Is.Not.AllocatingGCMemory());
+            // 게임의 어느 동작에도 묶이지 않은 글쇠 하나. 누름은 입력의 갱신을 지나 PlayerRest 의 콜백으로 온다.
+            // 입력의 갱신 (InputSystem.Update) 은 에디터에서 스스로 할당하므로 재지 않는다 (실측, M10h S8). 그 사이사이의 PlayerRest 쪽 길을 조각마다 잰다.
+            Keyboard keys = Keys;
+            var down = new KeyboardState(Key.P);
+            var up = default(KeyboardState);
+
+            // 기다리다 웅크린다.
+            Action settle = () =>
+            {
+                Mover.Teleport(on);
+                rest.Advance(Tick);
+                rest.Advance(delay);
+                rest.Advance(Tick);
+            };
+
+            // 누름이 온 뒤: 깨고, 쥐고 있는 동안에는 (쥔 것을 묻는 고리가 눌린 컨트롤을 만난다) 눕지 않는다.
+            Action stirred = () =>
+            {
+                rest.Advance(Tick);
+                rest.Advance(delay);
+            };
+
+            // 뗀 뒤: 다시 웅크린다.
+            Action released = () =>
+            {
+                rest.Advance(Tick);
+                rest.Advance(delay);
+                rest.Advance(Tick);
+            };
+
+            // 옮겨져 깬다.
+            Action moved = () =>
+            {
+                Mover.Teleport(off);
+                rest.Advance(Tick);
+            };
+
+            // 첫 호출의 지연 초기화를 재지 않게 같은 길을 한 번 미리 지난 뒤 (isMeasured 가 false) 잰다.
+            // 걸음마다 누름이 실제로 닿았는지 본다. 닿지 않으면 재는 것이 누름의 길이 아니다.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool isMeasured = pass > 0;
+                Run(settle, isMeasured);
+                Assert.IsTrue(rest.IsResting, "전제: 웅크렸다");
+                InputSystem.QueueStateEvent(keys, down);
+                InputSystem.Update();
+                Run(stirred, isMeasured);
+                Assert.IsFalse(rest.IsResting, "전제: 누름이 깨웠고, 쥐고 있는 동안에는 눕지 않는다");
+                InputSystem.QueueStateEvent(keys, up);
+                InputSystem.Update();
+                Run(released, isMeasured);
+                Assert.IsTrue(rest.IsResting, "전제: 뗀 뒤 다시 웅크렸다");
+                Run(moved, isMeasured);
+                Assert.IsFalse(rest.IsResting, "전제: 옮겨져 깼다");
+                Assert.AreEqual(0f, rest.WaitedSeconds, "전제: 깬 뒤에는 처음부터 다시 센다");
+            }
+        }
+
+        private static void Run(Action step, bool isMeasured)
+        {
+            if (isMeasured)
+            {
+                Assert.That(() => step(), Is.Not.AllocatingGCMemory());
+            }
+            else
+            {
+                step();
+            }
         }
 
         // ------------------------------------------------------------------ 도우미
@@ -522,6 +583,7 @@ namespace CatGames.CatVillage.Tests
         private static float GuideIdleSeconds()
         {
             FieldInfo field = typeof(GuideController).GetField("_hintTimer", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "GuideController 에 _hintTimer 가 없다 (이름이 바뀌었으면 여기도 고친다)");
             return ((GuideHintTimer)field.GetValue(Object.FindAnyObjectByType<GuideController>())).IdleSeconds;
         }
 
