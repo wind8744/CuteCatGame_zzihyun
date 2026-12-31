@@ -1,0 +1,9 @@
+# 2시 (허브 §8.2)
+cat Nabi
+reach 0.24
+hand 0.75
+mind Sight
+seat Clockwise
+slowest 0.5
+table Nap
+rack Paw

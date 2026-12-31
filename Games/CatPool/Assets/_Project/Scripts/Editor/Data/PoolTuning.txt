@@ -1,0 +1,28 @@
+# 공, 고양이, 미리보기의 수치 (허브 §6.1–6.4). 길이는 당구대 안쪽 폭이 1, 시간은 초다.
+# SO_PoolTuning_Main 의 원본이고, Unity 밖의 실행기와 테스트도 이 글을 읽는다.
+# 바꾸면 봇 표, 첫 샷, 상대의 승률을 다시 잰다: Tools/PoolRunner/run.sh stamp
+
+# 공
+BallRadius = 0.045
+RollDecel = 0.75
+MinSpeed = 0.05
+MaxSpeed = 3
+BallBounce = 0.95
+CushionBounce = 0.8
+DeadSpeed = 0.01
+TicksPerSecond = 60
+
+# 고양이
+CatRadius = 0.06
+CatBounce = 0.4
+CatSlide = 0.6
+PawReach = 0.24
+
+# 판
+ShotLimit = 60
+RackJitter = 0.002
+CueSpotStep = 0.02
+
+# 미리보기 (허브 §6.4)
+PreviewSplit = 0.35
+PreviewBounce = 0.25

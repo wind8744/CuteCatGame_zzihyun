@@ -1,0 +1,33 @@
+using System;
+
+namespace CatGames.CatPool.Sim
+{
+    /// <summary>구멍 하나. 공의 중심이 반지름 안에 들면 빠진다. 고양이가 앉으면 막힌다.</summary>
+    public readonly struct Pocket
+    {
+        internal Pocket(double x, double y, double radius, bool facesX, bool facesY)
+        {
+            X = x;
+            Y = y;
+            Radius = radius;
+            FacesX = facesX;
+            FacesY = facesY;
+        }
+
+        public double X { get; }
+        public double Y { get; }
+        public double Radius { get; }
+
+        /// <summary>양옆 난간 한가운데의 구멍이다: 옆으로 온 공만 들어간다.</summary>
+        public bool FacesX { get; }
+
+        /// <summary>먼 난간이나 앞 난간 한가운데의 구멍이다: 위아래로 온 공만 들어간다.</summary>
+        public bool FacesY { get; }
+
+        /// <summary>그 방향(단위 벡터)으로 온 공이 보는 구멍의 정면 성분. 모서리 구멍은 늘 1 이다.</summary>
+        public double Frontal(double directionX, double directionY)
+        {
+            return FacesX ? Math.Abs(directionX) : FacesY ? Math.Abs(directionY) : 1.0;
+        }
+    }
+}

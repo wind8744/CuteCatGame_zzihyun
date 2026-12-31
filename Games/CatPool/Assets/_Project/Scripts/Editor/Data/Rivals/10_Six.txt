@@ -1,0 +1,8 @@
+# 6시 (허브 §8.2)
+cat Reflection
+reach 0.24
+hand 2.35
+mind Planner
+seat LookAhead
+table Plain
+rack Paw

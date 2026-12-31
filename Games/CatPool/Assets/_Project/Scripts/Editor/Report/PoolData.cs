@@ -1,0 +1,60 @@
+using System.IO;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Sim;
+
+namespace CatGames.CatPool.Editor
+{
+    /// <summary>Editor/Data 의 글을 읽는다. 빌더, 시험, Unity 밖의 실행기가 같은 파일을 본다.</summary>
+    internal sealed class PoolData
+    {
+        public const string PlainTable = "Plain";
+        public const string NormalHand = "Normal";
+        private const string Extension = ".txt";
+
+        private readonly string _folder;
+
+        public PoolData(string folder)
+        {
+            _folder = folder;
+            TuningText = File.ReadAllText(Path.Combine(folder, "PoolTuning.txt"));
+            Tuning = PoolTuningText.Parse(TuningText);
+        }
+
+        public string TuningText { get; }
+        public PoolTuning Tuning { get; }
+
+        /// <summary>그 폴더 (Tables, Racks, Hands, Rivals) 의 이름들. 이름 순서다.</summary>
+        public string[] NamesOf(string kind)
+        {
+            string[] files = Directory.GetFiles(Path.Combine(_folder, kind), "*" + Extension);
+            for (int i = 0; i < files.Length; i++) files[i] = Path.GetFileNameWithoutExtension(files[i]);
+            System.Array.Sort(files, System.StringComparer.Ordinal);
+            return files;
+        }
+
+        public string TextOf(string kind, string name)
+        {
+            return File.ReadAllText(Path.Combine(_folder, kind, name + Extension));
+        }
+
+        public PoolTable Table(string name) => PoolTableText.Parse(TextOf(PoolDataKind.Tables, name));
+
+        public Rack Rack(string name) => RackText.Parse(TextOf(PoolDataKind.Racks, name));
+
+        public Hand Hand(string name) => HandText.Parse(TextOf(PoolDataKind.Hands, name));
+
+        public Rival Rival(string name) => RivalText.Parse(TextOf(PoolDataKind.Rivals, name));
+
+        /// <summary>두 편의 앞발이 같은 판.</summary>
+        public MatchSetup Setup(string table, string rack, bool hasCats = true)
+        {
+            return new MatchSetup(Tuning, Table(table), Rack(rack), Tuning.PawReach, Tuning.PawReach, hasCats);
+        }
+
+        /// <summary>그 상대와 겨루는 판. 상대가 1번 편이다.</summary>
+        public MatchSetup Setup(Rival rival)
+        {
+            return new MatchSetup(Tuning, Table(rival.Table), Rack(rival.Rack), Tuning.PawReach, rival.Reach);
+        }
+    }
+}

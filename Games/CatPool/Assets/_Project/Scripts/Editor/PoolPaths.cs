@@ -19,6 +19,13 @@ namespace CatGames.CatPool.Editor
         // 화면의 손가락만 듣는 액션 (키보드 없음)
         public const string UiActions = SettingsFolder + "/IA_UI.inputactions";
 
+        // 수치, 당구대, 여는 그림, 손, 상대의 원본 글과 봇이 잰 도장 (게임에 실리지 않는다). 에셋은 여기서만 나온다.
+        public const string DataSources = ScriptsFolder + "/Editor/Data";
+        public const string Goals = DataSources + "/PoolGoals.txt";
+        public const string Stamps = DataSources + "/PoolStamps.txt";
+        public const string DataFolder = ProjectRoot + "/Data";
+        public const string PoolTuning = DataFolder + "/SO_PoolTuning_Main.asset";
+
         // 플레이어를 빌드하면 바뀌는 설정 (KeptFiles)
         public const string RenderPipeline = SettingsFolder + "/UniversalRP.asset";
         public const string RenderPipelineGlobals = SettingsFolder + "/UniversalRenderPipelineGlobalSettings.asset";
@@ -27,5 +34,13 @@ namespace CatGames.CatPool.Editor
         public const string ArtFolder = ProjectRoot + "/Art";
         public const string AtlasFolder = ArtFolder + "/Atlases";
         public const string ArtManifest = "../../Art/Pipeline/pool/PoolArt.json";
+
+        public static string TableAsset(string name) => DataFolder + "/" + PoolDataKind.Tables + "/SO_PoolTable_" + name + ".asset";
+
+        public static string RackAsset(string name) => DataFolder + "/" + PoolDataKind.Racks + "/SO_Rack_" + name + ".asset";
+
+        public static string HandAsset(string name) => DataFolder + "/" + PoolDataKind.Hands + "/SO_Hand_" + name + ".asset";
+
+        public static string RivalAsset(string name) => DataFolder + "/" + PoolDataKind.Rivals + "/SO_Rival_" + name + ".asset";
     }
 }

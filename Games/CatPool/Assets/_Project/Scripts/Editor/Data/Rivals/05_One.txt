@@ -1,0 +1,9 @@
+# 1시 (허브 §8.2)
+cat Mochi
+reach 0.20
+hand 1.15
+mind Sight
+seat ReachOrBlock
+direct 0.4
+table Plain
+rack Face

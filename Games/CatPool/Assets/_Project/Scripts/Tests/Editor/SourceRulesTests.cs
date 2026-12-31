@@ -21,14 +21,16 @@ namespace CatGames.CatPool.Tests.Editor
         // 나머지 Math 함수와 float 은 실행 환경마다 마지막 자리가 다를 수 있다
         private static readonly Regex InexactMath = new Regex(@"\bMath\.(?!Sqrt\b|Floor\b|Min\b|Max\b|Abs\b)\w+|\bMathF\b|\bMathf\b|\bfloat\b");
 
+        private static readonly Regex UnstableSort = new Regex(@"\bArray\.Sort\b|\.Sort\(|\bOrderBy");
+
         // 저장은 SaveSystem, 로그는 CatLog, 불러오기는 Addressables, 입력은 Input System 으로만 한다
         private static readonly Regex ForbiddenApi = new Regex(@"\bPlayerPrefs\b|\bDebug\.Log|\bResources\.Load|\bInput\.(Get|mouse|touch)|\bSceneManager\.Load");
         private static readonly Regex RealSaveFolder = new Regex(@"\bpersistentDataPath\b");
 
         [Test]
-        public void Sim_UsesOnlyExactMath()
+        public void SimAndBots_UseOnlyExactMath([Values("Sim", "Bots")] string folder)
         {
-            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder + "/Sim", InexactMath));
+            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder + "/" + folder, InexactMath));
         }
 
         [Test]
@@ -44,6 +46,14 @@ namespace CatGames.CatPool.Tests.Editor
             }
 
             CollectionAssert.IsEmpty(offenders);
+        }
+
+        [Test]
+        public void SimAndBots_SortOnlyByHand()
+        {
+            // 같은 값의 차례가 Mono, IL2CPP, .NET 마다 다르다
+            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder + "/Sim", UnstableSort));
+            CollectionAssert.IsEmpty(FilesWith(RuntimeFolder + "/Bots", UnstableSort));
         }
 
         [Test]

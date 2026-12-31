@@ -1,0 +1,30 @@
+using UnityEngine;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Sim;
+
+namespace CatGames.CatPool.Data
+{
+    /// <summary>
+    /// 하룻밤의 상대 하나와 그 판의 당구대, 그림 (허브 §8). 에셋 `SO_Rival_<번호>_<시각>`. 원본은 `Editor/Data/Rivals` 의 글이고,
+    /// 글이 이름으로 가리키는 당구대와 그림은 빌더가 이어 둔다.
+    /// </summary>
+    [CreateAssetMenu(menuName = "CatPool/Rival", fileName = "SO_Rival_New")]
+    public sealed class RivalAsset : ScriptableObject
+    {
+        [SerializeField, TextArea(8, 20)] private string _text;
+        [SerializeField] private PoolTableAsset _table;
+        [SerializeField] private RackAsset _rack;
+
+        /// <summary>글을 읽어 만든다. 할당하므로 판을 열 때 한 번만 부른다.</summary>
+        public Rival ToRival()
+        {
+            return RivalText.Parse(_text);
+        }
+
+        /// <summary>사람이 0번, 이 상대가 1번 편인 판의 약속.</summary>
+        public MatchSetup ToSetup(PoolTuning tuning, Rival rival)
+        {
+            return new MatchSetup(tuning, _table.ToTable(), _rack.ToRack(), tuning.PawReach, rival.Reach);
+        }
+    }
+}

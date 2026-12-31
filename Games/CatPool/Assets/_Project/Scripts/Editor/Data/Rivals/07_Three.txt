@@ -1,0 +1,9 @@
+# 3시 (허브 §8.2)
+cat Kkami
+reach 0.26
+hand 1.65
+mind Sight
+seat Block
+direct 3
+table MouseHole
+rack Face
