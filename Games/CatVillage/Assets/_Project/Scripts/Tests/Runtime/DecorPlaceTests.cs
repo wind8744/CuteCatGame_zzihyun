@@ -22,6 +22,7 @@ namespace CatGames.CatVillage.Tests
         private const string FromFarmSpawnId = "FromFarm";
 
         private const string CatnipItemId = "Catnip";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string RugTileName = "TILE_FurnitureRug";
 
         // 안내와 정산의 글자.
@@ -960,6 +961,35 @@ namespace CatGames.CatVillage.Tests
             SelectItem(PlayModeTestHelpers.ChairItemId);
             yield return ShipSelected();
             Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.ChairItemId), "값이 있는 가구가 팔리지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Ship_FullBag_SellableAreExactlySeedsAndPricedFurniture()
+        {
+            // 상자가 고른 칸에서 받는 것은 씨앗과 값이 있는 가구뿐이다 (M10h S8d: 칸마다 정의를 한 번 찾아 종류와 값을 함께 본다). 도구와 값이 없는 가구는 아니다.
+            yield return LoadBesideBin(
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.WelcomeRugItemId, 1),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, 1),
+                    PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, 3),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyCropsItemId, 1)));
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.Greater(catalog.GetSellPrice(CatnipSeedsItemId), 0, "전제: 씨앗에 값이 있다");
+            Assert.Greater(catalog.GetSellPrice(PlayModeTestHelpers.ChairItemId), 0, "전제: 의자에 값이 있다");
+            Assert.IsFalse(Economy.IsBoxIdle(), "팔 것이 있는 가득 찬 가방인데 상자가 할 일이 아니다");
+            using var choices = new EventLog<ShipChoiceRequested>();
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(1, choices.Count, "전제: 가득 찬 가방에서 팔 것을 고르라고 한다");
+            Assert.AreEqual((1 << 1) | (1 << 2), choices.Last.SlotMask, "팔 수 있는 칸은 의자와 씨앗이다");
+
+            // 고른 칸으로도 같다: 씨앗은 묻고, 도구는 묻지 않는다.
+            using var asked = new EventLog<ShipConfirmChanged>();
+            SelectItem(CatnipSeedsItemId);
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(1, asked.Count, "고른 씨앗을 팔지 묻지 않았다");
         }
 
         [UnityTest]

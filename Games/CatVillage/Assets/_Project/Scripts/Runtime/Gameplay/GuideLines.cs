@@ -249,13 +249,18 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Fishing:
                     // 다 읽기 전에 입질이 올 만큼만 남았으면 이번에는 말하지 않는다: 글을 읽느라 놓친다. 다음에 드리울 때 말한다.
                     return _fishing.Phase == FishingPhase.Waiting && _fishing.SecondsLeft >= _settings.LineReadSeconds;
+                case GuideLineKind.Rearrange:
+                    // 버튼이 "집기" 일 때만 말한다 (M10h S8d). 깬 자리에서 놓으면 그 방향은 손이 고른 것이 아니라 버튼이 "자기" 인데 줄은 "다시 집을 수 있다" 고 했다.
+                    // 그 가구를 향해 돌아서서 집기가 뜨는 순간에 함께 말한다. 스스로 본 자리에서 놓았으면 놓자마자 집기라 전처럼 바로 뜬다.
+                    return offer == ActionKind.Take;
                 default:
                     return true;
             }
         }
 
         // 지금이 아니면 뜻이 없는 줄: 느낌표의 뜻은 첫 입질 전에, 못 자란다는 말은 심기 전에 들어야 한다. 앞의 줄을 읽은 뒤의 틈을 기다리지 않는다.
-        // 다시 집는 법도 그렇다: 놓은 그 자리에서만 맞는데 첫 아침에는 전날 밤 (잠의 줄) 의 틈이 남아 있어, 기다리면 문을 나선 뒤다 (M10h 의 자동 주행).
+        // 다시 집는 법도 그렇다: 버튼이 집기를 보이는 동안에만 맞는데 (CanSayNow) 첫 아침에는 전날 밤 (잠의 줄) 의 틈이 남아 있어, 기다리면 돌아서 문을 나선 뒤다 (M10h 의 자동 주행).
+        // 급해도 말할 수 없는 동안에는 줄에 서 있을 뿐 나가지 않으므로 (FindSayable) 뒤의 줄을 붙들지 않는다. 집을 나서거나 날이 바뀌면 거둔다.
         private static bool IsUrgent(GuideLineKind kind)
         {
             return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd || kind == GuideLineKind.Rearrange;
@@ -806,7 +811,8 @@ namespace CatGames.CatVillage.Gameplay
             }
             else if (!IsWaiting(GuideLineKind.Rearrange))
             {
-                // 스스로 집어 봤다. 기다리는 중이면 둔다: 놓자마자 또 눌러 되집힌 사람에게는 바로 그 설명이다.
+                // 스스로 집어 봤다. 기다리는 중이면 둔다: 줄을 읽기 전에 되집은 사람은 아직 듣지 못했다.
+                // 든 동안에는 버튼이 "놓기" 라 말하지 않고 (CanSayNow), 다시 놓아 버튼이 집기가 되면 말한다. 이미 떠 있던 줄은 끝까지 읽힌다.
                 MarkDone(GuideLineKind.Rearrange);
             }
         }

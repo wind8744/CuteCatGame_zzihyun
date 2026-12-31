@@ -96,6 +96,10 @@ namespace CatGames.CatVillage.Tests
                 yield return PlayModeTestHelpers.WaitForRealSeconds(Settings.StampSeconds * 0.5f);
                 Save(view, directory, prefix + "3-stamp");
                 yield return PlayModeTestHelpers.WaitUntil(() => !plate.IsStamping, "다음 목표");
+
+                // 깬 자리에서 놓은 직후에는 버튼이 "자기" 라 줄이 뜨지 않는다 (M10h S8d). 깔개를 향해 돌아서면 "집기" 와 함께 뜬다.
+                Player.Face(Vector2Int.right);
+                Player.Face(Vector2Int.down);
                 yield return WaitForLine(RearrangeId);
                 yield return null;
                 Save(view, directory, prefix + "4-line");

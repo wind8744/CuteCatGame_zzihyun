@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +20,8 @@ namespace CatGames.CatVillage.UI
     /// HUD 는 요소마다의 묶음(CanvasGroup)의 알파로 끈다. HUD 의 켜짐과 상태는 건드리지 않는다. 캔버스 뿌리의 묶음 하나로는 안 된다:
     /// 뿌리의 알파가 0 이면 그 묶음을 따르지 않는 자식(ignoreParentGroups)까지 캔버스 전체가 그려지지 않는다 (실측).
     /// 켜져 있는 동안 아래의 조작을 막는다. 끄는 곳은 LiftAsync 의 끝과 Hide 이고, 흐름이 어떻게 끝나든 DayCycle 이 Hide 를 부른다.
+    /// 밤의 꾸밈 (머티리얼, 달빛) 은 날 넘김과 정산의 길 위에서 준비된다. 그 준비가 던져도 그 길을 막지 않는다 (M10h S8d):
+    /// 기록하고 밤 그림 없이, 또는 달빛 없이 간다. HUD 를 끄고 조작을 막는 일은 그대로 한다.
     /// 오브젝트는 쉬는 동안 꺼져 있다 (화면 전체의 투명한 그림을 그리지 않는다). 매 프레임의 갱신은 할당하지 않는다.
     /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
@@ -92,7 +95,10 @@ namespace CatGames.CatVillage.UI
             }
         }
 
-        /// <summary>바로 밤을 덮고 HUD 를 끈다. 검은 막이 다 가린 사이에 부른다. 이미 덮여 있으면 아무 일도 없다.</summary>
+        /// <summary>
+        /// 바로 밤을 덮고 HUD 를 끈다. 검은 막이 다 가린 사이에 부른다. 이미 덮여 있으면 아무 일도 없다.
+        /// 밤 그림을 준비하지 못해도 던지지 않는다: 기록하고, 방은 낮의 색인 채 HUD 만 꺼진다.
+        /// </summary>
         public void Show()
         {
             if (IsShown)
@@ -100,12 +106,16 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            PrepareNight();
+            // 날을 넘기기 전에 불린다 (DayCycle). 여기서 던지면 날 넘김, "그동안" 의 날, 정산이 함께 막힌다.
             _hasMoonlight = false;
-            _night.SetColor(_nightColorId, _settings.NightColor);
-            _night.SetColor(_moonColorId, _settings.MoonColor);
-            _night.SetVector(_moonRadiiId, new Vector4(_settings.MoonInnerCells, _settings.MoonOuterCells, 0f, 0f));
-            _night.SetFloat(_moonLightId, 0f);
+            bool isDressed = TryDressNight();
+            if (_tint != null)
+            {
+                // 셰이더는 정점 알파만큼 곱한다. 그림의 색은 흰색, 알파 1 로 두어 묶음의 알파가 그대로 그 값이 되게 한다.
+                // 꾸미지 못한 밤에는 투명하게 둔다: 흰 그림이 방을 덮지 않고, 아래의 누름은 그대로 막는다.
+                _tint.color = isDressed ? Color.white : Color.clear;
+            }
+
             _group.alpha = 1f;
             SetHudAlpha(0f);
 
@@ -120,14 +130,26 @@ namespace CatGames.CatVillage.UI
         /// </summary>
         public void LightBed(Vector3 bedCenter)
         {
-            if (!IsShown)
+            // 밤 그림이 없는 밤 (준비가 실패했다) 에는 달빛을 넣을 곳이 없다.
+            if (!IsShown || _night == null)
             {
                 return;
             }
 
-            _bedCenter = bedCenter;
-            _hasMoonlight = true;
-            AimMoonlight();
+            // 정산을 띄우는 길 위에서 불린다. 겨누지 못해도 (카메라나 캔버스가 없다) 기록하고 고른 밤으로 간다: 정산은 뜬다.
+            try
+            {
+                _bedCenter = bedCenter;
+                PrepareAim();
+                AimMoonlight();
+                _hasMoonlight = true;
+            }
+            catch (Exception exception)
+            {
+                _hasMoonlight = false;
+                _night.SetFloat(_moonLightId, 0f);
+                CatLog.Exception(exception, this);
+            }
         }
 
         /// <summary>지정한 시간에 걸쳐 밤을 걷으며 HUD 를 되돌린다. 게임 시간 배속의 영향을 받지 않는다. 덮여 있지 않으면 바로 끝난다.</summary>
@@ -160,7 +182,27 @@ namespace CatGames.CatVillage.UI
             _bus.Publish(new HudShownChanged(true));
         }
 
+        // 밤 그림을 준비하고 오늘 밤의 값 (고른 밤) 을 넣는다. 던지면 기록하고 false: 부른 쪽이 밤 그림 없이 간다.
+        private bool TryDressNight()
+        {
+            try
+            {
+                PrepareNight();
+                _night.SetColor(_nightColorId, _settings.NightColor);
+                _night.SetColor(_moonColorId, _settings.MoonColor);
+                _night.SetVector(_moonRadiiId, new Vector4(_settings.MoonInnerCells, _settings.MoonOuterCells, 0f, 0f));
+                _night.SetFloat(_moonLightId, 0f);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                CatLog.Exception(exception, this);
+                return false;
+            }
+        }
+
         // 에셋의 머티리얼을 복사해 그림에 끼운다. 한 번만 한다: 값은 그 복사본에만 쓰므로 에셋이 실행 중에 바뀌지 않는다.
+        // _night 는 다 된 뒤에만 넣는다: 도중에 던졌는데 반쯤 된 것이 남으면 다음 밤이 준비를 건너뛴다.
         private void PrepareNight()
         {
             if (_night != null)
@@ -168,20 +210,34 @@ namespace CatGames.CatVillage.UI
                 return;
             }
 
-            _night = new Material(_material);
+            // 복사본을 만든 뒤에 던지면 그것이 남는다. 끼울 그림부터 본다.
+            Image tint = _tint;
+            if (tint == null)
+            {
+                throw new MissingReferenceException(nameof(_tint));
+            }
+
             _nightColorId = Shader.PropertyToID(NightColorProperty);
             _moonColorId = Shader.PropertyToID(MoonColorProperty);
             _moonId = Shader.PropertyToID(MoonProperty);
             _moonRadiiId = Shader.PropertyToID(MoonRadiiProperty);
             _moonLightId = Shader.PropertyToID(MoonLightProperty);
-            _tint.material = _night;
+            var night = new Material(_material);
+            tint.material = night;
+            _night = night;
+        }
 
-            // 셰이더는 정점 알파만큼 곱한다. 그림의 색은 흰색, 알파 1 로 두어 묶음의 알파가 그대로 그 값이 되게 한다.
-            _tint.color = Color.white;
+        // 달빛을 겨눌 때 보는 것들 (카메라, 화면 전체의 캔버스). 밤 그림과 따로 준비한다: 이것이 없어도 고른 밤은 덮인다.
+        private void PrepareAim()
+        {
+            if (_screen != null)
+            {
+                return;
+            }
 
-            // 처음 덮을 때는 이 오브젝트가 아직 꺼져 있다. 꺼진 것에서도 찾는 쪽으로 부른다.
+            Transform cameraTransform = _camera.transform;
             _screen = (RectTransform)GetComponentInParent<Canvas>(true).rootCanvas.transform;
-            _cameraTransform = _camera.transform;
+            _cameraTransform = cameraTransform;
         }
 
         // 침대 칸의 가운데와 한 칸의 크기를 카메라로 화면 (뷰포트) 에 옮겨, 밤의 사각형 안의 자리로 바꿔 머티리얼에 넣는다.

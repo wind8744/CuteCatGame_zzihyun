@@ -390,7 +390,7 @@ namespace CatGames.CatVillage.Tests
             Player.Face(Vector2Int.right);
             Player.Face(Vector2Int.down);
             Assert.AreEqual(ActionKind.Take, Player.PickOffer().Kind, "전제: 놓은 것을 다시 집는 버튼이다");
-            Assert.IsTrue(Act());
+            Assert.IsTrue(ActAndRefresh());
             AssertNoPiece(s_wakeFront);
             Assert.AreEqual(1, Bag.CountOf(RugId));
             yield return null;
@@ -401,15 +401,24 @@ namespace CatGames.CatVillage.Tests
                 Assert.IsFalse(changed.IsPreviousReached, "다시 집었는데 도장이 찍혔다");
             }
 
-            // 되집힌 사람에게도 "다시 집어서 옮길 수 있다" 가 뜬다.
+            // 줄이 뜨기 전에 되집었다 (돌아보고 누른 것이 한 프레임 안이다). 든 동안에는 버튼이 "놓기" 라 "다시 집을 수 있다" 고 하지 않는다 (M10h S8d).
+            Assert.IsTrue(IsWaiting(RearrangeId), "읽기 전에 되집혔는데 줄을 거뒀다");
+            yield return AssertLineStaysDown(RearrangeId, "가구를 든 채 (버튼은 놓기) 다시 집을 수 있다고 한다");
+
+            // 거둔 가구는 손에 들려 있다 (M10h S8). 다시 놓아 버튼이 "집기" 가 되면 그때 말한다.
+            Assert.AreEqual(RugId, Bag.SelectedItem != null ? Bag.SelectedItem.Id : null, "집은 가구를 들고 있지 않다");
+            Assert.IsTrue(UseCell(s_wakeFront));
+            AssertPiece(s_wakeFront, RugId);
             yield return WaitForLine(RearrangeId);
+            Assert.AreEqual(ActionKind.Take, Player.Offer.Kind, "줄이 떴는데 버튼이 집기가 아니다");
             Notice.Advance(Settings.LineReadSeconds);
             Assert.IsTrue(Guide.HasSeenLine(RearrangeId));
             Assert.IsTrue(Saver.SaveNow());
             StringAssert.Contains(FurnishId, PlayModeTestHelpers.ReadSection(SaveDirectory, GuideSectionId));
 
-            // 거둔 가구는 손에 들려 있다 (M10h S8). 그대로 또 놓아도 같은 말을 하지 않고, 이어해도 목표가 다시 나오지 않는다.
-            Assert.AreEqual(RugId, Bag.SelectedItem != null ? Bag.SelectedItem.Id : null, "집은 가구를 들고 있지 않다");
+            // 읽은 뒤에는 집었다 또 놓아도 같은 말을 하지 않고, 이어해도 목표가 다시 나오지 않는다.
+            Assert.IsTrue(UseCell(s_wakeFront));
+            AssertNoPiece(s_wakeFront);
             Assert.IsTrue(UseCell(s_wakeFront));
             AssertPiece(s_wakeFront, RugId);
             Assert.IsFalse(IsWaiting(RearrangeId));
@@ -478,7 +487,7 @@ namespace CatGames.CatVillage.Tests
         [UnityTest]
         public IEnumerator RearrangeLine_ReadOrPickedByOneself_IsNotSaidAgain([Values(false, true)] bool isMovedEarly)
         {
-            // 놓은 것이 없는 채로 켠 사람이 가구를 놓는다. 틈이 지나기 전에 다른 가구를 집어도 기다리던 줄은 남는다.
+            // 놓은 것이 없는 채로 켠 사람이 가구를 놓는다. 줄을 읽기 전에 되집어도 기다리던 줄은 남고, 다시 놓으면 그 자리에서 뜬다.
             string rooms = isMovedEarly ? PlayModeTestHelpers.DecorJson(0, PlayModeTestHelpers.PieceJson(PlayModeTestHelpers.ChairItemId, 3, 3)) : PlayModeTestHelpers.DecorJson(0);
             yield return LoadWild(
                 true, HomeId, s_firstGiftCell, GiftDay, Morning,
@@ -495,9 +504,18 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(UseCell(s_secondGiftCell));
             AssertPiece(s_secondGiftCell, RugId);
             Assert.IsTrue(IsWaiting(RearrangeId), "놓았는데 줄을 서지 않았다");
-            Assert.IsTrue(UseCell(s_secondGiftCell));
+            Assert.IsTrue(FaceCell(s_secondGiftCell));
+            Assert.IsTrue(ActAndRefresh());
+            AssertNoPiece(s_secondGiftCell);
             Assert.IsFalse(Guide.HasSeenLine(RearrangeId), "읽기 전에 되집혔는데 아는 것으로 쳤다");
+            Assert.IsTrue(IsWaiting(RearrangeId), "읽기 전에 되집혔는데 줄을 거뒀다");
+
+            // 든 동안에는 버튼이 "놓기" 다. 그 버튼 위에 "다시 집을 수 있다" 고 하지 않는다 (M10h S8d).
+            yield return AssertLineStaysDown(RearrangeId, "가구를 든 채 (버튼은 놓기) 다시 집을 수 있다고 한다");
+            Assert.IsTrue(UseCell(s_secondGiftCell));
+            AssertPiece(s_secondGiftCell, RugId);
             yield return WaitForLine(RearrangeId);
+            Assert.AreEqual(ActionKind.Take, Player.Offer.Kind, "줄이 떴는데 버튼이 집기가 아니다");
         }
 
         [UnityTest]
@@ -516,6 +534,9 @@ namespace CatGames.CatVillage.Tests
             Notice.Advance(Settings.LineReadSeconds * 10f);
             Assert.IsFalse(Notice.IsVisible, "전제: 앞의 줄이 내려갔다");
             SelectItem(RugId);
+
+            // 이어한 자리의 방향 (오른쪽) 은 손이 고른 것이 아니다. 스스로 그쪽을 본 뒤에 놓는다: 놓자마자 버튼이 "집기" 다.
+            StandFacing(s_firstGiftCell, Vector2Int.right);
             Assert.IsTrue(UseCell(s_secondGiftCell));
             for (int i = 0; i < 3; i++)
             {
@@ -523,8 +544,85 @@ namespace CatGames.CatVillage.Tests
                 Notice.Advance(Tick);
             }
 
+            // 낮에 스스로 본 자리에서 놓았다: 놓자마자 버튼이 "집기" 라 줄도 바로 뜬다 (깬 자리에서 놓은 때와 다르다, M10h S8d).
             Assert.IsTrue(Notice.IsVisible, "놓았는데 앞 줄의 틈을 기다린다");
             Assert.AreEqual(Text(TextKeys.GuideLine(RearrangeId)), Notice.Text);
+            Assert.AreEqual(ActionKind.Take, Player.Offer.Kind, "줄이 떴는데 버튼이 집기가 아니다");
+            Assert.AreEqual(ActionKind.Take, Object.FindAnyObjectByType<ActionPadButton>().ShownKind, "줄이 떴는데 화면의 버튼이 집기가 아니다");
+        }
+
+        // ------------------------------------------------------------------ 줄과 버튼이 같은 말을 한다 (M10h S8d)
+
+        [UnityTest]
+        public IEnumerator RearrangeLine_PlacedOnWaking_IsSaidOnlyOnceTheButtonOffersTaking(
+            [Values(NightPath.Bed, NightPath.Forced, NightPath.AwayOneDay)] NightPath path)
+        {
+            // 2일째 아침, 깬 자리에서 선물을 놓는다. 깬 방향은 손이 고른 것이 아니라 버튼은 "집기" 가 아니고 곁의 침대의 "자기" 다 (M10h S8).
+            // 그 버튼 위에 "다시 집어서 옮길 수 있어요" 가 떴다: 줄이 시키는 일을 버튼이 하지 않는다.
+            yield return LoadNight(path, null, GuideSectionId, GuideJson(FirstDayIds, "\"press\",\"walk\",\"map\""));
+            yield return PassNight(path);
+            yield return DismissSummary();
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            yield return PlayModeTestHelpers.WaitUntil(() => button.ShownKind == ActionKind.Place, "놓기 버튼");
+            Assert.IsTrue(ActAndRefresh());
+            AssertPiece(s_wakeFront, RugId);
+            Assert.IsTrue(IsWaiting(RearrangeId), "놓았는데 줄을 서지 않았다");
+
+            // 놓은 직후: 줄은 없고 버튼은 "자기" 다.
+            yield return AssertLineStaysDown(RearrangeId, "버튼이 집기가 아닌데 다시 집을 수 있다고 한다");
+            Assert.AreEqual(ActionKind.Sleep, button.ShownKind, "깬 자리에서 놓은 뒤의 버튼");
+            Assert.IsTrue(IsWaiting(RearrangeId), "말하지 못한 줄을 버렸다");
+
+            // 다른 쪽을 돌아본 것만으로는 아니다: 그 가구가 앞 칸이 아니라 버튼이 집기가 아니다.
+            Player.Face(Vector2Int.right);
+            yield return AssertLineStaysDown(RearrangeId, "가구를 보지 않는데 다시 집을 수 있다고 한다");
+            Assert.AreNotEqual(ActionKind.Take, button.ShownKind, "전제: 옆을 보면 집기가 아니다");
+
+            // 그 가구를 향해 돌아선 순간: 버튼이 "집기" 가 되고 줄이 함께 뜬다.
+            Player.Face(Vector2Int.down);
+            yield return WaitForLine(RearrangeId);
+            Assert.AreEqual(ActionKind.Take, button.ShownKind, "줄이 떴는데 버튼이 집기가 아니다");
+            Assert.AreEqual(s_wakeFront, Player.Offer.Cell, "집기가 놓은 가구의 것이 아니다");
+            Notice.Advance(Settings.LineReadSeconds);
+            Assert.IsTrue(Guide.HasSeenLine(RearrangeId));
+        }
+
+        [UnityTest]
+        public IEnumerator RearrangeLine_WaitingForTheButton_DoesNotHoldBackOtherLines()
+        {
+            // 급한 줄 (틈을 기다리지 않는다) 이 말할 수 없는 채로 서 있어도 뒤의 줄은 제때 나간다. 그리고 그 줄을 막 읽은 틈에도 급한 줄은 돌아선 순간에 뜬다.
+            yield return LoadNight(NightPath.Bed, null, GuideSectionId, GuideJson(FirstDayIds, "\"press\",\"walk\",\"map\""));
+            yield return PassNight(NightPath.Bed);
+            yield return DismissSummary();
+            ActionPadButton button = Object.FindAnyObjectByType<ActionPadButton>();
+            yield return PlayModeTestHelpers.WaitUntil(() => button.ShownKind == ActionKind.Place, "놓기 버튼");
+            Assert.IsTrue(ActAndRefresh());
+            AssertPiece(s_wakeFront, RugId);
+            yield return AssertLineStaysDown(RearrangeId, "버튼이 집기가 아닌데 다시 집을 수 있다고 한다");
+
+            // 책장을 열었다 닫는다 (고양이는 그 자리, 그 방향이다). 책장의 줄이 뜨고 읽힌다.
+            yield return OpenAlmanac();
+            yield return CloseAlmanac();
+            yield return WaitForLine("almanac");
+            Notice.Advance(Settings.LineReadSeconds);
+            Assert.IsTrue(Guide.HasSeenLine("almanac"), "말하지 못하는 줄이 뒤의 줄을 붙들었다");
+            Notice.Advance(Settings.LineReadSeconds * 10f);
+            Assert.IsFalse(Notice.IsVisible, "전제: 앞의 줄이 내려갔다");
+            Assert.IsTrue(IsWaiting(RearrangeId), "말하지 못한 줄을 버렸다");
+            Assert.AreNotEqual(ActionKind.Take, button.ShownKind, "전제: 창을 닫은 것은 방향을 고른 것이 아니다");
+
+            // 앞 줄의 틈 (LineGapSeconds) 이 남아 있어도 돌아선 순간에 뜬다.
+            Player.Face(Vector2Int.right);
+            Player.Face(Vector2Int.down);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return null;
+                Notice.Advance(Tick);
+            }
+
+            Assert.IsTrue(Notice.IsVisible, "돌아섰는데 앞 줄의 틈을 기다린다");
+            Assert.AreEqual(Text(TextKeys.GuideLine(RearrangeId)), Notice.Text);
+            Assert.AreEqual(ActionKind.Take, button.ShownKind, "줄이 떴는데 버튼이 집기가 아니다");
         }
 
         // ------------------------------------------------------------------ 도우미
@@ -591,6 +689,27 @@ namespace CatGames.CatVillage.Tests
         private static IEnumerator WaitForGoal(GuideGoalKind goal)
         {
             yield return PlayModeTestHelpers.WaitUntil(() => Guide.Shown.Goal == goal, "목표 " + goal);
+        }
+
+        // 동작 버튼을 한 번 누른 프레임과 같다: 게임에서는 누른 일을 하고 그 프레임의 끝에 제안을 다시 고른다 (PlayerController.Update).
+        // 동기로만 누르면 (Act) 다음 프레임의 안내가 누르기 전의 제안을 본다: 집은 직후에도 "집기" 가 남아 있다.
+        private bool ActAndRefresh()
+        {
+            bool isDone = Act();
+            Player.PickOffer();
+            return isDone;
+        }
+
+        // 그 줄이 한동안 뜨지 않는다. 틈을 기다리지 않는 줄은 뜰 것이면 몇 프레임 안에 뜬다.
+        private IEnumerator AssertLineStaysDown(string id, string message)
+        {
+            string text = Text(TextKeys.GuideLine(id));
+            for (int i = 0; i < MorningFrames; i++)
+            {
+                yield return null;
+                Notice.Advance(Tick);
+                Assert.IsFalse(Notice.IsVisible && Notice.Text == text, message);
+            }
         }
 
         private IEnumerator WaitForLine(string id)

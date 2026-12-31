@@ -44,6 +44,9 @@ namespace CatGames.CatVillage.Tests
         // 판의 왼변과 침대의 그림 사이에 비어 있어야 하는 폭 (캔버스 단위).
         private const float MinBedGap = 24f;
 
+        // 선물의 글자 (잉크) 의 가운데를 판의 가운데와 견줄 때의 오차 (캔버스 단위): 칸에 둔 여유와 글자의 옆 여백만큼이다. 치우쳤을 때는 40 이었다.
+        private const float GiftInkTolerance = 4f;
+
         // 4:3 화면.
         private const int TabletWidth = 2048;
         private const int TabletHeight = 1536;
@@ -331,12 +334,28 @@ namespace CatGames.CatVillage.Tests
             AssertSummaryLayout();
             yield return CloseSummary();
 
-            // 그림이 없는 선물은 글만 보인다. 선물이 없는 다음 판에는 그 자리가 없다.
+            // 그림이 없는 선물은 글만 보인다. 그림의 자리를 비워 두지 않으므로 글이 가운데다 (M10h S8d. 그 전에는 그림의 폭과 틈의 절반만큼 오른쪽이었다).
+            var giftLabel = giftRow.Find("Label").GetComponent<TMPro.TMP_Text>();
+            var giftPicture = (RectTransform)giftRow.Find("Icon");
             given = new DaySummary(1, 1360, false);
             given.SetGift(gift, null);
             yield return OpenSummary(given);
             Assert.AreEqual(gift, SummaryGift);
             Assert.IsNull(SummaryWindow.GiftIcon);
+            giftLabel.ForceMeshUpdate();
+            Assert.AreEqual(0f, CenterInWindow(window, giftLabel.rectTransform, giftLabel.rectTransform.rect.center), 0.5f, "그림 없는 선물의 글의 칸이 가운데가 아니다");
+            Assert.AreEqual(0f, CenterInWindow(window, giftLabel.rectTransform, giftLabel.textBounds.center), GiftInkTolerance, "그림 없는 선물의 글자가 가운데가 아니다");
+            Assert.Less(giftRow.rect.height, giftPicture.rect.height, "그림이 없는데 줄이 그림의 높이를 차지한다");
+            AssertSummaryLayout();
+            yield return CloseSummary();
+
+            // 그림이 있는 다음 선물에서는 글이 다시 그림 다음에서 시작하고 묶음이 가운데다.
+            given = new DaySummary(1, 1360, false);
+            given.SetGift(gift, rug.Icon);
+            yield return OpenSummary(given);
+            Assert.GreaterOrEqual(giftLabel.rectTransform.anchoredPosition.x, giftPicture.rect.width, "그림 없는 선물 뒤에 글이 그림과 겹친다");
+            Assert.AreEqual(0f, window.InverseTransformPoint(giftRow.TransformPoint(giftRow.rect.center)).x, 0.5f, "그림과 글의 묶음이 가운데가 아니다");
+            Assert.GreaterOrEqual(giftRow.rect.height, giftPicture.rect.height, "그림이 있는 줄이 그림보다 낮다");
             AssertSummaryLayout();
             yield return CloseSummary();
             yield return OpenSummary(new DaySummary(3, 1360, false));
@@ -563,6 +582,12 @@ namespace CatGames.CatVillage.Tests
         {
             summary.SetGift(GameText.Get(table, TextKeys.SummaryLineGift), WelcomeRug().Icon);
             return summary;
+        }
+
+        // 그 요소 안의 한 점이 판의 가운데에서 가로로 얼마나 떨어져 있나 (판의 좌표).
+        private static float CenterInWindow(Transform window, RectTransform from, Vector3 localPoint)
+        {
+            return window.InverseTransformPoint(from.TransformPoint(localPoint)).x;
         }
 
         private static ItemDefinition WelcomeRug()

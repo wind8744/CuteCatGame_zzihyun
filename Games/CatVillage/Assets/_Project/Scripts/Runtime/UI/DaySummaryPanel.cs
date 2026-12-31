@@ -16,6 +16,7 @@ namespace CatGames.CatVillage.UI
     /// 뜨고 기다리고 닫히는 일은 같은 오브젝트의 ModalPanel 이 하고 (화면 어디든 누르면 닫힌다), 여기는 글을 채우고 판의 높이를 내용에 맞춘다.
     /// 판이 Safe Area 의 높이를 넘으면 줄들과 선물의 글자만 줄인다. 세는 줄이 하나도 없는 날은 문장 (쉰 날, 계절) 을 가운데에 두고, 문장도 없으면 첫 줄로 끝난다.
     /// 요소들의 폭, 고정된 높이, 글자 크기는 빌더가 정하고 (씬), 여기는 세로 자리와 높이만 쓴다.
+    /// 하나만 가로로 옮긴다: 그림이 없는 선물의 글은 그림 뒤 (씬이 정한 자리) 가 아니라 0 에서 시작해 가운데에 온다 (M10h S8d).
     /// </summary>
     [RequireComponent(typeof(ModalPanel))]
     public sealed class DaySummaryPanel : MonoBehaviour
@@ -58,6 +59,9 @@ namespace CatGames.CatVillage.UI
         [SerializeField, Min(1f)] private float _linesMaxFontSize = 36f;
         [SerializeField, Min(1f)] private float _linesMinFontSize = 28f;
 
+        // 선물의 글이 시작하는 자리 (씬의 값: 그림의 폭과 틈). 그림이 없는 선물은 글이 0 에서 시작하므로 적어 둔다.
+        private float _giftLabelLeft;
+
         /// <summary>제목 아래의 첫 줄.</summary>
         public string LeadText => _lead.text;
 
@@ -72,6 +76,11 @@ namespace CatGames.CatVillage.UI
 
         /// <summary>판의 자리.</summary>
         public RectTransform Window => _window;
+
+        private void Awake()
+        {
+            _giftLabelLeft = _giftLabel.rectTransform.anchoredPosition.x;
+        }
 
         private void OnRectTransformDimensionsChange()
         {
@@ -181,15 +190,18 @@ namespace CatGames.CatVillage.UI
             if (_gift.gameObject.activeSelf)
             {
                 // 그림과 글을 한 덩어리로 가운데에 둔다 (번 재화의 줄과 같다). 글은 줄들과 같은 크기이고, 줄들의 폭을 넘으면 줄을 바꾼다.
+                // 그림이 없는 선물은 글만이 그 덩어리다: 그림의 자리를 비워 두면 글이 그만큼 오른쪽으로 치우친다.
                 _giftLabel.fontSize = linesFontSize;
                 RectTransform label = _giftLabel.rectTransform;
-                float left = label.anchoredPosition.x;
+                bool hasIcon = _giftIcon.enabled;
+                float left = hasIcon ? _giftLabelLeft : 0f;
+                label.anchoredPosition = new Vector2(left, label.anchoredPosition.y);
                 float room = _lines.rectTransform.sizeDelta.x - left;
                 float width = Mathf.Min(Mathf.Ceil(_giftLabel.GetPreferredValues(_giftLabel.text, float.PositiveInfinity, float.PositiveInfinity).x) + LabelSlack, room);
                 float textHeight = Mathf.Ceil(_giftLabel.GetPreferredValues(_giftLabel.text, width, float.PositiveInfinity).y);
                 label.sizeDelta = new Vector2(width, textHeight);
                 _gift.sizeDelta = new Vector2(left + width, _gift.sizeDelta.y);
-                y = PlaceRow(_gift, y, Mathf.Max(_giftIcon.rectTransform.sizeDelta.y, textHeight), gap);
+                y = PlaceRow(_gift, y, hasIcon ? Mathf.Max(_giftIcon.rectTransform.sizeDelta.y, textHeight) : textHeight, gap);
             }
 
             y = PlaceRow(_hint, y, _hint.sizeDelta.y, gap);

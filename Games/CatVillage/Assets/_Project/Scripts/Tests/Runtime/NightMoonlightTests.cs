@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
@@ -18,6 +19,7 @@ namespace CatGames.CatVillage.Tests
     /// 정산 때의 밤 (M10h S8c): 방에 푸른색을 곱하고 침대 곁을 달빛으로 남긴다 (NightBackdrop, SH_NightBackdrop).
     /// 달빛이 화면 셋 × 두 손 × 집 둘에서 침대 칸에 놓이는지, 그려진 색이 곱하기이고 걷히는 알파를 따르는지, 침대가 없으면 고른 밤인지,
     /// 카메라가 움직이면 따라가는지, 에셋의 머티리얼이 실행 중에 바뀌지 않는지, 매 프레임의 갱신이 할당하지 않는지 본다.
+    /// 밤의 꾸밈이 실패해도 (머티리얼이 없다, 카메라가 없다) 날이 넘어가고 정산이 뜨는지도 본다 (M10h S8d).
     /// </summary>
     public sealed class NightMoonlightTests : SceneTestBase
     {
@@ -38,6 +40,9 @@ namespace CatGames.CatVillage.Tests
         // 카메라를 옆으로 미는 거리 (칸) 와 할당을 재며 한 번에 미는 거리.
         private const float CameraPush = 1.5f;
         private const float CameraNudge = 0.01f;
+
+        // 꾸밈이 실패한 채 넘기는 "그동안" 의 날 수.
+        private const int AwayDays = 2;
 
         private readonly Vector2Int _wakeCell = new Vector2Int(1, 4);
         private readonly Vector2Int _elsewhere = new Vector2Int(5, 3);
@@ -251,6 +256,89 @@ namespace CatGames.CatVillage.Tests
             Night.Show();
             Assert.AreSame(used, tint.material, "밤마다 머티리얼을 새로 만든다");
             Night.Hide();
+        }
+
+        // ------------------------------------------------------------------ 밤의 꾸밈이 날 넘김을 막지 않는다 (M10h S8d)
+
+        [UnityTest]
+        public IEnumerator Night_MaterialMissing_StillTurnsTheDayAndShowsTheSummary_AndTheNextNightIsWhole([Values(false, true)] bool isAway)
+        {
+            // 밤은 날을 넘기기 전에 덮인다. 그 준비가 던지면 날 넘김과 저장, 정산이 함께 막혔다: 기록하고 밤 그림 없이 간다.
+            yield return LoadHome(true, _wakeCell, null);
+            FieldInfo field = typeof(NightBackdrop).GetField("_material", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "NightBackdrop._material 이 없다");
+            var asset = (Material)field.GetValue(Night);
+            field.SetValue(Night, null);
+            var tint = Night.GetComponent<Image>();
+            int day = Cycle.Day;
+
+            LogAssert.Expect(LogType.Exception, new Regex("Exception"));
+            if (isAway)
+            {
+                Assert.IsTrue(Cycle.SkipAhead(AwayDays, true), "그동안의 흐름이 시작되지 않았다");
+            }
+            else
+            {
+                RequestSleep(true);
+            }
+
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "밤의 꾸밈이 실패한 밤의 정산 판이 뜸");
+            yield return null;
+            Assert.AreEqual(day + (isAway ? AwayDays : 1), Cycle.Day, "밤의 꾸밈이 실패했다고 날이 넘어가지 않았다");
+            Assert.IsTrue(Night.IsShown, "밤이 켜지지 않았다 (아래의 조작을 막지 않는다)");
+            Assert.AreEqual(0f, Night.HudAlpha, "HUD 가 켜진 채다");
+            Assert.IsFalse(Night.HasMoonlight, "밤 그림이 없는데 달빛이 있다");
+            Assert.AreEqual(0f, tint.color.a, "꾸미지 못한 밤의 그림이 방을 덮는다");
+            Assert.IsTrue(tint.enabled && tint.raycastTarget, "꾸미지 못한 밤이 아래의 누름을 막지 않는다");
+            yield return DismissSummary();
+            AssertNightIsOver();
+
+            // 머티리얼이 돌아온 다음 밤은 처음부터 준비한다: 반쯤 된 준비가 남아 건너뛰지 않는다.
+            field.SetValue(Night, asset);
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "다음 밤의 정산 판이 뜸");
+            yield return null;
+            Assert.AreNotSame(asset, tint.material, "다음 밤이 복사본을 만들지 않았다");
+            Assert.AreSame(asset.shader, tint.material.shader, "다음 밤의 그림이 밤의 셰이더가 아니다");
+            Assert.AreEqual(Color.white, tint.color, "다음 밤의 그림이 투명한 채다");
+            Assert.IsTrue(Night.HasMoonlight, "다음 밤에 달빛이 없다");
+            Assert.AreEqual(1f, NightMaterial().GetFloat(MoonLightProperty), "다음 밤의 복사본에 달빛이 없다");
+            yield return DismissSummary();
+            AssertNightIsOver();
+        }
+
+        [UnityTest]
+        public IEnumerator Night_CameraMissing_IsEvenAndStillShowsTheSummary_AndTheNextNightIsLit()
+        {
+            // 달빛은 정산을 띄우는 길 위에서 겨눈다. 겨누지 못해도 고른 밤으로 정산은 뜬다.
+            yield return LoadHome(true, _wakeCell, null);
+            FieldInfo field = typeof(NightBackdrop).GetField("_camera", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "NightBackdrop._camera 가 없다");
+            var camera = (Camera)field.GetValue(Night);
+            Assert.IsTrue(camera != null, "전제: 밤이 카메라를 안다");
+            field.SetValue(Night, null);
+            var tint = Night.GetComponent<Image>();
+            int day = Cycle.Day;
+
+            LogAssert.Expect(LogType.Exception, new Regex("Exception"));
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "달빛을 겨누지 못한 밤의 정산 판이 뜸");
+            yield return null;
+            Assert.AreEqual(day + 1, Cycle.Day);
+            Assert.IsTrue(Night.IsShown, "전제: 밤이 덮였다");
+            Assert.AreEqual(Color.white, tint.color, "달빛만 없을 뿐 밤은 덮여야 한다");
+            Assert.IsFalse(Night.HasMoonlight, "겨누지 못했는데 달빛이 있다");
+            Assert.AreEqual(0f, NightMaterial().GetFloat(MoonLightProperty), "겨누지 못한 달빛이 켜져 있다");
+            yield return DismissSummary();
+            AssertNightIsOver();
+
+            field.SetValue(Night, camera);
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "다음 밤의 정산 판이 뜸");
+            yield return null;
+            Assert.IsTrue(Night.HasMoonlight, "카메라가 돌아온 밤에 달빛이 없다");
+            Assert.AreEqual(1f, NightMaterial().GetFloat(MoonLightProperty), "카메라가 돌아온 밤의 달빛이 꺼져 있다");
+            yield return DismissSummary();
         }
 
         [UnityTest]

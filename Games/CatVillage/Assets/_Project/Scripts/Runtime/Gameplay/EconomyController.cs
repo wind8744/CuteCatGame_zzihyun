@@ -357,10 +357,15 @@ namespace CatGames.CatVillage.Gameplay
 
         // 고른 칸일 때만 상자가 받는 것: 씨앗과 가구. 도구는 받지 않는다.
         // 팔아서 0 인 것도 받지 않는다 (M10h S8): 하나뿐인 집들이 깔개와 축제·트로피 가구가 값 없이 사라진다. 묻지도 않고, 가득 찬 가방에서 팔 것으로 꼽지도 않는다.
+        // 상자 앞에 선 동안 프레임마다, 가방의 칸마다 불린다 (IsBoxIdle). 정의는 한 번만 찾아 종류와 값을 함께 본다.
         private bool CanSellAt(int slot)
         {
-            return slot != Inventory.NoSelection && (IsKindAt(slot, ItemKind.Seed) || IsKindAt(slot, ItemKind.Furniture))
-                && _catalog.GetSellPrice(_inventory.GetItemId(slot)) > 0;
+            if (slot == Inventory.NoSelection || _inventory.GetCount(slot) < 1 || !_catalog.TryGetItem(_inventory.GetItemId(slot), out ItemDefinition item))
+            {
+                return false;
+            }
+
+            return (item.Kind == ItemKind.Seed || item.Kind == ItemKind.Furniture) && item.SellPrice > 0;
         }
 
         private bool IsKindAt(int slot, ItemKind kind)

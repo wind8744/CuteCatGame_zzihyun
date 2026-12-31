@@ -283,7 +283,10 @@ namespace CatGames.CatVillage.Tests
 
             // 낚시의 한 줄은 스스로 낚으면 말하지 않고 본 것으로 적는다.
             Assert.IsTrue(_guide.HasSeenLine("fishing"), total);
-            CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch", "rearrange" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+            CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+
+            // 다시 집는 법의 한 줄은 이 길에서 만나지 않는다 (M10h S8d): 깬 자리에서 깔개를 놓으면 버튼이 "집기" 가 아니라 그 줄을 말하지 않고,
+            // 안내만 따르는 사람은 그 깔개를 향해 돌아서지 않고 문으로 간다. 버튼과 어긋난 채 뜨는 것보다 낫다고 봤다. 돌아서면 뜨는 것은 WelcomeGiftTests 가 본다.
         }
 
         [UnityTest]
