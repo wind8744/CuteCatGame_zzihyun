@@ -8,6 +8,9 @@ namespace CatGames.CatPool.View
         public static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
         public static Color Hole => new Color32(0x12, 0x0E, 0x10, 0xFF);
 
+        /// <summary>앉을 수 있는 구멍의 속.</summary>
+        public static Color Lit => new Color32(0xFF, 0xF3, 0xCF, 0xFF);
+
         /// <summary>열린 구멍에서 새는 불빛.</summary>
         public static Color Lamp => new Color32(0xFF, 0xE2, 0x7A, 0xFF);
         public static Color Line => new Color32(0xFF, 0xFF, 0xFF, 0xFF);

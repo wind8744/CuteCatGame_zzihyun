@@ -2,7 +2,7 @@
 
   python pool_build.py
 
-  pool_table.py  당구대, 쥐구멍과 마개, 구멍의 앞 테, 방석   pool_balls.py  공 아홉과 흰 공
+  pool_table.py  당구대, 쥐구멍과 마개, 구멍의 앞 테, 목걸이, 방석   pool_balls.py  공 아홉과 흰 공
   pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창턱, 마루, 칠판, 띠, 초크
 
 나오는 곳: Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 이 폴더의 PoolArt.json (들여오기 표).
@@ -163,6 +163,15 @@ def arcs(d, size, far, count, share, color, width):
             d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), color)
 
 
+def ghost_ring(size=256):
+    """흰 공이 가서 닿을 자리. 가는 흰 고리의 안팎에 먹선이 있어 흰 공 위에서도 보인다."""
+    im, d = canvas(size)
+    for inset, color, width in ((2, INK, 26), (8, WHITE, 14)):
+        edge = inset * SMOOTH
+        d.ellipse((edge, edge, im.width - 1 - edge, im.height - 1 - edge), None, color, width * SMOOTH)
+    return done(im, size)
+
+
 def dash_ring(size=256):
     """끊긴 고리: 아직 거기 없는 것 (앉아 볼 자리, 떠난 자리, 공이 설 자리)."""
     im, d = canvas(size)
@@ -244,6 +253,7 @@ SPRITES = [
     shape("SPR_Shape_PawPrint", 128, paw_print),
     shape("SPR_Shape_Star", 96, star),
     shape("SPR_Shape_RingInk", 256, ring_ink),
+    shape("SPR_Shape_GhostRing", 256, ghost_ring),
     shape("SPR_Shape_DashRing", 256, dash_ring),
     shape("SPR_Shape_AimRing", 256, aim_ring),
     shape("SPR_Shape_Rays", 256, rays),

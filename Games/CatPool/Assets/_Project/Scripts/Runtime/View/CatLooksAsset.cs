@@ -35,6 +35,7 @@ namespace CatGames.CatPool.View
             [SerializeField] private Sprite _leg;
             [SerializeField] private Sprite _palm;
             [SerializeField] private Sprite _tail;
+            [SerializeField] private Sprite _collar;
             [SerializeField] private Color _tint = Color.white;
             [SerializeField] private bool _isFlipped;
             [SerializeField] private CatHead _calm;
@@ -55,8 +56,11 @@ namespace CatGames.CatPool.View
             /// <summary>젤리가 보이는 발바닥. 지름이 1 이다.</summary>
             public Sprite Palm => _palm;
 
-            /// <summary>난간 밖에 늘어진 꼬리. 피벗이 뿌리고 끝이 왼쪽으로 말린다.</summary>
+            /// <summary>꼬리. 피벗이 뿌리고 아래로 뻗어 끝이 왼쪽으로 말린다. 뒤집어 세워 쓴다.</summary>
             public Sprite Tail => _tail;
+
+            /// <summary>목의 폭에 맞는 목걸이의 띠. 편의 색을 입힌다.</summary>
+            public Sprite Collar => _collar;
             public Color Tint => _tint;
             public bool IsFlipped => _isFlipped;
 

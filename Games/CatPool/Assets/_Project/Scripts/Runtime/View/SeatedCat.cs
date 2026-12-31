@@ -5,15 +5,18 @@ using CatGames.Cats;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 구멍에 앉은 고양이 하나: 구멍의 앞 테가 아랫몸을 가린 윗몸, 편의 표시, 난간 밖의 꼬리, 뻗는 앞발.
-    /// 고개를 빼고, 기울이고, 구멍 속으로 내려간다. 그림의 크기는 바꾸지 않는다: 내려간 만큼 테가 가린다.
+    /// 구멍에 앉은 고양이 하나: 구멍에서 나온 윗몸, 편의 색 목걸이와 편의 모양 방울, 몸 뒤의 꼬리, 뻗는 앞발. 목걸이와 방울은 몸과 함께 움직인다.
+    /// 고개를 빼고, 기울이고, 구멍 속으로 내려간다. 그림의 크기는 바꾸지 않는다: 내려가는 동안만 구멍의 앞 테가 서서 가린다.
     /// </summary>
     internal sealed class SeatedCat
     {
-        private const float BadgeSize = 0.062f;
+        private const float BellSize = 0.044f;
+        private const float BellDrop = 0.017f;
+
+        // 비운 구멍의 한가운데에 남는 편의 표시
+        private const float AwaySize = 0.062f;
         private const float LegUnit = 0.26f;
         private const float WaitingAlpha = 0.6f;
-        private const float GhostLip = 0.35f;
         private const float BobHeight = 0.004f;
         private const float BobsPerSecond = 1.1f;
         private const float LeanDegrees = 5f;
@@ -28,6 +31,7 @@ namespace CatGames.CatPool.View
         private readonly PoolTable _table;
         private readonly SpriteRenderer _body;
         private readonly SpriteMask _window;
+        private readonly SpriteRenderer _collar;
         private readonly SpriteRenderer _lip;
         private readonly SpriteRenderer _badge;
         private readonly SpriteRenderer _tail;
@@ -58,14 +62,16 @@ namespace CatGames.CatPool.View
             _scale = look.SeatScale;
             _height = look.Calm.Height * _scale;
             Width = look.Calm.Half * 2f * _scale;
-            int order = ViewOrder.Cat + side;
+            int order = ViewOrder.Cat + side * ViewOrder.CatLayers;
             _body = pen.Add("Cat" + side, _calm, order, look.Tint);
             _body.flipX = look.IsFlipped;
             _body.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
             _window = pen.AddMask("CatWindow" + side, shapes.Square, order);
-            _lip = pen.Add("Lip" + side, art.Lip, ViewOrder.Badge, PoolPalette.Of(side));
-            _badge = pen.Add("Badge" + side, shapes.MarkOf(side), ViewOrder.BadgeMark, PoolPalette.Of(side));
+            _collar = pen.Add("Collar" + side, look.Collar, order + 1, PoolPalette.Of(side));
+            _badge = pen.Add("Badge" + side, shapes.MarkOf(side), order + 2, PoolPalette.Of(side));
+            _lip = pen.Add("Lip" + side, art.Lip, ViewOrder.Lip, PoolPalette.Of(side));
             _tail = pen.Add("Tail" + side, look.Tail, ViewOrder.Tail, look.Tint);
+            _tail.flipY = true;
             _leg = pen.AddPanel("Leg" + side, look.Leg, ViewOrder.Arm, look.Tint);
             _waitingLeg = pen.AddPanel("WaitingLeg" + side, look.Leg, ViewOrder.WaitingLeg, look.Tint);
             SpritePen.Fade(_waitingLeg, WaitingAlpha);
@@ -77,7 +83,7 @@ namespace CatGames.CatPool.View
         public Sprite Face => _calm;
         public float Scale => _scale;
 
-        /// <summary>수염까지의 폭과 앞 테 위의 키 (당구대의 단위).</summary>
+        /// <summary>수염까지의 폭과 잘린 줄 위의 키 (당구대의 단위).</summary>
         public float Width { get; }
         public float Height => _height;
 
@@ -117,8 +123,8 @@ namespace CatGames.CatPool.View
 
         /// <param name="seat">앉은 구멍.</param>
         /// <param name="isBusy">제 차례라 들썩인다.</param>
-        /// <param name="isAway">흰 공 뒤로 뛰어나갔다. 앞 테와 표시는 그대로 남아 막힌 구멍임을 말한다.</param>
-        /// <param name="alpha">자리를 고르며 미리 앉혀 본 것이면 옅고, 앞 테와 편의 표시도 함께 옅다.</param>
+        /// <param name="isAway">흰 공 뒤로 뛰어나갔다. 편의 표시가 구멍의 한가운데에 남아 막힌 구멍임을 말한다.</param>
+        /// <param name="alpha">자리를 고르며 미리 앉혀 본 것이면 옅고, 방울이 없다.</param>
         public void Draw(int seat, bool isBusy, bool isAway, in CatGaze gaze, float alpha, float seconds, float hopSeconds)
         {
             _clock += seconds;
@@ -136,15 +142,19 @@ namespace CatGames.CatPool.View
             float down = _height * Mathf.Max(1f - Mathf.Abs(_hop * 2f - 1f), Mathf.SmoothStep(0f, 1f - EarsShare, _sunk));
             float bob = isBusy || isGlad ? BobHeight * (1f + Mathf.Sin(_clock * BobsPerSecond * 2f * Mathf.PI)) : 0f;
             SpritePen.Show(_body, !isAway);
-            SpritePen.Put(_body, foot + Vector2.up * (_crane * SeatSpot.Crane + bob - down), _scale);
-            _body.transform.localRotation = Quaternion.Euler(0f, 0f, _lean);
+            Vector2 neck = foot + Vector2.up * (_crane * SeatSpot.Crane + bob - down);
+            Quaternion lean = Quaternion.Euler(0f, 0f, _lean);
+            SpritePen.Put(_body, neck, _scale);
+            _body.transform.localRotation = lean;
             SpritePen.Fade(_body, alpha);
-            SpritePen.Cover(_window, SeatSpot.Window(_table, _shownSeat, _height));
+            DrawCollar(neck, lean, isAway, down > 0f, alpha);
 
+            // 고개를 빼면 창의 밑도 따라 올라간다: 목걸이 밑으로 아랫몸이 비치지 않게
+            Rect window = SeatSpot.Window(_table, _shownSeat, _height);
+            window.yMin += Mathf.Max(0f, neck.y - foot.y);
+            SpritePen.Cover(_window, window);
+            SpritePen.Show(_lip, down > 0f && !isAway);
             SpritePen.Put(_lip, foot);
-            SpritePen.Put(_badge, SeatSpot.Badge(_table, _shownSeat, _height), BadgeSize);
-            SpritePen.Fade(_lip, alpha < 1f ? GhostLip : 1f);
-            SpritePen.Show(_badge, alpha >= 1f);
             DrawTail(foot, isBusy, isAway || alpha < 1f || down > 0f, seconds);
         }
 
@@ -190,11 +200,25 @@ namespace CatGames.CatPool.View
             _crane = Mathf.Lerp(_crane, gaze.Crane, share);
         }
 
-        // 꼬리는 난간의 바깥에 늘어진다. 바깥이 없는 쥐구멍에는 없다.
+        // 내려가는 동안에는 같은 색의 앞 테가 그 자리를 대신한다
+        private void DrawCollar(Vector2 neck, Quaternion lean, bool isAway, bool isDown, float alpha)
+        {
+            SpritePen.Show(_collar, !isAway && !isDown);
+            SpritePen.Put(_collar, neck);
+            _collar.transform.localRotation = lean;
+            SpritePen.Fade(_collar, alpha);
+            SpritePen.Show(_badge, alpha >= 1f && (isAway || !isDown));
+            if (isAway) SpritePen.Put(_badge, Hole(), AwaySize);
+            else SpritePen.Put(_badge, neck + (Vector2)(lean * Vector2.down) * BellDrop, BellSize);
+            _badge.transform.localRotation = isAway ? Quaternion.identity : lean;
+        }
+
+        // 꼬리는 몸 뒤에서 바깥쪽 귀 곁으로 올라온다. 바깥이 없는 쥐구멍에는 없다.
         private void DrawTail(Vector2 foot, bool isBusy, bool isHidden, float seconds)
         {
-            const float Aside = 0.062f;
-            const float Up = 0.016f;
+            const float Aside = 0.05f;
+            const float Up = 0.035f;
+            const float Tilt = 16f;
             const float Degrees = 11f;
             const float Calm = 0.35f;
             const float SwingsPerSecond = 1.2f;
@@ -208,7 +232,7 @@ namespace CatGames.CatPool.View
 
             // 끝이 안쪽으로 말리고 안쪽으로만 살랑인다: 바깥은 화면의 끝이다
             float swing = (0.5f + 0.5f * Mathf.Sin(_wag * 2f * Mathf.PI)) * (isBusy ? Degrees : Degrees * Calm);
-            _tail.transform.localRotation = Quaternion.Euler(0f, 0f, -outward * swing);
+            _tail.transform.localRotation = Quaternion.Euler(0f, 0f, -outward * (Tilt - swing));
         }
 
         private Vector2 Hole()

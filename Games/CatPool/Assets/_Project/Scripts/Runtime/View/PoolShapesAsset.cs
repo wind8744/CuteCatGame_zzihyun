@@ -18,6 +18,7 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite _star;
         [SerializeField] private Sprite _plate;
         [SerializeField] private Sprite _ringInk;
+        [SerializeField] private Sprite _ghostRing;
         [SerializeField] private Sprite _dashRing;
         [SerializeField] private Sprite _aimRing;
         [SerializeField] private Sprite _rays;
@@ -47,6 +48,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>먹선이 있는 고리: 앞발이 떨어뜨릴 공.</summary>
         public Sprite RingInk => _ringInk;
+
+        /// <summary>안팎에 먹선이 있는 가는 고리: 흰 공이 가서 닿을 자리. 흰 공 위에서도 보인다.</summary>
+        public Sprite GhostRing => _ghostRing;
 
         /// <summary>끊긴 고리: 아직 거기 없는 것 (앉아 볼 자리, 떠난 자리, 공이 설 자리).</summary>
         public Sprite DashRing => _dashRing;

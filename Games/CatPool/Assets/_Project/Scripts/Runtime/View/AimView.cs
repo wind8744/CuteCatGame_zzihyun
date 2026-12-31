@@ -13,9 +13,6 @@ namespace CatGames.CatPool.View
         private const float CueWidth = 0.009f;
         private const float ObjectWidth = 0.016f;
         private const float ArrowSize = 0.045f;
-        private const float CuePawGap = 0.05f;
-        private const float CuePawPull = 0.11f;
-        private const float LegLength = 0.17f;
         private const float LegUnit = 0.24f;
         private const float CuffWidth = 0.03f;
         private const float CuffLength = 0.06f;
@@ -43,19 +40,16 @@ namespace CatGames.CatPool.View
             _cueAfter = pen.Add("CueAfter", shapes.Square, ViewOrder.Line, PoolPalette.Line);
             _objectLine = pen.Add("ObjectLine", shapes.Square, ViewOrder.Line, PoolPalette.Line);
             _objectArrow = pen.Add("ObjectArrow", shapes.Chevron, ViewOrder.Arrow, PoolPalette.Line);
-            _ghost = pen.Add("Ghost", shapes.Ring, ViewOrder.Ghost, PoolPalette.Line);
+            _ghost = pen.Add("Ghost", shapes.GhostRing, ViewOrder.Ghost, PoolPalette.Line);
             _leg = pen.AddPanel("CueLeg", mine.Leg, ViewOrder.CueLeg, mine.Tint);
             _cuff = pen.AddPanel("CueCuff", shapes.Arm, ViewOrder.CueCuff, PoolPalette.Of(MatchPlay.Me));
             _bar = pen.AddPanel("Bar", shapes.Arm, ViewOrder.Arrow, Color.white);
         }
 
-        /// <summary>흰 공을 치는 앞다리의 뿌리: 고양이가 서는 데.</summary>
-        public static Vector2 LegRoot(PoolTable table, Vector2 cue, Vector2 toward, float power) => TipAt(table, cue, toward, power, out float length) - toward * length;
-
-        /// <param name="power">지금 당긴 세기 0–1.</param>
         /// <param name="isPulling">띠를 당기고 있다.</param>
+        /// <param name="stance">치러 나온 고양이의 앞다리.</param>
         /// <param name="isCatThere">고양이가 흰 공 뒤에 닿았다. 뛰어오는 동안 다리만 먼저 서 있지 않는다.</param>
-        public void Draw(MatchPlay play, float power, bool isPulling, bool isCatThere)
+        public void Draw(MatchPlay play, bool isPulling, in CueStance stance, bool isCatThere)
         {
             DrawLine(play);
             bool isRival = play.Stage == PlayStage.RivalAim;
@@ -64,40 +58,16 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_cuff, isShown);
             if (!isShown) return;
 
-            const float RivalPull = 0.5f;
-            BallSet balls = play.Match.Balls;
-            var cue = new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue));
-            var toward = new Vector2((float)play.AimX, (float)play.AimY);
-            Vector2 tip = TipAt(_setup.Table, cue, toward, isRival ? RivalPull : power, out float length);
-            SpritePen.PutLeg(_leg, tip, toward, length, LegUnit * length / LegLength);
+            float share = stance.Length / CueStance.FullLeg;
+            SpritePen.PutLeg(_leg, stance.Tip, stance.Way, stance.Length, LegUnit * share);
             CatLooksAsset.Look look = isRival ? _rival : _mine;
             if (_leg.sprite != look.Leg) _leg.sprite = look.Leg;
             _leg.color = look.Tint;
 
             // 다리 끝의 띠가 누구의 앞발인지 말한다
-            SpritePen.Resize(_cuff, tip - toward * (length - CuffWidth * 0.5f), new Vector2(CuffWidth, CuffLength * length / LegLength), CuffWidth);
-            SpritePen.Turn(_cuff, toward);
+            SpritePen.Resize(_cuff, stance.Root + stance.Way * (CuffWidth * 0.5f), new Vector2(CuffWidth, CuffLength * share), CuffWidth);
+            SpritePen.Turn(_cuff, stance.Way);
             _cuff.color = PoolPalette.Of(isRival ? MatchPlay.Rival : MatchPlay.Me);
-        }
-
-        // 흰 공이 난간에 붙어 뒤가 좁으면 덜 물러나고 앞다리를 통째로 작게 그린다: 화면 밖으로 잘리지 않는다
-        private static Vector2 TipAt(PoolTable table, Vector2 cue, Vector2 toward, float power, out float length)
-        {
-            const float Outside = 0.105f;
-            const float LeastShare = 0.55f;
-            float room = Mathf.Min(
-                RoomBehind(cue.x, toward.x, (float)table.Width, Outside),
-                RoomBehind(cue.y, toward.y, (float)table.Length, Outside)) - CuePawGap;
-            float pull = Mathf.Clamp(room - LegLength * LeastShare, 0f, CuePawPull * power);
-            length = Mathf.Clamp(room - pull, LegLength * LeastShare * 0.5f, LegLength);
-            return cue - toward * (CuePawGap + pull);
-        }
-
-        private static float RoomBehind(float at, float toward, float size, float outside)
-        {
-            const float Still = 1e-3f;
-            if (Mathf.Abs(toward) < Still) return float.PositiveInfinity;
-            return toward > 0f ? (at + outside) / toward : (at - size - outside) / toward;
         }
 
         private void DrawLine(MatchPlay play)

@@ -24,27 +24,30 @@ namespace CatGames.CatPool.View
         private readonly PrintView _prints;
         private readonly CatLooksAsset.Look _look;
         private readonly SpriteRenderer _body;
+        private readonly float _otherHeight;
         private readonly int _side;
         private float _out;
         private float _clock;
         private float _back = RunSeconds;
         private bool _isReturning;
-        private Vector2 _spot;
-        private Vector2 _toward;
         private Vector2 _stepped;
 
-        public CueCat(SpritePen pen, MatchSetup setup, PrintView prints, CatLooksAsset.Look look, int side)
+        public CueCat(SpritePen pen, MatchSetup setup, PrintView prints, CatLooksAsset.Look look, CatLooksAsset.Look other, int side)
         {
             _setup = setup;
             _prints = prints;
             _look = look;
             _side = side;
+            _otherHeight = other.Calm.Height * other.SeatScale;
             _body = pen.Add("CueCat" + side, null, ViewOrder.CueCat, look.Tint);
             SpritePen.Show(_body, false);
         }
 
         /// <summary>구멍을 비웠다.</summary>
         public bool IsOut => _out > 0f;
+
+        /// <summary>서 있는 데와 뻗은 앞다리.</summary>
+        public CueStance Stance { get; private set; }
 
         /// <summary>흰 공 뒤에 닿았다.</summary>
         public bool IsThere => _out >= 1f;
@@ -53,8 +56,13 @@ namespace CatGames.CatPool.View
         public void Strike(MatchPlay play, Vector2 cue)
         {
             const float Quick = 0.5f;
-            if (_out <= 0f) _stepped = HoleOf(play);
-            if (_out < 1f) Stand(cue, new Vector2((float)play.AimX, (float)play.AimY), Quick);
+            if (_out <= 0f) SetOut(play);
+            if (_out < 1f)
+            {
+                Stand(play, cue, Quick);
+                Walk(Stance.Body);
+            }
+
             _out = 1f;
             _isReturning = true;
             _back = RunSeconds;
@@ -78,10 +86,10 @@ namespace CatGames.CatPool.View
             bool isWanted = isRival ? play.Stage == PlayStage.RivalAim : play.Stage == PlayStage.Aim && isPulling;
             if (isWanted)
             {
-                if (_out <= 0f) _stepped = HoleOf(play);
+                if (_out <= 0f) SetOut(play);
                 _isReturning = false;
                 BallSet balls = play.Match.Balls;
-                Stand(new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue)), new Vector2((float)play.AimX, (float)play.AimY), isRival ? RivalPower : power);
+                Stand(play, new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue)), isRival ? RivalPower : power);
                 _out = Mathf.Min(1f, _out + seconds / RunSeconds);
             }
             else if (_isReturning)
@@ -98,22 +106,24 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_body, IsOut);
             if (!IsOut) return;
             Vector2 hole = HoleOf(play);
-            Vector2 place = Vector2.Lerp(hole, _spot, _out);
+            Vector2 place = Vector2.Lerp(hole, Stance.Body, _out);
             if (_out >= 1f) DrawAtBall(place, isWanted, isRival ? RivalPower : power);
-            else DrawRun(place, isWanted ? _spot - hole : hole - _spot);
-            Step(place);
+            else DrawRun(place, isWanted ? Stance.Body - hole : hole - Stance.Body);
+
+            // 돌아가는 길에는 남기지 않는다: 길마다 두 줄이 되면 겨눔선 밑이 어지럽다
+            if (isWanted) Walk(place);
         }
 
-        // 흰 공의 뒤, 뻗은 앞다리의 뿌리. 화면 밖으로는 물러나지 않는다.
-        private void Stand(Vector2 cue, Vector2 toward, float power)
+        private void SetOut(MatchPlay play)
         {
-            const float Behind = 0.045f;
-            const float End = 0.05f;
-            _toward = toward;
-            Vector2 spot = AimView.LegRoot(_setup.Table, cue, toward, power) - toward * Behind;
-            _spot = new Vector2(
-                spot.x,
-                Mathf.Clamp(spot.y, -End, (float)_setup.Table.Length + End));
+            _stepped = HoleOf(play);
+            _prints.Begin(_side);
+        }
+
+        private void Stand(MatchPlay play, Vector2 cue, float power)
+        {
+            Rect other = SeatSpot.Body(_setup.Table, play.Match.SeatOf(1 - _side), _otherHeight);
+            Stance = CueStance.Find(_setup.Table, cue, new Vector2((float)play.AimX, (float)play.AimY), power, other);
         }
 
         private void DrawAtBall(Vector2 place, bool isAiming, float power)
@@ -122,12 +132,12 @@ namespace CatGames.CatPool.View
             const float MoreDegrees = 7f;
             const float LeastSwings = 2f;
             const float MoreSwings = 3f;
-            bool isBack = IsBack(_toward);
+            bool isBack = IsBack(Stance.Way);
             Sprite sprite = !isAiming
                 ? _look.Actions.GetSprite(isBack ? CatActionPose.ShoveBack : CatActionPose.ShoveSide)
                 : isBack ? _look.RunBack.GetSprite(CatRunBackStep.Left) : _look.Actions.GetSprite(CatActionPose.RunSideB);
             float wiggle = isAiming ? (LeastDegrees + MoreDegrees * power) * Mathf.Sin(_clock * 2f * Mathf.PI * (LeastSwings + MoreSwings * power)) : 0f;
-            Put(sprite, place, !isBack && _toward.x < 0f, wiggle);
+            Put(sprite, place, !isBack && Stance.Way.x < 0f, wiggle);
         }
 
         private void DrawRun(Vector2 place, Vector2 way)
@@ -142,9 +152,6 @@ namespace CatGames.CatPool.View
 
         private void Put(Sprite sprite, Vector2 middle, bool isFlipped, float degrees)
         {
-            // 온몸의 폭의 반은 많아야 0.157 이고 난간 밖의 여백은 0.12 다: 이만큼 안쪽에 서면 화면 밖으로 잘리지 않는다
-            const float Inset = 0.04f;
-            middle.x = Mathf.Clamp(middle.x, Inset, (float)_setup.Table.Width - Inset);
             if (_body.sprite != sprite) _body.sprite = sprite;
             _body.flipX = isFlipped;
             SpritePen.Put(_body, middle + Vector2.down * (MiddleHeight * _look.RunScale), _look.RunScale * DotsPerUnit);
@@ -152,7 +159,7 @@ namespace CatGames.CatPool.View
         }
 
         // 뛰는 만큼 발자국을 남긴다. 한 프레임에 여러 걸음을 가도 걸음의 사이는 같다.
-        private void Step(Vector2 place)
+        private void Walk(Vector2 place)
         {
             Vector2 way = place - _stepped;
             float far = way.magnitude;

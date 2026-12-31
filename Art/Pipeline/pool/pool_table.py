@@ -1,4 +1,4 @@
-"""당구대: 나무 난간, 쿠션, 천, 구멍의 가죽, 쥐구멍과 마개, 구멍의 앞 테, 자는 고양이의 방석.
+"""당구대: 나무 난간, 쿠션, 천, 구멍의 가죽, 쥐구멍과 마개, 구멍의 앞 테, 목걸이, 자는 고양이의 방석.
 
 치수는 규칙의 것이다 (허브 §6.1, Editor/Data/Tables). 공이 튕기지 않고 빠지는 데에는 쿠션을 그리지 않는다: 난간에 닿은 공의 중심이
 구멍에서 어귀 안에 드는 마지막 자리가 곧 쿠션의 끝이다. 게임의 검은 원과 불빛은 화면이 그 위에 그린다.
@@ -94,10 +94,19 @@ def mouse_hole():
 
 
 def lip():
-    """구멍의 앞 테. 편의 색을 입힌다. 앉은 고양이의 잘린 데를 덮는다."""
+    """구멍의 앞 테. 편의 색을 입힌다. 구멍 속으로 내려가는 고양이를 가린다."""
     pen = Pen(200, 48, PPU, -0.1, -0.024)
     arc = [(x / 100, 0.005 - 0.009 * (1 - (x / 7.2) ** 2)) for x in [-7.2 + i * 0.36 for i in range(41)]]
     pen.inked(WHITE, 0.0045, ("line", arc, 0.024))
+    return pen.done()
+
+
+def collar(half):
+    """목걸이의 띠. 편의 색을 입힌다. 턱 밑으로 휘어 윗몸의 잘린 데를 덮고, 한가운데에 편의 표시가 방울로 달린다. half 는 목의 폭의 반이다."""
+    pen = Pen(round((half + 0.02) * 2 * PPU), 64, PPU, -half - 0.02, -0.032)
+    steps = 20
+    arc = [(half * i / steps, -0.004 + 0.012 * (i / steps) ** 2) for i in range(-steps, steps + 1)]
+    pen.inked(WHITE, 0.0045, ("line", arc, 0.015))
     return pen.done()
 
 
@@ -115,5 +124,7 @@ SPRITES = [
     {"name": "SPR_Table_Plain", "group": "Table", "pivot": [EDGE / (WIDTH + 2 * EDGE), EDGE / (LENGTH + 2 * EDGE)], "ppu": PPU, "draw": lambda: table(False)},
     {"name": "SPR_Table_MouseHole", "group": "Table", "pivot": [0.5, 0.01 / (EDGE + 0.01)], "ppu": PPU, "draw": mouse_hole},
     {"name": "SPR_Table_Lip", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lip},
+    {"name": "SPR_Table_Collar", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lambda: collar(0.052)},
+    {"name": "SPR_Table_CollarWide", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lambda: collar(0.077)},
     {"name": "SPR_Table_Mat", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": mat},
 ]

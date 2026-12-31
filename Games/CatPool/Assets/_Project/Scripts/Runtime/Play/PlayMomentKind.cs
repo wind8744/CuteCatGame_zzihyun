@@ -37,5 +37,11 @@ namespace CatGames.CatPool.Play
 
         /// <summary>바로 넣었지만 흰 공을 잃어 한 번 더가 없어졌다.</summary>
         AgainLost = 15,
+
+        /// <summary>다 멎었고 흰 공이 떨어졌거나 곧 떨어진다. 잃은 것은 없다: 어차피 끝날 차례였다.</summary>
+        CueSpared = 16,
+
+        /// <summary>바로 넣었지만 한 차례의 샷을 다 써서 차례가 끝났다.</summary>
+        TurnSpent = 17,
     }
 }

@@ -98,42 +98,79 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
         }
 
-        /// <summary>흰 공이 난간에 붙고 뒤가 좁아도 앞다리의 뿌리는 화면 안이다. 여백은 난간 밖으로 0.12 다.</summary>
+        /// <summary>흰 공이 어디에 있고 상대 고양이가 어디에 앉았든, 치러 나온 고양이는 화면 안에 서고 먼 난간을 넘지 않고 앉은 고양이에 포개지지 않는다.</summary>
         [UnityTest]
-        public IEnumerator CueLeg_StaysOnTheScreenEvenAtTheRail()
+        public IEnumerator CueStance_WhereverTheCueIs_KeepsOnTheTableAndOffTheSeatedCat()
         {
             yield return OpenRival("01_Nine");
             PoolTable table = Play.Setup.Table;
             const float Radius = 0.045f;
             const float Margin = 0.12f;
+            const float CatHeight = 0.13f;
             const int Ways = 24;
-            foreach (Vector2 cue in new[] { new Vector2(Radius, 0.5f), new Vector2(1f - Radius, 1f), new Vector2(0.5f, Radius), new Vector2(0.5f, 1.65f - Radius), new Vector2(Radius, Radius) })
+            int all = 0;
+            int crowded = 0;
+            for (int pocket = 0; pocket < table.PocketCount; pocket++)
             {
-                for (int i = 0; i < Ways * 2; i++)
+                Rect other = SeatSpot.Body(table, pocket, CatHeight);
+                foreach (float x in new[] { Radius, 0.25f, 0.5f, 0.75f, 1f - Radius })
                 {
-                    float angle = (i / 2) * 2f * Mathf.PI / Ways;
-                    Vector2 root = AimView.LegRoot(table, cue, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), i % 2);
-                    Assert.That(root.x, Is.InRange(-Margin, 1f + Margin), cue + " " + angle);
-                    Assert.That(root.y, Is.InRange(-Margin, 1.65f + Margin), cue + " " + angle);
+                    foreach (float y in new[] { Radius, 0.3f, 0.6f, 0.9f, 1.3f, 1.65f - Radius })
+                    {
+                        // 구멍이 삼키는 데에는 흰 공이 설 수 없다
+                        var cue = new Vector2(x, y);
+                        if (Enumerable.Range(0, table.PocketCount).Any(i => table.PocketAt(i).IsWithin(x, y, table.PocketAt(i).Radius))) continue;
+                        for (int i = 0; i < Ways * 2; i++)
+                        {
+                            float angle = (i / 2) * 2f * Mathf.PI / Ways;
+                            var toward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                            CueStance stance = CueStance.Find(table, cue, toward, i % 2, other);
+                            string place = pocket + " " + cue + " " + angle;
+                            Assert.That(stance.Root.x, Is.InRange(-Margin, 1f + Margin), place);
+                            Assert.That(stance.Root.y, Is.InRange(-Margin, 1.65f + Margin), place);
+                            Assert.LessOrEqual(stance.Body.y, 1.65f, place + " 창가에 선다");
+                            Assert.Greater(Vector2.Dot(cue - stance.Tip, toward), 0f, place + " 발끝은 흰 공의 뒤다");
+                            all++;
+                            if (CueStance.BodyAt(stance.Body).Overlaps(other))
+                            {
+                                crowded++;
+                                TestContext.WriteLine(place);
+                            }
+                        }
+                    }
                 }
             }
+
+            TestContext.WriteLine($"포개짐 {crowded} / {all}");
+            Assert.AreEqual(0, crowded, "앉은 고양이에 포개진다");
         }
 
         [UnityTest]
-        public IEnumerator Prints_FadeAfterTwentyFourSteps()
+        public IEnumerator Prints_KeepOnlyTheLastRunAndStepBackWhileIDecide()
         {
             yield return OpenRival("01_Nine");
             var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
             var pen = new SpritePen(null, shapes.Material, "PrintTest");
             var prints = new PrintView(pen, shapes, Play.Setup.Table);
-            for (int i = 0; i < 100; i++) prints.Step(i / 50, new Vector2(0.5f, 0.2f + i * 0.01f), Vector2.up);
-            SpriteRenderer[] shown = pen.Root.GetComponentsInChildren<SpriteRenderer>();
-            float full = shown.Max(x => x.color.a);
-            Assert.AreEqual(PrintView.Fresh, shown.Count(x => x.color.a > full - Tolerance));
-            Assert.LessOrEqual(shown.Length, PrintView.Fresh + PrintView.Fading);
+            for (int side = 0; side < PoolMatch.Sides; side++)
+            {
+                prints.Begin(side);
+                for (int i = 0; i < 50; i++) prints.Step(side, new Vector2(0.5f, 0.2f + i * 0.01f), Vector2.up);
+            }
+
+            Assert.AreEqual(PrintView.Most * 2, Shown(pen).Length);
+            prints.Begin(0);
+            for (int i = 0; i < 3; i++) prints.Step(0, new Vector2(0.5f, 0.2f + i * 0.05f), Vector2.up);
+            Assert.AreEqual(PrintView.Most + 3, Shown(pen).Length, "앞의 길은 지워진다");
+            prints.Draw(true, 1f);
+            Assert.AreEqual(PrintView.Quiet, Shown(pen).Max(x => x.color.a), 0.01f);
+            prints.Draw(false, 1f);
+            Assert.AreEqual(PrintView.Loud, Shown(pen).Max(x => x.color.a), 0.01f);
             Assert.AreNotEqual(PoolPalette.ChalkOf(0), PoolPalette.ChalkOf(1));
             UnityEngine.Object.Destroy(pen.Root.gameObject);
         }
+
+        private static SpriteRenderer[] Shown(SpritePen pen) => pen.Root.GetComponentsInChildren<SpriteRenderer>().Where(x => x.enabled).ToArray();
 
         private static bool IsCat(SpriteRenderer renderer)
         {

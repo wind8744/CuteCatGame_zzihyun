@@ -13,7 +13,7 @@ namespace CatGames.CatPool.Editor
     {
         private const string HeroPrefix = "Hero";
 
-        // 난간 밖에 늘어진 꼬리가 따로 있으니 그림 속의 꼬리는 외곽에서 뺀다
+        // 몸 뒤에서 올라오는 꼬리가 따로 있으니 그림 속의 꼬리는 외곽에서 뺀다
         private static readonly Head HeroCalm = new Head(131f, 54f, 62f, 163f, 88f, 40f, 164f, 40f, 169f, 54f, 175f, 70f, 183f, 84f, 184f, 87f, 194f, 88f, 194f, 170f, 66f, 170f, 66f, 60f);
         private static readonly Head HeroGlad = new Head(117f, 90f, 67f, 203f, 50f, 76f, 166f, 76f, 170f, 90f, 184f, 97f, 184f, 206f, 50f, 206f);
         private static readonly Head Mochi = new Head(139f, 60f, 76f, 163f, 68f, 46f, 216f, 46f, 216f, 170f, 60f, 170f, 60f, 70f, 68f, 62f);
@@ -44,6 +44,7 @@ namespace CatGames.CatPool.Editor
                 ("_star", PoolArtBuilder.Shape("Star")),
                 ("_plate", PoolArtBuilder.Shape("Plate")),
                 ("_ringInk", PoolArtBuilder.Shape("RingInk")),
+                ("_ghostRing", PoolArtBuilder.Shape("GhostRing")),
                 ("_dashRing", PoolArtBuilder.Shape("DashRing")),
                 ("_aimRing", PoolArtBuilder.Shape("AimRing")),
                 ("_rays", PoolArtBuilder.Shape("Rays")),
@@ -112,6 +113,9 @@ namespace CatGames.CatPool.Editor
             look.FindPropertyRelative("_leg").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Leg" + paw);
             look.FindPropertyRelative("_palm").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Palm" + paw);
             look.FindPropertyRelative("_tail").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Tail" + paw);
+
+            // 모찌는 목이 없이 퍼진 몸이라 띠가 넓다
+            look.FindPropertyRelative("_collar").objectReferenceValue = PoolArtBuilder.Art("Table", poses == "Mochi" ? "Table_CollarWide" : "Table_Collar");
             look.FindPropertyRelative("_tint").colorValue = Color.white;
             look.FindPropertyRelative("_isFlipped").boolValue = false;
             look.FindPropertyRelative("_seatScale").floatValue = seatScale;

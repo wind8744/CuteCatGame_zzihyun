@@ -80,6 +80,22 @@ MonoBehaviour:
       Tap your cat to stay.'
     m_Metadata:
       m_Items: []
+  - m_Id: 151041768153088
+    m_Localized: In again! A turn is two shots at most.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541696
+    m_Localized: The cue ball scores nothing. It returns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541697
+    m_Localized: Block a hole, or eat a ball on your line.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541698
+    m_Localized: Hold a hole to see their next shot.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

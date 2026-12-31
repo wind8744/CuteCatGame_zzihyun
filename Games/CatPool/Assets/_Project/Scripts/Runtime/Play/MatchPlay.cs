@@ -167,6 +167,7 @@ namespace CatGames.CatPool.Play
                     if (StageTime < Record.Duration) break;
                     Enter(PlayStage.Hush);
                     Tell(new PlayMoment(PlayMomentKind.Hushed, Match.LastShot.Shooter));
+                    if (Match.Phase != MatchPhase.Over && Match.LastShot.CueLoss != CueLoss.None && !Match.LastShot.IsAgainLost) Tell(new PlayMoment(PlayMomentKind.CueSpared, Match.LastShot.Shooter));
                     break;
                 case PlayStage.Hush:
                     if (StageTime < _feel.Hush) break;
@@ -376,6 +377,7 @@ namespace CatGames.CatPool.Play
             }
 
             if (Match.LastShot.IsAgainLost) Tell(new PlayMoment(PlayMomentKind.AgainLost, Match.LastShot.Shooter));
+            else if (Match.LastShot.Direct > 0 && !Match.LastShot.IsAgain) Tell(new PlayMoment(PlayMomentKind.TurnSpent, Match.LastShot.Shooter));
             if (Match.LastShot.CueLoss != CueLoss.None)
             {
                 Tell(new PlayMoment(PlayMomentKind.CueReturned, Match.LastShot.Shooter, BallSet.Cue, BallSet.None, Match.Balls.X(BallSet.Cue), Match.Balls.Y(BallSet.Cue)));

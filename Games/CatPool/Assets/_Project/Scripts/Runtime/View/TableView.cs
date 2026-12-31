@@ -6,16 +6,17 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 당구대: 난간과 천의 그림, 구멍, 열린 쥐구멍. 보통 대의 쥐구멍에는 마개가 꽂혀 있다 (그림에 들어 있다). 열린 구멍은 검고 둘레에 불빛이 샌다. 막힌 구멍은 앉은 편의 색으로 메워진다.
-    /// 자리를 누르고 있으면 그 둘만 말한다: 누른 구멍은 끊긴 고리로 막히고, 떠날 구멍은 빈자리의 자국을 남기며 빛살과 함께 열린다. 나머지 자리는 물러난다.
+    /// 자리를 누르고 있으면 그 둘만 말한다: 누른 구멍은 끊긴 고리로 막히고, 떠날 구멍은 빈자리의 자국을 남기며 빛살과 함께 열린다. 나머지는 다시 검은 구멍이다.
+    /// 자리를 고를 때 고를 수 있는 빈 구멍은 안이 밝아지고 내 고양이가 제 색으로 들어앉아 본다. 고리는 구멍의 테 위에만 선다: 둘레의 쿠션 모서리를 덮지 않는다.
     /// </summary>
     internal sealed class TableView
     {
         private const float GlowSize = 2.1f;
         private const float RimSize = 1.22f;
-        private const float HintSize = 1.5f;
+        private const float HintSize = 1.26f;
+        private const float HintSwell = 0.08f;
+        private const float HeldSize = 1.34f;
         private const float SitterSize = 0.7f;
-        private const float SitterAlpha = 0.5f;
-        private const float QuietHint = 0.25f;
         private const float HeldFill = 0.45f;
         private const float RaysSize = 2f;
         private const float LeftSize = 0.8f;
@@ -37,7 +38,7 @@ namespace CatGames.CatPool.View
         private readonly Vector2[] _pushes;
         private readonly float[] _presses;
 
-        /// <param name="sitter">내 고양이의 앉은 그림. 고를 수 있는 구멍마다 옅게 앉혀 본다.</param>
+        /// <param name="sitter">내 고양이의 앉은 그림. 고를 수 있는 구멍마다 작게 앉혀 본다.</param>
         public TableView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, PoolTable table, SeatedCat sitter, CatLooksAsset.Look look)
         {
             _table = table;
@@ -91,23 +92,21 @@ namespace CatGames.CatPool.View
                 Color color = isOpen ? PoolPalette.Lamp : PoolPalette.Of(i == mine ? MatchPlay.Me : MatchPlay.Rival);
                 SpritePen.Show(_glows[i], isOpen);
                 _rims[i].color = color;
-                _holes[i].color = isOpen ? PoolPalette.Hole : isMoving && i == mine ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
+                _holes[i].color = isOpen ? (isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole) : isMoving && i == mine ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
 
-                // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 옅게 앉아 본다.
-                // 옮겨 볼 자리를 누르고 있으면 그 자리와 떠날 자리는 따로 그린다.
-                bool isChoice = isSeating && play.Match.CanSit(i) && !(isMoving && (i == mine || i == play.Match.SeatOf(MatchPlay.Me)));
+                // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 앉아 본다.
+                // 옮겨 볼 자리를 누르고 있으면 앉은 뒤의 모습 그대로다: 그 자리와 떠날 자리는 따로 그리고 나머지는 그냥 열린 구멍이다.
+                bool isChoice = isSeating && !isMoving && play.Match.CanSit(i);
                 SpritePen.Show(_hints[i], isChoice);
                 SpritePen.Show(_sitters[i], isChoice && isOpen);
                 if (!isChoice) continue;
                 ref readonly Pocket hole = ref _table.PocketAt(i);
                 var place = new Vector2((float)hole.X, (float)hole.Y);
                 float across = (float)hole.Radius * 2f;
-                SpritePen.Put(_hints[i], place, across * (HintSize + 0.2f * pulse));
+                SpritePen.Put(_hints[i], place, across * (HintSize + HintSwell * pulse));
                 Transform cat = _sitters[i].transform;
                 cat.localPosition = place + Vector2.down * (_sitterHeight * 0.5f);
                 cat.localScale = Vector3.one * _sitterScale;
-                SpritePen.Fade(_hints[i], isMoving ? QuietHint : 1f);
-                SpritePen.Fade(_sitters[i], isMoving ? QuietHint : SitterAlpha);
             }
         }
 
@@ -131,7 +130,7 @@ namespace CatGames.CatPool.View
             ref readonly Pocket left = ref _table.PocketAt(play.Match.SeatOf(MatchPlay.Me));
             float across = (float)left.Radius * 2f;
             var from = new Vector2((float)left.X, (float)left.Y);
-            SpritePen.Put(_heldRing, new Vector2((float)held.X, (float)held.Y), across * (HintSize + 0.2f * pulse));
+            SpritePen.Put(_heldRing, new Vector2((float)held.X, (float)held.Y), across * (HeldSize + HintSwell * pulse));
             SpritePen.Put(_leftRing, from, across * LeftSize);
             SpritePen.Fade(_leftRing, LeftAlpha);
             SpritePen.Put(_rays, from, across * (RaysSize + 0.25f * pulse));

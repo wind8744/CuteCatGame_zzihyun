@@ -33,6 +33,14 @@ namespace CatGames.CatPool.Core
         public const string BoardAgain = "board.again";
         public const string BoardAgainLost = "board.again-lost";
 
+        /// <summary>두 번째로 바로 넣고 차례가 끝난 까닭과, 잃은 것 없이 떨어진 흰 공이 어떻게 되는지.</summary>
+        public const string BoardTurnSpent = "board.turn-spent";
+        public const string BoardCueSpared = "board.cue-spared";
+
+        /// <summary>첫 판에서 그 순간이 처음 올 때 한 번만 하는 말.</summary>
+        public const string TipWhySit = "tip.why-sit";
+        public const string TipHoldToSee = "tip.hold-to-see";
+
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
     }

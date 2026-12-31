@@ -88,6 +88,10 @@ namespace CatGames.CatPool.Editor
             TextMeshProUGUI line = AddBoardLine(content);
             TMP_Text again = AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.");
             TMP_Text againLost = AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.");
+            TMP_Text turnSpent = AddBoardNews(content, "BoardTurnSpent", GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.");
+            TMP_Text cueSpared = AddBoardNews(content, "BoardCueSpared", GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.");
+            TMP_Text whySit = AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.");
+            TMP_Text holdToSee = AddBoardNews(content, "TipHoldToSee", GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.");
             TMP_Text seatPrompt = AddSeatPrompt(content);
             Button menu = AddMenuButton(content);
             RectTransform panel = UiSceneKit.CreateFill(content, "HourPanel");
@@ -113,7 +117,7 @@ namespace CatGames.CatPool.Editor
             SceneFields.Fill(tones, ("_table", table));
 
             var picker = new GameObject(nameof(HourPanel)).AddComponent<HourPanel>();
-            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_line", line), ("_again", again), ("_againLost", againLost), ("_seatPrompt", seatPrompt));
+            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_line", line), ("_again", again), ("_againLost", againLost), ("_turnSpent", turnSpent), ("_cueSpared", cueSpared), ("_whySit", whySit), ("_holdToSee", holdToSee), ("_seatPrompt", seatPrompt));
             SceneFields.FillArray(picker, "_rivals", System.Array.ConvertAll(Hours, hour => (Object)PoolArtBuilder.Load<RivalAsset>(PoolPaths.RivalAsset(hour.Rival))));
             SceneFields.FillArray(picker, "_hours", hours);
             SceneFields.FillArray(picker, "_ballSounds", sounds);

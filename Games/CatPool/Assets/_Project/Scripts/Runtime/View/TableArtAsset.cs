@@ -29,7 +29,7 @@ namespace CatGames.CatPool.View
         /// <summary>마개가 빠진 먼 난간의 한가운데. 피벗이 구멍의 중심이고 당구대 위에 꼭 맞는다.</summary>
         public Sprite MouseHole => _mouseHole;
 
-        /// <summary>고양이가 앉은 구멍의 앞 테. 편의 색을 입힌다.</summary>
+        /// <summary>구멍의 앞 테: 고양이가 구멍 속으로 내려가는 동안만 선다. 편의 색을 입힌다.</summary>
         public Sprite Lip => _lip;
 
         /// <summary>자는 고양이의 방석.</summary>

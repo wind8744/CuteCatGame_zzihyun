@@ -30,24 +30,28 @@ namespace CatGames.CatPool.View
         public const int WaitingLeg = 9;
         public const int Tail = 9;
 
-        /// <summary>앉은 고양이. 상대는 하나 위다: 저마다의 구멍 테가 저만 가린다.</summary>
+        /// <summary>앉은 고양이의 몸, 목걸이, 방울의 세 겹. 상대는 그 위의 세 겹이다: 저마다의 창이 제 몸만 자른다.</summary>
         public const int Cat = 10;
-        public const int Badge = 12;
-        public const int BadgeMark = 13;
+        public const int CatLayers = 3;
+
+        /// <summary>구멍의 앞 테: 내려가는 고양이를 가린다.</summary>
+        public const int Lip = 16;
 
         /// <summary>흰 공 뒤로 뛰어나온 고양이.</summary>
-        public const int CueCat = 14;
+        public const int CueCat = 17;
 
         /// <summary>상대의 눈길과 흰 공을 치는 앞다리. 공보다 뒤라 공을 덮지 않는다.</summary>
-        public const int CueLeg = 15;
-        public const int CueCuff = 16;
-        public const int Look = 18;
-        public const int Line = 20;
-        public const int Ghost = 21;
+        public const int CueLeg = 18;
+        public const int CueCuff = 19;
+        public const int Look = 20;
+        public const int Line = 21;
         public const int Falling = 24;
         public const int BallShadow = 25;
         public const int DropRing = 26;
         public const int Ball = 27;
+
+        /// <summary>흰 공이 가서 닿을 자리. 흰 공 바로 곁이면 공에 겹치므로 공보다 앞이다.</summary>
+        public const int Ghost = 28;
 
         /// <summary>맞은 공이 가는 쪽. 짧을 때도, 앞이 다른 공에 막혔을 때도 보여야 한다.</summary>
         public const int Arrow = 29;

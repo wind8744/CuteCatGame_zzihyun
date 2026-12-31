@@ -27,6 +27,10 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.BoardRivalFirst, "지난 판은 내가 이겼다. 상대가 먼저 친다.", "I won the last game, so they go first."),
                 Line(GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.", "Straight in! One more shot."),
                 Line(GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.", "The cue ball fell too, so no extra shot."),
+                Line(GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.", "In again! A turn is two shots at most."),
+                Line(GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.", "The cue ball scores nothing. It returns."),
+                Line(GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.", "Block a hole, or eat a ball on your line."),
+                Line(GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
                 Line(GameText.SeatPrompt, "앉을 구멍을 누르자.\n내 고양이를 누르면 그대로 있는다.", "Tap a hole to sit in it.\nTap your cat to stay."),
             };
         }

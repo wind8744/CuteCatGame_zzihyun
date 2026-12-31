@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 자세 그림 한 장에서 구멍 밖으로 나오는 윗몸의 자리 (그림의 픽셀, 왼아래에서). 외곽은 그림 속의 꼬리를 뺀다: 꼬리는 난간 밖에 따로 있다.
+    /// 자세 그림 한 장에서 구멍 밖으로 나오는 윗몸의 자리 (그림의 픽셀, 왼아래에서). 외곽은 그림 속의 꼬리를 뺀다: 꼬리는 따로 그린다.
     /// </summary>
     [Serializable]
     public sealed class CatHead

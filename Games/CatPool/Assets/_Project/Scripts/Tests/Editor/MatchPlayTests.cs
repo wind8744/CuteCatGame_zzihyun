@@ -171,6 +171,8 @@ namespace CatGames.CatPool.Tests.Editor
         {
             int agains = 0;
             int losses = 0;
+            int spent = 0;
+            int spared = 0;
             bool isAgainLost = false;
             PlayThrough(name, 24, (play, me) =>
             {
@@ -193,6 +195,16 @@ namespace CatGames.CatPool.Tests.Editor
                         losses++;
                         isAgainLost = true;
                         break;
+                    case PlayMomentKind.TurnSpent:
+                        spent++;
+                        Assert.Greater(play.Match.LastShot.Direct, 0);
+                        Assert.AreEqual(play.Setup.Tuning.TurnShotLimit, play.Match.RunLength, "두 샷을 다 썼을 때만 말한다");
+                        break;
+                    case PlayMomentKind.CueSpared:
+                        spared++;
+                        Assert.AreNotEqual(CueLoss.None, play.Match.LastShot.CueLoss);
+                        Assert.IsFalse(play.Match.LastShot.IsAgainLost, "잃은 것이 있으면 가위표의 말이 따로 있다");
+                        break;
                     case PlayMomentKind.CueReturned:
                         ShotOutcome outcome = play.Match.LastShot;
                         Assert.AreEqual(outcome.Direct > 0 && play.Match.RunLength < play.Setup.Tuning.TurnShotLimit, isAgainLost, "정말 잃은 것이 있을 때만 말한다");
@@ -201,6 +213,8 @@ namespace CatGames.CatPool.Tests.Editor
             });
             Assert.Greater(agains, 4);
             Assert.Greater(losses, 0);
+            Assert.Greater(spent, 0);
+            Assert.Greater(spared, 0);
         }
 
         [Test]

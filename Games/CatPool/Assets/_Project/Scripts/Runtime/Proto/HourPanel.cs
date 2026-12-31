@@ -7,6 +7,7 @@ using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
+using CatGames.Core;
 using TMPro;
 
 namespace CatGames.CatPool.Proto
@@ -17,6 +18,12 @@ namespace CatGames.CatPool.Proto
         private const float AfterEnd = 1.8f;
         private const float NewsSeconds = 1.8f;
 
+        // 차례가 왜 끝났는지는 눈이 당구대에 가 있을 때 뜬다. 더 오래 둔다.
+        private const float ReasonSeconds = 3f;
+
+        // 처음 하는 말은 9시 판에서만 한다
+        private const int TipHour = 0;
+
         [SerializeField] private GameTable _table;
         [SerializeField] private TableSounds _sounds;
         [SerializeField] private GameObject _panel;
@@ -24,6 +31,10 @@ namespace CatGames.CatPool.Proto
         [SerializeField] private TMP_Text _line;
         [SerializeField] private TMP_Text _again;
         [SerializeField] private TMP_Text _againLost;
+        [SerializeField] private TMP_Text _turnSpent;
+        [SerializeField] private TMP_Text _cueSpared;
+        [SerializeField] private TMP_Text _whySit;
+        [SerializeField] private TMP_Text _holdToSee;
         [SerializeField] private TMP_Text _seatPrompt;
         [SerializeField] private RivalAsset[] _rivals;
         [SerializeField] private string[] _lines;
@@ -35,6 +46,8 @@ namespace CatGames.CatPool.Proto
         private float _untilPanel = float.PositiveInfinity;
         private float _untilHabit = float.PositiveInfinity;
         private TMP_Text _news;
+        private FirstTips _tips;
+        private bool _hasTips;
 
         /// <summary>고를 수 있는 판의 수.</summary>
         internal int Count => _rivals.Length;
@@ -53,6 +66,9 @@ namespace CatGames.CatPool.Proto
                 _ballSounds[i].onClick.AddListener(() => Choose(sound));
             }
 
+            // 이 화면이 GameScreen 보다 먼저 깨어날 수도 있다
+            GameServices.EnsureRegistered();
+            _tips = Services.Get<FirstTips>();
             _menu.onClick.AddListener(ShowPanel);
             ShowPanel();
         }
@@ -70,7 +86,7 @@ namespace CatGames.CatPool.Proto
         private void Update()
         {
             _untilHabit -= Time.deltaTime;
-            if (_untilHabit <= 0f) SayHabit();
+            if (_untilHabit <= 0f) MoveOn();
             _untilPanel -= Time.deltaTime;
             if (_untilPanel <= 0f) ShowPanel();
         }
@@ -80,6 +96,7 @@ namespace CatGames.CatPool.Proto
         {
             _untilPanel = float.PositiveInfinity;
             _panel.SetActive(false);
+            _hasTips = hour == TipHour;
             _menu.gameObject.SetActive(true);
 
             // 상대가 먼저 치면 그 까닭부터 말하고, 첫 샷이 나가면 버릇을 적는다
@@ -95,6 +112,10 @@ namespace CatGames.CatPool.Proto
             EndNews();
             Show(_again, false);
             Show(_againLost, false);
+            Show(_turnSpent, false);
+            Show(_cueSpared, false);
+            Show(_whySit, false);
+            Show(_holdToSee, false);
             Show(_seatPrompt, false);
             _table.Close();
             _line.text = string.Empty;
@@ -124,16 +145,24 @@ namespace CatGames.CatPool.Proto
                     SayHabit();
                     break;
                 case PlayMomentKind.Again:
-                    SayNews(_again);
+                    SayNews(_again, NewsSeconds);
                     break;
                 case PlayMomentKind.AgainLost:
-                    SayNews(_againLost);
+                    SayNews(_againLost, ReasonSeconds);
+                    break;
+                case PlayMomentKind.TurnSpent:
+                    SayNews(_turnSpent, ReasonSeconds);
+                    break;
+                case PlayMomentKind.CueSpared:
+                    SayNews(_cueSpared, ReasonSeconds);
                     break;
                 case PlayMomentKind.SeatAsked:
                     Show(_seatPrompt, true);
+                    if (_news == null) SayTip();
                     break;
                 case PlayMomentKind.Seated:
                     Show(_seatPrompt, false);
+                    if (_news == _whySit || _news == _holdToSee) SayHabit();
                     break;
                 case PlayMomentKind.Won:
                     _first = PoolMatch.Sides - 1 - moment.Side;
@@ -150,14 +179,35 @@ namespace CatGames.CatPool.Proto
             _line.text = _habitLine;
         }
 
+        // 잠깐 적은 줄이 지나갔다. 아직 자리를 고르고 있으면 미뤄 둔 첫 말을 한다.
+        private void MoveOn()
+        {
+            SayHabit();
+            if (_table.Play != null && _table.Play.Stage == PlayStage.Seat) SayTip();
+        }
+
+        // 첫 판에서 자리를 고를 때마다 하나씩, 앉을 때까지 적혀 있다
+        private void SayTip()
+        {
+            if (!_hasTips) return;
+            if (!_tips.IsTold(FirstTip.WhySit)) SayTip(FirstTip.WhySit, _whySit);
+            else if (!_tips.IsTold(FirstTip.HoldToSee)) SayTip(FirstTip.HoldToSee, _holdToSee);
+        }
+
+        private void SayTip(FirstTip tip, TMP_Text text)
+        {
+            _tips.Tell(tip);
+            SayNews(text, float.PositiveInfinity);
+        }
+
         // 잠깐 적었다가 버릇의 줄로 돌아간다
-        private void SayNews(TMP_Text news)
+        private void SayNews(TMP_Text news, float seconds)
         {
             EndNews();
             _news = news;
             Show(news, true);
             Show(_line, false);
-            _untilHabit = NewsSeconds;
+            _untilHabit = seconds;
         }
 
         private void EndNews()

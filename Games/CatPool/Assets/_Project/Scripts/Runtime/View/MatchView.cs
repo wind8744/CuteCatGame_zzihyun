@@ -10,7 +10,7 @@ namespace CatGames.CatPool.View
     {
         private const float PulseSeconds = 0.9f;
         private const float CheerSeconds = 1.1f;
-        private const float HeldAlpha = 0.5f;
+        private const float HeldAlpha = 0.8f;
 
         private readonly PoolFeelAsset _feel;
         private readonly MatchSetup _setup;
@@ -18,6 +18,7 @@ namespace CatGames.CatPool.View
         private readonly TableView _table;
         private readonly RoomView _room;
         private readonly NapView _naps;
+        private readonly PrintView _prints;
         private readonly GazeView _gaze;
         private readonly SpritePen _tablePen;
         private readonly BallsView _balls;
@@ -50,12 +51,12 @@ namespace CatGames.CatPool.View
             var pen = new SpritePen(_root.transform, shapes.Material, "Table");
             var panel = new SpritePen(_root.transform, shapes.Material, "Panel");
             _tablePen = pen;
-            var prints = new PrintView(pen, shapes, setup.Table);
+            _prints = new PrintView(pen, shapes, setup.Table);
             var both = new[] { looks.Mine, looks.Find(rival) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _cats[side] = new SeatedCat(pen, shapes, art, setup.Table, both[side], side);
-                _cueCats[side] = new CueCat(pen, setup, prints, both[side], side);
+                _cueCats[side] = new CueCat(pen, setup, _prints, both[side], both[1 - side], side);
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
             }
 
@@ -145,7 +146,8 @@ namespace CatGames.CatPool.View
             DrawArcs(play);
             _balls.Draw(play, pulse, seconds);
             for (int side = 0; side < PoolMatch.Sides; side++) _cueCats[side].Draw(play, (float)hand.Power, hand.IsPulling, seconds);
-            _aim.Draw(play, (float)hand.Power, hand.IsPulling, _cueCats[play.Turn].IsThere);
+            _prints.Draw(play.Stage == PlayStage.Aim || play.Stage == PlayStage.Seat, seconds);
+            _aim.Draw(play, hand.IsPulling, _cueCats[play.Turn].Stance, _cueCats[play.Turn].IsThere);
             _look.Draw(play, pulse, seconds);
             _gaze.Draw(play, seconds);
             DrawCats(play, seconds);
@@ -210,21 +212,38 @@ namespace CatGames.CatPool.View
             const float Rim = 0.75f;
             const float PeekFill = 0.4f;
             const float ChoiceRim = 0.3f;
-            const float QuietRim = 0.12f;
             bool isHolding = play.HeldSeat != PoolMatch.NoSeat;
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 // 앞발이 나올 때도 또렷해진다: 누구 차례든 그 앞발의 자리에서 일어난 일이다
                 bool isBright = (_peek > 0f && _peekSide == side) || (play.Stage == PlayStage.Tap && play.TapSide == side);
+                FindTouches(play, side);
                 _arcs[side].Show(play.SeatOf(side), EdgeReach(side), PoolPalette.Of(side), isBright ? PeekFill : Fill, isBright ? 1f : Rim);
             }
 
-            // 고를 수 있는 자리마다 앉으면 닿을 데를 옅게 보인다. 하나를 누르고 있으면 나머지는 물러난다.
+            // 고를 수 있는 자리마다 앉으면 닿을 데를 옅게 보인다. 하나를 누르고 있으면 그 자리의 것만 남는다.
             for (int i = 0; i < _choices.Length; i++)
             {
-                bool isShown = play.Stage == PlayStage.Seat && i != play.SeatOf(MatchPlay.Me) && play.Match.CanSit(i);
-                if (isShown) _choices[i].Show(i, EdgeReach(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me), 0f, isHolding ? QuietRim : ChoiceRim);
+                bool isShown = play.Stage == PlayStage.Seat && !isHolding && i != play.SeatOf(MatchPlay.Me) && play.Match.CanSit(i);
+                if (isShown) _choices[i].Show(i, EdgeReach(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me), 0f, ChoiceRim);
                 else _choices[i].Hide();
+            }
+        }
+
+        // 멎어 있는 공 가운데 호의 테에 걸친 것. 안에 다 든 공은 말할 것이 없다.
+        private void FindTouches(MatchPlay play, int side)
+        {
+            PawArc arc = _arcs[side];
+            arc.ClearTouches();
+            if (play.Stage == PlayStage.Roll) return;
+            ref readonly Pocket hole = ref _setup.Table.PocketAt(play.SeatOf(side));
+            double reach = _setup.ReachOf(side);
+            double inside = reach - 2.0 * _setup.Tuning.BallRadius;
+            for (int ball = 0; ball < _setup.BallCount; ball++)
+            {
+                if (!play.IsBallShown(ball)) continue;
+                play.BallAt(ball, out double x, out double y);
+                if (hole.IsWithin(x, y, reach) && !hole.IsWithin(x, y, inside)) arc.Touch(new Vector2((float)x, (float)y));
             }
         }
 

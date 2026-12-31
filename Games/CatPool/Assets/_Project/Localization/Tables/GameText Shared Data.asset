@@ -75,6 +75,22 @@ MonoBehaviour:
     m_Key: seat.prompt
     m_Metadata:
       m_Items: []
+  - m_Id: 151041768153088
+    m_Key: board.turn-spent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541696
+    m_Key: board.cue-spared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541697
+    m_Key: tip.why-sit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541698
+    m_Key: tip.hold-to-see
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
