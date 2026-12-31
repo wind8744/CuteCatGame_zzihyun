@@ -22,9 +22,14 @@ namespace CatGames.CatPool.UI
         /// <summary>크레딧을 덮었다.</summary>
         public event Action Finished;
 
-        private void Awake()
+        private void OnEnable()
         {
-            _done.onClick.AddListener(() => Finished?.Invoke());
+            _done.onClick.AddListener(OnDoneClicked);
+        }
+
+        private void OnDisable()
+        {
+            _done.onClick.RemoveListener(OnDoneClicked);
         }
 
         public void Open()
@@ -51,6 +56,8 @@ namespace CatGames.CatPool.UI
         {
             Write();
         }
+
+        private void OnDoneClicked() => Finished?.Invoke();
 
         private void Write()
         {

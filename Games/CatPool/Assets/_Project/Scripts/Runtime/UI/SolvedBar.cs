@@ -13,10 +13,16 @@ namespace CatGames.CatPool.UI
         public event Action NextAsked;
         public event Action ListAsked;
 
-        private void Awake()
+        private void OnEnable()
         {
-            _next.onClick.AddListener(() => NextAsked?.Invoke());
-            _list.onClick.AddListener(() => ListAsked?.Invoke());
+            _next.onClick.AddListener(OnNextClicked);
+            _list.onClick.AddListener(OnListClicked);
+        }
+
+        private void OnDisable()
+        {
+            _next.onClick.RemoveListener(OnNextClicked);
+            _list.onClick.RemoveListener(OnListClicked);
         }
 
         /// <param name="hasNext">열린 것 가운데 안 푼 문제가 남았다.</param>
@@ -30,5 +36,9 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(false);
         }
+
+        private void OnNextClicked() => NextAsked?.Invoke();
+
+        private void OnListClicked() => ListAsked?.Invoke();
     }
 }

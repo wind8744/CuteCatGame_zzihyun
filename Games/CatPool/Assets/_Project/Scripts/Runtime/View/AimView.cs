@@ -7,7 +7,7 @@ namespace CatGames.CatPool.View
     /// <summary>
     /// 겨눔선과 흰 공 뒤에 선 앞다리. 고양이가 옆으로 돌아 섰으면 팔꿈치에서 꺾어, 발은 늘 치는 쪽을 가리킨다.
     /// 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
-    /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 그 편의 색으로 가로막는 빗장이 선다. 흰 공이 구멍으로 곧장 가면 선이 구멍에서 끝난다.
+    /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 닿는 데에 가위표가 선다. 색은 어느 편의 것도 아니다: 목걸이나 찜 고리와 한 덩어리로 보이지 않는다. 흰 공이 구멍으로 곧장 가면 선이 구멍에서 끝난다.
     /// </summary>
     internal sealed class AimView
     {
@@ -17,8 +17,7 @@ namespace CatGames.CatPool.View
         private const float LegUnit = 0.24f;
         private const float CuffWidth = 0.03f;
         private const float CuffLength = 0.06f;
-        private const float BarWidth = 0.024f;
-        private const float BarLength = 0.1f;
+        private const float BarSize = 0.085f;
 
         private readonly MatchSetup _setup;
         private readonly SpriteRenderer _cueLine;
@@ -46,7 +45,7 @@ namespace CatGames.CatPool.View
             _leg = pen.AddPanel("CueLeg", mine.Leg, ViewOrder.CueLeg, mine.Tint);
             _upper = pen.AddPanel("CueUpperLeg", mine.Leg, ViewOrder.CueUpperLeg, mine.Tint);
             _cuff = pen.AddPanel("CueCuff", shapes.Arm, ViewOrder.CueCuff, PoolPalette.Of(MatchPlay.Me));
-            _bar = pen.AddPanel("Bar", shapes.Arm, ViewOrder.Arrow, Color.white);
+            _bar = pen.Add("Bar", shapes.Cross, ViewOrder.Bar, PoolPalette.Chalk);
         }
 
         /// <param name="isPulling">띠를 당기고 있다.</param>
@@ -127,7 +126,7 @@ namespace CatGames.CatPool.View
             SpritePen.Tint(_objectArrow, color, 1f);
         }
 
-        // 흰 공이, 또는 맞은 공의 짧은 선이 앉은 고양이의 배에 닿으면 닿은 데에 빗장을 놓는다
+        // 흰 공이, 또는 맞은 공의 짧은 선이 앉은 고양이의 배에 닿으면 닿은 데에 가위표를 놓는다
         private bool TryBar(MatchPlay play, ShotPreview preview)
         {
             const float Touching = 1e-3f;
@@ -142,9 +141,7 @@ namespace CatGames.CatPool.View
                 var middle = new Vector2((float)hole.X, (float)hole.Y);
                 Vector2 away = ball - middle;
                 if (away.magnitude > belly + (float)_setup.Tuning.BallRadius + Touching) continue;
-                SpritePen.Resize(_bar, middle + away.normalized * (belly + BarWidth * 0.5f), new Vector2(BarWidth, BarLength), BarWidth);
-                SpritePen.Turn(_bar, away);
-                _bar.color = PoolPalette.Of(side);
+                SpritePen.Put(_bar, middle + away.normalized * belly, BarSize);
                 return true;
             }
 

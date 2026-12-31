@@ -189,7 +189,7 @@ namespace CatGames.CatPool.View
             if (!_night.TryGet(hour, out RivalAsset rival)) return false;
             Close();
             Prepare(rival, isHard);
-            Play.Open(seed, Services.Get<NightBook>().First);
+            Play.Open(seed, Services.Get<NightBook>().FirstOf(hour, isHard));
             return true;
         }
 
@@ -336,7 +336,7 @@ namespace CatGames.CatPool.View
         private void Prepare(RivalAsset asset, bool isHard)
         {
             Rival rival = asset.ToRival();
-            if (isHard) rival = rival.InEarnest(_night.HardHandScale);
+            if (isHard) rival = rival.InEarnest(_night.HardHandScaleOf(asset.Hour));
             IsHard = isHard;
             MatchSetup setup = asset.ToSetup(_tuning.ToTuning(), rival);
             _hour = asset.Hour;
@@ -394,6 +394,7 @@ namespace CatGames.CatPool.View
             if (Play == null) return;
             _hand.Take(null);
             Play.Happened -= OnHappened;
+            _watch?.Stop();
             Play.Mind?.Dispose();
             _view.Release();
             Play = null;

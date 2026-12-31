@@ -109,6 +109,20 @@ namespace CatGames.CatPool.Tests.Sim
             Assert.AreEqual(isTaken, match.LastShot.CueLoss != CueLoss.Pocket);
         }
 
+        /// <summary>앉은 몸이 막아 바깥의 공은 어귀까지 못 온다. 고양이 밑에 있던 공은 거기서 난간에 닿는데, 누가 앉았든 빠지지 않고 튕긴다.</summary>
+        [Test]
+        public void CornerMouth_BallUnderACat_BouncesOffTheRail([Values(PoolMatch.NoSide, 0, 1)] int side)
+        {
+            Pocket corner = PoolBed.Table("Plain").PocketAt(PoolBed.NearLeft);
+            PoolMatch match = PoolBed.Empty(PoolBed.Tuning.BallRadius + 0.01, corner.Y + 0.5 * (corner.Radius + corner.Mouth));
+            match.Balls.Put(1, 0.5, 1.2);
+            match.Arrange(0, side == 0 ? PoolBed.NearLeft : PoolBed.MidLeft, side == 1 ? PoolBed.NearLeft : PoolBed.MidRight);
+
+            match.Shoot(Shot.Toward(-1.0, 0.0, 1.0));
+
+            Assert.AreEqual(side == PoolMatch.NoSide, match.LastShot.CueLoss == CueLoss.Pocket);
+        }
+
         [Test]
         public void CornerMouth_JustOutside_StillHasItsRail()
         {

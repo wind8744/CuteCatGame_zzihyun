@@ -1,14 +1,18 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.Core;
+using TMPro;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatPool.Tests.PlayMode
 {
@@ -78,7 +82,13 @@ namespace CatGames.CatPool.Tests.PlayMode
             // 꺼진 판이 있는 타이틀
             Assert.IsTrue(Night.OpenDuo(12, 5));
             yield return PlayOn(new List<ulong>(), () => Play.Match.ShotCount > 1);
-            Assert.IsTrue(Services.Get<DuoBook>().IsOpen);
+            string going = string.Format(TextOf(GameText.DuoGoing), 12, Play.Match.ScoreOf(0), Play.Match.ScoreOf(1));
+            ColdStart(language);
+            yield return OpenScene(SceneNames.Title);
+            yield return TakePhone(size.x, size.y);
+            Assert.IsNotNull(GameObject.Find("ResumeText"), "이어 하기");
+            Assert.IsTrue(Object.FindObjectsByType<TMP_Text>().Any(text => text.text == going), going);
+            Look("09_Title");
         }
 
         private IEnumerator PullAtTheBots(double power)

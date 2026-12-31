@@ -67,7 +67,7 @@ namespace CatGames.CatPool.Tests.Editor
         public void OpenMatch(int hour, ulong seed, bool isHard = false)
         {
             Prepare(hour, isHard);
-            Play.Open(seed, Night.First);
+            Play.Open(seed, Night.FirstOf(hour, isHard));
         }
 
         public bool TryResume()

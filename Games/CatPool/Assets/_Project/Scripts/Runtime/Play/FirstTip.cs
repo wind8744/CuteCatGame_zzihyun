@@ -3,7 +3,7 @@ namespace CatGames.CatPool.Play
     /// <summary>처음 한 번만 하는 말. 저장에 들어갈 번호라 바꾸지 않는다.</summary>
     public enum FirstTip
     {
-        /// <summary>자리를 왜 고르나.</summary>
+        /// <summary>파란 점선이 상대의 다음 샷이고, 거기 앉으면 막힌다.</summary>
         WhySit = 0,
 
         /// <summary>자리를 누르고 있으면 상대의 다음 샷이 보인다.</summary>
@@ -14,5 +14,11 @@ namespace CatGames.CatPool.Play
 
         /// <summary>몇 점을 먼저 얻으면 이기나.</summary>
         FillSlots = 3,
+
+        /// <summary>앉은 고양이가 무엇을 하나: 막고 먹는다.</summary>
+        SitRule = 4,
+
+        /// <summary>같은 말을 10시의 첫 자리 고르기에서 한 번 더. 9시는 어디 앉아도 이길 수 있어 그 말이 쓰인 적이 없다.</summary>
+        SitRuleAtTen = 5,
     }
 }

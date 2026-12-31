@@ -81,8 +81,15 @@ namespace CatGames.CatPool.Progress
 
         private void Finish(int hour, bool isWon)
         {
-            if (_book.IsHard) _night.FinishHard(hour, isWon);
-            else _night.Finish(hour, isWon, _book.Prints);
+            if (_book.IsHard)
+            {
+                _night.FinishHard(hour, isWon);
+                return;
+            }
+
+            int before = _night.Now;
+            _night.Finish(hour, isWon, _book.Prints);
+            if (_night.Now != before) _book.MarkMoved();
         }
     }
 }

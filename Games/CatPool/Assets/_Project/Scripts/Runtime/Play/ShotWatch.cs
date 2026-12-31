@@ -21,6 +21,12 @@ namespace CatGames.CatPool.Play
             play.Happened += OnHappened;
         }
 
+        /// <summary>그만 지켜본다. 판을 치울 때 부른다.</summary>
+        public void Stop()
+        {
+            _play.Happened -= OnHappened;
+        }
+
         /// <summary>치기 직전에 부른다.</summary>
         public void Note(double power)
         {

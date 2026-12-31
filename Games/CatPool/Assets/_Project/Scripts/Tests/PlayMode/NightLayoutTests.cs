@@ -101,6 +101,24 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return WaitForStage(PlayStage.Aim);
             yield return Wait(0.3f);
             Look("10_Match_FillSlots");
+            yield return Pull(0.7);
+            yield return Wait(0.3f);
+            Look("10_Match_Pull");
+            var astray = new Vector2(PullPixel(0.7).x, Layout.StrayTop(60f) + 5f);
+            yield return Touch(UnityEngine.InputSystem.TouchPhase.Moved, astray);
+            yield return Wait(0.3f);
+            Look("10_Match_CalledOff");
+            yield return Touch(UnityEngine.InputSystem.TouchPhase.Ended, astray);
+            Assert.AreEqual(0, Play.Match.ShotCount);
+            foreach (int hour in new[] { 9, 10 })
+            {
+                if (hour == 10) Assert.IsTrue(Night.Open(10, 7));
+                yield return PlayOn(new List<ulong>(), () => Play.Stage == PlayStage.Seat);
+                yield return WaitUntil(() => IsShown("TipWhySit") || IsShown("TipHoldToSee") || IsShown("TipSitRule"), hour + "시의 첫 말");
+                yield return Wait(0.3f);
+                Look("10_Match_Seat_" + hour);
+            }
+
             foreach (bool isWon in new[] { true, false })
             {
                 FreshStart(language);

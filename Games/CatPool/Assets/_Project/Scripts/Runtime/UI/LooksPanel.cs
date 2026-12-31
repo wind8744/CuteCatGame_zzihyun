@@ -36,12 +36,20 @@ namespace CatGames.CatPool.UI
         /// <summary>돌아가기를 눌렀다.</summary>
         public event Action Left;
 
-        private void Awake()
+        private void OnEnable()
         {
-            _back.onClick.AddListener(() => Left?.Invoke());
-            _furs.Pressed += index => Pick(() => _choice.Fur = (FurChoice)index);
+            _back.onClick.AddListener(OnBackClicked);
+            _furs.Pressed += OnFurPressed;
             _chalks.Pressed += OnChalkPressed;
             _cloths.Pressed += OnClothPressed;
+        }
+
+        private void OnDisable()
+        {
+            _back.onClick.RemoveListener(OnBackClicked);
+            _furs.Pressed -= OnFurPressed;
+            _chalks.Pressed -= OnChalkPressed;
+            _cloths.Pressed -= OnClothPressed;
         }
 
         public void Open()
@@ -58,6 +66,10 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(false);
         }
+
+        private void OnBackClicked() => Left?.Invoke();
+
+        private void OnFurPressed(int index) => Pick(() => _choice.Fur = (FurChoice)index);
 
         private void OnChalkPressed(int index)
         {

@@ -13,6 +13,9 @@ namespace CatGames.CatPool.Play
         public const float BoardHeight = 84f;
         public const float BandHeight = 76f;
 
+        /// <summary>띠에서 눈에 보이는 홈의 높이 (pt).</summary>
+        public const float TrackHeight = 34f;
+
         // 안쪽 폭 = min(화면 폭 ÷ 1.24, 남은 높이 ÷ 1.95). 1.95 는 길이 1.65 에 위아래로 고양이가 앉을 0.15 씩이다.
         private const float SideShare = 1.24f;
         private const float SeatRoom = 0.15f;
@@ -45,6 +48,13 @@ namespace CatGames.CatPool.Play
 
         /// <summary>띠를 쥐는 자리의 위 끝 (픽셀). 이보다 아래에서 누르면 당기기다.</summary>
         public float BandTop { get; private set; }
+
+        /// <summary>당기던 손가락이 이보다 위로 가면 띠를 벗어난 것이다 (픽셀).</summary>
+        /// <param name="distance">보이는 띠에서 벗어날 수 있는 거리 (pt).</param>
+        public float StrayTop(float distance) => Band.center.y + (TrackHeight * 0.5f + distance) * PixelsPerPoint;
+
+        /// <summary>이보다 아래로 가면 띠를 벗어난 것이다 (픽셀). 폰의 띠 아래에는 그만한 자리가 없어, 홈 막대 자리의 절반까지 내려가도 벗어난 것이다.</summary>
+        public float StrayBottom(float distance) => Mathf.Max(Band.center.y - (TrackHeight * 0.5f + distance) * PixelsPerPoint, Safe.yMin * 0.5f);
 
         /// <param name="screen">화면의 크기 (픽셀).</param>
         /// <param name="safe">안전 영역 (픽셀, 왼아래에서).</param>

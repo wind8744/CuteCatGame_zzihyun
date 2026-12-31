@@ -22,12 +22,20 @@ namespace CatGames.CatPool.UI
         public event Action Skipped;
         public event Action ClockAsked;
 
-        private void Awake()
+        private void OnEnable()
         {
-            _next.onClick.AddListener(() => Moved?.Invoke());
-            _again.onClick.AddListener(() => Repeated?.Invoke());
-            _skip.onClick.AddListener(() => Skipped?.Invoke());
-            _clock.onClick.AddListener(() => ClockAsked?.Invoke());
+            _next.onClick.AddListener(OnNextClicked);
+            _again.onClick.AddListener(OnAgainClicked);
+            _skip.onClick.AddListener(OnSkipClicked);
+            _clock.onClick.AddListener(OnClockClicked);
+        }
+
+        private void OnDisable()
+        {
+            _next.onClick.RemoveListener(OnNextClicked);
+            _again.onClick.RemoveListener(OnAgainClicked);
+            _skip.onClick.RemoveListener(OnSkipClicked);
+            _clock.onClick.RemoveListener(OnClockClicked);
         }
 
         /// <param name="hasMoved">이 판으로 밤이 다음 시각으로 갔다.</param>
@@ -53,5 +61,13 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(false);
         }
+
+        private void OnNextClicked() => Moved?.Invoke();
+
+        private void OnAgainClicked() => Repeated?.Invoke();
+
+        private void OnSkipClicked() => Skipped?.Invoke();
+
+        private void OnClockClicked() => ClockAsked?.Invoke();
     }
 }

@@ -52,20 +52,20 @@ namespace CatGames.CatPool.UI
             _night = Services.Get<NightBook>();
             _book = Services.Get<OneShotBook>();
             _days = Services.Get<DayClock>();
-            for (int i = 0; i < _cells.Length; i++)
-            {
-                OneShotAsset problem = _shelf.Problems[i];
-                ShelfCell cell = _cells[i];
-                int kind = i / OneShot.PerKind;
-                cell.Button.onClick.AddListener(() =>
-                {
-                    if (cell.IsOpen) Picked?.Invoke(problem);
-                    else SayWhy(kind);
-                });
-            }
+        }
 
-            _todayButton.onClick.AddListener(() => TodayPicked?.Invoke(_today));
-            _back.onClick.AddListener(() => Left?.Invoke());
+        private void OnEnable()
+        {
+            foreach (ShelfCell cell in _cells) cell.Pressed += OnCellPressed;
+            _todayButton.onClick.AddListener(OnTodayClicked);
+            _back.onClick.AddListener(OnBackClicked);
+        }
+
+        private void OnDisable()
+        {
+            foreach (ShelfCell cell in _cells) cell.Pressed -= OnCellPressed;
+            _todayButton.onClick.RemoveListener(OnTodayClicked);
+            _back.onClick.RemoveListener(OnBackClicked);
         }
 
         // 목록을 펴 둔 채 자정이 지나면 오늘이 바뀐다
@@ -80,6 +80,17 @@ namespace CatGames.CatPool.UI
             _days.Refresh();
             ShowToday();
         }
+
+        private void OnCellPressed(ShelfCell cell)
+        {
+            int index = Array.IndexOf(_cells, cell);
+            if (cell.IsOpen) Picked?.Invoke(_shelf.Problems[index]);
+            else SayWhy(index / OneShot.PerKind);
+        }
+
+        private void OnTodayClicked() => TodayPicked?.Invoke(_today);
+
+        private void OnBackClicked() => Left?.Invoke();
 
         public void Open()
         {

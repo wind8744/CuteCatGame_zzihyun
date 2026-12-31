@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using NUnit.Framework;
@@ -300,6 +301,52 @@ namespace CatGames.CatPool.Tests.Editor
             }
 
             Assert.Greater(inside, 20);
+        }
+
+        /// <summary>두 고양이가 함께 뻗을 때는 친 쪽의 앞발이 먼저 보인다. 규칙이 먹는 차례와 같다.</summary>
+        [Test]
+        public void Tap_WhenBothCatsReach_IsTheShootersFirst()
+        {
+            var firsts = new HashSet<int>();
+            for (ulong seed = 1; seed <= 40 && firsts.Count < PoolMatch.Sides; seed++)
+            {
+                AssetDatabase.LoadAssetAtPath<NightAsset>(PoolPaths.Night).TryGet(9, out RivalAsset asset);
+                MatchSetup setup = asset.ToDuoSetup(_data.Tuning);
+                var play = new MatchPlay(setup, null, AssetDatabase.LoadAssetAtPath<PoolFeelAsset>(PoolPaths.PoolFeel));
+                var bot = new PoolBot(setup, BotStyle.Sight(), _data.Hand(PoolData.NormalHand));
+                var paws = new List<int>();
+                play.Happened += moment =>
+                {
+                    if (moment.Kind == PlayMomentKind.Struck) paws.Clear();
+                };
+                play.Open(seed, 0);
+                PlayStage stage = play.Stage;
+                int side = -1;
+                while (play.Stage != PlayStage.Over)
+                {
+                    play.TakeOver();
+                    if (play.Stage == PlayStage.Seat) play.Sit(bot.ChooseSeat(play.Match));
+                    if (play.Stage == PlayStage.Aim)
+                    {
+                        Shot shot = bot.Tremble(play.Match, bot.ChooseShot(play.Match));
+                        play.Aim(shot.DirectionX, shot.DirectionY);
+                        play.Shoot(shot.Speed / setup.Tuning.MaxSpeed);
+                    }
+
+                    play.Tick(1.0 / 60.0);
+                    bool isNew = play.Stage == PlayStage.Tap && (stage != PlayStage.Tap || play.TapSide != side);
+                    stage = play.Stage;
+                    side = play.TapSide;
+                    if (!isNew) continue;
+                    paws.Add(side);
+                    if (paws.Count < PoolMatch.Sides) continue;
+                    int shooter = play.Match.LastShot.Shooter;
+                    CollectionAssert.AreEqual(new[] { shooter, 1 - shooter }, paws, "씨앗 " + seed);
+                    firsts.Add(shooter);
+                }
+            }
+
+            Assert.AreEqual(PoolMatch.Sides, firsts.Count, "전제: 두 편 모두 함께 뻗은 샷을 쳤다");
         }
 
         [Test]

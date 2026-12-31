@@ -175,13 +175,16 @@ namespace CatGames.CatPool.View
             _naps.Draw(seconds);
             DrawArcs(play);
             _balls.Draw(play, pulse, seconds);
-            for (int side = 0; side < PoolMatch.Sides; side++) _cueCats[side].Draw(play, (float)hand.Power, hand.IsPulling, seconds);
+
+            // 놓아도 안 쳐질 때는 고양이가 앞발을 거두고 물러난다: 손가락이 띠를 가려도 보인다
+            bool isAboutToShoot = hand.IsPulling && !hand.IsCalledOff;
+            for (int side = 0; side < PoolMatch.Sides; side++) _cueCats[side].Draw(play, (float)hand.Power, isAboutToShoot, seconds);
             _prints.Draw(play.Stage == PlayStage.Aim || play.Stage == PlayStage.Seat, seconds);
-            _aim.Draw(play, hand.IsPulling, _cueCats[play.Turn].Stance, _cueCats[play.Turn].IsThere);
+            _aim.Draw(play, isAboutToShoot, _cueCats[play.Turn].Stance, _cueCats[play.Turn].IsThere);
             _look.Draw(play, pulse, seconds);
             _gaze.Draw(play, seconds);
             DrawCats(play, seconds);
-            _band.Draw(play, layout, (float)hand.Power, hand.IsPulling, hand.IsTooWeak, seconds);
+            _band.Draw(play, layout, (float)hand.Power, hand.IsPulling, hand.IsCalledOff, seconds);
             _pips.Draw(_board, seconds);
             _board.Draw(play, _pips, layout, pulse, seconds);
             _turn.Draw(play, _board, pulse, seconds);

@@ -31,11 +31,18 @@ namespace CatGames.CatPool.UI
         /// <summary>보이는 장. 0 이 크레딧이다.</summary>
         public int Page { get; private set; }
 
-        private void Awake()
+        private void OnEnable()
         {
-            _back.onClick.AddListener(() => Left?.Invoke());
-            _previous.onClick.AddListener(() => Show(Page - 1));
-            _next.onClick.AddListener(() => Show(Page + 1));
+            _back.onClick.AddListener(OnBackClicked);
+            _previous.onClick.AddListener(OnPreviousClicked);
+            _next.onClick.AddListener(OnNextClicked);
+        }
+
+        private void OnDisable()
+        {
+            _back.onClick.RemoveListener(OnBackClicked);
+            _previous.onClick.RemoveListener(OnPreviousClicked);
+            _next.onClick.RemoveListener(OnNextClicked);
         }
 
         public void Open()
@@ -53,6 +60,12 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(false);
         }
+
+        private void OnBackClicked() => Left?.Invoke();
+
+        private void OnPreviousClicked() => Show(Page - 1);
+
+        private void OnNextClicked() => Show(Page + 1);
 
         private void Show(int page)
         {

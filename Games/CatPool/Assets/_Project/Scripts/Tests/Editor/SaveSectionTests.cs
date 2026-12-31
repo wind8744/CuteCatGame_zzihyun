@@ -23,6 +23,9 @@ namespace CatGames.CatPool.Tests.Editor
 
         // S9 가 둘이서의 섹션을 더하기 앞의 저장
         private const string WithoutDuoGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS8.json";
+
+        // 끝난 판이 밤을 옮겼는지를 적기 앞의 저장
+        private const string WithoutMovedGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS10.json";
         private const int GoldenDay = 9861;
 
         private SaveBed _bed;
@@ -47,11 +50,12 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(File.ReadAllText(Golden).TrimEnd(), _bed.ReadMain());
         }
 
-        [Test]
-        public void Load_GoldenFile_RestoresEverything()
+        [TestCase(Golden)]
+        [TestCase(WithoutMovedGolden)]
+        public void Load_GoldenFile_RestoresEverything(string golden)
         {
             Directory.CreateDirectory(_bed.Folder);
-            File.Copy(Golden, _bed.MainFile);
+            File.Copy(golden, _bed.MainFile);
             _bed.Open();
 
             Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
@@ -64,6 +68,7 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(_bed.Night.IsEndingSeen);
             CollectionAssert.AreEqual(new[] { new Footprint(500, 40, 90), new Footprint(480, 1100, 359) }, _bed.Night.Prints);
             Assert.AreEqual(9, _bed.Book.Hour);
+            Assert.IsFalse(_bed.Book.HasMoved);
             CollectionAssert.AreEqual(new[] { new Footprint(12, 34, 56) }, _bed.Book.Prints);
             Assert.IsTrue(_bed.OneShots.MarkOf(1).IsSolved);
             Assert.AreEqual(2, _bed.OneShots.MarkOf(1).Tries);
@@ -425,6 +430,19 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
             Assert.IsFalse(_bed.OneShots.MarkOfDay(100000).IsSolved);
             Assert.AreEqual(1, _bed.OneShots.MarkOfDay(0).Tries);
+        }
+
+        /// <summary>다 읽히기 전에 밀린 말은 앉아도 한 말이 되지 않는다. 함께 띄운 다른 말은 된다.</summary>
+        [Test]
+        public void Tips_WithdrawnOne_IsStillUntoldAfterSettling()
+        {
+            _bed.Tips.Say(FirstTip.FillSlots);
+            _bed.Tips.Say(FirstTip.WhySit);
+            _bed.Tips.Withdraw(FirstTip.FillSlots);
+            _bed.Tips.Settle();
+            _bed.Saves.Save();
+            _bed.Open();
+            Assert.AreEqual((false, true), (_bed.Tips.IsTold(FirstTip.FillSlots), _bed.Tips.IsTold(FirstTip.WhySit)));
         }
 
         [Test]

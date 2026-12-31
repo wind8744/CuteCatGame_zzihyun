@@ -35,9 +35,9 @@ THE CATS ARE THE RULES
 
 10 GAMES IN ONE NIGHT
 Every win moves the clock on the wall by an hour. Each rival's habit is written on the blackboard, and they stick to it.
-- Mochi sits down and stays down.
-- Nabi only goes clockwise.
-- Kkami blocks your best pocket.
+- At 9, Mochi sits down and stays down.
+- At 11, Nabi only goes clockwise.
+- At 12, Kkami blocks your best pocket.
 Lose 3 times in a row at the same hour and you may skip it. Morning comes for everyone.
 
 ONE SHOT

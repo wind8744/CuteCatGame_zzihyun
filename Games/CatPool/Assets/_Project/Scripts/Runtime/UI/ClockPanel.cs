@@ -25,6 +25,9 @@ namespace CatGames.CatPool.UI
         private const float HandSeconds = 0.7f;
         private const float ClosedSeconds = 2.6f;
 
+        // 둘이서는 여기를 고른 채 연다: 9시는 칸이 넷뿐이라 먼저 치는 쪽이 크게 유리하다
+        private const int FirstDuoHour = 10;
+
         [SerializeField] private NightAsset _nightAsset;
         [SerializeField] private ClockHour[] _hours;
         [SerializeField] private RectTransform _hand;
@@ -52,6 +55,9 @@ namespace CatGames.CatPool.UI
         private DuoBook _duoMatch;
         private bool _isDuo;
         private int _picked;
+
+        // 둘이서 마지막으로 고른 시각. 앱을 켠 동안만 안다.
+        private int _duoPicked = FirstDuoHour;
         private bool _isHard;
         private float _handFrom;
         private float _handTo;
@@ -81,20 +87,32 @@ namespace CatGames.CatPool.UI
             _night = Services.Get<NightBook>();
             _match = Services.Get<MatchBook>();
             _duoMatch = Services.Get<DuoBook>();
-            foreach (ClockHour hour in _hours)
-            {
-                int number = hour.Hour;
-                hour.Button.onClick.AddListener(() => OnHourClicked(number));
-            }
+        }
 
+        private void OnEnable()
+        {
+            foreach (ClockHour hour in _hours) hour.Pressed += OnHourPressed;
             _play.onClick.AddListener(OnPlayClicked);
             _resume.onClick.AddListener(OnResumeClicked);
-            _skip.onClick.AddListener(() => Skipped?.Invoke());
+            _skip.onClick.AddListener(OnSkipClicked);
             _hard.onClick.AddListener(OnHardClicked);
             _foldYes.onClick.AddListener(Begin);
             _foldNo.onClick.AddListener(KeepGoing);
-            _shelf.onClick.AddListener(() => ShelfAsked?.Invoke());
-            _duo.onClick.AddListener(() => Switch(!_isDuo));
+            _shelf.onClick.AddListener(OnShelfClicked);
+            _duo.onClick.AddListener(OnDuoClicked);
+        }
+
+        private void OnDisable()
+        {
+            foreach (ClockHour hour in _hours) hour.Pressed -= OnHourPressed;
+            _play.onClick.RemoveListener(OnPlayClicked);
+            _resume.onClick.RemoveListener(OnResumeClicked);
+            _skip.onClick.RemoveListener(OnSkipClicked);
+            _hard.onClick.RemoveListener(OnHardClicked);
+            _foldYes.onClick.RemoveListener(Begin);
+            _foldNo.onClick.RemoveListener(KeepGoing);
+            _shelf.onClick.RemoveListener(OnShelfClicked);
+            _duo.onClick.RemoveListener(OnDuoClicked);
         }
 
         private void Update()
@@ -159,7 +177,7 @@ namespace CatGames.CatPool.UI
             _isDuo = isDuo;
             _isHard = false;
             _handTime = 1f;
-            if (!isDuo) _picked = _night.Now != NightHours.None ? _night.Now : NightHours.Last;
+            _picked = isDuo ? _duoPicked : _night.Now != NightHours.None ? _night.Now : NightHours.Last;
             if (IsUnfinished) KeepGoing();
             else AskFold(false);
         }
@@ -177,13 +195,14 @@ namespace CatGames.CatPool.UI
         // 열 판을 다 지났으면 엔딩의 시각에 가 있다
         private int NowOnTheClock() => _night.Now == NightHours.None ? EndingHour : _night.Now;
 
-        private void OnHourClicked(int hour)
+        private void OnHourPressed(int hour)
         {
             if (_isDuo)
             {
                 // 7시에는 당구대가 없다
                 if (hour == EndingHour) return;
                 _picked = hour;
+                _duoPicked = hour;
                 AskFold(false);
                 return;
             }
@@ -226,6 +245,12 @@ namespace CatGames.CatPool.UI
             _isHard = !_isHard;
             AskFold(false);
         }
+
+        private void OnSkipClicked() => Skipped?.Invoke();
+
+        private void OnShelfClicked() => ShelfAsked?.Invoke();
+
+        private void OnDuoClicked() => Switch(!_isDuo);
 
         private void OnPlayClicked()
         {

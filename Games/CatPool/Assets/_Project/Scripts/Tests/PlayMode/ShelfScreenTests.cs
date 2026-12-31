@@ -597,6 +597,26 @@ namespace CatGames.CatPool.Tests.PlayMode
             int place = day - UI.DayCalendar.FirstOf(Services.Get<DayClock>().Today);
             return GameObject.Find("DaySolved" + place).GetComponent<Image>().enabled;
         }
+
+        /// <summary>자리를 묻지 않는 넣기 문제는 자리의 고리로 도울 것이 없다. 세 번째에 겨눌 점이 나온다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator PotProblem_Wrong_ShowsWhereToAimAtThree()
+        {
+            Restart(true);
+            yield return OpenShelf();
+            yield return Press("Problem2");
+            yield return WaitForStage(PlayStage.Aim);
+            Assert.IsFalse(Play.Problem.AsksSeat, "전제");
+            for (int tries = 1; tries <= 4; tries++)
+            {
+                yield return MissOnce();
+                Assert.AreEqual(tries >= 3, GameObject.Find("HintDot0") != null, tries + "번 뒤의 점");
+                Assert.AreEqual(tries == 3, IsShown("HintAimLine"), tries + "번 뒤의 말");
+                Assert.IsNull(GameObject.Find("HintSeat"));
+                Assert.IsFalse(IsShown("HintSeatLine") || IsShown("HintMoreLine"));
+            }
+        }
     }
 }
 #endif

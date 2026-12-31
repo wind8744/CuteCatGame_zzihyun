@@ -424,6 +424,86 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return WaitUntil(() => Services.Get<OneShotBook>().MarkOf(Play.Problem.Number).Tries > tries, "못 풀었다");
             yield return WaitUntil(() => Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Aim, "다시 놓인다");
         }
+
+        /// <summary>이미 이긴 11시를 다시 이기면 밤은 그대로다. 껐다 켠 결과도 "다음 시각" 을 권하지 않는다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator WonAgain_AfterARestart_OffersAgainNotNext([Values] bool isFirstWin)
+        {
+            PassTheFirstRun();
+            WinUntil(isFirstWin ? 11 : 12);
+            yield return LeaveFinished(11, true);
+            Assert.AreEqual(12, Services.Get<NightBook>().Now, "전제");
+            ColdStart(SystemLanguage.Korean);
+            yield return OpenGame();
+            yield return WaitUntil(() => GameObject.Find("ResultBar") != null, "결과");
+            Assert.AreEqual(isFirstWin, GameObject.Find("NextButton") != null);
+            Assert.AreEqual(!isFirstWin, GameObject.Find("AgainButton") != null);
+        }
+
+        /// <summary>진심의 9시는 앞의 판을 이겼어도 내가 먼저 친다. 칠판도 저쪽이 먼저라고 하지 않는다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Hard_AtNine_IsMineToBreak()
+        {
+            PassTheFirstRun();
+            WinUntil(NightHours.None);
+            Services.Get<NightBook>().SeeEnding();
+            yield return OpenGame();
+            foreach ((int hour, bool isHard, int first) in new[] { (9, true, MatchPlay.Me), (9, false, MatchPlay.Rival), (10, true, MatchPlay.Rival) })
+            {
+                Assert.IsTrue(Night.Open(hour, 5, isHard));
+                Assert.AreEqual(first, Play.Match.Shooter, hour + "시 " + isHard);
+                Assert.AreEqual(first == MatchPlay.Rival, GameObject.Find("BoardLine").GetComponent<TMP_Text>().text == TextOf(GameText.BoardRivalFirst));
+            }
+        }
+
+        /// <summary>꺼졌다 켜진 화면이 단추를 두 번 듣지 않는다. 두 번 들으면 켜고 끄는 단추가 제자리로 돌아온다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Panels_TurnedOffAndOn_HearAPressOnce()
+        {
+            PassTheFirstRun();
+            WinUntil(NightHours.None);
+            Services.Get<NightBook>().SeeEnding();
+            yield return OpenGame();
+            var clock = Object.FindAnyObjectByType<UI.ClockPanel>();
+            for (int i = 0; i < 3; i++)
+            {
+                clock.enabled = false;
+                yield return null;
+                clock.enabled = true;
+                yield return null;
+            }
+
+            yield return Press("DuoButton");
+            Assert.AreEqual("10:00", GameObject.Find("Clock").GetComponent<TMP_Text>().text, "두 번 눌리면 밤으로 돌아온다");
+            yield return Press("DuoButton");
+            int picked = 0;
+            Object.FindObjectsByType<UI.ClockHour>().First(hour => hour.Hour == 11).Pressed += hour => picked++;
+            yield return Press("Hour11");
+            Assert.AreEqual(1, picked);
+            clock.enabled = false;
+            yield return Press("Hour12");
+            Assert.AreEqual("11:00", GameObject.Find("Clock").GetComponent<TMP_Text>().text, "꺼진 화면이 아직 듣는다");
+            clock.enabled = true;
+
+            yield return OpenScene(SceneNames.Title);
+            yield return TakePhone();
+            yield return Press("SettingsButton");
+            var settings = Object.FindAnyObjectByType<UI.SettingsPanel>();
+            for (int i = 0; i < 3; i++)
+            {
+                settings.gameObject.SetActive(false);
+                yield return null;
+                settings.gameObject.SetActive(true);
+                yield return null;
+            }
+
+            bool isFast = Services.Get<PoolSettings>().IsAlwaysFast;
+            yield return Press("AlwaysFastRow");
+            Assert.AreEqual(!isFast, Services.Get<PoolSettings>().IsAlwaysFast, "두 번 눌렸다");
+        }
     }
 }
 #endif

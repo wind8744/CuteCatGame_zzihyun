@@ -55,6 +55,8 @@ namespace CatGames.CatPool.Data
         [SerializeField] private float _slipSeconds = 0.06f;
         [Tooltip("...unless it moved more than this, which nobody does by accident (pt).")]
         [SerializeField] private float _slipDistance = 8f;
+        [Tooltip("A pulling finger this far above or below the band calls the shot off until it comes back (pt).")]
+        [SerializeField] private float _strayDistance = 60f;
 
         public float Opening => _opening;
         public float Hush => _hush;
@@ -78,5 +80,6 @@ namespace CatGames.CatPool.Data
         public float CancelShare => _cancelShare;
         public float SlipSeconds => _slipSeconds;
         public float SlipDistance => _slipDistance;
+        public float StrayDistance => _strayDistance;
     }
 }

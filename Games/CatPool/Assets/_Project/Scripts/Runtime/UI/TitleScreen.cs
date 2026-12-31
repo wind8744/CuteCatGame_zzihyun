@@ -40,13 +40,28 @@ namespace CatGames.CatPool.UI
             GameServices.EnsureLanguage();
             GameAudio.EnsureStarted();
             _sceneFlow = Services.Get<ISceneFlow>();
+        }
+
+        private void OnEnable()
+        {
             _start.onClick.AddListener(OnStartClicked);
-            _openLooks.onClick.AddListener(() => Open(_looks.Open));
-            _openSettings.onClick.AddListener(() => Open(_settings.Open));
+            _openLooks.onClick.AddListener(OpenLooks);
+            _openSettings.onClick.AddListener(OpenSettings);
             _looks.Left += ShowHome;
             _settings.Left += ShowHome;
-            _settings.CreditsAsked += () => Open(_credits.Open);
-            _credits.Left += () => Open(_settings.Open);
+            _settings.CreditsAsked += OpenCredits;
+            _credits.Left += OpenSettings;
+        }
+
+        private void OnDisable()
+        {
+            _start.onClick.RemoveListener(OnStartClicked);
+            _openLooks.onClick.RemoveListener(OpenLooks);
+            _openSettings.onClick.RemoveListener(OpenSettings);
+            _looks.Left -= ShowHome;
+            _settings.Left -= ShowHome;
+            _settings.CreditsAsked -= OpenCredits;
+            _credits.Left -= OpenSettings;
         }
 
         private void Start()
@@ -60,6 +75,12 @@ namespace CatGames.CatPool.UI
             if (isPaused) Services.Get<SaveSystem>().Save();
             else _notice.Refresh();
         }
+
+        private void OpenLooks() => Open(_looks.Open);
+
+        private void OpenSettings() => Open(_settings.Open);
+
+        private void OpenCredits() => Open(_credits.Open);
 
         private void Open(Action panel)
         {
@@ -78,14 +99,15 @@ namespace CatGames.CatPool.UI
             var match = Services.Get<MatchBook>();
             var duo = Services.Get<DuoBook>();
 
-            // 시작을 누르면 열리는 판을 말한다. 둘이서 치다 꺼졌으면 그것이 먼저다 (NightScreen).
-            bool isDuo = duo.IsOpen && duo.IsUnfinished;
-            bool isGoing = isDuo || match.IsUnfinished;
+            // 시작을 누르면 열리는 판을 말한다. 둘이서 치다 꺼졌으면 그것이 먼저다 (NightScreen). 끝난 판의 결과가 열릴 때는 이어 할 판이 있다고 말하지 않는다.
+            bool isDuo = duo.IsOpen;
+            bool isGoing = isDuo ? duo.IsUnfinished : match.IsUnfinished;
             _startText.SetActive(!isGoing);
             _resumeText.SetActive(isGoing);
             _going.gameObject.SetActive(isGoing);
+            if (!isGoing) return;
             if (isDuo) SayGoing(GameText.DuoGoing, duo.Hour, duo.State);
-            else if (isGoing) SayGoing(GameText.TitleGoing, match.Hour, match.State);
+            else SayGoing(GameText.TitleGoing, match.Hour, match.State);
         }
 
         private void SayGoing(string key, int hour, MatchState state)

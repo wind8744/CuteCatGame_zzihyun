@@ -84,7 +84,7 @@ namespace CatGames.CatPool.Progress
         // null 을 주면 앞의 섹션이 그대로 남는다. 판이 없는 것도 적는다.
         public string CaptureState()
         {
-            return JsonUtility.ToJson(new Data(First, IsOpen, new MatchData(Hour, State, false, State != null && State.ShotCount > 0, Array.Empty<Footprint>())));
+            return JsonUtility.ToJson(new Data(First, IsOpen, new MatchData(Hour, State, false, State != null && State.ShotCount > 0, false, Array.Empty<Footprint>())));
         }
 
         public void RestoreState(int version, string json)

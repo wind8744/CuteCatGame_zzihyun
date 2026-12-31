@@ -14,7 +14,7 @@ namespace CatGames.CatPool.Play
         // 곱게 겨누면 선이 도는 몫이 이만큼이다 (허브 §16: 손가락의 4분의 1)
         private const double FineShare = 0.5;
 
-        // 구멍을 이보다 오래 누르고 있던 손가락은 겨누려다 만 것이다. 자리를 옮기지 않는다 (초).
+        // 구멍을 이보다 오래 누르고 있던 손가락은 겨누려다 만 것이거나, 거기 앉으면 어떻게 될지 들여다본 것이다. 앉지 않는다 (초).
         private const double TapSeconds = 0.5;
 
         // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초)
@@ -32,6 +32,7 @@ namespace CatGames.CatPool.Play
         private double _turned;
         private Vector2 _lastArm;
         private bool _hasArm;
+        private bool _isAstray;
 
         public TableHand(PoolFeelAsset feel, TableLayout layout)
         {
@@ -69,8 +70,8 @@ namespace CatGames.CatPool.Play
         /// <summary>당긴 세기 0–1.</summary>
         public double Power { get; private set; }
 
-        /// <summary>떼면 치지 않는 세기인가.</summary>
-        public bool IsTooWeak => Power < _feel.CancelShare;
+        /// <summary>당기고 있지만 지금 떼면 치지 않는가: 거의 안 당겼거나, 손가락이 띠에서 위나 아래로 멀리 벗어나 있다. 돌아오면 다시 살아난다.</summary>
+        public bool IsCalledOff => IsPulling && !WouldShoot;
 
         /// <summary>겨눔을 더 곱게 (허브 §16).</summary>
         public bool IsFine { get; set; }
@@ -106,6 +107,11 @@ namespace CatGames.CatPool.Play
             else if (_play.Stage != PlayStage.Aim)
             {
                 _grip = Grip.Hurrying;
+            }
+            else if (point.y < _layout.Safe.yMin)
+            {
+                // 홈 막대를 쓸어 올리려던 손가락이다. 띠를 쥔 것이 아니다.
+                return;
             }
             else if (point.y < _layout.BandTop)
             {
@@ -169,13 +175,14 @@ namespace CatGames.CatPool.Play
                     double pulled = _slip.ValueAt(before);
                     if (Math.Abs(pulled - Power) * _layout.FullPull <= _feel.SlipDistance) Power = pulled;
                     double power = Power;
-                    bool isCalledOff = IsTooWeak;
+                    bool isShot = WouldShoot;
                     Power = 0.0;
-                    if (!isCalledOff) Shot?.Invoke(power);
+                    if (isShot) Shot?.Invoke(power);
                     return;
                 case Grip.Seating:
                     int seat = _play.HeldSeat;
-                    if (seat != PoolMatch.NoSeat) _play.Sit(seat);
+                    if (time - _pressed > TapSeconds) _play.HoldSeat(PoolMatch.NoSeat);
+                    else if (seat != PoolMatch.NoSeat) _play.Sit(seat);
                     return;
                 case Grip.Taking:
                     _play.TakeOver();
@@ -189,7 +196,10 @@ namespace CatGames.CatPool.Play
             if (_grip == Grip.Seating) _play?.HoldSeat(PoolMatch.NoSeat);
             _grip = Grip.None;
             Power = 0.0;
+            _isAstray = false;
         }
+
+        private bool WouldShoot => Power >= _feel.CancelShare && !_isAstray;
 
         // 누른 때가 지나갔으면 그 손가락은 죽은 것이다
         private bool IsAlive()
@@ -262,6 +272,7 @@ namespace CatGames.CatPool.Play
             float pulled = (point.x - _start.x) * _layout.PullSign / _layout.PixelsPerPoint;
             Power = Mathf.Clamp01(pulled / _layout.FullPull);
             _slip.Keep(Power, time);
+            _isAstray = point.y > _layout.StrayTop(_feel.StrayDistance) || point.y < _layout.StrayBottom(_feel.StrayDistance);
         }
 
         // 공을 톡 하면 한가운데를 겨누고, 고양이를 톡 하면 앞발을 들여다보고, 한 수에서 빈 구멍을 톡 하면 옮겨 앉는다. 겹치면 가까운 것이 이긴다.

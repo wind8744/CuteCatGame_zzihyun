@@ -39,7 +39,7 @@ namespace CatGames.CatPool.Editor
             foreach (string name in rivals) Link(name, data.Rival(name));
             string[] problems = data.NamesOf(PoolDataKind.OneShots);
             foreach (string name in problems) Link(name, data.OneShot(name));
-            WriteNight(rivals, Array.FindAll(problems, name => data.OneShot(name).IsLesson), data.HardHandScale);
+            WriteNight(rivals, Array.FindAll(problems, name => data.OneShot(name).IsLesson), Array.ConvertAll(rivals, data.HardHandScaleOf));
             WriteShelf(problems, data.DayLines, data.NamesOf(PoolDataKind.Tables));
             AssetDatabase.SaveAssets();
         }
@@ -117,7 +117,7 @@ namespace CatGames.CatPool.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void WriteNight(string[] rivals, string[] problems, double hardHandScale)
+        private static void WriteNight(string[] rivals, string[] problems, double[] hardHandScales)
         {
             if (rivals.Length != NightHours.Count) throw new InvalidDataException("하룻밤은 열 판이다. 상대의 글은 " + rivals.Length + "개다");
             for (int i = 0; i < rivals.Length; i++)
@@ -130,7 +130,9 @@ namespace CatGames.CatPool.Editor
             var night = Load<NightAsset>(PoolPaths.Night);
             SceneFields.FillArray(night, "_lessons", Array.ConvertAll(problems, name => (UnityEngine.Object)Load<OneShotAsset>(PoolPaths.OneShotAsset(name))));
             var serialized = new SerializedObject(night);
-            SceneFields.Find(serialized, "_hardHandScale").doubleValue = hardHandScale;
+            SerializedProperty scales = SceneFields.Find(serialized, "_hardHandScales");
+            scales.arraySize = hardHandScales.Length;
+            for (int i = 0; i < hardHandScales.Length; i++) scales.GetArrayElementAtIndex(i).doubleValue = hardHandScales[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

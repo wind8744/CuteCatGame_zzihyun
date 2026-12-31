@@ -18,15 +18,27 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Image _picture;
         [SerializeField] private Image _lock;
 
-        /// <summary>눌렸다.</summary>
-        public event Action Pressed;
+        private Button _button;
+
+        /// <summary>눌렸다. 눌린 단추를 함께 준다.</summary>
+        public event Action<ChoiceButton> Pressed;
 
         public bool IsChosen { get; private set; }
         public bool IsLocked { get; private set; }
 
         private void Awake()
         {
-            GetComponent<Button>().onClick.AddListener(() => Pressed?.Invoke());
+            _button = GetComponent<Button>();
+        }
+
+        private void OnEnable()
+        {
+            _button.onClick.AddListener(OnClicked);
+        }
+
+        private void OnDisable()
+        {
+            _button.onClick.RemoveListener(OnClicked);
         }
 
         public void Show(bool isChosen, bool isLocked = false)
@@ -41,5 +53,7 @@ namespace CatGames.CatPool.UI
             picture.a = isLocked ? LockedAlpha : 1f;
             _picture.color = picture;
         }
+
+        private void OnClicked() => Pressed?.Invoke(this);
     }
 }

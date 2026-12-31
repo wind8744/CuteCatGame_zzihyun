@@ -37,8 +37,8 @@ namespace CatGames.CatPool.Editor
 
         public MatchStats Stats { get; } = new MatchStats();
 
-        /// <summary>같은 씨앗의 판을 A 가 먼저, B 가 먼저 한 번씩 친다. games 는 짝수로 준다.</summary>
-        public static MatchStats Many(MatchSetup setup, BotStyle styleOfA, Hand handOfA, BotStyle styleOfB, Hand handOfB, int games, ulong series = 1, bool seesLooks = false)
+        /// <summary>같은 씨앗의 판을 A 가 먼저, B 가 먼저 한 번씩 친다. games 는 짝수로 준다. isAFirst 면 판마다 다른 씨앗으로 늘 A 가 먼저 친다.</summary>
+        public static MatchStats Many(MatchSetup setup, BotStyle styleOfA, Hand handOfA, BotStyle styleOfB, Hand handOfB, int games, ulong series = 1, bool seesLooks = false, bool isAFirst = false)
         {
             const ulong SeriesStride = 1000003UL;
             var total = new MatchStats();
@@ -48,7 +48,8 @@ namespace CatGames.CatPool.Editor
                 () => new MatchPlayer(setup, styleOfA, handOfA, styleOfB, handOfB, seesLooks),
                 (i, state, player) =>
                 {
-                    player.Play(series * SeriesStride + (ulong)(i / PoolMatch.Sides), i % PoolMatch.Sides);
+                    if (isAFirst) player.Play(series * SeriesStride + (ulong)i, 0);
+                    else player.Play(series * SeriesStride + (ulong)(i / PoolMatch.Sides), i % PoolMatch.Sides);
                     return player;
                 },
                 player =>

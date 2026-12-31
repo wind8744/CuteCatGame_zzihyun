@@ -237,6 +237,20 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
+        public void SixtiethShot_WithNothingScored_GoesToTheSideThatDidNotShootIt([Values(0, 1)] int first)
+        {
+            PoolMatch match = PoolBed.Empty(0.5, 0.4);
+            match.Arrange(first, PoolBed.MidLeft, PoolBed.MidRight);
+
+            NudgeToTheEnd(match);
+
+            Assert.AreEqual(60, match.ShotCount);
+            Assert.AreEqual(0, match.ScoreOf(0) + match.ScoreOf(1));
+            Assert.AreEqual(1 - first, match.LastShot.Shooter, "전제: 예순째는 나중에 치기 시작한 쪽의 것이다");
+            Assert.AreEqual(first, match.Winner);
+        }
+
+        [Test]
         public void WithoutCats_TurnsPassWithoutASeat()
         {
             PoolMatch match = PoolBed.Empty(0.5, 0.4, PoolBed.Setup("Plain", "Paw", false));

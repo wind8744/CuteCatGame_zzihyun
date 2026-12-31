@@ -173,6 +173,16 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Touch(TouchPhase.Ended, seat);
         }
 
+        /// <summary>그 구멍을 꾹 누르고만 있다가 뗀다.</summary>
+        protected IEnumerator PeekFrom(int pocket)
+        {
+            Vector2 seat = SeatPixel(pocket);
+            yield return Touch(TouchPhase.Began, seat);
+            for (float until = Time.unscaledTime + 0.7f; Time.unscaledTime < until;) yield return null;
+            Assert.AreEqual(pocket, Play.HeldSeat, "누르는 동안 미리 본다");
+            yield return Touch(TouchPhase.Ended, seat);
+        }
+
         /// <summary>봇이 고르는 것을 손가락으로 쳐서 내 결정 하나를 마친다.</summary>
         protected IEnumerator Decide(PoolBot mind)
         {
@@ -294,8 +304,10 @@ namespace CatGames.CatPool.Tests.PlayMode
             var book = Services.Get<MatchBook>();
             var night = Services.Get<NightBook>();
             book.Begin(hour, match, isHard);
+            int now = night.Now;
             if (isHard) night.FinishHard(hour, isWonByMe);
             else night.Finish(hour, isWonByMe, new[] { new Footprint(500, 400, 90), new Footprint(560, 480, 60), new Footprint(620, 560, 60) });
+            if (night.Now != now) book.MarkMoved();
             Services.Get<SaveSystem>().Save();
         }
 

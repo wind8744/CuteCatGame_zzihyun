@@ -45,6 +45,9 @@ namespace CatGames.CatPool.Progress
         /// <summary>다음 판을 먼저 칠 편: 지난 판을 진 쪽 (허브 §6). 첫 판은 나다.</summary>
         public int First { get; private set; }
 
+        /// <summary>그 판을 먼저 칠 편. 진심의 9시는 늘 나다: 칸이 넷뿐이라 먼저 치는 쪽이 크게 유리하다 (허브 §8.3).</summary>
+        public int FirstOf(int hour, bool isHard) => isHard && hour == NightHours.First ? 0 : First;
+
         public bool IsEndingSeen { get; private set; }
 
         /// <summary>마지막으로 끝낸 6시 판에서 내가 남긴 발자국. 남긴 차례다. 엔딩의 천에 그린다 (허브 §10.2).</summary>

@@ -15,13 +15,14 @@ namespace CatGames.CatPool.UI
 
         public int Count => _choices.Length;
 
-        private void Awake()
+        private void OnEnable()
         {
-            for (int i = 0; i < _choices.Length; i++)
-            {
-                int index = i;
-                _choices[i].Pressed += () => Pressed?.Invoke(index);
-            }
+            foreach (ChoiceButton choice in _choices) choice.Pressed += OnChoicePressed;
+        }
+
+        private void OnDisable()
+        {
+            foreach (ChoiceButton choice in _choices) choice.Pressed -= OnChoicePressed;
         }
 
         public void Show(int index, bool isChosen, bool isLocked) => _choices[index].Show(isChosen, isLocked);
@@ -30,5 +31,7 @@ namespace CatGames.CatPool.UI
         {
             _line.text = line;
         }
+
+        private void OnChoicePressed(ChoiceButton choice) => Pressed?.Invoke(Array.IndexOf(_choices, choice));
     }
 }

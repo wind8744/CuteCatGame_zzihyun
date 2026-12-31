@@ -35,6 +35,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenGame();
             string night = Services.Get<NightBook>().CaptureState();
             yield return Press("DuoButton");
+            Assert.AreEqual("10:00", GameObject.Find("Clock").GetComponent<TMP_Text>().text, "먼저 치는 쪽이 크게 유리한 9시로 열지 않는다");
             foreach (int hour in Enumerable.Range(0, NightHours.Count).Select(NightHours.At))
             {
                 yield return Press("Hour" + hour);
@@ -244,6 +245,66 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Press("DuoButton");
             yield return Press("ResumeButton");
             Assert.AreEqual(going, Play.Match.Fingerprint(), "시계에서 이어 한다");
+        }
+
+        /// <summary>끝난 둘이서 판을 두고 껐으면 시작은 그 결과를 연다. 하던 밤 판이 있어도 이어 하자고 말하지 않는다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Title_AfterAFinishedDuo_SaysWhatStartOpens()
+        {
+            PassTheFirstRun();
+            yield return OpenMatch(9, 3);
+            yield return PlayOn(new List<ulong>(), () => Services.Get<MatchBook>().HasShot && Play.Stage == PlayStage.Aim);
+            Assert.IsTrue(Night.OpenDuo(11, 5));
+            yield return PlayOn(new List<ulong>(), () => false);
+            int winner = Play.Match.Winner;
+            ColdStart(SystemLanguage.English);
+            Assert.IsTrue(Services.Get<MatchBook>().IsUnfinished, "전제: 하던 밤 판이 있다");
+            yield return OpenScene(SceneNames.Title);
+            Assert.IsNotNull(GameObject.Find("StartButtonText"));
+            Assert.IsNull(GameObject.Find("ResumeText"), "이어 하기라고 하고 끝난 판을 연다");
+            yield return OpenGame();
+            Assert.IsTrue(Play.IsDuo);
+            yield return WaitUntil(() => GameObject.Find("ResultBar") != null, "결과");
+            Assert.AreEqual(TextOf(GameText.DuoWonOf(winner)), GameObject.Find("Verdict").GetComponent<TMP_Text>().text);
+        }
+
+        /// <summary>자리의 뜻은 판마다 두 편 각각의 첫 자리 고르기에 한 번씩 말한다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator SeatRule_IsToldOnceToEachSide_InEveryMatch()
+        {
+            yield return OpenDuo(10, 5);
+            for (int match = 0; match < 2; match++)
+            {
+                Assert.IsTrue(Night.OpenDuo(10, 5 + (ulong)match));
+                var told = new HashSet<int>();
+                int seats = 0;
+                while (Play.Stage != PlayStage.Over)
+                {
+                    yield return PlayOn(new List<ulong>(), () => Play.Stage == PlayStage.Seat);
+                    if (Play.Stage == PlayStage.Over) break;
+                    int side = Play.Turn;
+                    seats++;
+                    if (told.Add(side))
+                    {
+                        yield return WaitUntil(() => IsShown("TipSitRule"), side + "번 편의 규칙");
+                        Assert.IsFalse(IsShown("BoardLine"));
+                        AssertNoSoloWords("규칙");
+                    }
+                    else
+                    {
+                        for (float until = Time.time + 0.3f; Time.time < until; Assert.IsFalse(IsShown("TipSitRule"), "두 번 말한다")) yield return null;
+                    }
+
+                    Play.Sit(MindOf(Play).ChooseSeat(Play.Match));
+                    yield return null;
+                    Assert.IsFalse(IsShown("TipSitRule"), "앉으면 걷힌다");
+                }
+
+                Assert.AreEqual(2, told.Count);
+                Assert.Greater(seats, 3, "전제");
+            }
         }
 
         private static void AssertNoSoloWords(string where)

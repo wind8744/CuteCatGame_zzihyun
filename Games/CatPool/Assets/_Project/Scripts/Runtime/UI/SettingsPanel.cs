@@ -39,19 +39,34 @@ namespace CatGames.CatPool.UI
         /// <summary>크레딧과 라이선스를 보겠다.</summary>
         public event Action CreditsAsked;
 
-        private void Awake()
+        private void OnEnable()
         {
-            _back.onClick.AddListener(() => Left?.Invoke());
-            _credits.onClick.AddListener(() => CreditsAsked?.Invoke());
-            _korean.Pressed += () => Speak(GameText.Korean);
-            _english.Pressed += () => Speak(GameText.English);
-            _music.Changed += volume => Keep(() => _device.SetMusicVolume(volume));
+            _back.onClick.AddListener(OnBackClicked);
+            _credits.onClick.AddListener(OnCreditsClicked);
+            _korean.Pressed += OnLanguagePressed;
+            _english.Pressed += OnLanguagePressed;
+            _music.Changed += OnMusicChanged;
             _effects.Changed += OnEffectsChanged;
             _vibration.Changed += OnVibrationChanged;
-            _calm.Changed += isOn => Keep(() => _device.SetReduceShake(isOn));
-            _leftHand.Changed += isOn => Keep(() => _device.SetLeftHanded(isOn));
-            _fineAim.Changed += isOn => Keep(() => _pool.SetFineAim(isOn));
-            _alwaysFast.Changed += isOn => Keep(() => _pool.SetAlwaysFast(isOn));
+            _calm.Changed += OnCalmChanged;
+            _leftHand.Changed += OnLeftHandChanged;
+            _fineAim.Changed += OnFineAimChanged;
+            _alwaysFast.Changed += OnAlwaysFastChanged;
+        }
+
+        private void OnDisable()
+        {
+            _back.onClick.RemoveListener(OnBackClicked);
+            _credits.onClick.RemoveListener(OnCreditsClicked);
+            _korean.Pressed -= OnLanguagePressed;
+            _english.Pressed -= OnLanguagePressed;
+            _music.Changed -= OnMusicChanged;
+            _effects.Changed -= OnEffectsChanged;
+            _vibration.Changed -= OnVibrationChanged;
+            _calm.Changed -= OnCalmChanged;
+            _leftHand.Changed -= OnLeftHandChanged;
+            _fineAim.Changed -= OnFineAimChanged;
+            _alwaysFast.Changed -= OnAlwaysFastChanged;
         }
 
         private void OnApplicationPause(bool isPaused)
@@ -99,6 +114,22 @@ namespace CatGames.CatPool.UI
             Keep(() => _device.SetLanguageCode(code));
             ShowLanguage();
         }
+
+        private void OnBackClicked() => Left?.Invoke();
+
+        private void OnCreditsClicked() => CreditsAsked?.Invoke();
+
+        private void OnLanguagePressed(ChoiceButton language) => Speak(language == _korean ? GameText.Korean : GameText.English);
+
+        private void OnMusicChanged(float volume) => Keep(() => _device.SetMusicVolume(volume));
+
+        private void OnCalmChanged(bool isOn) => Keep(() => _device.SetReduceShake(isOn));
+
+        private void OnLeftHandChanged(bool isOn) => Keep(() => _device.SetLeftHanded(isOn));
+
+        private void OnFineAimChanged(bool isOn) => Keep(() => _pool.SetFineAim(isOn));
+
+        private void OnAlwaysFastChanged(bool isOn) => Keep(() => _pool.SetAlwaysFast(isOn));
 
         private void OnEffectsChanged(float volume)
         {

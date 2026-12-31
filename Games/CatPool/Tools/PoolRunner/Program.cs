@@ -86,7 +86,7 @@ namespace CatGames.CatPool.PoolRunner
                     OneShotSheet.OfCandidates(new OneShotBed(data), OneShotCandidate.Read(args[2]), int.Parse(args[3]), int.Parse(args[4]), args[5]);
                     return 0;
                 case "hard":
-                    tables.Hard(Number(args, 2, PlanGames), args.Length > 3 ? double.Parse(args[3]) : data.HardHandScale);
+                    tables.Hard(Number(args, 2, PlanGames), args.Length > 3 ? double.Parse(args[3]) : (double?)null);
                     return 0;
                 case "evening":
                     EveningTable.Print(data, Number(args, 2, PlanGames));

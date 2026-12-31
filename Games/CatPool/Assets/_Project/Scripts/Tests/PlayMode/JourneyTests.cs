@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -95,13 +96,18 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.IsTrue(night.IsEndingSeen);
 
             // 진심: 이기든 지든 밤의 진행은 그대로다
+            string marks = MarksOf(night);
+            int now = night.Now;
             yield return Press("Hour9");
             yield return Press("HardButton");
             yield return Press("PlayButton");
             yield return WaitUntil(() => Play != null, "진심");
             Assert.IsTrue(Table.IsHard);
             yield return PlayByFinger();
+            Assert.AreEqual(Play.Match.Winner == MatchPlay.Me, night.MarkOf(9).IsHardWon);
             yield return Press("ClockButton");
+            Assert.AreEqual(marks, MarksOf(night));
+            Assert.AreEqual(now, night.Now);
 
             yield return Press("ShelfButton");
             int number = 1;
@@ -135,6 +141,12 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual(1 - winner, Services.Get<DuoBook>().First);
             yield return OpenGame();
             Assert.IsNotNull(GameObject.Find("Dial"));
+        }
+
+        // 진심의 별을 뺀 밤의 기록
+        private static string MarksOf(NightBook night)
+        {
+            return string.Join(" ", Enumerable.Range(0, NightHours.Count).Select(i => night.MarkOf(NightHours.At(i))).Select(mark => mark.IsWon + "/" + mark.IsSkipped + "/" + mark.Losses));
         }
 
         private IEnumerator SolveByFinger()

@@ -28,6 +28,8 @@ sysinfo.txt
 crashlytics-build.properties
 **/[Aa]ssets/[Pp]lugins/[Ee]ditor/JetBrains*
 **/[Aa]ssets/AssetStoreTools*
+**/[Aa]ssets/InitTestScene*.unity
+**/[Aa]ssets/InitTestScene*.unity.meta
 
 # IDE / 솔루션 (Unity가 재생성)
 *.csproj

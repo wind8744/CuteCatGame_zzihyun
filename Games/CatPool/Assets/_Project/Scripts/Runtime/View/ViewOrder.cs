@@ -65,6 +65,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>맞은 공이 가는 쪽. 짧을 때도, 앞이 다른 공에 막혔을 때도 보여야 한다.</summary>
         public const int Arrow = 290;
+
+        /// <summary>앉은 고양이에 막힌다는 가위표. 앞발이 떨어뜨릴 공의 고리보다 앞이다.</summary>
+        public const int Bar = 300;
         public const int Arm = 310;
 
         /// <summary>흰 공과 함께 한 번 더를 잃는다는 가위표.</summary>

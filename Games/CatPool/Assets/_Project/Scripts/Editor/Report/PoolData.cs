@@ -61,15 +61,21 @@ namespace CatGames.CatPool.Editor
             return problems;
         }
 
-        /// <summary>진심인 상대의 손의 배율 (허브 §8.3). 열 판이 같은 값을 쓴다.</summary>
-        public double HardHandScale
+        /// <summary>그 상대가 진심일 때의 손의 배율 (허브 §8.3). Hard.txt 에 제 줄이 없는 상대는 첫 줄의 `hand` 를 쓴다.</summary>
+        public double HardHandScaleOf(string rival)
         {
-            get
+            List<string> lines = DataLines.Read(File.ReadAllText(Path.Combine(_folder, "Hard.txt")));
+            if (lines.Count == 0 || DataLines.Key(lines[0]) != "hand") throw new System.FormatException("Hard.txt 의 첫 줄은 `hand 배율` 이다");
+            string[] names = NamesOf(PoolDataKind.Rivals);
+            double scale = DataLines.Number(DataLines.Words(lines[0], 1)[1]);
+            for (int i = 1; i < lines.Count; i++)
             {
-                string line = DataLines.Read(File.ReadAllText(Path.Combine(_folder, "Hard.txt")))[0];
-                if (DataLines.Key(line) != "hand") throw new System.FormatException("Hard.txt 의 줄은 `hand 배율` 이다: " + line);
-                return DataLines.Number(DataLines.Words(line, 1)[1]);
+                if (System.Array.IndexOf(names, DataLines.Key(lines[i])) < 0) throw new System.FormatException("Hard.txt 에 없는 상대가 있다: " + lines[i]);
+                double own = DataLines.Number(DataLines.Words(lines[i], 1)[1]);
+                if (DataLines.Key(lines[i]) == rival) scale = own;
             }
+
+            return scale;
         }
 
         /// <summary>두 편의 앞발이 같은 판.</summary>

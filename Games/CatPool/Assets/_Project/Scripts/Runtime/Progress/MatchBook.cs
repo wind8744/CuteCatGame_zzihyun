@@ -46,6 +46,9 @@ namespace CatGames.CatPool.Progress
         /// <summary>이 판에서 내가 한 샷이라도 쳤다.</summary>
         public bool HasShot { get; private set; }
 
+        /// <summary>이 판을 이겨 밤이 다음 시각으로 갔다. 이미 지난 시각을 다시 이긴 판은 아니다.</summary>
+        public bool HasMoved { get; private set; }
+
         /// <summary>아직 끝나지 않은 판을 하고 있다.</summary>
         public bool IsUnfinished => HasMatch && State.Phase != MatchPhase.Over;
 
@@ -75,19 +78,26 @@ namespace CatGames.CatPool.Progress
             if (_prints.Count > FootprintCode.Most) _prints.RemoveRange(0, _prints.Count - FootprintCode.Most);
         }
 
+        /// <summary>끝난 이 판으로 밤이 나아갔다고 적는다. 껐다 켜서 결과를 다시 볼 때에도 안다.</summary>
+        public void MarkMoved()
+        {
+            HasMoved = true;
+        }
+
         public void Clear()
         {
             Hour = NightHours.None;
             State = null;
             IsHard = false;
             HasShot = false;
+            HasMoved = false;
             _prints.Clear();
         }
 
         // null 을 주면 앞의 섹션이 그대로 남는다. 판이 없는 것도 적는다.
         public string CaptureState()
         {
-            return JsonUtility.ToJson(new MatchData(Hour, State, IsHard, HasShot, _prints));
+            return JsonUtility.ToJson(new MatchData(Hour, State, IsHard, HasShot, HasMoved, _prints));
         }
 
         public void RestoreState(int version, string json)
@@ -99,10 +109,12 @@ namespace CatGames.CatPool.Progress
             List<Footprint> prints = data.ReadPrints();
             bool isHard = data.ReadHard();
             bool hasShot = data.ReadShot(prints.Count > 0);
+            bool hasMoved = data.ReadMoved();
             Hour = hour;
             State = state;
             IsHard = isHard;
             HasShot = hasShot;
+            HasMoved = hasMoved;
             _prints.Clear();
             _prints.AddRange(prints);
         }

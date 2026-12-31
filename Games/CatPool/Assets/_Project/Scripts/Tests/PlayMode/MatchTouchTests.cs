@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -14,6 +15,7 @@ using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
 using CatGames.Core;
+using CatGames.Core.Settings;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatPool.Tests.PlayMode
@@ -381,6 +383,117 @@ namespace CatGames.CatPool.Tests.PlayMode
             InputSystem.QueueStateEvent(mouse, new MouseState { position = to });
             yield return null;
             yield return null;
+        }
+
+        /// <summary>자리 고르기: 0.5초 넘게 누른 것은 미리 본 것이다. 짧게 톡 해야 앉는다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Seat_HeldLong_OnlyLooks_AndATapSits([Values("night", "hard", "problem", "duo")] string kind)
+        {
+            PassTheFirstRun();
+            if (kind == "duo")
+            {
+                yield return OpenDuo(10);
+            }
+            else if (kind == "problem")
+            {
+                WinUntil(10);
+                yield return OpenGame();
+                yield return Press("PlayButton");
+            }
+            else
+            {
+                yield return OpenGame();
+                Assert.IsTrue(Night.Open(10, 7, kind == "hard"));
+            }
+
+            yield return PlayOn(new List<ulong>(), () => Play.Stage == PlayStage.Seat);
+            yield return null;
+            Assert.AreEqual((kind == "problem", kind == "duo", kind == "hard"), (Play.Problem != null, Play.IsDuo, Table.IsHard), "전제");
+            int turn = Play.Turn;
+            int before = Play.SeatOf(turn);
+            for (int hole = 0; hole < Play.Setup.Table.PocketCount; hole++)
+            {
+                if (!Play.Match.CanSit(hole)) continue;
+                yield return PeekFrom(hole);
+                yield return null;
+                Assert.AreEqual(PlayStage.Seat, Play.Stage, hole + "번을 보기만 했는데 앉았다");
+                Assert.AreEqual(PoolMatch.NoSeat, Play.HeldSeat, "떼면 미리보기가 걷힌다");
+                Assert.AreEqual(before, Play.SeatOf(turn));
+            }
+
+            int free = 0;
+            while (!Play.Match.CanSit(free) || free == before) free++;
+            yield return Sit(free);
+            Assert.AreNotEqual(PlayStage.Seat, Play.Stage);
+            Assert.AreEqual(free, Play.SeatOf(turn));
+        }
+
+        /// <summary>당기다가 띠의 위나 아래로 벗어나면 취소되고, 앞발이 흐려지고, 돌아오면 다시 살아난다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Band_PulledAstray_IsCalledOffUntilItComesBack([Values] bool isLeftHanded, [Values] bool isBelow)
+        {
+            Services.Get<DeviceSettings>().SetLeftHanded(isLeftHanded);
+            yield return OpenMatch(9);
+            yield return WaitForStage(PlayStage.Aim);
+            var knob = GameObject.Find("BandKnob").GetComponent<SpriteRenderer>();
+            Vector2 pulled = PullPixel(0.7);
+            float edge = isBelow ? Layout.StrayBottom(60f) : Layout.StrayTop(60f);
+            Vector2 inside = new Vector2(pulled.x, edge + (isBelow ? 3f : -3f));
+            Vector2 outside = new Vector2(pulled.x, edge + (isBelow ? -3f : 3f));
+
+            yield return Pull(0.7);
+            yield return Hold(inside);
+            yield return null;
+            Assert.IsFalse(Table.Hand.IsCalledOff, "아직 벗어나지 않았다");
+            Assert.AreEqual(1f, knob.color.a, 0.01f);
+            yield return Hold(outside);
+            yield return null;
+            Assert.IsTrue(Table.Hand.IsCalledOff);
+            Assert.Less(knob.color.a, 0.5f, "안 쳐진다는 것이 보이지 않는다");
+            yield return Hold(pulled);
+            yield return null;
+            Assert.IsFalse(Table.Hand.IsCalledOff, "돌아오면 살아난다");
+            Assert.AreEqual(1f, knob.color.a, 0.01f);
+            Assert.AreEqual(0.7, Table.Hand.Power, 0.01);
+
+            yield return Hold(outside);
+            yield return Touch(TouchPhase.Ended, outside);
+            yield return null;
+            Assert.AreEqual((PlayStage.Aim, 0), (Play.Stage, Play.Match.ShotCount), "벗어난 데서 놓았는데 쳤다");
+            Assert.IsFalse(Table.Hand.IsPulling);
+
+            yield return Pull(0.7);
+            yield return Hold(outside);
+            yield return Hold(pulled);
+            yield return LetGo(0.7);
+            Assert.AreEqual(1, Play.Match.ShotCount, "돌아와 놓은 것은 샷이다");
+        }
+
+        /// <summary>안전 영역 아래에서 시작한 누름은 폰의 것이다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Band_PressedOnTheHomeBar_IsNotGripped([Values] bool isLeftHanded)
+        {
+            Services.Get<DeviceSettings>().SetLeftHanded(isLeftHanded);
+            yield return OpenMatch(9);
+            yield return WaitForStage(PlayStage.Aim);
+            Assert.Greater(Layout.Safe.yMin, 0f, "전제: 홈 막대가 있는 폰");
+            var start = new Vector2(KnobPixel().x, Layout.Safe.yMin - 2f);
+            yield return Touch(TouchPhase.Began, start);
+            yield return Hold(PullPixel(0.8));
+            Assert.IsFalse(Table.Hand.IsPulling);
+            Assert.AreEqual(0.0, Table.Hand.Power);
+            yield return Touch(TouchPhase.Ended, PullPixel(0.8));
+            yield return null;
+            Assert.AreEqual((PlayStage.Aim, 0), (Play.Stage, Play.Match.ShotCount));
+
+            // 바로 위에서 시작한 것은 띠다
+            yield return Touch(TouchPhase.Began, new Vector2(start.x, Layout.Safe.yMin + 2f));
+            yield return Hold(PullPixel(0.8));
+            Assert.IsTrue(Table.Hand.IsPulling);
+            yield return Touch(TouchPhase.Canceled, PullPixel(0.8));
         }
     }
 }

@@ -85,6 +85,9 @@ namespace CatGames.CatPool.Play
         /// <summary>자리를 고르며 누르고 있는 구멍. 없으면 NoSeat 다.</summary>
         public int HeldSeat { get; private set; } = PoolMatch.NoSeat;
 
+        /// <summary>내가 마지막으로 자리를 정하려 할 때 눈길이 가리키고 있던 구멍. 앉으면 막을 수 있던 데만 센다: 감추는 상대, 앞발로 받으려던 때, 아직 몰랐던 때면 NoSeat 다.</summary>
+        public int WarnedPocket { get; private set; } = PoolMatch.NoSeat;
+
         /// <summary>앞발을 뻗은 편. Tap 일 때만 뜻이 있다.</summary>
         public int TapSide { get; private set; }
 
@@ -280,6 +283,7 @@ namespace CatGames.CatPool.Play
         {
             if (Stage != PlayStage.Seat || !Match.CanSit(pocket)) return false;
             HeldSeat = PoolMatch.NoSeat;
+            WarnedPocket = TryGetLook(out int ball, out int aimed) && ball != BallSet.None && aimed != BallSet.None && Match.CanSit(aimed) ? aimed : PoolMatch.NoSeat;
             if (Problem == null) TakeSeat(pocket);
             else SitToSolve(pocket);
             BeginTurn();

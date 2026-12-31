@@ -30,4 +30,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 78d223d0ebcd44987b3bca9e4fff8483, type: 2}
   - {fileID: 11400000, guid: 54f9afd8469da4f95a581a239cf0e1b6, type: 2}
   - {fileID: 11400000, guid: 014004ee5b1944fc3bdf4ba2b4a3be87, type: 2}
-  _hardHandScale: 2.2
+  _hardHandScales:
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 1.8

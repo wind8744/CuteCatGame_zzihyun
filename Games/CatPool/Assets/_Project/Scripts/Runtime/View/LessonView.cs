@@ -5,13 +5,16 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 한 수의 귀띔 (허브 §9). 세 번 못 풀면 앉을 구멍에 고리가, 여섯 번이면 거기 앉았을 때 칠 방향이 옅게 보인다. 고리는 다른 데 앉아 겨누는 동안에도 남아 힌트가 더 있음을 알린다. 맨 처음의 문제에서는 가만히 있으면 앞발 하나가 돌리고 당기는 손짓을 해 보인다: 글로 된 설명을 대신한다.
+    /// 한 수의 귀띔 (허브 §9). 세 번 못 풀면 앉을 구멍에 고리가, 여섯 번이면 거기 앉았을 때 칠 방향이 옅게 보인다. 자리를 묻지 않는 문제는 세 번에 방향이 보인다. 고리는 다른 데 앉아 겨누는 동안에도 남아 힌트가 더 있음을 알린다. 맨 처음의 문제에서는 가만히 있으면 앞발 하나가 돌리고 당기는 손짓을 해 보인다: 글로 된 설명을 대신한다.
     /// </summary>
     internal sealed class LessonView
     {
         /// <summary>이만큼 못 풀면 앉을 구멍이, 칠 방향이 보인다.</summary>
         public const int TriesToSeat = 3;
         public const int TriesToAim = 6;
+
+        /// <summary>이 문제에서 칠 방향이 보이기까지 못 푸는 수. 자리를 묻지 않으면 고리로 알려 줄 것이 없으므로 방향이 그때 나온다.</summary>
+        public static int TriesToAimOf(OneShot problem) => problem.AsksSeat ? TriesToAim : TriesToSeat;
 
         /// <summary>앞발이 손짓을 가르치는 문제.</summary>
         public const int CoachedProblem = 1;
@@ -63,7 +66,7 @@ namespace CatGames.CatPool.View
             }
 
             // 다른 자리에 앉았으면 그 방향은 답이 아니다
-            bool isAimShown = play.Stage == PlayStage.Aim && tries >= TriesToAim && play.SeatOf(MatchPlay.Me) == problem.AnswerSeat;
+            bool isAimShown = play.Stage == PlayStage.Aim && tries >= TriesToAimOf(problem) && play.SeatOf(MatchPlay.Me) == problem.AnswerSeat;
             var cue = new Vector2((float)play.Match.Balls.X(BallSet.Cue), (float)play.Match.Balls.Y(BallSet.Cue));
             var answer = new Vector2((float)problem.AnswerX, (float)problem.AnswerY).normalized;
             for (int i = 0; i < Dots; i++)

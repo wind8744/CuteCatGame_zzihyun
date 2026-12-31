@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -23,9 +24,21 @@ namespace CatGames.CatPool.UI
 
         private float _stamp = 1f;
 
+        /// <summary>눌렸다. 어느 시각인지 함께 준다.</summary>
+        public event Action<int> Pressed;
+
         public int Hour => _hour;
-        public Button Button => _button;
         public bool IsOpen { get; private set; }
+
+        private void OnEnable()
+        {
+            _button.onClick.AddListener(OnClicked);
+        }
+
+        private void OnDisable()
+        {
+            _button.onClick.RemoveListener(OnClicked);
+        }
 
         /// <param name="isOpen">고를 수 있다. 아닌 시각도 눌리기는 한다: 까닭을 들으려고 누른다.</param>
         /// <param name="isPicked">지금 아래의 카드가 이 시각을 말한다.</param>
@@ -56,5 +69,7 @@ namespace CatGames.CatPool.UI
             _print.transform.localScale = Vector3.one * Mathf.Lerp(StampFrom, 1f, _stamp * _stamp);
             _print.canvasRenderer.SetAlpha(_stamp);
         }
+
+        private void OnClicked() => Pressed?.Invoke(_hour);
     }
 }

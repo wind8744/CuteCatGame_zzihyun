@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -11,7 +12,9 @@ using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
+using CatGames.Core;
 using TMPro;
 
 namespace CatGames.CatPool.Tests.PlayMode
@@ -292,7 +295,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             FreshStart(language);
             yield return OpenMatch(10, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
             TMP_Text line = BoardLine();
-            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.LessonMouseHole, GameText.MissCue, GameText.MissRival, GameText.MissOne, GameText.LessonSeatStays, GameText.HintSeat, GameText.HintMore, GameText.HintAim })
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.TipSitRule, GameText.TaleLeftOpen, GameText.LessonMouseHole, GameText.MissCue, GameText.MissRival, GameText.MissOne, GameText.LessonSeatStays, GameText.HintSeat, GameText.HintMore, GameText.HintAim }.Concat(new[] { 9, 10, 11, 1, 2, 4 }.Select(hour => GameText.LessonPrefix + hour)))
             {
                 line.text = TextOf(key);
                 AgreeThatItFits(line);
@@ -338,6 +341,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (ulong seed = 0; seed < 40; seed++)
             {
                 FreshStart(SystemLanguage.Korean);
+                foreach (FirstTip tip in Enum.GetValues(typeof(FirstTip))) Services.Get<FirstTips>().Tell(tip);
                 yield return OpenMatch(10, 300 + seed);
                 PoolBot mind = MindOf(Play);
                 bool isSpent = false;
@@ -361,40 +365,107 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Fail("두 번 잇달아 바로 넣은 판이 없다");
         }
 
+        /// <summary>자리를 고를 때마다 처음 하는 말을 하나씩. 점선 이야기는 점선이 앉을 수 있는 구멍을 가리킬 때만 한다.</summary>
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator FirstSeats_AtNine_SayOneTipEachAndNeverAgain()
         {
             FreshStart(SystemLanguage.Korean);
             yield return OpenMatch(9, 7);
-            PoolBot mind = MindOf(Play);
-            foreach (string tip in new[] { "TipWhySit", "TipHoldToSee" })
+            var left = new List<string> { "TipWhySit", "TipHoldToSee", "TipSitRule" };
+            ulong seed = 20;
+            while (left.Count > 0)
             {
-                // 자리를 한 번만 고르고 끝나는 판도 있다. 못 한 말은 다음 9시 판이 한다.
-                for (ulong seed = 20; Play.Stage != PlayStage.Seat; seed++)
-                {
-                    if (Play.Stage == PlayStage.Over) Assert.IsTrue(Night.Open(9, seed));
-                    mind = MindOf(Play);
-                    while (Play.Stage != PlayStage.Seat && Play.Stage != PlayStage.Over)
-                    {
-                        if (Play.Stage == PlayStage.Aim) ShootAs(mind);
-                        yield return null;
-                    }
-                }
-
-                yield return WaitUntil(() => BoardSays() == tip, tip);
-                Play.Sit(mind.ChooseSeat(Play.Match));
+                Assert.Less(seed, 40, "못 한 말이 있다: " + string.Join(",", left));
+                yield return PlayToASeat(9);
+                yield return WaitUntil(() => Play.TryGetLook(out _, out _), "눈길");
+                Play.TryGetLook(out int ball, out int pocket);
+                bool isWarned = ball != BallSet.None && pocket != BallSet.None && Play.Match.CanSit(pocket);
+                string due = left.FirstOrDefault(tip => tip != "TipWhySit" || isWarned);
+                if (due != null) yield return WaitUntil(() => BoardSays() == due, due);
+                Play.Sit(MindOf(Play).ChooseSeat(Play.Match));
                 yield return null;
-                Assert.IsFalse(IsShown(tip), "앉으면 걷힌다");
+                if (due == null) continue;
+                Assert.IsFalse(IsShown(due), "앉으면 걷힌다");
+                left.Remove(due);
             }
 
             Assert.IsTrue(Night.Open(9, 8));
             yield return PlayToMySeat(MindOf(Play));
             for (float until = Time.time + 4f; Time.time < until;)
             {
-                Assert.IsFalse(IsShown("TipWhySit") || IsShown("TipHoldToSee"), "두 번 말하지 않는다");
+                Assert.IsFalse(IsShown("TipWhySit") || IsShown("TipHoldToSee") || IsShown("TipSitRule"), "두 번 말하지 않는다");
                 yield return null;
             }
+
+            IEnumerator PlayToASeat(int hour)
+            {
+                // 자리를 한 번만 고르고 끝나는 판도 있다. 못 한 말은 다음 9시 판이 한다.
+                while (Play.Stage != PlayStage.Seat)
+                {
+                    if (Play.Stage == PlayStage.Over) Assert.IsTrue(Night.Open(hour, seed++));
+                    if (Play.Stage == PlayStage.Aim) ShootAs(MindOf(Play));
+                    yield return null;
+                }
+            }
+        }
+
+        /// <summary>자리의 뜻은 10시의 첫 자리 고르기에서 한 번 더 말한다. 11시와 진심에서는 처음 하는 말이 없다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator FirstSeat_AtTen_SaysTheRuleOnceMore([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
+        {
+            FreshStart(language);
+            var tips = Services.Get<FirstTips>();
+            foreach (FirstTip tip in new[] { FirstTip.CameIn, FirstTip.FillSlots, FirstTip.WhySit, FirstTip.HoldToSee, FirstTip.SitRule }) tips.Tell(tip);
+            foreach ((int hour, bool isHard, bool isSaid) in new[] { (10, true, false), (11, false, false), (10, false, true), (10, false, false) })
+            {
+                yield return OpenGame();
+                Assert.IsTrue(Night.Open(hour, 7, isHard));
+                yield return PlayToMySeat(MindOf(Play));
+                if (isSaid)
+                {
+                    yield return WaitUntil(() => BoardSays() == "TipSitRule", "자리의 뜻");
+                    Assert.IsFalse(Services.Get<FirstTips>().IsTold(FirstTip.SitRuleAtTen), "앉아야 한 말이 된다");
+                }
+                else
+                {
+                    for (float until = Time.time + 4f; Time.time < until; Assert.IsFalse(IsShown("TipSitRule"), hour + "시 " + isHard)) yield return null;
+                }
+
+                Play.Sit(Play.Match.SeatOf(MatchPlay.Me));
+                yield return null;
+                Assert.IsFalse(IsShown("TipSitRule"));
+            }
+        }
+
+        /// <summary>다 읽히기 전에 다른 소식에 밀린 첫 말은, 내가 앉은 뒤에도 하지 않은 말로 남는다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Tip_PushedAsideByOtherNews_IsNotTold()
+        {
+            for (ulong seed = 0; seed < 40; seed++)
+            {
+                FreshStart(SystemLanguage.Korean);
+                PassTheFirstRun();
+                Services.Get<PoolSettings>().SetAlwaysFast(true);
+                Services.Get<NightBook>().Finish(9, true, Array.Empty<Footprint>());
+                yield return OpenMatch(9, seed);
+                Assert.IsTrue(IsShown("TipFillSlots"), "전제");
+                float shown = Time.time;
+                yield return WaitUntil(() => !IsShown("TipFillSlots") || Play.Stage == PlayStage.Aim, "저쪽의 차례");
+                if (IsShown("TipFillSlots") || Time.time - shown > 2.5f) continue;
+                yield return PlayToMySeat(MindOf(Play));
+                Play.Sit(Play.Match.SeatOf(MatchPlay.Me));
+                yield return null;
+                Assert.IsFalse(Services.Get<FirstTips>().IsTold(FirstTip.FillSlots));
+                Assert.IsTrue(Night.Open(9, 100));
+                yield return null;
+                Assert.IsTrue(IsShown("TipFillSlots"), "다음 판에서 다시 말한다");
+                yield break;
+            }
+
+            Assert.Fail("밀린 말이 없었다");
         }
 
         private IEnumerator PlayToTheEnd()
@@ -434,7 +505,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         // 칠판의 한 줄 자리에 비치는 것의 이름. 둘이 겹치면 안 된다
-        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardRivalAgain", "BoardRivalAgainLost", "BoardRivalTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee" }.Where(IsShown));
+        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardRivalAgain", "BoardRivalAgainLost", "BoardRivalTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee", "TipSitRule" }.Where(IsShown));
 
         private static TMP_Text BoardLine() => GameObject.Find("BoardLine").GetComponent<TMP_Text>();
 

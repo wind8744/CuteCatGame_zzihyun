@@ -16,8 +16,11 @@ namespace CatGames.CatPool.View
         public const int Cells = Ticks + 1;
         private const int Chevrons = 3;
         private const float Knob = 52f;
-        private const float Track = 34f;
+        private const float Track = TableLayout.TrackHeight;
         private const float RestingAlpha = 0.25f;
+
+        // 지금 놓으면 안 쳐지는 앞발
+        private const float CalledOffAlpha = 0.4f;
 
         private readonly SpriteRenderer _track;
         private readonly SpriteRenderer _fill;
@@ -51,7 +54,8 @@ namespace CatGames.CatPool.View
             _lastPowers[side] = power;
         }
 
-        public void Draw(MatchPlay play, TableLayout layout, float power, bool isPulling, bool isTooWeak, float seconds)
+        /// <param name="isCalledOff">당기고 있지만 지금 놓으면 안 쳐진다: 앞발과 찬 색이 흐려진다.</param>
+        public void Draw(MatchPlay play, TableLayout layout, float power, bool isPulling, bool isCalledOff, float seconds)
         {
             _clock += seconds;
             if (_holder != play.Holder) Dress(play.Holder);
@@ -76,7 +80,7 @@ namespace CatGames.CatPool.View
             if (isPulling)
             {
                 SpritePen.Resize(_fill, new Vector2(start + run * power * 0.5f, middle.y), new Vector2(Mathf.Abs(run) * power + Track * 0.7f * point, Track * 0.7f * point), unit * 0.6f);
-                SpritePen.Fade(_fill, isTooWeak ? RestingAlpha : 1f);
+                SpritePen.Fade(_fill, isCalledOff ? RestingAlpha : 1f);
             }
 
             for (int i = 0; i < Ticks; i++)
@@ -96,7 +100,7 @@ namespace CatGames.CatPool.View
             var knob = new Vector2(start + run * (isPulling ? power : 0f), middle.y);
             SpritePen.Put(_knob, knob, Knob * point);
             SpritePen.Show(_knob, alpha > 0f);
-            SpritePen.Fade(_knob, alpha);
+            SpritePen.Fade(_knob, isCalledOff ? CalledOffAlpha : alpha);
             for (int i = 0; i < Chevrons; i++)
             {
                 SpriteRenderer chevron = _chevrons[i];

@@ -53,6 +53,12 @@ namespace CatGames.CatPool.Editor
             return Against(data, rival, BotStyle.Sight(), hand, normal, games, seesLooks);
         }
 
+        /// <summary>사람 대역이 진심인 상대 하나와 겨룬 것 (허브 §8.3). isMeFirst 면 늘 내가 먼저 친다.</summary>
+        public static MatchStats InEarnest(PoolData data, Rival rival, Hand hand, Hand normal, int games, bool isMeFirst)
+        {
+            return MatchPlayer.Many(data.Setup(rival), BotStyle.Sight(), hand, rival.Style, normal.Times(rival.HandScale), games, isAFirst: isMeFirst);
+        }
+
         /// <summary>그 버릇의 사람이 하룻밤의 상대 하나와 겨룬 것.</summary>
         public static MatchStats Against(PoolData data, Rival rival, BotStyle me, Hand hand, Hand normal, int games, bool seesLooks = false)
         {

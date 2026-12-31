@@ -85,6 +85,23 @@ namespace CatGames.CatPool.Tests.Editor
             CollectionAssert.IsEmpty(FilesWith(RuntimeFolder, ForbiddenApi));
         }
 
+        /// <summary>단추에 건 것은 같은 파일에서 하나씩 푼다 (.claude/rules/csharp.md). 이름 없는 함수는 풀 수 없으니 걸지 않는다.</summary>
+        [Test]
+        public void Runtime_EveryListenerIsTakenOffAgain()
+        {
+            int added = 0;
+            foreach (string file in Directory.GetFiles(RuntimeFolder, "*.cs", SearchOption.AllDirectories))
+            {
+                string text = File.ReadAllText(file);
+                string[] on = Calls(text, "AddListener");
+                CollectionAssert.AreEquivalent(on, Calls(text, "RemoveListener"), file);
+                CollectionAssert.IsEmpty(on.Where(call => call.Contains("=>")), file);
+                added += on.Length;
+            }
+
+            Assert.Greater(added, 20, "전제: 단추를 거는 데를 찾았다");
+        }
+
         [Test]
         public void RealSaveFolder_IsReadInOnePlace()
         {
@@ -98,6 +115,12 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(InexactMath.IsMatch("double x = Math.Sin(a);"));
             Assert.IsFalse(InexactMath.IsMatch("double x = Math.Sqrt(a);"));
             Assert.IsTrue(ForbiddenApi.IsMatch("PlayerPrefs.SetInt(key, 1);"));
+        }
+
+        // `단추.onClick.AddListener(함수)` 를 `단추.onClick 함수` 로
+        private static string[] Calls(string text, string method)
+        {
+            return Regex.Matches(text, @"([\w.\[\]]+)\." + method + @"\((.*)\);").Cast<Match>().Select(match => match.Groups[1].Value + " " + match.Groups[2].Value).ToArray();
         }
 
         private static string[] FilesWith(string folder, Regex pattern)

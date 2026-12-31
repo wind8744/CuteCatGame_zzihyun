@@ -135,6 +135,7 @@ namespace CatGames.CatPool.Core
 
         /// <summary>판이 끝난 뒤의 한 줄 (MatchTale). 고양이의 줄은 TaleOf 로 찾는다.</summary>
         public const string TalePrefix = "tale.";
+        public const string TaleLeftOpen = TalePrefix + "left-open";
         public const string TaleStayed = TalePrefix + "stayed";
         public const string TaleCueFell = TalePrefix + "cue-fell";
         public const string TaleGifts = TalePrefix + "gifts";
@@ -188,6 +189,9 @@ namespace CatGames.CatPool.Core
         public const string TipWhySit = "tip.why-sit";
         public const string TipHoldToSee = "tip.hold-to-see";
         public const string TipFillSlots = "tip.fill-slots";
+
+        /// <summary>고양이가 앉으면 무슨 일을 하나. 9시와 10시에 한 번씩, 둘이서는 판마다 편마다 한 번 말한다.</summary>
+        public const string TipSitRule = "tip.sit-rule";
 
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";

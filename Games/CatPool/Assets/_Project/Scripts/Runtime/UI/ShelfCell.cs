@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -14,8 +15,20 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Image _print;
         [SerializeField] private TMP_Text _number;
 
-        public Button Button => _button;
+        /// <summary>눌렸다. 눌린 칸을 함께 준다.</summary>
+        public event Action<ShelfCell> Pressed;
+
         public bool IsOpen { get; private set; }
+
+        private void OnEnable()
+        {
+            _button.onClick.AddListener(OnClicked);
+        }
+
+        private void OnDisable()
+        {
+            _button.onClick.RemoveListener(OnClicked);
+        }
 
         public void Mark(bool isOpen, bool isSolved)
         {
@@ -26,5 +39,7 @@ namespace CatGames.CatPool.UI
             plate.a = isOpen ? 1f : ClosedAlpha;
             _plate.color = plate;
         }
+
+        private void OnClicked() => Pressed?.Invoke(this);
     }
 }

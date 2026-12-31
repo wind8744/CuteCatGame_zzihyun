@@ -63,7 +63,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 117039627755521
-    m_Localized: 'Tap a hole to sit in it.
+    m_Localized: 'Tap a hole to sit. Hold to just look.
 
       Tap your cat to stay.'
     m_Metadata:
@@ -77,7 +77,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 151041776541697
-    m_Localized: Block it, or eat balls in reach after a shot.
+    m_Localized: 'Blue dots: their next shot. Block it.'
     m_Metadata:
       m_Items: []
   - m_Id: 151041776541698
@@ -93,23 +93,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543617
-    m_Localized: Mochi picked up tricks from Kkami.
+    m_Localized: No ball in reach? Now Mochi blocks, too.
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543618
-    m_Localized: Mochi is asleep on the rail.
+    m_Localized: Mochi naps on a rail. Nabi goes clockwise.
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543619
-    m_Localized: The mouse hole lost its plug.
+    m_Localized: Mouse hole open. Kkami blocks easy ones.
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543620
-    m_Localized: Nabi stopped following the clock.
+    m_Localized: Nabi quit circling. No ball? It blocks.
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543621
-    m_Localized: Mochi and Nabi sleep. Kkami is awake.
+    m_Localized: Two cats nap. Kkami blocks easy holes.
     m_Metadata:
       m_Items: []
   - m_Id: 178753740201984
@@ -189,27 +189,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590610
-    m_Localized: Send it into an open hole.
+    m_Localized: Send the ball into an open hole.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590611
-    m_Localized: Leave it by my seat and my paw takes it.
+    m_Localized: Stop the ball by my cat. My paw eats it.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590612
-    m_Localized: Left by that paw, it's theirs.
+    m_Localized: Win the ball that sits by their paw.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590613
-    m_Localized: No good if the cue ball follows it in.
+    m_Localized: Win the ball and keep the cue ball.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590614
-    m_Localized: A sleeping cat is soft. Balls stop there.
+    m_Localized: Use the sleeping cat. Balls stop on it.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590615
-    m_Localized: Two balls, one shot.
+    m_Localized: Win both balls with one shot.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590616
@@ -418,7 +418,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 224057713745923
-    m_Localized: The mouse hole is a hole, too.
+    m_Localized: The mouse hole counts, too. Use it.
     m_Metadata:
       m_Items: []
   - m_Id: 224057713745925
@@ -695,6 +695,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 279024814252042
     m_Localized: Blue triangle wins!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273777496064
+    m_Localized: Cats block, and eat balls left in reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273785884672
+    m_Localized: I left open the hole they aimed at.
     m_Metadata:
       m_Items: []
   references:

@@ -12,14 +12,14 @@ namespace CatGames.CatPool.Data
 
         [Tooltip("The first problem of each kind, asked before the match of its hour.")]
         [SerializeField] private OneShotAsset[] _lessons = Array.Empty<OneShotAsset>();
-        [Tooltip("The rival's hand when it plays in earnest, in normal hands.")]
-        [SerializeField] private double _hardHandScale = 1.0;
+        [Tooltip("The hand of each rival above when it plays in earnest, in normal hands.")]
+        [SerializeField] private double[] _hardHandScales = Array.Empty<double>();
 
         public IReadOnlyList<RivalAsset> Rivals => _rivals;
         public IReadOnlyList<OneShotAsset> Lessons => _lessons;
 
-        /// <summary>진심인 상대의 손 (허브 §8.3). 열 판이 같다.</summary>
-        public double HardHandScale => _hardHandScale;
+        /// <summary>그 시각의 상대가 진심일 때의 손 (허브 §8.3).</summary>
+        public double HardHandScaleOf(int hour) => _hardHandScales[Array.FindIndex(_rivals, candidate => candidate.Hour == hour)];
 
         /// <summary>그 시각의 판. 없으면 false 다.</summary>
         public bool TryGet(int hour, out RivalAsset rival)

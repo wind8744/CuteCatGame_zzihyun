@@ -33,16 +33,20 @@ namespace CatGames.CatPool.Progress
         [SerializeField] private int _hard = SaveFlag.Missing;
         [SerializeField] private int _struck = SaveFlag.Missing;
 
+        // S10 뒤에 더한 키. 없는 저장의 끝난 판은 밤을 옮기지 않은 것으로 본다: 결과에 "다음 시각" 대신 "다시" 와 "시계" 가 설 뿐이다.
+        [SerializeField] private int _moved = SaveFlag.Missing;
+
         public MatchData()
         {
         }
 
-        public MatchData(int hour, MatchState state, bool isHard, bool hasShot, IReadOnlyList<Footprint> prints)
+        public MatchData(int hour, MatchState state, bool isHard, bool hasShot, bool hasMoved, IReadOnlyList<Footprint> prints)
         {
             _hour = hour;
             _prints = FootprintCode.Write(prints);
             _hard = SaveFlag.Write(isHard);
             _struck = SaveFlag.Write(hasShot);
+            _moved = SaveFlag.Write(hasMoved);
             if (state == null) return;
             _seed = state.Seed.ToString(CultureInfo.InvariantCulture);
             _phase = (int)state.Phase;
@@ -89,6 +93,9 @@ namespace CatGames.CatPool.Progress
         public bool ReadHard() => _hard != SaveFlag.Missing && SaveFlag.Read(_hard, nameof(_hard));
 
         public bool ReadShot(bool usual) => _struck == SaveFlag.Missing ? usual : SaveFlag.Read(_struck, nameof(_struck));
+
+        /// <summary>이 판으로 밤이 나아갔나. 적혀 있지 않은 저장이면 false 다.</summary>
+        public bool ReadMoved() => _moved != SaveFlag.Missing && SaveFlag.Read(_moved, nameof(_moved));
 
         // 자리는 double 의 비트다. 글로 적은 소수는 마지막 자리가 달라질 수 있다.
         [Serializable]

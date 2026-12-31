@@ -47,6 +47,12 @@ namespace CatGames.CatPool.Play
             _saying = 0;
         }
 
+        /// <summary>띄운 말 하나가 다 읽히기 전에 다른 말에 밀렸다.</summary>
+        public void Withdraw(FirstTip tip)
+        {
+            _saying &= ~(1 << (int)tip);
+        }
+
         public void Tell(FirstTip tip)
         {
             _told |= 1 << (int)tip;
