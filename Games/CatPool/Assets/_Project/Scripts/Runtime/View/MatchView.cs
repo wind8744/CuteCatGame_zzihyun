@@ -16,6 +16,10 @@ namespace CatGames.CatPool.View
         private readonly MatchSetup _setup;
         private readonly GameObject _root;
         private readonly TableView _table;
+        private readonly RoomView _room;
+        private readonly NapView _naps;
+        private readonly GazeView _gaze;
+        private readonly SpritePen _tablePen;
         private readonly BallsView _balls;
         private readonly AimView _aim;
         private readonly BandView _band;
@@ -25,37 +29,50 @@ namespace CatGames.CatPool.View
         private readonly PipView _pips;
         private readonly TurnView _turn;
         private readonly SeatedCat[] _cats = new SeatedCat[PoolMatch.Sides];
+        private readonly CueCat[] _cueCats = new CueCat[PoolMatch.Sides];
         private readonly PawArc[] _arcs = new PawArc[PoolMatch.Sides];
         private readonly PawArc[] _choices;
         private float _clock;
         private float _peek;
         private int _peekSide;
         private Vector2 _cueFell;
+        private bool _isHard;
+        private float _shake = 1f;
 
-        public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, CatLooksAsset looks, string rival)
+        public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, string rival, NightSky sky)
         {
             _setup = setup;
             _feel = feel;
-            var pen = new SpritePen(null, shapes.Material, nameof(MatchView));
-            _root = pen.Root.gameObject;
+            _root = new GameObject(nameof(MatchView));
+
+            // 흔들리는 것은 당구대뿐이다. 칠판과 띠, 방은 가만히 있다.
+            var room = new SpritePen(_root.transform, shapes.Material, "Room");
+            var pen = new SpritePen(_root.transform, shapes.Material, "Table");
+            var panel = new SpritePen(_root.transform, shapes.Material, "Panel");
+            _tablePen = pen;
+            var prints = new PrintView(pen, shapes, setup.Table);
             var both = new[] { looks.Mine, looks.Find(rival) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
-                _cats[side] = new SeatedCat(pen, shapes, setup.Table, both[side], side);
+                _cats[side] = new SeatedCat(pen, shapes, art, setup.Table, both[side], side);
+                _cueCats[side] = new CueCat(pen, setup, prints, both[side], side);
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
             }
 
-            _table = new TableView(pen, shapes, setup.Table, _cats[MatchPlay.Me].Face, both[MatchPlay.Me]);
+            _table = new TableView(pen, shapes, art, setup.Table, _cats[MatchPlay.Me], both[MatchPlay.Me]);
+            _room = new RoomView(room, art, sky, (float)setup.Table.Width, (float)setup.Table.Length);
+            _naps = new NapView(pen, art, looks, setup.Table, rival);
+            _gaze = new GazeView(setup);
             _choices = new PawArc[setup.Table.PocketCount];
             for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, setup.Table, "Choice" + i);
-            _balls = new BallsView(pen, shapes, setup);
-            _aim = new AimView(pen, shapes, setup, both[MatchPlay.Me].Paw, both[MatchPlay.Rival].Paw);
-            _band = new BandView(pen, shapes, both[MatchPlay.Me].Paw);
-            _board = new BoardView(pen, shapes, _cats, both, setup.Rack.Target);
+            _balls = new BallsView(pen, shapes, art, setup);
+            _aim = new AimView(pen, shapes, setup, both[MatchPlay.Me], both[MatchPlay.Rival]);
+            _band = new BandView(panel, shapes, art, both[MatchPlay.Me]);
+            _board = new BoardView(panel, shapes, art, _cats, both, setup.Rack.Target);
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
-            _pips = new PipView(pen, shapes);
-            _turn = new TurnView(pen, shapes);
+            _pips = new PipView(panel, shapes);
+            _turn = new TurnView(panel, shapes);
         }
 
         /// <summary>고양이를 톡 했다: 그 앞발 호가 잠깐 또렷해진다.</summary>
@@ -79,13 +96,20 @@ namespace CatGames.CatPool.View
             switch (moment.Kind)
             {
                 case PlayMomentKind.Struck:
+                    Strike(play, moment.Side, place, strength);
+                    break;
                 case PlayMomentKind.BallHit:
                     _sparks.Star(place, strength);
+                    ShakeOnce();
+                    break;
+                case PlayMomentKind.SoftHit:
+                    Press(moment.Other, place);
                     break;
                 case PlayMomentKind.Pocketed:
                 case PlayMomentKind.Tapped:
                     Fall(moment, place);
-                    if (moment.Ball != BallSet.Cue) _cats[moment.Side].Cheer(CheerSeconds);
+                    if (moment.Kind == PlayMomentKind.Tapped) _gaze.Drop(moment.Side, moment.Ball);
+                    if (moment.Ball != BallSet.Cue && moment.Kind == PlayMomentKind.Pocketed) _cats[moment.Side].Cheer(CheerSeconds);
                     break;
                 case PlayMomentKind.Again:
                     _turn.Give(moment.Side, place);
@@ -98,10 +122,13 @@ namespace CatGames.CatPool.View
                     break;
                 case PlayMomentKind.Seated:
                     // 나는 누르고 있는 동안 이미 거기 앉아 보였다. 상대는 옮겼을 때만 뛴다.
-                    if (moment.Side == MatchPlay.Rival && moment.HasMoved) _cats[moment.Side].HopFrom(moment.Other);
+                    if (!moment.HasMoved) break;
+                    if (moment.Side == MatchPlay.Rival) _cats[moment.Side].HopFrom(moment.Other);
+                    else _cats[moment.Side].Rise();
                     break;
                 case PlayMomentKind.Won:
                     _cats[moment.Side].Cheer(float.PositiveInfinity);
+                    _cats[1 - moment.Side].Sink();
                     break;
             }
         }
@@ -111,11 +138,16 @@ namespace CatGames.CatPool.View
             _clock += seconds;
             _peek -= seconds;
             float pulse = 0.5f + 0.5f * Mathf.Sin(_clock * 2f * Mathf.PI / PulseSeconds);
-            _table.Draw(play, pulse);
+            _room.Draw(layout);
+            Shake(seconds);
+            _table.Draw(play, pulse, seconds);
+            _naps.Draw(seconds);
             DrawArcs(play);
             _balls.Draw(play, pulse, seconds);
-            _aim.Draw(play, (float)hand.Power, hand.IsPulling);
+            for (int side = 0; side < PoolMatch.Sides; side++) _cueCats[side].Draw(play, (float)hand.Power, hand.IsPulling, seconds);
+            _aim.Draw(play, (float)hand.Power, hand.IsPulling, _cueCats[play.Turn].IsThere);
             _look.Draw(play, pulse, seconds);
+            _gaze.Draw(play, seconds);
             DrawCats(play, seconds);
             _band.Draw(play, layout, (float)hand.Power, hand.IsPulling, hand.IsTooWeak, seconds);
             _pips.Draw(_board, seconds);
@@ -130,6 +162,46 @@ namespace CatGames.CatPool.View
             foreach (PawArc arc in _arcs) arc.Release();
             foreach (PawArc arc in _choices) arc.Release();
             Object.Destroy(_root);
+        }
+
+        private void Strike(MatchPlay play, int side, Vector2 cue, float strength)
+        {
+            const float Hardest = 0.92f;
+            _isHard = strength >= Hardest;
+            _cueCats[side].Strike(play, cue);
+            _sparks.Star(cue, strength);
+            _sparks.Puff(cue, new Vector2((float)play.AimX, (float)play.AimY), PoolPalette.ChalkOf(side), strength);
+        }
+
+        private void Press(int pocket, Vector2 ball)
+        {
+            if (_naps.TryPress(ball, (float)_setup.Tuning.BallRadius)) return;
+            ref readonly Pocket hole = ref _setup.Table.PocketAt(pocket);
+            Vector2 toward = new Vector2((float)hole.X, (float)hole.Y) - ball;
+            _table.Press(pocket, toward);
+            for (int side = 0; side < PoolMatch.Sides; side++)
+            {
+                if (_cats[side].Seat == pocket) _cats[side].Press(toward);
+            }
+        }
+
+        // 가장 센 샷의 첫 부딪힘에만 한 번
+        private void ShakeOnce()
+        {
+            if (!_isHard) return;
+            _isHard = false;
+            _shake = 0f;
+        }
+
+        private void Shake(float seconds)
+        {
+            const float Seconds = 0.22f;
+            const float Depth = 0.009f;
+            const float Swings = 3f;
+            if (_shake >= 1f) return;
+            _shake = Mathf.Min(1f, _shake + seconds / Seconds);
+            float off = Depth * (1f - _shake) * Mathf.Sin(_shake * Swings * 2f * Mathf.PI);
+            _tablePen.Root.localPosition = new Vector3(off, off * 0.5f, 0f);
         }
 
         private void DrawArcs(MatchPlay play)
@@ -166,7 +238,7 @@ namespace CatGames.CatPool.View
                 SeatedCat cat = _cats[side];
                 bool isBusy = play.Turn == side && play.Stage != PlayStage.Opening && play.Stage != PlayStage.Over && play.Stage != PlayStage.Roll;
                 bool isHeld = side == MatchPlay.Me && play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
-                cat.Draw(play.SeatOf(side), isBusy, isHeld ? HeldAlpha : 1f, seconds, _feel.Hop);
+                cat.Draw(play.SeatOf(side), isBusy, _cueCats[side].IsOut, _gaze.Of(side), isHeld ? HeldAlpha : 1f, seconds, _feel.Hop);
                 bool isTapping = play.Stage == PlayStage.Tap && play.TapSide == side;
                 if (isTapping) Tap(play, cat);
                 else cat.HidePaw();

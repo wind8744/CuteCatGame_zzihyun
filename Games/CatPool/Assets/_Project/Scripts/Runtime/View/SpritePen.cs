@@ -48,6 +48,25 @@ namespace CatGames.CatPool.View
             return renderer;
         }
 
+        /// <summary>그 차례에 그리는 그림 하나를 네모 안에서만 보이게 하는 창.</summary>
+        public SpriteMask AddMask(string name, Sprite square, int order)
+        {
+            var mask = new GameObject(name).AddComponent<SpriteMask>();
+            mask.transform.SetParent(Root, false);
+            mask.sprite = square;
+            mask.isCustomRangeActive = true;
+            mask.frontSortingOrder = order;
+            mask.backSortingOrder = order - 1;
+            return mask;
+        }
+
+        /// <summary>변이 1 이고 한가운데가 피벗인 네모를 그 자리에 맞춘다.</summary>
+        public static void Cover(Component square, Rect area)
+        {
+            square.transform.localPosition = area.center;
+            square.transform.localScale = new Vector3(area.width, area.height, 1f);
+        }
+
         public static void Show(Component shown, bool isShown)
         {
             if (shown.gameObject.activeSelf != isShown) shown.gameObject.SetActive(isShown);

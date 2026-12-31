@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be502d7d640ed40bf96031856bdd44f5, type: 3}
+  m_Name: SO_TableArt_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.View.TableArtAsset
+  _table: {fileID: 21300000, guid: ac511720972b34551bfc003c208a896d, type: 3}
+  _mouseHole: {fileID: 21300000, guid: 2e3f7a4a03c684dfdb309b61fdf09602, type: 3}
+  _lip: {fileID: 21300000, guid: dd369ddf6ece949bcbc560e92316ba92, type: 3}
+  _mat: {fileID: 21300000, guid: ac08f4de6c0d74eed908c14f3dbd208e, type: 3}
+  _balls:
+  - {fileID: 21300000, guid: ab42bdf28f977433fbe77ef91329bcf1, type: 3}
+  - {fileID: 21300000, guid: 22d05183e5a5c47c0902a9f2e71470a0, type: 3}
+  - {fileID: 21300000, guid: 51a5d54d38ce6477f858c15b1c4d65d2, type: 3}
+  - {fileID: 21300000, guid: 15e7bd6b32773440ea83ad0d438ee5bb, type: 3}
+  - {fileID: 21300000, guid: de291c64dff1c43228d01681d3b40a31, type: 3}
+  - {fileID: 21300000, guid: 90ba57e1343784ce09275fc89612c1a2, type: 3}
+  - {fileID: 21300000, guid: 8da7c8272ba294a2283660f9ff0c175f, type: 3}
+  - {fileID: 21300000, guid: 7e6e07e1d6cfc40a58277b7f6609c490, type: 3}
+  - {fileID: 21300000, guid: 3579e0e6cf5c0417dbd2a2021c64f5ba, type: 3}
+  - {fileID: 21300000, guid: a33a23b6c82264ff0b5333f6dacd1770, type: 3}
+  _skies:
+  - {fileID: 21300000, guid: 74110ea622fe44d01b19f5da61950b45, type: 3}
+  - {fileID: 21300000, guid: f8f7bb133379c471193c57a963064542, type: 3}
+  - {fileID: 21300000, guid: 0a5b5fe5ad0a645e5b2b5af5e5c5fc7b, type: 3}
+  - {fileID: 21300000, guid: b2da3a64d5b8e474dbe7ae7b572dad46, type: 3}
+  _sill: {fileID: 21300000, guid: fc89b00128f0f4692a8720ca316d1907, type: 3}
+  _floor: {fileID: 21300000, guid: f87073c3d45644f94b05e24c488b51f0, type: 3}
+  _chalk: {fileID: 21300000, guid: aa9faa14db63c4ad3880e4b667f3312c, type: 3}
+  _board: {fileID: 21300000, guid: 1c727c64f98b240db9920e447f21f59e, type: 3}
+  _band: {fileID: 21300000, guid: 65115001add404e4489a1ead4efb53ee, type: 3}

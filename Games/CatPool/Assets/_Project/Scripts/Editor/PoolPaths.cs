@@ -28,10 +28,13 @@ namespace CatGames.CatPool.Editor
 
         public const string PoolFeel = DataFolder + "/SO_PoolFeel_Main.asset";
         public const string PoolShapes = DataFolder + "/SO_PoolShapes_Main.asset";
+        public const string TableArt = DataFolder + "/SO_TableArt_Main.asset";
         public const string CatLooks = DataFolder + "/SO_CatLooks_Main.asset";
 
         // 공통 고양이 그림과, 조명을 받지 않는 그림의 재질
         public const string CatPoses = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatPoseSet_";
+        public const string CatRunBacks = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatRunBackSet_";
+        public const string CatActions = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatActionSet_";
         public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         // 플레이어를 빌드하면 바뀌는 설정 (KeptFiles)

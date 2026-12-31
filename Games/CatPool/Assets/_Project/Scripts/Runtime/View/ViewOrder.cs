@@ -3,25 +3,44 @@ namespace CatGames.CatPool.View
     /// <summary>그리는 차례. 공은 늘 고양이보다 앞이다 (허브 §12). 앞발은 떨어뜨리는 공을 덮어야 하므로 공보다 앞이다.</summary>
     internal static class ViewOrder
     {
-        public const int Rail = 0;
-        public const int Cloth = 1;
-        public const int ArcFill = 2;
-        public const int ArcRim = 3;
-        public const int HoleGlow = 4;
-        public const int Hole = 5;
-        public const int HoleRim = 6;
+        /// <summary>당구대의 뒤: 마루, 창밖, 창턱.</summary>
+        public const int Floor = -5;
+        public const int Sky = -4;
+        public const int Sill = -3;
+        public const int SillTop = -2;
+        public const int Table = 0;
+        public const int TablePatch = 1;
+
+        /// <summary>천에 남은 발자국. 표시는 모두 이 위에 있다.</summary>
+        public const int Print = 2;
+        public const int ArcFill = 3;
+        public const int ArcRim = 4;
+        public const int HoleGlow = 5;
+        public const int Hole = 6;
+        public const int HoleRim = 7;
 
         /// <summary>앉을 수 있다는 고리와 옅은 고양이. 내 고양이의 얼굴을 가리지 않는다.</summary>
         public const int SeatHint = 8;
 
+        /// <summary>자는 고양이와 방석.</summary>
+        public const int Nap = 8;
+        public const int Sleeper = 9;
+
         /// <summary>떨어뜨릴 공으로 뻗어 기다리는 옅은 앞다리. 고양이의 몸 밑에서 나온다.</summary>
         public const int WaitingLeg = 9;
+        public const int Tail = 9;
+
+        /// <summary>앉은 고양이. 상대는 하나 위다: 저마다의 구멍 테가 저만 가린다.</summary>
         public const int Cat = 10;
         public const int Badge = 12;
         public const int BadgeMark = 13;
+
+        /// <summary>흰 공 뒤로 뛰어나온 고양이.</summary>
+        public const int CueCat = 14;
+
         /// <summary>상대의 눈길과 흰 공을 치는 앞다리. 공보다 뒤라 공을 덮지 않는다.</summary>
-        public const int CueLeg = 14;
-        public const int CueCuff = 15;
+        public const int CueLeg = 15;
+        public const int CueCuff = 16;
         public const int Look = 18;
         public const int Line = 20;
         public const int Ghost = 21;

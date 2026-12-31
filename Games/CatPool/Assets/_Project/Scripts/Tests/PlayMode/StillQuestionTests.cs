@@ -22,7 +22,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         private const string DirVariable = "CATPOOL_STILLS_DIR";
         private const string QuestionsFile = "questions.md";
         private const double TestPower = 0.6;
-        private static readonly string[] s_colors = { "흰 공", "노란 공", "파란 공", "빨간 공", "보라 공", "주황 공", "초록 공", "갈색 공", "검은 공", "분홍 공" };
+        private static readonly string[] s_colors = { "흰 공", "노란 점 공", "하늘색 줄무늬 공", "다홍 별 공", "보라 뼈 공", "살구색 물결 공", "민트 체크 공", "갈색 고리 공", "회색 달 공", "분홍 하트 공" };
         private static readonly string[] s_holes = { "왼쪽 아래", "왼쪽 가운데", "왼쪽 위", "오른쪽 위", "오른쪽 가운데", "오른쪽 아래" };
 
         private readonly StringBuilder _questions = new StringBuilder();
@@ -41,7 +41,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             if (string.IsNullOrEmpty(_folder)) Assert.Ignore(DirVariable + " 이 없다");
             Directory.CreateDirectory(_folder);
             Directory.CreateDirectory(_folder + "-answers");
-            _questions.AppendLine("그림마다 답한다. 나는 왼쪽 얼굴의 고양이다. 공은 색으로, 구멍은 자리(왼쪽 위, 왼쪽 가운데 …)로 말한다. 그림에서 알 수 없으면 알 수 없다고 적는다.\n");
+            _questions.AppendLine("그림마다 답한다. 나는 왼쪽 얼굴의 고양이다. 공은 색과 무늬로, 구멍은 자리(왼쪽 위, 왼쪽 가운데 …)로 말한다. 그림에서 알 수 없으면 알 수 없다고 적는다.\n");
             _answers.AppendLine("Sim 에서 뽑은 정답. 맞은 공의 길은 그 방향으로 세기 60 % 로 정말 쳐 본 결과다.\n");
             const string Path = "내가 이대로 치면 흰 공은 어디로 가서 무엇에 먼저 닿나? 그다음에는 무슨 일이 일어나나?";
             const string Drops = "공이 모두 멎었고 이제 앞발이 나올 차례다. 두 고양이는 저마다 어떤 공을 건드리나? 그러면 무엇을 얻거나 잃나? 호 가까이 있는 공마다 닿는지 안 닿는지 말하라.";

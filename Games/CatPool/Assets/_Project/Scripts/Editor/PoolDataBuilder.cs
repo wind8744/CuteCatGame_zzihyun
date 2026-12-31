@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using UnityEditor;
@@ -80,7 +81,18 @@ namespace CatGames.CatPool.Editor
             var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<RivalAsset>(PoolPaths.RivalAsset(name)));
             SceneFields.Find(serialized, "_table").objectReferenceValue = Load<PoolTableAsset>(PoolPaths.TableAsset(rival.Table));
             SceneFields.Find(serialized, "_rack").objectReferenceValue = Load<RackAsset>(PoolPaths.RackAsset(rival.Rack));
+            SceneFields.Find(serialized, "_sky").enumValueIndex = (int)SkyAt(name);
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 이름의 앞 두 글자가 몇 번째 판인가다: 9시와 10시, 11시부터 1시, 2시와 3시, 4시부터 6시 (허브 §10.1)
+        private static NightSky SkyAt(string rival)
+        {
+            const int LastDusk = 2;
+            const int LastNight = 5;
+            const int LastRain = 7;
+            int number = int.Parse(rival.Substring(0, 2), CultureInfo.InvariantCulture);
+            return number <= LastDusk ? NightSky.Dusk : number <= LastNight ? NightSky.Night : number <= LastRain ? NightSky.Rain : NightSky.Dawn;
         }
 
         private static T Load<T>(string path) where T : ScriptableObject

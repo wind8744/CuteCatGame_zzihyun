@@ -15,3 +15,4 @@ MonoBehaviour:
   _text: "# 1\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Mochi\nreach 0.20\nhand 1.45\nmind Sight\nseat ReachOrBlock\ndirect 2\ntable Plain\nrack Face\n"
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _rack: {fileID: 11400000, guid: 2c7204f8a335e4c3b8b626cc066b3cdd, type: 2}
+  _sky: 1

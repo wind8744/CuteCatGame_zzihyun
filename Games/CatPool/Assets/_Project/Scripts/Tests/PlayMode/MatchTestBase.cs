@@ -2,9 +2,11 @@
 using System;
 using System.Collections;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Proto;
 using CatGames.CatPool.Sim;
@@ -65,6 +67,14 @@ namespace CatGames.CatPool.Tests.PlayMode
             Table = Object.FindAnyObjectByType<GameTable>();
             Hours = Object.FindAnyObjectByType<HourPanel>();
             Hours.Open(hour, seed);
+            yield return null;
+        }
+
+        /// <summary>판 고르기에 아직 없는 상대까지, 에셋의 이름(06_Two)으로 연다. 칠판의 글은 9시 판의 것이다.</summary>
+        protected IEnumerator OpenRival(string rival, ulong seed = 7, int width = 1170, int height = 2532)
+        {
+            yield return OpenMatch(0, seed, width, height);
+            Table.Open(AssetDatabase.LoadAssetAtPath<RivalAsset>("Assets/_Project/Data/Rivals/SO_Rival_" + rival + ".asset"), seed, MatchPlay.Me);
             yield return null;
         }
 

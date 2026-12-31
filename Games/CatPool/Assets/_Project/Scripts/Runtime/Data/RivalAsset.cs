@@ -14,6 +14,10 @@ namespace CatGames.CatPool.Data
         [SerializeField, TextArea(8, 20)] private string _text;
         [SerializeField] private PoolTableAsset _table;
         [SerializeField] private RackAsset _rack;
+        [SerializeField] private NightSky _sky;
+
+        /// <summary>그 시각의 창밖.</summary>
+        public NightSky Sky => _sky;
 
         /// <summary>글을 읽어 만든다. 할당하므로 판을 열 때 한 번만 부른다.</summary>
         public Rival ToRival()

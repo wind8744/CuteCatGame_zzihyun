@@ -107,6 +107,7 @@ namespace CatGames.CatPool.Editor
                 ("_normalHand", PoolArtBuilder.Load<HandAsset>(PoolPaths.HandAsset(PoolData.NormalHand))),
                 ("_feel", PoolArtBuilder.Load<PoolFeelAsset>(PoolPaths.PoolFeel)),
                 ("_shapes", PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes)),
+                ("_art", PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt)),
                 ("_looks", PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks)));
             var tones = table.gameObject.AddComponent<TableSounds>();
             SceneFields.Fill(tones, ("_table", table));

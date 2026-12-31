@@ -18,22 +18,20 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _track;
         private readonly SpriteRenderer _fill;
         private readonly SpriteRenderer _knob;
-        private readonly SpriteRenderer _print;
         private readonly SpriteRenderer _chalk;
         private readonly SpriteRenderer[] _ticks;
         private readonly SpriteRenderer[] _chevrons;
         private float _lastPower;
         private float _clock;
 
-        public BandView(SpritePen pen, PoolShapesAsset shapes, Color paw)
+        public BandView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset.Look look)
         {
-            _track = pen.AddPanel("Band", shapes.Panel, ViewOrder.Panel, PoolPalette.Board);
+            _track = pen.AddPanel("Band", art.Band, ViewOrder.Panel, Color.white);
             _fill = pen.AddPanel("BandFill", shapes.Plate, ViewOrder.PanelFill, PoolPalette.Of(MatchPlay.Me));
             _ticks = pen.AddMany("BandTick", shapes.Square, ViewOrder.PanelTick, PoolPalette.Chalk, Ticks);
             _chevrons = pen.AddMany("BandChevron", shapes.Chevron, ViewOrder.PanelTick, PoolPalette.Of(MatchPlay.Me), Chevrons);
             _chalk = pen.Add("BandChalk", shapes.MarkOf(MatchPlay.Me), ViewOrder.PanelMark, PoolPalette.Chalk);
-            _knob = pen.Add("BandKnob", shapes.Ball, ViewOrder.PanelMark, paw);
-            _print = pen.Add("BandPrint", shapes.PawPrint, ViewOrder.PanelTop, PoolPalette.Ink);
+            _knob = pen.Add("BandKnob", look.Palm, ViewOrder.PanelTop, look.Tint);
         }
 
         /// <summary>지난 샷의 자국을 남긴다. 0 이면 지운다.</summary>
@@ -80,9 +78,7 @@ namespace CatGames.CatPool.View
             SpritePen.Fade(_chalk, alpha);
             var knob = new Vector2(left + run * (isPulling ? power : 0f), middle.y);
             SpritePen.Put(_knob, knob, Knob * point);
-            SpritePen.Put(_print, knob, Knob * 0.62f * point);
             SpritePen.Fade(_knob, alpha);
-            SpritePen.Fade(_print, alpha);
             for (int i = 0; i < Chevrons; i++)
             {
                 SpriteRenderer chevron = _chevrons[i];

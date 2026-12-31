@@ -240,9 +240,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator Frames_OfAWholeMatch_AllocateNothing([Values(1, 2, 3, 4)] int hour, [Values(5, 6, 8)] int seed)
+        public IEnumerator Frames_OfAWholeMatch_AllocateNothing([Values("03_Eleven", "06_Two", "07_Three", "09_Five", "10_Six")] string rival, [Values(5, 6, 8)] int seed)
         {
-            yield return OpenMatch(hour, (ulong)seed);
+            yield return OpenRival(rival, (ulong)seed);
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
             Table.Happened += moment => allocations.LastMoment = moment.Kind;
             yield return WaitForStage(PlayStage.Aim);
@@ -289,11 +289,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             float slack = Layout.PixelsPerPoint;
             for (int i = 0; i < table.PocketCount; i++)
             {
-                // 고양이는 어느 구멍에 앉아도 화면 안이고 칠판과 띠를 넘지 않는다
-                const float CatHeight = 0.156f;
-                Vector2 foot = SeatSpot.CatFoot(table, i, CatHeight);
-                Vector2 low = Layout.ToPixel(foot.x - SeatSpot.CatWidth * 0.5f, foot.y);
-                Vector2 high = Layout.ToPixel(foot.x + SeatSpot.CatWidth * 0.5f, foot.y + CatHeight);
+                // 고양이는 어느 구멍에 앉아도 화면 안이고 칠판과 띠를 넘지 않는다. 가장 키 큰 고양이로 잰다.
+                const float CatHeight = 0.14f;
+                Rect window = SeatSpot.Window(table, i, CatHeight);
+                Vector2 low = Layout.ToPixel(window.xMin, window.yMin);
+                Vector2 high = Layout.ToPixel(window.xMax, window.yMin + CatHeight + SeatSpot.Crane);
                 Assert.GreaterOrEqual(low.x, safe.xMin - slack, "구멍 " + i);
                 Assert.LessOrEqual(high.x, safe.xMax + slack, "구멍 " + i);
                 Assert.GreaterOrEqual(low.y, Layout.BandTop - slack, "구멍 " + i);

@@ -173,6 +173,26 @@ python make_creatures.py Cow --out DIR --marks-out DIR2
 - 쓴 것: animagine-xl-4.0-opt, `common` 의 걸음·cfg (26, 5, euler_ancestral), 1024², IP-Adapter·ControlNet 없음. 시드는 닭 6102, 참새 6301 (M11b S9 의 시안과 같은 그림), 수달 6501 (첫 장), 다람쥐 6404.
 - **다람쥐는 S21 에서 다시 뽑았다.** 6401 은 정면이라 꼬리가 몸의 양쪽으로 둘처럼 보이고 0.42 칸에서 갈색 덩어리였다. 문구를 옆모습·큰 머리·등 뒤로 말린 줄무늬 꼬리 하나로 바꿔 세 장을 견줬다: 6403 은 귀가 토끼, 6402 는 꼬리가 조개껍데기 같고 귀가 쥐, 6404 를 골랐다 (왼쪽을 봐서 뒤집는다, `faces: left`). 키의 반이 머리라 게임 크기에서 눈과 귀가 읽힌다.
 
+## 당구장 (고양이 당구 M1 S4, `pool/`)
+```bash
+python pool/pool_build.py    # → Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 pool/PoolArt.json. pillow 만 쓴다, 7초
+```
+그 뒤 Unity 에서 `PoolWorldBuilder.Build` 를 돌린다 (`PoolArt.json` 대로 들여와 묶음마다 아틀라스 한 장).
+
+- **출처: 모두 이 폴더의 코드가 그린다.** 생성 모델도 받은 그림도 없다. 고양이의 얼굴과 몸은 공통 패키지(`com.catgames.cats`)의 그림을 자르기만 한다.
+- 결정적: 두 번 돌리면 같은 바이트. 화풍은 `Docs/art-style-guide.md` (고른 먹선, 납작한 색, 명암 없음).
+
+| 묶음 | 그리는 파일 | 그림 | PNG 용량 | 아틀라스 |
+|---|---|---|---|---|
+| Table | `pool_table.py` | 당구대(마개 포함), 열린 쥐구멍, 앞 테, 방석 = 4 | 58 KB | 2048×2048 |
+| Balls | `pool_balls.py` | 흰 공과 무늬 공 아홉 = 10 | 44 KB | 1024×512 |
+| Paws | `pool_paws.py` | 털 여섯의 앞다리, 발바닥, 꼬리 = 18 | 71 KB | 1024×1024 |
+| Sky | `pool_room.py` | 초저녁, 깊은 밤, 비, 새벽 = 4 | 74 KB | 1024×2048 |
+| Room | `pool_room.py` | 창턱, 칠판, 띠, 초크, 마루(되풀이, 아틀라스 밖) = 5 | 7 KB | 256×256 |
+| Shapes | `pool_build.py` | 색을 입혀 쓰는 표시 = 18 | 156 KB | 1024×1024 |
+
+고양이 그림은 고양이마다 한 장(`ATL_Cat<이름>`, 1024×1024, ASTC 4×4)으로 이 게임이 묶는다. 당구대의 픽셀은 규칙의 단위에서 나온다 (안쪽 폭 1 = 1000 px). 어귀와 난간의 숫자를 바꾸면 규칙(`Sim`)과 어긋나니 함께 바꾼다.
+
 ## spec.json 의 뜻
 - `common.style / quality / negative` 프롬프트 공통 조각. 최종 프롬프트는 `태그, style, quality`.
 - `common.steps / cfg / sampler / scheduler` 26걸음, cfg 5, euler_ancestral, normal. `size` 1024.

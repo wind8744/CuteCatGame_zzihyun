@@ -17,6 +17,7 @@ namespace CatGames.CatPool.View
         private const float ReturnSeconds = 0.55f;
         private const int Falls = 6;
 
+        private readonly TableArtAsset _art;
         private readonly SpriteRenderer[] _balls;
         private readonly SpriteRenderer[] _shadows;
         private readonly SpriteRenderer[] _drops;
@@ -32,21 +33,22 @@ namespace CatGames.CatPool.View
         private Vector2 _cueHole;
         private float _return = 1f;
 
-        public BallsView(SpritePen pen, PoolShapesAsset shapes, MatchSetup setup)
+        public BallsView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, MatchSetup setup)
         {
             const float ShadowAlpha = 0.25f;
+            _art = art;
             Color shadow = PoolPalette.Ink;
             shadow.a = ShadowAlpha;
             _size = (float)setup.Tuning.BallRadius * 2f;
             _shadows = pen.AddMany("BallShadow", shapes.Disc, ViewOrder.BallShadow, shadow, setup.BallCount);
-            _balls = pen.AddMany("Ball", shapes.Ball, ViewOrder.Ball, Color.white, setup.BallCount);
-            for (int i = 0; i < _balls.Length; i++) _balls[i].color = PoolPalette.Ball(i);
+            _balls = pen.AddMany("Ball", art.Ball(BallSet.Cue), ViewOrder.Ball, Color.white, setup.BallCount);
+            for (int i = 0; i < _balls.Length; i++) _balls[i].sprite = art.Ball(i);
             _drops = pen.AddMany("DropRing", shapes.RingInk, ViewOrder.DropRing, Color.white, PoolMatch.Sides);
             for (int side = 0; side < PoolMatch.Sides; side++) _drops[side].color = PoolPalette.Of(side);
             _cueDrop = pen.Add("CueDropRing", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Loss);
             _lossCross = pen.Add("LossCross", shapes.Cross, ViewOrder.Loss, PoolPalette.Loss);
             _spot = pen.Add("CueSpot", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Cue);
-            _falls = pen.AddMany("Fall", shapes.Ball, ViewOrder.Falling, Color.white, Falls);
+            _falls = pen.AddMany("Fall", art.Ball(BallSet.Cue), ViewOrder.Falling, Color.white, Falls);
         }
 
         /// <summary>공 하나가 그 구멍으로 떨어진다.</summary>
@@ -54,7 +56,7 @@ namespace CatGames.CatPool.View
         {
             int i = _nextFall;
             _nextFall = (_nextFall + 1) % Falls;
-            _falls[i].color = PoolPalette.Ball(ball);
+            _falls[i].sprite = _art.Ball(ball);
             _fallFrom[i] = from;
             _fallTo[i] = hole;
             _fallTime[i] = 0f;
@@ -139,7 +141,13 @@ namespace CatGames.CatPool.View
                 return;
             }
 
-            SpritePen.Put(_falls[i], Vector2.Lerp(_fallFrom[i], _fallTo[i], share), _size * (1f - share * share));
+            // 테를 스치며 돌아 떨어진다
+            const float Skirt = 0.014f;
+            const float Turns = 300f;
+            Vector2 way = _fallTo[i] - _fallFrom[i];
+            Vector2 aside = Vector2.Perpendicular(way.normalized) * (Skirt * Mathf.Sin(share * Mathf.PI));
+            SpritePen.Put(_falls[i], Vector2.Lerp(_fallFrom[i], _fallTo[i], share) + aside, _size * (1f - share * share));
+            _falls[i].transform.localRotation = Quaternion.Euler(0f, 0f, share * Turns);
         }
     }
 }

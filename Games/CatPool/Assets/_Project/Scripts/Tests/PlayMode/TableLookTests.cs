@@ -1,0 +1,164 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+using CatGames.CatPool.Bots;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
+using CatGames.CatPool.View;
+using CatGames.Cats;
+
+namespace CatGames.CatPool.Tests.PlayMode
+{
+    /// <summary>진짜 당구대의 약속 (허브 §12): 고양이의 자리와 크기, 그리는 차례, 쓰지 않는 그림, 그린 구멍의 크기, 발자국의 수.</summary>
+    public sealed class TableLookTests : MatchTestBase
+    {
+        private const float Tolerance = 1e-4f;
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator WholeMatch_OnEveryTable_KeepsThePromisesOfThePicture([Values("01_Nine", "06_Two", "07_Three", "09_Five", "10_Six")] string rival)
+        {
+            yield return OpenRival(rival, 21);
+            PoolBot mind = MindOf(Play);
+            SpriteRenderer[] all = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include);
+            SpriteRenderer[] cats = all.Where(IsCat).ToArray();
+            int firstBall = all.Where(x => x.name.StartsWith("Ball", StringComparison.Ordinal) && !x.name.StartsWith("BallShadow", StringComparison.Ordinal)).Min(x => x.sortingOrder);
+            HashSet<Sprite> banned = Banned();
+            Assert.GreaterOrEqual(cats.Length, 4);
+            int frames = 0;
+            while (Play.Stage != PlayStage.Over && Play.Match.ShotCount < 12)
+            {
+                if (Play.Stage == PlayStage.Seat) Play.Sit(mind.ChooseSeat(Play.Match));
+                else if (Play.Stage == PlayStage.Aim)
+                {
+                    BotShot shot = mind.ChooseShot(Play.Match);
+                    Play.Aim(shot.Shot.DirectionX, shot.Shot.DirectionY);
+                    Play.Shoot(shot.Shot.Speed / Play.Setup.Tuning.MaxSpeed);
+                }
+
+                yield return null;
+                frames++;
+                foreach (SpriteRenderer cat in cats)
+                {
+                    Vector3 scale = cat.transform.localScale;
+                    Assert.AreEqual(scale.x, scale.y, Tolerance, cat.name + " 의 그림이 늘었다");
+                    Assert.Less(cat.sortingOrder, firstBall, cat.name);
+                    if (cat.sprite != null) Assert.IsFalse(banned.Contains(cat.sprite), cat.sprite.name);
+                }
+            }
+
+            Assert.Greater(frames, 100);
+        }
+
+        [UnityTest]
+        public IEnumerator SeatedCats_FitThePocketsOfEveryTable()
+        {
+            // 쥐구멍까지 있는 대
+            yield return OpenRival("07_Three");
+            PoolTable table = Play.Setup.Table;
+            var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
+            foreach (string cat in new[] { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey" })
+            {
+                CatLooksAsset.Look look = looks.Find(cat);
+                float width = look.Calm.Half * 2f * look.SeatScale;
+                float glad = look.Glad.Half * 2f * look.SeatScale;
+                float height = look.Calm.Height * look.SeatScale;
+                Assert.LessOrEqual(Mathf.Max(width, glad), SeatSpot.CatWidth, look.Cat);
+                Assert.LessOrEqual(height, 0.14f, look.Cat);
+                for (int i = 0; i < table.PocketCount; i++)
+                {
+                    // 난간의 안쪽에서 천으로 0.06 까지만
+                    Pocket hole = table.PocketAt(i);
+                    Rect window = SeatSpot.Window(table, i, height);
+                    float outward = SeatSpot.Outward(table, i);
+                    if (outward < 0f) Assert.LessOrEqual(window.xMax - (float)hole.X, SeatSpot.Overhang + Tolerance);
+                    if (outward > 0f) Assert.LessOrEqual((float)hole.X - window.xMin, SeatSpot.Overhang + Tolerance);
+                    if (outward == 0f) Assert.LessOrEqual((float)hole.Y - window.yMin, SeatSpot.Overhang + Tolerance);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Holes_AreDrawnAsWideAsTheRuleSwallows([Values("01_Nine", "07_Three")] string rival)
+        {
+            yield return OpenRival(rival);
+            PoolTable table = Play.Setup.Table;
+            for (int i = 0; i < table.PocketCount; i++)
+            {
+                SpriteRenderer hole = Find("Hole" + i);
+                Assert.AreEqual(table.PocketAt(i).Radius * 2.0, hole.bounds.size.x, 0.002, hole.name);
+                Assert.AreEqual(table.PocketAt(i).X, hole.transform.localPosition.x, Tolerance);
+                Assert.AreEqual(table.PocketAt(i).Y, hole.transform.localPosition.y, Tolerance);
+            }
+        }
+
+        /// <summary>흰 공이 난간에 붙고 뒤가 좁아도 앞다리의 뿌리는 화면 안이다. 여백은 난간 밖으로 0.12 다.</summary>
+        [UnityTest]
+        public IEnumerator CueLeg_StaysOnTheScreenEvenAtTheRail()
+        {
+            yield return OpenRival("01_Nine");
+            PoolTable table = Play.Setup.Table;
+            const float Radius = 0.045f;
+            const float Margin = 0.12f;
+            const int Ways = 24;
+            foreach (Vector2 cue in new[] { new Vector2(Radius, 0.5f), new Vector2(1f - Radius, 1f), new Vector2(0.5f, Radius), new Vector2(0.5f, 1.65f - Radius), new Vector2(Radius, Radius) })
+            {
+                for (int i = 0; i < Ways * 2; i++)
+                {
+                    float angle = (i / 2) * 2f * Mathf.PI / Ways;
+                    Vector2 root = AimView.LegRoot(table, cue, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)), i % 2);
+                    Assert.That(root.x, Is.InRange(-Margin, 1f + Margin), cue + " " + angle);
+                    Assert.That(root.y, Is.InRange(-Margin, 1.65f + Margin), cue + " " + angle);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Prints_FadeAfterTwentyFourSteps()
+        {
+            yield return OpenRival("01_Nine");
+            var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
+            var pen = new SpritePen(null, shapes.Material, "PrintTest");
+            var prints = new PrintView(pen, shapes, Play.Setup.Table);
+            for (int i = 0; i < 100; i++) prints.Step(i / 50, new Vector2(0.5f, 0.2f + i * 0.01f), Vector2.up);
+            SpriteRenderer[] shown = pen.Root.GetComponentsInChildren<SpriteRenderer>();
+            float full = shown.Max(x => x.color.a);
+            Assert.AreEqual(PrintView.Fresh, shown.Count(x => x.color.a > full - Tolerance));
+            Assert.LessOrEqual(shown.Length, PrintView.Fresh + PrintView.Fading);
+            Assert.AreNotEqual(PoolPalette.ChalkOf(0), PoolPalette.ChalkOf(1));
+            UnityEngine.Object.Destroy(pen.Root.gameObject);
+        }
+
+        private static bool IsCat(SpriteRenderer renderer)
+        {
+            string name = renderer.name;
+            return name == "Cat0" || name == "Cat1" || name.StartsWith("CueCat", StringComparison.Ordinal) || name.StartsWith("Sleeper", StringComparison.Ordinal);
+        }
+
+        private static SpriteRenderer Find(string name) => UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include).Single(x => x.name == name);
+
+        // 걷기와 시무룩은 쓰지 않는다 (M1 S4)
+        private static HashSet<Sprite> Banned()
+        {
+            var banned = new HashSet<Sprite>();
+            foreach (string guid in AssetDatabase.FindAssets("t:CatPoseSet", new[] { "Packages/com.catgames.cats" }))
+            {
+                var poses = AssetDatabase.LoadAssetAtPath<CatPoseSet>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (CatPose pose in Enum.GetValues(typeof(CatPose)))
+                {
+                    if (pose == CatPose.Walk || pose == CatPose.Sad) banned.Add(poses.GetSprite(pose));
+                }
+            }
+
+            Assert.IsNotEmpty(banned);
+            return banned;
+        }
+    }
+}
+#endif

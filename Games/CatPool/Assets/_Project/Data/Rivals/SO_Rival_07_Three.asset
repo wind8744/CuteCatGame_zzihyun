@@ -15,3 +15,4 @@ MonoBehaviour:
   _text: "# 3\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Kkami\nreach 0.26\nhand 1.85\nmind Sight\nseat Block\ndirect 3\ntable MouseHole\nrack Face\n"
   _table: {fileID: 11400000, guid: 8efe44570926848a5b98a8409be736cc, type: 2}
   _rack: {fileID: 11400000, guid: 2c7204f8a335e4c3b8b626cc066b3cdd, type: 2}
+  _sky: 2

@@ -15,31 +15,268 @@ MonoBehaviour:
   _looks:
   - _cat: Me
     _poses: {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
-    _paw: {r: 1, g: 0.8509804, b: 0.627451, a: 1}
+    _runBack: {fileID: 11400000, guid: b97dd4f40d2724fac9ce292d5dd73e51, type: 2}
+    _actions: {fileID: 11400000, guid: e1527d9dbbeb34dd5a81efe030a2c40e, type: 2}
+    _leg: {fileID: 21300000, guid: e6e997ea2bc4f4d358ebb5e8557a2241, type: 3}
+    _palm: {fileID: 21300000, guid: 1b01d58cc1e424d04b2dea55317e7cdf, type: 3}
+    _tail: {fileID: 21300000, guid: 3c08a32b478c84f5f96d18325360a682, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
-    _happyLift: 0.13
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124
   - _cat: Mochi
     _poses: {fileID: 11400000, guid: e6956f8ef3fe04830b40e29420f75ea4, type: 2}
-    _paw: {r: 0.9843137, g: 0.9882353, b: 0.9490196, a: 1}
+    _runBack: {fileID: 11400000, guid: e9abc4ed1eca44438ae811e8d511b617, type: 2}
+    _actions: {fileID: 11400000, guid: 9418719a983a84d379e63fc10b0aae7f, type: 2}
+    _leg: {fileID: 21300000, guid: a06ef856388e64c4cb13ed43632d533d, type: 3}
+    _palm: {fileID: 21300000, guid: 097181e5fdbcf4a8e8fb628a5328523b, type: 3}
+    _tail: {fileID: 21300000, guid: b22f73995132f4cd9b92ea20cda99c4b, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
-    _happyLift: 0
+    _calm:
+      _outline:
+      - {x: 68, y: 46}
+      - {x: 216, y: 46}
+      - {x: 216, y: 170}
+      - {x: 60, y: 170}
+      - {x: 60, y: 70}
+      - {x: 68, y: 62}
+      _cut: 60
+      _middle: 139
+      _half: 76
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 68, y: 46}
+      - {x: 216, y: 46}
+      - {x: 216, y: 170}
+      - {x: 60, y: 170}
+      - {x: 60, y: 70}
+      - {x: 68, y: 62}
+      _cut: 60
+      _middle: 139
+      _half: 76
+      _top: 163
+    _seatScale: 0.00109
+    _runScale: 0.00118
   - _cat: Nabi
     _poses: {fileID: 11400000, guid: 14baa796bbca44b739bda4a1b76f4dcb, type: 2}
-    _paw: {r: 1, g: 1, b: 0.972549, a: 1}
+    _runBack: {fileID: 11400000, guid: 4c1fd237caf644d4797050ce00f5c5ac, type: 2}
+    _actions: {fileID: 11400000, guid: dfe39bf4f03394823ad61ac603588371, type: 2}
+    _leg: {fileID: 21300000, guid: 4032c2fd77b0e42fcbc0982d0b1b42e6, type: 3}
+    _palm: {fileID: 21300000, guid: 3a415f81267eb4bfcb3812740e48c9d9, type: 3}
+    _tail: {fileID: 21300000, guid: 8fc4efb83bbef48178a68fa186c2cd28, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
-    _happyLift: 0
+    _calm:
+      _outline:
+      - {x: 84, y: 32}
+      - {x: 182, y: 32}
+      - {x: 182, y: 44}
+      - {x: 230, y: 50}
+      - {x: 230, y: 170}
+      - {x: 44, y: 170}
+      - {x: 44, y: 50}
+      - {x: 84, y: 44}
+      _cut: 46
+      _middle: 136
+      _half: 89
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 84, y: 32}
+      - {x: 182, y: 32}
+      - {x: 182, y: 44}
+      - {x: 230, y: 50}
+      - {x: 230, y: 170}
+      - {x: 44, y: 170}
+      - {x: 44, y: 50}
+      - {x: 84, y: 44}
+      _cut: 46
+      _middle: 136
+      _half: 89
+      _top: 163
+    _seatScale: 0.00094
+    _runScale: 0.00112
   - _cat: Kkami
     _poses: {fileID: 11400000, guid: ecfa03c6e25784d66b29cc007dbeef98, type: 2}
-    _paw: {r: 0.33333334, g: 0.32156864, b: 0.3764706, a: 1}
+    _runBack: {fileID: 11400000, guid: d24c234957de6477ab5ae971e823fe9a, type: 2}
+    _actions: {fileID: 11400000, guid: 8bcd211c3afd34ae1accf4912112458b, type: 2}
+    _leg: {fileID: 21300000, guid: 98ccabe57c18b47fc99038867d9bb4d3, type: 3}
+    _palm: {fileID: 21300000, guid: 81b8af2330420484c8cee164606321d3, type: 3}
+    _tail: {fileID: 21300000, guid: dbbdd121f098a47d9a3d03caa6207026, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
-    _happyLift: 0
+    _calm:
+      _outline:
+      - {x: 88, y: 48}
+      - {x: 180, y: 48}
+      - {x: 200, y: 62}
+      - {x: 200, y: 170}
+      - {x: 78, y: 170}
+      - {x: 78, y: 74}
+      - {x: 88, y: 72}
+      _cut: 62
+      _middle: 139
+      _half: 61
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 88, y: 48}
+      - {x: 180, y: 48}
+      - {x: 200, y: 62}
+      - {x: 200, y: 170}
+      - {x: 78, y: 170}
+      - {x: 78, y: 74}
+      - {x: 88, y: 72}
+      _cut: 62
+      _middle: 139
+      _half: 61
+      _top: 163
+    _seatScale: 0.00136
+    _runScale: 0.00131
   - _cat: Reflection
     _poses: {fileID: 11400000, guid: 6dfe918338ec24a3f9810858af56c8b6, type: 2}
-    _paw: {r: 0.65882355, g: 0.7372549, b: 0.9098039, a: 1}
+    _runBack: {fileID: 11400000, guid: b97dd4f40d2724fac9ce292d5dd73e51, type: 2}
+    _actions: {fileID: 11400000, guid: e1527d9dbbeb34dd5a81efe030a2c40e, type: 2}
+    _leg: {fileID: 21300000, guid: e6e997ea2bc4f4d358ebb5e8557a2241, type: 3}
+    _palm: {fileID: 21300000, guid: 1b01d58cc1e424d04b2dea55317e7cdf, type: 3}
+    _tail: {fileID: 21300000, guid: 3c08a32b478c84f5f96d18325360a682, type: 3}
     _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
     _isFlipped: 1
-    _happyLift: 0.13
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124
+  - _cat: MeTuxedo
+    _poses: {fileID: 11400000, guid: 155ef3458df9e402796552edd6141ff3, type: 2}
+    _runBack: {fileID: 11400000, guid: 2aee7e28503654f2aaee0065562dbeae, type: 2}
+    _actions: {fileID: 11400000, guid: 5832e32b4a3b646faae4942049c09494, type: 2}
+    _leg: {fileID: 21300000, guid: ef93e261facf0477b93cf42a9ce57b6c, type: 3}
+    _palm: {fileID: 21300000, guid: b8fc40d28c59a4e13bfa07f646bcb19a, type: 3}
+    _tail: {fileID: 21300000, guid: a36f3ee97079349ee98e5297198446a9, type: 3}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124
+  - _cat: MeGrey
+    _poses: {fileID: 11400000, guid: 85105776d647248c4ac8490e3beedb39, type: 2}
+    _runBack: {fileID: 11400000, guid: ec1c3aa3288c746109aacc0891d83b05, type: 2}
+    _actions: {fileID: 11400000, guid: 463b5de23f13c46d3b60db39e8696ad0, type: 2}
+    _leg: {fileID: 21300000, guid: ae9d0b91fdd074cfa8ab3c562b5141d3, type: 3}
+    _palm: {fileID: 21300000, guid: 1508d195defba4226bfca0851560a13e, type: 3}
+    _tail: {fileID: 21300000, guid: 309e6896e2f3845068ddeb330f93da73, type: 3}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+    _isFlipped: 0
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124

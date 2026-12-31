@@ -1,6 +1,9 @@
-"""고양이 당구의 그림을 만든다. 지금은 임시 단추와, 시제품(M1 S3)이 색을 입혀 쓰는 흰 도형뿐이다.
+"""고양이 당구의 그림을 만든다. 여기에는 색을 입혀 쓰는 흰 도형(표시)과 단추가 있고, 나머지는 곁의 파일에 나뉘어 있다.
 
   python pool_build.py
+
+  pool_table.py  당구대, 쥐구멍과 마개, 구멍의 앞 테, 방석   pool_balls.py  공 아홉과 흰 공
+  pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창턱, 마루, 칠판, 띠, 초크
 
 나오는 곳: Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 이 폴더의 PoolArt.json (들여오기 표).
 pillow 가 있는 파이썬으로 돌린다 (Art/Pipeline/README.md). 결정적이다: 두 번 돌려도 같은 바이트.
@@ -13,6 +16,11 @@ import math
 import os
 
 from PIL import Image, ImageDraw
+
+import pool_balls
+import pool_paws
+import pool_room
+import pool_table
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(HERE, "../../../Games/CatPool/Assets/_Project/Art")
@@ -73,13 +81,6 @@ def glow(size=128):
     return im
 
 
-def ball(size=128):
-    im, d = canvas(size)
-    d.ellipse((2, 2, im.width - 3, im.height - 3), (232, 232, 232, 255), INK, 7 * SMOOTH)
-    d.ellipse(scaled([(0.24, 0.17), (0.50, 0.38)], size)[0] + scaled([(0.24, 0.17), (0.50, 0.38)], size)[1], WHITE)
-    return done(im, size)
-
-
 def mark_disc(size=128):
     im, d = canvas(size)
     edge = 6 * SMOOTH
@@ -111,16 +112,6 @@ def chevron(size=96):
     d.line(loop, WHITE, width, "curve")
     for x, y in loop:
         d.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), WHITE)
-    return done(im, size)
-
-
-def paw(size=128):
-    """오른쪽으로 뻗은 앞발의 끝."""
-    im, d = canvas(size)
-    d.ellipse((2, 2, im.width - 3, im.height - 3), WHITE, INK, 9 * SMOOTH)
-    for y in (0.37, 0.63):
-        ends = scaled([(0.70, y), (0.93, y)], size)
-        d.line(ends, INK, 7 * SMOOTH)
     return done(im, size)
 
 
@@ -216,30 +207,27 @@ def cross(size=128):
     return done(im, size)
 
 
-def foreleg(size=256):
-    """오른쪽으로 뻗은 앞다리: 긴 팔, 팔보다 넓은 발, 발가락 넷. 길쭉해서 공으로 세지 않는다. 발끝이 오른쪽 끝이고, 가운데의 팔만 늘어난다."""
+def chalk_ring(size=256):
+    """분필로 그은 고리: 공을 삼킨 구멍. 토막이 고르지 않다."""
     im, d = canvas(size)
-    line = 9
-    toes = [(0.905, 0.385), (0.945, 0.462), (0.945, 0.538), (0.905, 0.615)]
-    for grow, color in ((line, INK), (0, WHITE)):
-        g = grow / size
+    middle = size * SMOOTH / 2
+    for i, (start, sweep, far) in enumerate(((4, 58, 112), (66, 40, 116), (110, 72, 111), (186, 34, 115), (225, 66, 112), (296, 60, 116))):
+        r = far * SMOOTH
+        d.arc((middle - r, middle - r, middle + r, middle + r), start, start + sweep, WHITE, (12 + 4 * (i % 2)) * SMOOTH)
+    return done(im, size)
 
-        def oval(x, y, rx, ry):
-            box = scaled([(x - rx - g, y - ry - g), (x + rx + g, y + ry + g)], size)
-            d.ellipse(box[0] + box[1], color)
 
-        box = scaled([(0.04 - g, 0.40 - g), (0.80, 0.60 + g)], size)
-        d.rounded_rectangle(box[0] + box[1], 0.08 * size * SMOOTH, color)
-        for x, y in toes:
-            oval(x - 0.035, y, 0.05, 0.045)
-        oval(0.82, 0.5, 0.10, 0.145)
-    for y in (0.425, 0.5, 0.575):
-        d.line(scaled([(0.885, y), (0.955, y)], size), INK, 6 * SMOOTH)
+def dust(size=96):
+    """초크 가루 한 뭉치."""
+    im, d = canvas(size)
+    for x, y, r in ((0.40, 0.55, 0.24), (0.62, 0.47, 0.22), (0.50, 0.34, 0.18), (0.16, 0.30, 0.05), (0.86, 0.72, 0.06), (0.80, 0.18, 0.04), (0.24, 0.85, 0.05)):
+        box = scaled([(x - r, y - r), (x + r, y + r)], size)
+        d.ellipse(box[0] + box[1], WHITE)
     return done(im, size)
 
 
 def shape(name, size, draw, border=0):
-    """시제품의 도형. ppu 가 크기와 같아서 지름이나 변이 1 이다."""
+    """표시의 도형. ppu 가 크기와 같아서 지름이나 변이 1 이다."""
     return {"name": name, "group": "Shapes", "pivot": [0.5, 0.5], "ppu": size, "border": border if isinstance(border, list) else [border] * 4, "draw": draw}
 
 
@@ -249,11 +237,9 @@ SPRITES = [
     shape("SPR_Shape_Disc", 128, disc),
     shape("SPR_Shape_Ring", 256, ring),
     shape("SPR_Shape_Glow", 128, glow),
-    shape("SPR_Shape_Ball", 128, ball),
     shape("SPR_Shape_MarkDisc", 128, mark_disc),
     shape("SPR_Shape_MarkTriangle", 128, mark_triangle),
     shape("SPR_Shape_Chevron", 96, chevron),
-    shape("SPR_Shape_Paw", 128, paw),
     shape("SPR_Shape_Arm", 96, lambda: rounded(96, 44, 9), 45),
     shape("SPR_Shape_PawPrint", 128, paw_print),
     shape("SPR_Shape_Star", 96, star),
@@ -262,10 +248,10 @@ SPRITES = [
     shape("SPR_Shape_AimRing", 256, aim_ring),
     shape("SPR_Shape_Rays", 256, rays),
     shape("SPR_Shape_Cross", 128, cross),
-    shape("SPR_Shape_Foreleg", 256, foreleg, [32, 0, 88, 0]),
-    shape("SPR_Shape_Panel", 96, lambda: rounded(96, 40, 5), 44),
+    shape("SPR_Shape_ChalkRing", 256, chalk_ring),
+    shape("SPR_Shape_Dust", 96, dust),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
-]
+] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES
 
 
 def main():

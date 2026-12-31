@@ -27,6 +27,7 @@ namespace CatGames.CatPool.View
         [SerializeField] private HandAsset _normalHand;
         [SerializeField] private PoolFeelAsset _feel;
         [SerializeField] private PoolShapesAsset _shapes;
+        [SerializeField] private TableArtAsset _art;
         [SerializeField] private CatLooksAsset _looks;
 
         private TableHand _hand;
@@ -104,7 +105,7 @@ namespace CatGames.CatPool.View
             MatchSetup setup = asset.ToSetup(_tuning.ToTuning(), rival);
             _table = setup.Table;
             Play = new MatchPlay(setup, new RivalMind(setup, rival, _normalHand.ToHand()), _feel);
-            _view = new MatchView(setup, _feel, _shapes, _looks, rival.Cat);
+            _view = new MatchView(setup, _feel, _shapes, _art, _looks, rival.Cat, asset.Sky);
             _watch = Services.TryGet(out ShotLog log) ? new ShotWatch(Play, log, asset.name) : null;
             Play.Happened += OnHappened;
             _hand.Take(Play);

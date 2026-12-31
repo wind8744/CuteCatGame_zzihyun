@@ -1,19 +1,33 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using CatGames.CatPool.View;
 using CatGames.Cats;
 using CatGames.UI.SceneBuilding;
+using Object = UnityEngine.Object;
 
 namespace CatGames.CatPool.Editor
 {
-    /// <summary>시제품의 도형 묶음과 고양이의 모습을 에셋으로 만든다. 두 번 돌려도 같다.</summary>
+    /// <summary>표시의 도형, 당구장의 그림, 고양이의 모습을 에셋으로 묶는다. 두 번 돌려도 같다. 아래의 표가 윗몸의 자리의 원본이다 (그림의 픽셀, 왼아래에서).</summary>
     internal static class PoolLooksBuilder
     {
-        // 뛰어오르는 그림에서 머리가 선 자세보다 이만큼 높다 (주인공만)
-        private const float HeroHappyLift = 0.13f;
-        private const string Hero = "HeroCheeseTabby";
+        private const string HeroPrefix = "Hero";
+
+        // 난간 밖에 늘어진 꼬리가 따로 있으니 그림 속의 꼬리는 외곽에서 뺀다
+        private static readonly Head HeroCalm = new Head(131f, 54f, 62f, 163f, 88f, 40f, 164f, 40f, 169f, 54f, 175f, 70f, 183f, 84f, 184f, 87f, 194f, 88f, 194f, 170f, 66f, 170f, 66f, 60f);
+        private static readonly Head HeroGlad = new Head(117f, 90f, 67f, 203f, 50f, 76f, 166f, 76f, 170f, 90f, 184f, 97f, 184f, 206f, 50f, 206f);
+        private static readonly Head Mochi = new Head(139f, 60f, 76f, 163f, 68f, 46f, 216f, 46f, 216f, 170f, 60f, 170f, 60f, 70f, 68f, 62f);
+        private static readonly Head Nabi = new Head(136f, 46f, 89f, 163f, 84f, 32f, 182f, 32f, 182f, 44f, 230f, 50f, 230f, 170f, 44f, 170f, 44f, 50f, 84f, 44f);
+        private static readonly Head Kkami = new Head(139f, 62f, 61f, 163f, 88f, 48f, 180f, 48f, 200f, 62f, 200f, 170f, 78f, 170f, 78f, 74f, 88f, 72f);
 
         public static void Build()
+        {
+            BuildShapes();
+            BuildTableArt();
+            BuildLooks();
+        }
+
+        private static void BuildShapes()
         {
             SceneFields.Fill(
                 PoolDataBuilder.LoadOrCreate<PoolShapesAsset>(PoolPaths.PoolShapes),
@@ -22,45 +36,124 @@ namespace CatGames.CatPool.Editor
                 ("_disc", PoolArtBuilder.Shape("Disc")),
                 ("_ring", PoolArtBuilder.Shape("Ring")),
                 ("_glow", PoolArtBuilder.Shape("Glow")),
-                ("_ball", PoolArtBuilder.Shape("Ball")),
                 ("_markDisc", PoolArtBuilder.Shape("MarkDisc")),
                 ("_markTriangle", PoolArtBuilder.Shape("MarkTriangle")),
                 ("_chevron", PoolArtBuilder.Shape("Chevron")),
-                ("_paw", PoolArtBuilder.Shape("Paw")),
                 ("_arm", PoolArtBuilder.Shape("Arm")),
                 ("_pawPrint", PoolArtBuilder.Shape("PawPrint")),
                 ("_star", PoolArtBuilder.Shape("Star")),
-                ("_panel", PoolArtBuilder.Shape("Panel")),
                 ("_plate", PoolArtBuilder.Shape("Plate")),
                 ("_ringInk", PoolArtBuilder.Shape("RingInk")),
                 ("_dashRing", PoolArtBuilder.Shape("DashRing")),
                 ("_aimRing", PoolArtBuilder.Shape("AimRing")),
                 ("_rays", PoolArtBuilder.Shape("Rays")),
                 ("_cross", PoolArtBuilder.Shape("Cross")),
-                ("_foreleg", PoolArtBuilder.Shape("Foreleg")));
+                ("_chalkRing", PoolArtBuilder.Shape("ChalkRing")),
+                ("_dust", PoolArtBuilder.Shape("Dust")));
+        }
 
+        private static void BuildTableArt()
+        {
+            var asset = PoolDataBuilder.LoadOrCreate<TableArtAsset>(PoolPaths.TableArt);
+            SceneFields.Fill(
+                asset,
+                ("_table", PoolArtBuilder.Art("Table", "Table_Plain")),
+                ("_mouseHole", PoolArtBuilder.Art("Table", "Table_MouseHole")),
+                ("_lip", PoolArtBuilder.Art("Table", "Table_Lip")),
+                ("_mat", PoolArtBuilder.Art("Table", "Table_Mat")),
+                ("_sill", PoolArtBuilder.Art("Room", "Room_Sill")),
+                ("_floor", PoolArtBuilder.Art("Room", "Room_Floor")),
+                ("_chalk", PoolArtBuilder.Art("Room", "Room_Chalk")),
+                ("_board", PoolArtBuilder.Art("Room", "Room_Board")),
+                ("_band", PoolArtBuilder.Art("Room", "Room_Band")));
+            var art = new SerializedObject(asset);
+            string[] balls = { "Cue", "Dots", "Stripes", "Star", "Bone", "Waves", "Checks", "Ring", "Moon", "Heart" };
+            Fill(SceneFields.Find(art, "_balls"), balls.Select(name => PoolArtBuilder.Art("Balls", "Ball_" + name)).ToArray());
+            string[] skies = System.Enum.GetNames(typeof(Data.NightSky));
+            Fill(SceneFields.Find(art, "_skies"), skies.Select(name => PoolArtBuilder.Art("Sky", "Sky_" + name)).ToArray());
+            art.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 앉은 배율은 수염까지의 폭이 가운데 구멍의 자리에 들게, 뛰는 배율은 머리가 앉아 있을 때와 같은 크기로 보이게 정했다
+        private static void BuildLooks()
+        {
             var looks = new SerializedObject(PoolDataBuilder.LoadOrCreate<CatLooksAsset>(PoolPaths.CatLooks));
             SerializedProperty list = SceneFields.Find(looks, "_looks");
-            list.arraySize = 5;
-            Set(list, 0, "Me", Hero, new Color32(0xFF, 0xD9, 0xA0, 0xFF), Color.white, false, HeroHappyLift);
-            Set(list, 1, "Mochi", "Mochi", new Color32(0xFB, 0xFC, 0xF2, 0xFF), Color.white, false, 0f);
-            Set(list, 2, "Nabi", "Nabi", new Color32(0xFF, 0xFF, 0xF8, 0xFF), Color.white, false, 0f);
-            Set(list, 3, "Kkami", "Kkami", new Color32(0x55, 0x52, 0x60, 0xFF), Color.white, false, 0f);
+            list.arraySize = 7;
+            SetHero(list, 0, "Me", "CheeseTabby", "Cheese", Color.white, false);
+            Set(list, 1, "Mochi", "Mochi", "Mochi", Mochi, Mochi, 0.00109f, 0.00118f);
+            Set(list, 2, "Nabi", "Nabi", "Nabi", Nabi, Nabi, 0.00094f, 0.00112f);
+            Set(list, 3, "Kkami", "Kkami", "Kkami", Kkami, Kkami, 0.00136f, 0.00131f);
 
             // 창에 비친 나: 뒤집히고 푸르다
-            Set(list, 4, "Reflection", Hero, new Color32(0xA8, 0xBC, 0xE8, 0xFF), new Color32(0x9C, 0xBC, 0xF5, 0xFF), true, HeroHappyLift);
+            SetHero(list, 4, "Reflection", "CheeseTabby", "Cheese", new Color32(0x9C, 0xBC, 0xF5, 0xFF), true);
+
+            // 내 털의 나머지 둘 (고르는 화면은 꾸미기의 것이다)
+            SetHero(list, 5, "MeTuxedo", "Tuxedo", "Tuxedo", Color.white, false);
+            SetHero(list, 6, "MeGrey", "GreyTabby", "Grey", Color.white, false);
             looks.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void Set(SerializedProperty list, int index, string cat, string poses, Color paw, Color tint, bool isFlipped, float happyLift)
+        private static void SetHero(SerializedProperty list, int index, string cat, string fur, string paw, Color tint, bool isFlipped)
+        {
+            Set(list, index, cat, HeroPrefix + fur, paw, HeroCalm, HeroGlad, 0.00124f, 0.00124f);
+            SerializedProperty look = list.GetArrayElementAtIndex(index);
+            look.FindPropertyRelative("_tint").colorValue = tint;
+            look.FindPropertyRelative("_isFlipped").boolValue = isFlipped;
+        }
+
+        private static void Set(SerializedProperty list, int index, string cat, string poses, string paw, Head calm, Head glad, float seatScale, float runScale)
         {
             SerializedProperty look = list.GetArrayElementAtIndex(index);
             look.FindPropertyRelative("_cat").stringValue = cat;
             look.FindPropertyRelative("_poses").objectReferenceValue = PoolArtBuilder.Load<CatPoseSet>(PoolPaths.CatPoses + poses + ".asset");
-            look.FindPropertyRelative("_paw").colorValue = paw;
-            look.FindPropertyRelative("_tint").colorValue = tint;
-            look.FindPropertyRelative("_isFlipped").boolValue = isFlipped;
-            look.FindPropertyRelative("_happyLift").floatValue = happyLift;
+            look.FindPropertyRelative("_runBack").objectReferenceValue = PoolArtBuilder.Load<CatRunBackSet>(PoolPaths.CatRunBacks + poses + ".asset");
+            look.FindPropertyRelative("_actions").objectReferenceValue = PoolArtBuilder.Load<CatActionSet>(PoolPaths.CatActions + poses + ".asset");
+            look.FindPropertyRelative("_leg").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Leg" + paw);
+            look.FindPropertyRelative("_palm").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Palm" + paw);
+            look.FindPropertyRelative("_tail").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Tail" + paw);
+            look.FindPropertyRelative("_tint").colorValue = Color.white;
+            look.FindPropertyRelative("_isFlipped").boolValue = false;
+            look.FindPropertyRelative("_seatScale").floatValue = seatScale;
+            look.FindPropertyRelative("_runScale").floatValue = runScale;
+            calm.Write(look.FindPropertyRelative("_calm"));
+            glad.Write(look.FindPropertyRelative("_glad"));
+        }
+
+        private static void Fill(SerializedProperty list, Object[] items)
+        {
+            list.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        /// <summary>윗몸의 자리 한 줄: 한가운데, 잘리는 줄, 보이는 폭의 반, 귀 끝, 외곽의 점들 (x, y 를 번갈아).</summary>
+        private sealed class Head
+        {
+            private readonly float _middle;
+            private readonly float _cut;
+            private readonly float _half;
+            private readonly float _top;
+            private readonly float[] _outline;
+
+            public Head(float middle, float cut, float half, float top, params float[] outline)
+            {
+                _middle = middle;
+                _cut = cut;
+                _half = half;
+                _top = top;
+                _outline = outline;
+            }
+
+            public void Write(SerializedProperty head)
+            {
+                head.FindPropertyRelative("_middle").floatValue = _middle;
+                head.FindPropertyRelative("_cut").floatValue = _cut;
+                head.FindPropertyRelative("_half").floatValue = _half;
+                head.FindPropertyRelative("_top").floatValue = _top;
+                SerializedProperty corners = head.FindPropertyRelative("_outline");
+                corners.arraySize = _outline.Length / 2;
+                for (int i = 0; i < corners.arraySize; i++) corners.GetArrayElementAtIndex(i).vector2Value = new Vector2(_outline[i * 2], _outline[i * 2 + 1]);
+            }
         }
     }
 }

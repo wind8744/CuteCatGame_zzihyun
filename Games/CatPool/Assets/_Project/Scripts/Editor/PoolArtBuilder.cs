@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.U2D;
+using CatGames.Cats.Editor;
 using Object = UnityEngine.Object;
 
 namespace CatGames.CatPool.Editor
@@ -40,7 +41,27 @@ namespace CatGames.CatPool.Editor
                 BuildAtlas(AtlasPath(group.Key), group.Select(entry => entry.Path), format);
             }
 
+            // 고양이마다 한 장: 세 마리만 나오는 판에 여섯 마리를 싣지 않게 한다. 얼굴의 선이 가늘어 덜 누른다.
+            foreach (IGrouping<string, string> cat in CatSprites().GroupBy(CatOf))
+            {
+                BuildAtlas(AtlasPath(cat.Key), cat, TextureImporterFormat.ASTC_4x4);
+            }
+
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>이 게임이 쓰는 공통 고양이 그림 전부. 걷기와 시무룩은 쓰지 않지만 자세 모음이 물고 있어 함께 실리므로 같이 묶는다.</summary>
+        internal static IEnumerable<string> CatSprites()
+        {
+            return CatPoseSetBuilder.AllSpritePaths().Concat(CatPoseSetBuilder.RunBackSpritePaths()).Concat(CatPoseSetBuilder.ActionSpritePaths());
+        }
+
+        /// <summary>그 그림이 드는 묶음. SPR_CatMochi_Stand 는 CatMochi, SPR_CatHero_Tuxedo_Stand 는 CatHeroTuxedo 다.</summary>
+        internal static string CatOf(string path)
+        {
+            const string Hero = "CatHero";
+            string[] parts = Path.GetFileNameWithoutExtension(path).Split('_');
+            return parts[1] == Hero ? Hero + parts[2] : parts[1];
         }
 
         internal static string AtlasPath(string group)
@@ -49,6 +70,8 @@ namespace CatGames.CatPool.Editor
         }
 
         internal static Sprite Ui(string name) => Load<Sprite>(PoolPaths.ArtFolder + "/" + UiGroup + "/" + name + ".png");
+
+        internal static Sprite Art(string group, string name) => Load<Sprite>(PoolPaths.ArtFolder + "/" + group + "/SPR_" + name + ".png");
 
         internal static Sprite Shape(string name) => Load<Sprite>(PoolPaths.ArtFolder + "/" + ShapeGroup + "/SPR_Shape_" + name + ".png");
 

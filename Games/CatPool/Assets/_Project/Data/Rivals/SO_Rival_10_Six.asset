@@ -15,3 +15,4 @@ MonoBehaviour:
   _text: "# 6\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Reflection\nreach 0.24\nhand 2.15\nmind Planner\nseat LookAhead\ntable Plain\nrack Paw\n"
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _rack: {fileID: 11400000, guid: d5d7cc6cdff0448419280c610dbafdbe, type: 2}
+  _sky: 3

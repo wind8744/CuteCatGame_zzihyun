@@ -18,14 +18,14 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator Capture_EveryStage([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values(0, 2, 3, 4)] int hour)
+        public IEnumerator Capture_EveryStage([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values] bool isKorean, [Values("01_Nine", "03_Eleven", "06_Two", "07_Three", "09_Five", "10_Six")] string rival)
         {
             string folder = Environment.GetEnvironmentVariable(DirVariable);
             if (string.IsNullOrEmpty(folder)) Assert.Ignore(DirVariable + " 이 없다");
             Directory.CreateDirectory(folder);
-            ColdStart(hour % 2 == 0 ? SystemLanguage.Korean : SystemLanguage.English);
-            yield return OpenMatch(hour, 11, size.x, size.y);
-            string name = "Match_" + size.x + "x" + size.y + "_h" + hour + "_";
+            ColdStart(isKorean ? SystemLanguage.Korean : SystemLanguage.English);
+            yield return OpenRival(rival, 11, size.x, size.y);
+            string name = "Match_" + size.x + "x" + size.y + "_" + rival + (isKorean ? "_ko_" : "_en_");
             void Save(string what) => Phone.SavePng(Path.Combine(folder, name + what + ".png"));
 
             yield return WaitForStage(PlayStage.Aim);
@@ -49,8 +49,9 @@ namespace CatGames.CatPool.Tests.PlayMode
                 }
                 else if (!hasRival && Play.Stage == PlayStage.RivalAim)
                 {
+                    // 고양이가 흰 공 뒤에 닿은 뒤
                     hasRival = true;
-                    yield return null;
+                    yield return WaitUntil(() => Play.StageTime > 0.25 || Play.Stage != PlayStage.RivalAim, "상대의 겨눔");
                     Save("6rival");
                 }
                 else if (Play.Stage == PlayStage.Seat)
@@ -83,7 +84,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
         }
 
-        /// <summary>지나가는 순간들: 안 닿은 앞발, 상대 차례의 내 앞발(찜), 흰 공을 잃은 구멍과 돌아오는 흰 공, 날아가는 점수, 한 번 더, 새 발자국, 지워진 한 번 더.</summary>
+        /// <summary>지나가는 순간들: 안 닿은 앞발, 상대 차례의 내 앞발(찜), 흰 공을 잃은 구멍과 돌아오는 흰 공, 날아가는 점수, 한 번 더, 새 발자국, 지워진 한 번 더, 치는 앞발, 옮겨 앉는 상대, 배에 닿은 공, 판의 끝.</summary>
         [UnityTest]
         [Timeout(1200000)]
         public IEnumerator Capture_PassingMoments([Values(750, 1170, 2048)] int width)
@@ -91,14 +92,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             string folder = Environment.GetEnvironmentVariable(DirVariable);
             if (string.IsNullOrEmpty(folder)) Assert.Ignore(DirVariable + " 이 없다");
             Directory.CreateDirectory(folder);
-            const int Kinds = 8;
+            const int Kinds = 12;
             var saved = new bool[Kinds];
-            string[] names = { "miss", "claim", "cueLost", "cueBack", "point", "again", "secondShot", "againLost" };
+            string[] names = { "miss", "claim", "cueLost", "cueBack", "point", "again", "secondShot", "againLost", "strike", "hop", "soft", "over" };
+            string[] rivals = { "03_Eleven", "04_Twelve", "05_One", "09_Five", "07_Three" };
             int height = width == 750 ? 1334 : width == 1170 ? 2532 : 2732;
             for (ulong seed = 0; seed < 80 && Array.IndexOf(saved, false) >= 0; seed++)
             {
                 ColdStart(SystemLanguage.Korean);
-                yield return OpenMatch(1 + (int)(seed % 3), 300 + seed, width, height);
+                yield return OpenRival(rivals[seed % (ulong)rivals.Length], 300 + seed, width, height);
                 PoolBot mind = MindOf(Play);
                 PlayMoment last = default;
                 float since = 0f;
@@ -126,7 +128,10 @@ namespace CatGames.CatPool.Tests.PlayMode
                         : isTap && Play.TapSide == MatchPlay.Me && Play.Match.LastShot.Shooter == MatchPlay.Rival ? 1
                         : isPotted && last.Ball == 0 ? 2
                         : last.Kind == PlayMomentKind.SeatAsked && Play.Match.LastShot.CueLoss != CueLoss.None && since > 0.2f && since < 0.35f ? 3
-                        : isPotted ? 4 : -1;
+                        : isPotted ? 4
+                        : last.Kind == PlayMomentKind.Struck && since > 0.02f && since < 0.07f ? 8
+                        : last.Kind == PlayMomentKind.Seated && last.HasMoved && last.Side == MatchPlay.Rival && since > 0.24f && since < 0.3f ? 9
+                        : last.Kind == PlayMomentKind.SoftHit && since > 0.1f && since < 0.18f ? 10 : -1;
                     if (kind >= 0 && !saved[kind])
                     {
                         saved[kind] = true;
@@ -154,6 +159,11 @@ namespace CatGames.CatPool.Tests.PlayMode
 
                     yield return null;
                 }
+
+                if (saved[Kinds - 1]) continue;
+                yield return new WaitForSeconds(0.8f);
+                saved[Kinds - 1] = true;
+                Phone.SavePng(Path.Combine(folder, "Moment_" + width + "_" + names[Kinds - 1] + ".png"));
             }
 
             Assert.AreEqual(-1, Array.IndexOf(saved, false), "나오지 않은 순간이 있다");

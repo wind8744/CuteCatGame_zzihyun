@@ -1,0 +1,50 @@
+using UnityEngine;
+using CatGames.CatPool.Data;
+
+namespace CatGames.CatPool.View
+{
+    /// <summary>당구장의 그림 묶음: 당구대, 공, 창밖, 칠판. 에셋 `SO_TableArt_Main`. 빌더가 채운다. 당구대의 그림은 월드의 단위 그대로다.</summary>
+    public sealed class TableArtAsset : ScriptableObject
+    {
+        [Header("Table")]
+        [SerializeField] private Sprite _table;
+        [SerializeField] private Sprite _mouseHole;
+        [SerializeField] private Sprite _lip;
+        [SerializeField] private Sprite _mat;
+        [Tooltip("The first one is the cue ball.")]
+        [SerializeField] private Sprite[] _balls;
+
+        [Header("Room")]
+        [Tooltip("In the order of NightSky.")]
+        [SerializeField] private Sprite[] _skies;
+        [SerializeField] private Sprite _sill;
+        [SerializeField] private Sprite _floor;
+        [SerializeField] private Sprite _chalk;
+        [SerializeField] private Sprite _board;
+        [SerializeField] private Sprite _band;
+
+        /// <summary>쥐구멍에 마개가 꽂힌 당구대. 피벗이 천의 왼아래다.</summary>
+        public Sprite Table => _table;
+
+        /// <summary>마개가 빠진 먼 난간의 한가운데. 피벗이 구멍의 중심이고 당구대 위에 꼭 맞는다.</summary>
+        public Sprite MouseHole => _mouseHole;
+
+        /// <summary>고양이가 앉은 구멍의 앞 테. 편의 색을 입힌다.</summary>
+        public Sprite Lip => _lip;
+
+        /// <summary>자는 고양이의 방석.</summary>
+        public Sprite Mat => _mat;
+        public Sprite Sill => _sill;
+        public Sprite Floor => _floor;
+        public Sprite Chalk => _chalk;
+
+        /// <summary>늘이는 칠판과 세기 띠.</summary>
+        public Sprite Board => _board;
+        public Sprite Band => _band;
+
+        /// <summary>공의 그림. 0 은 흰 공이고 지름이 1 이다.</summary>
+        public Sprite Ball(int ball) => _balls[ball];
+
+        public Sprite Sky(NightSky sky) => _skies[(int)sky];
+    }
+}

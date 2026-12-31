@@ -33,21 +33,20 @@ namespace CatGames.CatPool.View
         private readonly float[] _pops = new float[PoolMatch.Sides];
         private readonly Vector2[] _nextSlots = new Vector2[PoolMatch.Sides];
         private readonly Vector2[] _paws = new Vector2[PoolMatch.Sides];
-        private readonly float _faceWidth;
+        private readonly float[] _faceScales = new float[PoolMatch.Sides];
 
-        public BoardView(SpritePen pen, PoolShapesAsset shapes, SeatedCat[] cats, CatLooksAsset.Look[] looks, int target)
+        public BoardView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, SeatedCat[] cats, CatLooksAsset.Look[] looks, int target)
         {
-            _panel = pen.AddPanel("Board", shapes.Panel, ViewOrder.Panel, PoolPalette.Board);
+            _panel = pen.AddPanel("Board", art.Board, ViewOrder.Panel, Color.white);
             _lamps = pen.AddMany("BoardLamp", shapes.Disc, ViewOrder.PanelFill, Color.white, PoolMatch.Sides);
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _faces[side] = pen.Add("BoardFace" + side, cats[side].Face, ViewOrder.PanelTop, looks[side].Tint);
                 _faces[side].flipX = looks[side].IsFlipped;
+                _faceScales[side] = cats[side].Scale / cats[side].Width;
                 _lamps[side].color = PoolPalette.Of(side);
                 _slots[side] = pen.AddMany("BoardSlot" + side + "_", shapes.MarkOf(side), ViewOrder.PanelMark, PoolPalette.Slot, target);
             }
-
-            _faceWidth = cats[0].Face.bounds.size.x;
         }
 
         /// <summary>그 편이 다음에 켤 칸의 자리.</summary>
@@ -78,7 +77,7 @@ namespace CatGames.CatPool.View
                 var face = new Vector2(top.x + outward * (width * 0.5f - Face * 0.5f - 6f) * point, row);
                 SpritePen.Show(_lamps[side], isActive);
                 SpritePen.Put(_lamps[side], face, (Face + 3f + 3f * pulse) * point);
-                SpritePen.Put(_faces[side], face + Vector2.down * (Face * 0.42f * point), Face * 0.92f * point / _faceWidth);
+                SpritePen.Put(_faces[side], face + Vector2.down * (Face * 0.38f * point), Face * 0.95f * point * _faceScales[side]);
                 SpritePen.Fade(_faces[side], isActive ? 1f : WaitingAlpha);
                 _paws[side] = face + new Vector2(-outward * (Face * 0.5f + First), -PawDrop) * point;
                 DrawSlots(play.ScoreOf(side) - pips.FlyingOf(side), side, face + Vector2.up * (SlotLift * point), -outward, width * 0.5f, isActive, point, seconds);
