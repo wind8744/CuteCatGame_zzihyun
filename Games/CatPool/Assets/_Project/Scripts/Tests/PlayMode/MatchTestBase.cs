@@ -2,7 +2,6 @@
 using System;
 using System.Collections;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEngine;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
@@ -49,8 +48,16 @@ namespace CatGames.CatPool.Tests.PlayMode
             Shake = 0f;
         }
 
-        /// <summary>그 화면에서 Game 씬을 열고 그 시각의 판을 정한 씨앗으로 시작한다.</summary>
+        /// <summary>그 화면에서 Game 씬을 열고 그 시각 (9–12, 1–6) 의 판을 정한 씨앗으로 시작한다.</summary>
         protected IEnumerator OpenMatch(int hour, ulong seed = 7, int width = 1170, int height = 2532)
+        {
+            yield return OpenGame(width, height);
+            Assert.IsTrue(Hours.Open(hour, seed), hour + "시의 판이 없다");
+            yield return null;
+        }
+
+        /// <summary>그 화면에서 Game 씬만 연다. 하던 판이 저장돼 있으면 게임이 스스로 잇는다.</summary>
+        protected IEnumerator OpenGame(int width = 1170, int height = 2532)
         {
             // 한 프레임이 늘 1/60 초라 배치 모드에서도 진짜 기기처럼 흐른다
             Time.captureFramerate = FramesPerSecond;
@@ -66,16 +73,6 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return null;
             Table = Object.FindAnyObjectByType<GameTable>();
             Hours = Object.FindAnyObjectByType<HourPanel>();
-            Hours.Open(hour, seed);
-            yield return null;
-        }
-
-        /// <summary>판 고르기에 아직 없는 상대까지, 에셋의 이름(06_Two)으로 연다. 칠판의 글은 9시 판의 것이다.</summary>
-        protected IEnumerator OpenRival(string rival, ulong seed = 7, int width = 1170, int height = 2532)
-        {
-            yield return OpenMatch(0, seed, width, height);
-            Table.Open(AssetDatabase.LoadAssetAtPath<RivalAsset>("Assets/_Project/Data/Rivals/SO_Rival_" + rival + ".asset"), seed, MatchPlay.Me);
-            yield return null;
         }
 
         protected IEnumerator WaitForStage(PlayStage stage)

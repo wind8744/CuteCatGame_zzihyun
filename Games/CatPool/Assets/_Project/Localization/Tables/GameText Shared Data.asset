@@ -91,6 +91,34 @@ MonoBehaviour:
     m_Key: tip.hold-to-see
     m_Metadata:
       m_Items: []
+  - m_Id: 161894970155008
+    m_Key: night.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543616
+    m_Key: night.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543617
+    m_Key: board.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543618
+    m_Key: board.two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543619
+    m_Key: board.three
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543620
+    m_Key: board.four
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543621
+    m_Key: board.five
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

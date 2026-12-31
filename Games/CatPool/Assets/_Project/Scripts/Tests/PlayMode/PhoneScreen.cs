@@ -100,7 +100,10 @@ namespace CatGames.CatPool.Tests.PlayMode
             foreach (SafeAreaFitter fitter in Object.FindObjectsByType<SafeAreaFitter>()) fitter.Apply(safe);
         }
 
-        public void SavePng(string path)
+        public void SavePng(string path) => File.WriteAllBytes(path, Picture());
+
+        /// <summary>지금 화면의 PNG.</summary>
+        public byte[] Picture()
         {
             Canvas.ForceUpdateCanvases();
             Camera.Render();
@@ -109,9 +112,10 @@ namespace CatGames.CatPool.Tests.PlayMode
             var picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             picture.Apply();
-            File.WriteAllBytes(path, picture.EncodeToPNG());
+            byte[] png = picture.EncodeToPNG();
             RenderTexture.active = previous;
             Object.Destroy(picture);
+            return png;
         }
 
         public void Release()

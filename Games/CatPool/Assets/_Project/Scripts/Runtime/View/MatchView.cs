@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
@@ -75,6 +76,9 @@ namespace CatGames.CatPool.View
             _pips = new PipView(panel, shapes);
             _turn = new TurnView(panel, shapes);
         }
+
+        /// <summary>그 편이 마지막으로 흰 공까지 뛰어나온 길의 발자국.</summary>
+        public IReadOnlyList<Footprint> RunOf(int side) => _prints.RunOf(side);
 
         /// <summary>고양이를 톡 했다: 그 앞발 호가 잠깐 또렷해진다.</summary>
         public void Peek(int side)

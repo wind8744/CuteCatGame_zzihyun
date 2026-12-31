@@ -145,6 +145,58 @@ namespace CatGames.CatPool.Sim
             _seats[side] = NoSeat;
         }
 
+        /// <summary>지금의 판을 값으로 적는다. 저장이 쓴다. 마지막 샷의 셈(LastShot)은 넣지 않는다: 다음 규칙에도 봇의 생각에도 들지 않는다.</summary>
+        public void WriteTo(MatchState state)
+        {
+            state.Seed = Seed;
+            state.Phase = Phase;
+            state.Shooter = Shooter;
+            state.ShotCount = ShotCount;
+            state.RunLength = RunLength;
+            state.Winner = Winner;
+            state.LastScorer = _lastScorer;
+            for (int side = 0; side < Sides; side++)
+            {
+                state.Seats[side] = _seats[side];
+                state.Scores[side] = _scores[side];
+            }
+
+            for (int ball = 0; ball < Balls.Count; ball++)
+            {
+                bool isOn = Balls.IsOn(ball);
+                state.IsOn[ball] = isOn;
+                state.Xs[ball] = isOn ? Balls.X(ball) : 0.0;
+                state.Ys[ball] = isOn ? Balls.Y(ball) : 0.0;
+            }
+        }
+
+        /// <summary>적어 둔 판을 그대로 되살린다. 이 약속의 판에서 나올 수 없는 값이면 아무것도 바꾸지 않고 false 다.</summary>
+        public bool TryRestore(MatchState state)
+        {
+            if (!state.Fits(Setup)) return false;
+            Seed = state.Seed;
+            Phase = state.Phase;
+            Shooter = state.Shooter;
+            ShotCount = state.ShotCount;
+            RunLength = state.RunLength;
+            Winner = state.Winner;
+            LastShot = default;
+            _lastScorer = state.LastScorer;
+            for (int side = 0; side < Sides; side++)
+            {
+                _seats[side] = state.Seats[side];
+                _scores[side] = state.Scores[side];
+            }
+
+            for (int ball = 0; ball < Balls.Count; ball++)
+            {
+                Balls.Put(ball, state.Xs[ball], state.Ys[ball]);
+                if (!state.IsOn[ball]) Balls.Remove(ball);
+            }
+
+            return true;
+        }
+
         /// <summary>판의 모든 것 (공, 자리, 점수, 차례, 씨앗) 의 지문. 봇의 생각에 드는 운도 여기서 나온다.</summary>
         public ulong Fingerprint()
         {

@@ -15,3 +15,6 @@ MonoBehaviour:
   _text: "# 9\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Mochi\nreach 0.20\nhand 3\nmind Sight\nseat Stay\ndirect 3\ntable Plain\nrack Jelly\n"
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _rack: {fileID: 11400000, guid: 9b5dc3e7eddab487e8766bee918f2436, type: 2}
+  _sky: 0
+  _hour: 9
+  _lineKey: board.nine

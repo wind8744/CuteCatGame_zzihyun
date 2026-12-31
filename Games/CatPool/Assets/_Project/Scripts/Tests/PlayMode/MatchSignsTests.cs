@@ -9,6 +9,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
 using TMPro;
@@ -21,7 +22,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         private const float Close = 0.002f;
 
         [UnityTest]
-        public IEnumerator Arc_DrawnEdge_IsWhereATouchingBallIsJustInReach([Values(0, 1, 2, 3, 4)] int hour)
+        public IEnumerator Arc_DrawnEdge_IsWhereATouchingBallIsJustInReach([Values(9, 10, 11, 12, 6)] int hour)
         {
             yield return OpenMatch(hour);
             yield return WaitForStage(PlayStage.Aim);
@@ -49,8 +50,8 @@ namespace CatGames.CatPool.Tests.PlayMode
             int harmless = 0;
             for (ulong seed = 0; seed < 12; seed++)
             {
-                ColdStart(SystemLanguage.Korean);
-                yield return OpenMatch((int)(seed % 4), 700 + seed);
+                FreshStart(SystemLanguage.Korean);
+                yield return OpenMatch(NightHours.At((int)(seed % 4)), 700 + seed);
                 PoolBot mind = MindOf(Play);
                 int scoreBefore = 0;
                 Table.Happened += moment =>
@@ -128,7 +129,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator HeldSeat_ShowsTheHoleThatOpensAndTheHoleThatCloses()
         {
-            yield return OpenMatch(1);
+            yield return OpenMatch(10);
             PoolBot mind = MindOf(Play);
             while (Play.Stage != PlayStage.Seat)
             {
@@ -161,8 +162,8 @@ namespace CatGames.CatPool.Tests.PlayMode
             bool hasNoCost = false;
             for (ulong seed = 0; seed < 60 && !(hasCost && hasNoCost); seed++)
             {
-                ColdStart(SystemLanguage.Korean);
-                yield return OpenMatch(1, 500 + seed);
+                FreshStart(SystemLanguage.Korean);
+                yield return OpenMatch(10, 500 + seed);
                 PoolBot mind = MindOf(Play);
                 while (Play.Stage != PlayStage.Over)
                 {
@@ -206,7 +207,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator MirrorCat_RingsTheBallItWillHitAndNothingElse_WhereverIHoldTheSeat()
         {
-            const int Six = 4;
+            const int Six = 6;
             yield return OpenMatch(Six);
             PoolBot mind = MindOf(Play);
             yield return PlayToMySeat(mind);
@@ -227,8 +228,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator SeatPrompt_StandsOnlyWhileIChooseASeat([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [Values(640, 2048)] int width)
         {
-            ColdStart(language);
-            yield return OpenMatch(1, 7, width, width == 640 ? 1136 : 2732);
+            FreshStart(language);
+            yield return OpenMatch(10, 7, width, width == 640 ? 1136 : 2732);
             Assert.IsFalse(IsShown("SeatPrompt"));
             PoolBot mind = MindOf(Play);
             yield return PlayToMySeat(mind);
@@ -258,8 +259,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             for (ulong seed = 0; seed < 20; seed++)
             {
-                ColdStart(SystemLanguage.Korean);
-                yield return OpenMatch(1, 300 + seed);
+                FreshStart(SystemLanguage.Korean);
+                yield return OpenMatch(10, 300 + seed);
                 PoolBot mind = MindOf(Play);
                 bool isAgain = false;
                 Table.Happened += moment => isAgain |= moment.Kind == PlayMomentKind.Again && moment.Side == MatchPlay.Me;
@@ -288,10 +289,10 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator BoardTexts_FitOnOneLine([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [Values(640, 750, 1170, 2048)] int width)
         {
-            ColdStart(language);
-            yield return OpenMatch(1, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
+            FreshStart(language);
+            yield return OpenMatch(10, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
             TMP_Text line = BoardLine();
-            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.TipWhySit, GameText.TipHoldToSee })
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.TipWhySit, GameText.TipHoldToSee })
             {
                 line.text = TextOf(key);
                 AgreeThatItFits(line);
@@ -302,14 +303,14 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator RivalFirst_AfterMyWin_SaysWhyUntilTheirFirstShot([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [Values(640, 750, 1170, 2048)] int width)
         {
-            const int Easiest = 0;
-            const int Next = 1;
+            const int Easiest = 9;
+            const int Next = 10;
             int height = width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732;
             TMP_Text line = null;
             bool hasWon = false;
             for (ulong seed = 0; seed < 8 && !hasWon; seed++)
             {
-                ColdStart(language);
+                FreshStart(language);
                 yield return OpenMatch(Easiest, 900 + seed, width, height);
                 line = BoardLine();
                 yield return PlayToTheEnd();
@@ -336,8 +337,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             for (ulong seed = 0; seed < 40; seed++)
             {
-                ColdStart(SystemLanguage.Korean);
-                yield return OpenMatch(1, 300 + seed);
+                FreshStart(SystemLanguage.Korean);
+                yield return OpenMatch(10, 300 + seed);
                 PoolBot mind = MindOf(Play);
                 bool isSpent = false;
                 Table.Happened += moment => isSpent |= moment.Kind == PlayMomentKind.TurnSpent && moment.Side == MatchPlay.Me;
@@ -364,15 +365,15 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator FirstSeats_AtNine_SayOneTipEachAndNeverAgain()
         {
-            ColdStart(SystemLanguage.Korean);
-            yield return OpenMatch(0, 7);
+            FreshStart(SystemLanguage.Korean);
+            yield return OpenMatch(9, 7);
             PoolBot mind = MindOf(Play);
             foreach (string tip in new[] { "TipWhySit", "TipHoldToSee" })
             {
                 // 자리를 한 번만 고르고 끝나는 판도 있다. 못 한 말은 다음 9시 판이 한다.
                 for (ulong seed = 20; Play.Stage != PlayStage.Seat; seed++)
                 {
-                    if (Play.Stage == PlayStage.Over) Hours.Open(0, seed);
+                    if (Play.Stage == PlayStage.Over) Assert.IsTrue(Hours.Open(9, seed));
                     mind = MindOf(Play);
                     while (Play.Stage != PlayStage.Seat && Play.Stage != PlayStage.Over)
                     {
@@ -387,7 +388,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 Assert.IsFalse(IsShown(tip), "앉으면 걷힌다");
             }
 
-            Hours.Open(0, 8);
+            Assert.IsTrue(Hours.Open(9, 8));
             yield return PlayToMySeat(MindOf(Play));
             for (float until = Time.time + 4f; Time.time < until;)
             {

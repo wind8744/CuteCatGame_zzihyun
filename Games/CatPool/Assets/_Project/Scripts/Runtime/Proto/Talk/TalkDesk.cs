@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 using CatGames.CatPool.Bots;
@@ -24,14 +25,12 @@ namespace CatGames.CatPool.Proto
         private const string Argument = "-talk";
         private const string AskFile = "ask.txt";
         private const string AnswerFile = "answer.txt";
-        private const string Usage = "못 알아들었다. 쓰는 법: 판 9 / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 그림 / 끝";
+        private const string Usage = "못 알아들었다. 쓰는 법: 판 9 (9 10 11 12 1 2 3 4 5 6) / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 그림 / 끝";
         private const string NothingHappened = "아무 일도 일어나지 않았다. 지금 화면을 본다.";
         private const int FramesPerSecond = 60;
         private const int IdleFramesPerSecond = 15;
         private const float FilmStep = 0.4f;
         private const double Percent = 100.0;
-
-        private static readonly int[] s_hours = { 9, 10, 11, 12, 6 };
 
         private readonly TalkPhone _phone = new TalkPhone();
         private string _folder;
@@ -41,7 +40,7 @@ namespace CatGames.CatPool.Proto
         private MatchPlay _numbered;
         private PoolRandom _random;
         private int _turn;
-        private bool _hasActed;
+        private bool _hasActed = true;
 
         private MatchPlay Play => _table.Play;
         private bool IsMine => Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Over;
@@ -78,7 +77,13 @@ namespace CatGames.CatPool.Proto
             yield return null;
             _phone.Fit();
             yield return null;
-            Answer(TakePicture());
+
+            // 저장된 판이 있으면 이미 이어지고 있다. 새 그림이 앞의 그림을 덮지 않게 번호를 이어 가고, 상대의 차례에 꺼졌으면 내 차례까지 튼다.
+            string last = Directory.GetFiles(_folder, "*_now.png").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).LastOrDefault();
+            if (last != null) _turn = int.Parse(last.Substring(0, last.IndexOf('_'))) + 1;
+            Time.captureFramerate = FramesPerSecond;
+            yield return Reply();
+            Time.captureFramerate = 0;
             while (true)
             {
                 yield return Listen();
@@ -138,11 +143,23 @@ namespace CatGames.CatPool.Proto
                 yield break;
             }
 
+            if (order.Hour != null && !_table.Night.TryGet(order.Hour.Value, out _))
+            {
+                Answer("그런 판은 없다. 있는 판: " + string.Join(" ", _table.Night.Rivals.Select(rival => rival.Hour)));
+                yield break;
+            }
+
             _hasActed = false;
             if (order.Hour != null) yield return OpenMatch(order);
             else if (order.SeatNumber != null) yield return Sit(order.SeatNumber.Value - 1, order.IsLook);
             else if (order.BallNumber != null || order.Degrees != null) yield return Strike(order);
             else _hasActed = true;
+            yield return Reply();
+        }
+
+        // 내가 정할 다음 때까지 틀고 그 화면을 답한다
+        private IEnumerator Reply()
+        {
             string films = string.Empty;
             if (!IsMine)
             {
@@ -159,10 +176,7 @@ namespace CatGames.CatPool.Proto
 
         private IEnumerator OpenMatch(TalkOrder order)
         {
-            int hour = Array.IndexOf(s_hours, order.Hour.Value);
-            if (hour < 0) yield break;
-            _hasActed = true;
-            _hours.Open(hour, (ulong)(order.SeedNumber ?? _random.Next(1000000)));
+            _hasActed = _hours.Open(order.Hour.Value, (ulong)(order.SeedNumber ?? _random.Next(1000000)));
             yield return null;
         }
 
@@ -262,6 +276,7 @@ namespace CatGames.CatPool.Proto
             yield return null;
         }
 
+        private string PicturePath => Path.Combine(_folder, _turn.ToString("000") + "_now.png");
         private string FilmStart => Path.Combine(_folder, _turn.ToString("000") + "_film");
 
         private string NameFilms()
@@ -274,7 +289,7 @@ namespace CatGames.CatPool.Proto
 
         private string TakePicture()
         {
-            string path = Path.Combine(_folder, _turn.ToString("000") + "_now.png");
+            string path = PicturePath;
             _phone.Save(path);
             return "지금: " + path;
         }

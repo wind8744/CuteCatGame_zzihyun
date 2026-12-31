@@ -18,14 +18,14 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator Capture_EveryStage([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values] bool isKorean, [Values("01_Nine", "03_Eleven", "06_Two", "07_Three", "09_Five", "10_Six")] string rival)
+        public IEnumerator Capture_EveryStage([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values] bool isKorean, [Values(9, 11, 2, 3, 5, 6)] int hour)
         {
             string folder = Environment.GetEnvironmentVariable(DirVariable);
             if (string.IsNullOrEmpty(folder)) Assert.Ignore(DirVariable + " 이 없다");
             Directory.CreateDirectory(folder);
-            ColdStart(isKorean ? SystemLanguage.Korean : SystemLanguage.English);
-            yield return OpenRival(rival, 11, size.x, size.y);
-            string name = "Match_" + size.x + "x" + size.y + "_" + rival + (isKorean ? "_ko_" : "_en_");
+            FreshStart(isKorean ? SystemLanguage.Korean : SystemLanguage.English);
+            yield return OpenMatch(hour, 11, size.x, size.y);
+            string name = "Match_" + size.x + "x" + size.y + "_" + hour + (isKorean ? "_ko_" : "_en_");
             void Save(string what) => Phone.SavePng(Path.Combine(folder, name + what + ".png"));
 
             yield return WaitForStage(PlayStage.Aim);
@@ -95,12 +95,12 @@ namespace CatGames.CatPool.Tests.PlayMode
             const int Kinds = 12;
             var saved = new bool[Kinds];
             string[] names = { "miss", "claim", "cueLost", "cueBack", "point", "again", "secondShot", "againLost", "strike", "hop", "soft", "over" };
-            string[] rivals = { "03_Eleven", "04_Twelve", "05_One", "09_Five", "07_Three" };
+            int[] hours = { 11, 12, 1, 5, 3 };
             int height = width == 750 ? 1334 : width == 1170 ? 2532 : 2732;
             for (ulong seed = 0; seed < 80 && Array.IndexOf(saved, false) >= 0; seed++)
             {
-                ColdStart(SystemLanguage.Korean);
-                yield return OpenRival(rivals[seed % (ulong)rivals.Length], 300 + seed, width, height);
+                FreshStart(SystemLanguage.Korean);
+                yield return OpenMatch(hours[seed % (ulong)hours.Length], 300 + seed, width, height);
                 PoolBot mind = MindOf(Play);
                 PlayMoment last = default;
                 float since = 0f;

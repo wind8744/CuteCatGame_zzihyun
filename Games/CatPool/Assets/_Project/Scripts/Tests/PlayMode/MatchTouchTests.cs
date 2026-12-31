@@ -22,7 +22,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(900000)]
-        public IEnumerator Match_PlayedByFinger_GoesToTheEnd([Values(0, 1, 2, 3, 4)] int hour)
+        public IEnumerator Match_PlayedByFinger_GoesToTheEnd([Values(9, 10, 11, 12, 1, 2, 3, 4, 5, 6)] int hour)
         {
             yield return OpenMatch(hour, 5);
             PoolBot mind = MindOf(Play);
@@ -49,7 +49,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Shot_AfterLettingGo_MovesTheBallWithinTwoFrames()
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             Play.BallAt(BallSet.Cue, out double x, out double y);
             yield return Pull(0.5);
@@ -73,7 +73,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         public IEnumerator Aim_WhilePullingAndOnRelease_StaysExactlyWhereItWas()
         {
             Shake = 1.5f;
-            yield return OpenMatch(1);
+            yield return OpenMatch(10);
             yield return WaitForStage(PlayStage.Aim);
             yield return TurnBy(17.0);
             double x = Play.AimX;
@@ -90,7 +90,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Aim_FingerSlipsAsItLifts_KeepsTheAim()
         {
-            yield return OpenMatch(1);
+            yield return OpenMatch(10);
             yield return WaitForStage(PlayStage.Aim);
             Vector2 cue = CuePixel();
             float far = 130f * Layout.PixelsPerPoint;
@@ -108,7 +108,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Band_PushedBackBelowTheCancelMark_DoesNotShoot()
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Pull(0.6);
             yield return Touch(TouchPhase.Moved, PullPixel(0.02));
@@ -123,7 +123,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         public IEnumerator SecondFinger_WhileTheFirstAims_CannotShoot()
         {
             const int Other = 2;
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Touch(TouchPhase.Began, s_nowhere);
             yield return Touch(TouchPhase.Moved, s_nowhere + Vector2.right * 90f);
@@ -141,7 +141,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator CanceledTouch_OrLostFocus_DoesNotShoot([Values] bool isFocus)
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Pull(0.7);
             if (isFocus) UnityEngine.Object.FindAnyObjectByType<TouchPad>().SendMessage("OnApplicationFocus", false);
@@ -156,7 +156,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         public IEnumerator FingerHeldAcrossStages_DoesNothingInTheNextOne()
         {
             // 내가 치고, 구르는 동안 띠 위를 누른 채로 다음 결정까지 간다
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Pull(0.1);
             yield return LetGo(0.1);
@@ -178,7 +178,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Seat_SlidOffTheHoles_IsNotTaken()
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Pull(0.1);
             yield return LetGo(0.1);
@@ -201,7 +201,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Tap_OnABall_AimsAtItsMiddle_AndOnACat_OnlyLooks()
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             Vector2 ball = BallPixel(3) + new Vector2(20f, -14f);
             yield return Touch(TouchPhase.Began, ball);
@@ -220,7 +220,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Mouse mouse = InputSystem.AddDevice<Mouse>("PoolTestMouse");
             try
             {
-                yield return OpenMatch(0);
+                yield return OpenMatch(9);
                 yield return WaitForStage(PlayStage.Aim);
                 double x = Play.AimX;
                 Vector2 cue = CuePixel();
@@ -240,9 +240,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator Frames_OfAWholeMatch_AllocateNothing([Values("03_Eleven", "06_Two", "07_Three", "09_Five", "10_Six")] string rival, [Values(5, 6, 8)] int seed)
+        public IEnumerator Frames_OfAWholeMatch_AllocateNothing([Values(11, 2, 3, 5, 6)] int hour, [Values(5, 6, 8)] int seed)
         {
-            yield return OpenRival(rival, (ulong)seed);
+            yield return OpenMatch(hour, (ulong)seed);
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
             Table.Happened += moment => allocations.LastMoment = moment.Kind;
             yield return WaitForStage(PlayStage.Aim);
@@ -265,6 +265,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             TestContext.WriteLine(allocations.Report);
             Assert.Greater(allocations.Frames, 200);
             Assert.AreEqual(0, allocations.Count, allocations.Report);
+            Assert.Greater(allocations.SaveCount, 0, "저장하는 프레임을 가려내지 못했다");
         }
 
         [UnityTest]
@@ -282,7 +283,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Layout_OnEveryAspect_FitsAndIsBigEnoughToTouch([ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size)
         {
-            yield return OpenMatch(1, 5, size.x, size.y);
+            yield return OpenMatch(10, 5, size.x, size.y);
             PoolTable table = Play.Setup.Table;
             Rect safe = Layout.Safe;
             float board = safe.yMax - TableLayout.BoardHeight * Layout.PixelsPerPoint;

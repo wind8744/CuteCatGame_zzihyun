@@ -12,6 +12,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         private Recorder _recorder;
         private PlayMomentKind _lastMoment;
         private int _momentFrame;
+        private int _saveFrame = -1;
         private string _worst = string.Empty;
 
         /// <summary>마지막에 일어난 일. 할당이 났을 때 어디였는지 적는다.</summary>
@@ -22,13 +23,19 @@ namespace CatGames.CatPool.Tests.PlayMode
             {
                 _lastMoment = value;
                 _momentFrame = Frames;
+
+                // 치는 순간과 앉는 순간에는 판을 저장한다 (허브 §17). 그 프레임은 따로 센다: 구르는 동안과 겨누는 동안이 0 이어야 한다.
+                if (value == PlayMomentKind.Struck || value == PlayMomentKind.Seated) _saveFrame = Frames;
             }
         }
 
         public bool IsOn { get; set; }
         public int Frames { get; private set; }
         public int Count { get; private set; }
-        public string Report => Frames + " 프레임, 할당 " + Count + "번. " + _worst;
+
+        /// <summary>치거나 앉아서 저장한 프레임의 할당.</summary>
+        public int SaveCount { get; private set; }
+        public string Report => Frames + " 프레임, 할당 " + Count + "번, 저장하는 프레임에 " + SaveCount + "번. " + _worst;
 
         private void Awake()
         {
@@ -58,8 +65,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             // 필터를 풀기 전에 읽는다: 풀고 나서 읽으면 상대가 생각하는 스레드의 것이 섞인다
             int count = _recorder.sampleBlockCount;
             _recorder.CollectFromAllThreads();
+            bool isSaving = _saveFrame == Frames;
             if (where == "LateUpdate") Frames++;
             if (count == 0) return;
+            if (isSaving)
+            {
+                SaveCount += count;
+                return;
+            }
+
             Count += count;
             if (_worst.Length < 200) _worst += "프레임 " + Frames + ": " + count + " (" + LastMoment + " 뒤 " + (Frames - _momentFrame) + "번째, " + where + "). ";
         }

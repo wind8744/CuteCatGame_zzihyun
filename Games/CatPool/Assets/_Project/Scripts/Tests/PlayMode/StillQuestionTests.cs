@@ -47,18 +47,18 @@ namespace CatGames.CatPool.Tests.PlayMode
             const string Drops = "공이 모두 멎었고 이제 앞발이 나올 차례다. 두 고양이는 저마다 어떤 공을 건드리나? 그러면 무엇을 얻거나 잃나? 호 가까이 있는 공마다 닿는지 안 닿는지 말하라.";
             const string Seats = "지금 내가 할 일은 무엇이고 고를 수 있는 구멍은 어디인가? 내가 지금 자리에 그대로 있으면 상대는 다음에 무엇을 하려고 하나?";
 
-            yield return Seen(3, 1021, () => IsSeatWithLook() && IsPot(LookAt(Play.Match.SeatOf(0))), Seats, TellSeats);
-            yield return Seen(2, 1022, () => Play.Stage == PlayStage.Hush && IsBarelyOut(0) && Play.DropOf(0) == BallSet.None, Drops, TellDrops);
-            yield return Aimed(3, 1023, () => RunsIntoCat(1) && IsStopped(1), Path);
-            yield return Held(2, 1024, seat => IsPot(LookAt(seat)));
-            yield return Seen(1, 1025, () => Play.Stage == PlayStage.Hush && Play.DropOf(0) == BallSet.Cue, Drops, TellDrops);
-            yield return Seen(1, 1026, () => IsSeatWithLook() && LookAt(Play.Match.SeatOf(0)).Pocket == Play.Match.SeatOf(1), Seats, TellSeats);
-            yield return Seen(3, 1027, () => Play.Stage == PlayStage.RivalAim && Play.StageTime > 0.2 && Play.Preview.Hit == ShotEventKind.Ball, "지금은 누구의 차례이고 무슨 일이 일어나려 하나? 천 위에 공은 흰 공까지 모두 몇 개인가?", TellPath);
-            yield return Seen(3, 1028, () => Play.Stage == PlayStage.Hush && IsColor(Play.DropOf(1)) && CountInReach(1) > 1, Drops, TellDrops);
-            yield return Seen(2, 1029, () => IsSeatWithLook() && LookAt(Play.Match.SeatOf(0)).Pocket == PoolMatch.NoSeat, Seats, TellSeats);
-            yield return Aimed(1, 1030, () => PotsWith(out _), Path);
-            yield return Held(3, 1031, seat => IsColor(Play.Match.InReachFrom(0, seat)));
-            yield return Aimed(4, 1032, () => Play.Preview.Hit == ShotEventKind.Pocketed, Path);
+            yield return Seen(12, 1021, () => IsSeatWithLook() && IsPot(LookAt(Play.Match.SeatOf(0))), Seats, TellSeats);
+            yield return Seen(11, 1022, () => Play.Stage == PlayStage.Hush && IsBarelyOut(0) && Play.DropOf(0) == BallSet.None, Drops, TellDrops);
+            yield return Aimed(12, 1023, () => RunsIntoCat(1) && IsStopped(1), Path);
+            yield return Held(11, 1024, seat => IsPot(LookAt(seat)));
+            yield return Seen(10, 1025, () => Play.Stage == PlayStage.Hush && Play.DropOf(0) == BallSet.Cue, Drops, TellDrops);
+            yield return Seen(10, 1026, () => IsSeatWithLook() && LookAt(Play.Match.SeatOf(0)).Pocket == Play.Match.SeatOf(1), Seats, TellSeats);
+            yield return Seen(12, 1027, () => Play.Stage == PlayStage.RivalAim && Play.StageTime > 0.2 && Play.Preview.Hit == ShotEventKind.Ball, "지금은 누구의 차례이고 무슨 일이 일어나려 하나? 천 위에 공은 흰 공까지 모두 몇 개인가?", TellPath);
+            yield return Seen(12, 1028, () => Play.Stage == PlayStage.Hush && IsColor(Play.DropOf(1)) && CountInReach(1) > 1, Drops, TellDrops);
+            yield return Seen(11, 1029, () => IsSeatWithLook() && LookAt(Play.Match.SeatOf(0)).Pocket == PoolMatch.NoSeat, Seats, TellSeats);
+            yield return Aimed(10, 1030, () => PotsWith(out _), Path);
+            yield return Held(12, 1031, seat => IsColor(Play.Match.InReachFrom(0, seat)));
+            yield return Aimed(6, 1032, () => Play.Preview.Hit == ShotEventKind.Pocketed, Path);
 
             Assert.AreEqual(12, _number);
             File.WriteAllText(System.IO.Path.Combine(_folder, QuestionsFile), _questions.ToString());
@@ -68,7 +68,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         // 봇끼리 쳐 나가며 내 차례마다 여러 쪽으로 겨눠 보고, 바라던 국면이 나오면 남긴다
         private IEnumerator Aimed(int hour, ulong seed, Func<bool> isWanted, string question)
         {
-            ColdStart(SystemLanguage.Korean);
+            FreshStart(SystemLanguage.Korean);
             yield return OpenMatch(hour, seed);
             PoolBot mind = MindOf(Play);
             _trial = new PoolMatch(Play.Setup);
@@ -103,7 +103,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             const int MostMatches = 100;
             for (int i = 0; i < MostMatches; i++)
             {
-                ColdStart(SystemLanguage.Korean);
+                FreshStart(SystemLanguage.Korean);
                 yield return OpenMatch(hour, seed + (ulong)i * 100UL);
                 PoolBot mind = MindOf(Play);
                 Table.Happened += moment =>

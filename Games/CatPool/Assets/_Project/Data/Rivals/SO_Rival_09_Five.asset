@@ -16,3 +16,5 @@ MonoBehaviour:
   _table: {fileID: 11400000, guid: 86efd3f827acf4728ab88368f855562f, type: 2}
   _rack: {fileID: 11400000, guid: bf50d253b4b66498f8edcc8755b00253, type: 2}
   _sky: 3
+  _hour: 5
+  _lineKey: board.five

@@ -141,14 +141,29 @@ namespace CatGames.CatPool.Play
         public void Open(ulong seed, int first)
         {
             Match.Open(seed, first);
-            WatchTime = 0.0;
-            HeldSeat = PoolMatch.NoSeat;
-            _scores[Me] = 0;
-            _scores[Rival] = 0;
-            _showsRecord = false;
+            Begin();
             Enter(PlayStage.Opening);
             Foresee();
             Tell(new PlayMoment(PlayMomentKind.Opened, first));
+        }
+
+        /// <summary>적어 둔 판을 이어 간다. 구르던 샷과 앞발은 다시 보이지 않고 그 뒤의 멎은 판에서 시작한다. 이 약속에 맞지 않는 판이면 false 다.</summary>
+        public bool TryResume(MatchState state)
+        {
+            if (!Match.TryRestore(state)) return false;
+            Begin();
+            if (Match.Phase == MatchPhase.Over)
+            {
+                Enter(PlayStage.Over);
+                Tell(new PlayMoment(PlayMomentKind.Won, Match.Winner));
+                return true;
+            }
+
+            Foresee();
+            if (Match.Phase == MatchPhase.Seat) AskSeat();
+            else if (Match.ShotCount == 0) Enter(PlayStage.Opening);
+            else StartTurn();
+            return true;
         }
 
         /// <summary>때를 흘린다. isFast 면 구르는 동안과 상대의 차례가 빨라진다.</summary>
@@ -243,6 +258,15 @@ namespace CatGames.CatPool.Play
                 default:
                     return _feel.Fast;
             }
+        }
+
+        // 규칙의 판이 놓인 뒤 화면의 것을 거기에 맞춘다
+        private void Begin()
+        {
+            WatchTime = 0.0;
+            HeldSeat = PoolMatch.NoSeat;
+            _showsRecord = false;
+            for (int side = 0; side < PoolMatch.Sides; side++) _scores[side] = Match.ScoreOf(side);
         }
 
         private void Enter(PlayStage stage)
@@ -391,6 +415,11 @@ namespace CatGames.CatPool.Play
                 return;
             }
 
+            AskSeat();
+        }
+
+        private void AskSeat()
+        {
             bool isMine = Match.Shooter == Me;
             Enter(isMine ? PlayStage.Seat : PlayStage.RivalSeat);
             if (isMine) Tell(new PlayMoment(PlayMomentKind.SeatAsked, Me));

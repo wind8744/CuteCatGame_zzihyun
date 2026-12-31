@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using CatGames.CatPool.Data;
 using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.View
@@ -19,19 +21,28 @@ namespace CatGames.CatPool.View
 
         private readonly PoolTable _table;
         private readonly SpriteRenderer[][] _prints = new SpriteRenderer[PoolMatch.Sides][];
+        private readonly List<Footprint>[] _runs = new List<Footprint>[PoolMatch.Sides];
         private readonly int[] _steps = new int[PoolMatch.Sides];
         private float _alpha = Loud;
 
         public PrintView(SpritePen pen, PoolShapesAsset shapes, PoolTable table)
         {
             _table = table;
-            for (int side = 0; side < PoolMatch.Sides; side++) _prints[side] = pen.AddMany("Print" + side + "_", shapes.PawPrint, ViewOrder.Print, PoolPalette.ChalkOf(side), Most);
+            for (int side = 0; side < PoolMatch.Sides; side++)
+            {
+                _prints[side] = pen.AddMany("Print" + side + "_", shapes.PawPrint, ViewOrder.Print, PoolPalette.ChalkOf(side), Most);
+                _runs[side] = new List<Footprint>(Most);
+            }
         }
+
+        /// <summary>그 편이 마지막으로 뛰어나온 길. 화면에 남은 발자국 그대로다.</summary>
+        public IReadOnlyList<Footprint> RunOf(int side) => _runs[side];
 
         /// <summary>새로 뛰어나온다. 그 편의 앞의 길은 지워진다.</summary>
         public void Begin(int side)
         {
             _steps[side] = 0;
+            _runs[side].Clear();
             for (int i = 0; i < Most; i++) SpritePen.Show(_prints[side][i], false);
         }
 
@@ -44,6 +55,8 @@ namespace CatGames.CatPool.View
             place += Vector2.Perpendicular(toward.normalized) * (step % 2 == 0 ? Aside : -Aside);
             if (place.x < Edge || place.y < Edge || place.x > _table.Width - Edge || place.y > _table.Length - Edge) return;
             SpriteRenderer print = _prints[side][step % Most];
+            if (_runs[side].Count >= Most) _runs[side].RemoveAt(0);
+            _runs[side].Add(Footprint.Of(place, toward));
             SpritePen.Show(print, true);
             SpritePen.Put(print, place, Size);
             SpritePen.Turn(print, toward, SpriteTurn);

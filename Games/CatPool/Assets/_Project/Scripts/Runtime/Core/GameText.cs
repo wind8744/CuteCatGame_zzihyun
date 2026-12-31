@@ -19,12 +19,22 @@ namespace CatGames.CatPool.Core
         public const string GameLost = "game.lost";
         public const string ProtoSound = "proto.sound";
 
-        /// <summary>칠판의 한 줄 (허브 §8.2). 상대 에셋의 이름 뒤에 붙은 시각으로 찾는다.</summary>
-        public const string BoardNine = "board.nine";
-        public const string BoardTen = "board.ten";
-        public const string BoardEleven = "board.eleven";
-        public const string BoardTwelve = "board.twelve";
-        public const string BoardSix = "board.six";
+        /// <summary>하던 판으로 돌아가기와, 세 번 이어 진 시각을 두고 가기.</summary>
+        public const string NightResume = "night.resume";
+        public const string NightSkip = "night.skip";
+
+        /// <summary>칠판의 한 줄 (허브 §8.2). 키는 이 머리에 상대 글의 이름 뒤에 붙은 시각을 이은 것이고, 빌더가 RivalAsset 에 적어 둔다.</summary>
+        public const string BoardPrefix = "board.";
+        public const string BoardNine = BoardPrefix + "nine";
+        public const string BoardTen = BoardPrefix + "ten";
+        public const string BoardEleven = BoardPrefix + "eleven";
+        public const string BoardTwelve = BoardPrefix + "twelve";
+        public const string BoardOne = BoardPrefix + "one";
+        public const string BoardTwo = BoardPrefix + "two";
+        public const string BoardThree = BoardPrefix + "three";
+        public const string BoardFour = BoardPrefix + "four";
+        public const string BoardFive = BoardPrefix + "five";
+        public const string BoardSix = BoardPrefix + "six";
 
         /// <summary>상대가 먼저 치는 까닭. 상대의 첫 샷까지 위의 한 줄 대신 적힌다.</summary>
         public const string BoardRivalFirst = "board.rival-first";

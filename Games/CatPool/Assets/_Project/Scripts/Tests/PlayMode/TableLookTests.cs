@@ -22,9 +22,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator WholeMatch_OnEveryTable_KeepsThePromisesOfThePicture([Values("01_Nine", "06_Two", "07_Three", "09_Five", "10_Six")] string rival)
+        public IEnumerator WholeMatch_OnEveryTable_KeepsThePromisesOfThePicture([Values(9, 2, 3, 5, 6)] int hour)
         {
-            yield return OpenRival(rival, 21);
+            yield return OpenMatch(hour, 21);
             PoolBot mind = MindOf(Play);
             SpriteRenderer[] all = UnityEngine.Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include);
             SpriteRenderer[] cats = all.Where(IsCat).ToArray();
@@ -60,7 +60,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         public IEnumerator SeatedCats_FitThePocketsOfEveryTable()
         {
             // 쥐구멍까지 있는 대
-            yield return OpenRival("07_Three");
+            yield return OpenMatch(3);
             PoolTable table = Play.Setup.Table;
             var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
             foreach (string cat in new[] { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey" })
@@ -85,9 +85,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Holes_AreDrawnAsWideAsTheRuleSwallows([Values("01_Nine", "07_Three")] string rival)
+        public IEnumerator Holes_AreDrawnAsWideAsTheRuleSwallows([Values(9, 3)] int hour)
         {
-            yield return OpenRival(rival);
+            yield return OpenMatch(hour);
             PoolTable table = Play.Setup.Table;
             for (int i = 0; i < table.PocketCount; i++)
             {
@@ -102,7 +102,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator CueStance_WhereverTheCueIs_KeepsOnTheTableAndOffTheSeatedCat()
         {
-            yield return OpenRival("01_Nine");
+            yield return OpenMatch(9);
             PoolTable table = Play.Setup.Table;
             const float Radius = 0.045f;
             const float Margin = 0.12f;
@@ -148,7 +148,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Prints_KeepOnlyTheLastRunAndStepBackWhileIDecide()
         {
-            yield return OpenRival("01_Nine");
+            yield return OpenMatch(9);
             var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
             var pen = new SpritePen(null, shapes.Material, "PrintTest");
             var prints = new PrintView(pen, shapes, Play.Setup.Table);

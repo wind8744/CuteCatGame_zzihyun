@@ -1,4 +1,4 @@
-using UnityEditor;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -28,18 +28,6 @@ namespace CatGames.CatPool.Editor
         private const float BoardTextSize = 17f;
         private const float LeastTextSize = 13f;
         private const string ButtonArt = "SPR_Button_Plain";
-
-        private const string LastRival = "10_Six";
-
-        // 시제품이 여는 판 (M1 S3). 진짜 벽시계는 S5b 에서 만든다.
-        private static (string Clock, string Rival, string Poses, string Line)[] Hours => new[]
-        {
-            ("9:00", "01_Nine", "Mochi", GameText.BoardNine),
-            ("10:00", "02_Ten", "Mochi", GameText.BoardTen),
-            ("11:00", "03_Eleven", "Nabi", GameText.BoardEleven),
-            ("12:00", "04_Twelve", "Kkami", GameText.BoardTwelve),
-            ("6:00", LastRival, "HeroCheeseTabby", GameText.BoardSix),
-        };
 
         internal static Color Background => new Color32(0xF3, 0xEC, 0xDD, 0xFF);
         private static Color Ink => new Color32(0x26, 0x20, 0x24, 0xFF);
@@ -96,8 +84,10 @@ namespace CatGames.CatPool.Editor
             Button menu = AddMenuButton(content);
             RectTransform panel = UiSceneKit.CreateFill(content, "HourPanel");
             Button[] hours = AddHours(panel);
+            Button resume = AddButton(panel, "ResumeButton", Middle, new Vector2(-74f, -100f), new Vector2(140f, 52f), GameText.NightResume, "이어 하기");
+            Button skip = AddButton(panel, "SkipButton", Middle, new Vector2(74f, -100f), new Vector2(140f, 52f), GameText.NightSkip, "다음 시간으로");
             Button[] sounds = AddSounds(panel);
-            Button back = AddButton(panel, "BackButton", Middle, new Vector2(0f, -232f), new Vector2(180f, 56f), GameText.GameBack, "돌아가기");
+            Button back = AddButton(panel, "BackButton", Middle, new Vector2(0f, -226f), new Vector2(180f, 52f), GameText.GameBack, "돌아가기");
             SceneFields.Fill(new GameObject(nameof(GameScreen)).AddComponent<GameScreen>(), ("_back", back));
 
             var table = new GameObject(nameof(GameTable)).AddComponent<GameTable>();
@@ -107,6 +97,7 @@ namespace CatGames.CatPool.Editor
                 ("_scaler", scaler),
                 ("_fitter", canvas.GetComponent<SafeAreaFitter>()),
                 ("_pad", pad),
+                ("_night", PoolArtBuilder.Load<NightAsset>(PoolPaths.Night)),
                 ("_tuning", PoolArtBuilder.Load<PoolTuningAsset>(PoolPaths.PoolTuning)),
                 ("_normalHand", PoolArtBuilder.Load<HandAsset>(PoolPaths.HandAsset(PoolData.NormalHand))),
                 ("_feel", PoolArtBuilder.Load<PoolFeelAsset>(PoolPaths.PoolFeel)),
@@ -117,15 +108,9 @@ namespace CatGames.CatPool.Editor
             SceneFields.Fill(tones, ("_table", table));
 
             var picker = new GameObject(nameof(HourPanel)).AddComponent<HourPanel>();
-            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_line", line), ("_again", again), ("_againLost", againLost), ("_turnSpent", turnSpent), ("_cueSpared", cueSpared), ("_whySit", whySit), ("_holdToSee", holdToSee), ("_seatPrompt", seatPrompt));
-            SceneFields.FillArray(picker, "_rivals", System.Array.ConvertAll(Hours, hour => (Object)PoolArtBuilder.Load<RivalAsset>(PoolPaths.RivalAsset(hour.Rival))));
+            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_resume", resume), ("_skip", skip), ("_line", line), ("_again", again), ("_againLost", againLost), ("_turnSpent", turnSpent), ("_cueSpared", cueSpared), ("_whySit", whySit), ("_holdToSee", holdToSee), ("_seatPrompt", seatPrompt));
             SceneFields.FillArray(picker, "_hours", hours);
             SceneFields.FillArray(picker, "_ballSounds", sounds);
-            var serialized = new SerializedObject(picker);
-            SerializedProperty lines = SceneFields.Find(serialized, "_lines");
-            lines.arraySize = Hours.Length;
-            for (int i = 0; i < Hours.Length; i++) lines.GetArrayElementAtIndex(i).stringValue = Hours[i].Line;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
             UiSceneKit.Save(scene);
         }
 
@@ -184,21 +169,25 @@ namespace CatGames.CatPool.Editor
             return UiSceneKit.AddButton(plate);
         }
 
+        // 밤이 가는 차례로 왼쪽 줄 다섯, 오른쪽 줄 다섯. 진짜 벽시계는 S5b 에서 만든다.
         private static Button[] AddHours(Transform panel)
         {
             const float Top = 222f;
-            const float Step = 68f;
-            var buttons = new Button[Hours.Length];
-            for (int i = 0; i < Hours.Length; i++)
+            const float Step = 64f;
+            const float Aside = 74f;
+            const int Rows = NightHours.Count / 2;
+            IReadOnlyList<RivalAsset> rivals = PoolArtBuilder.Load<NightAsset>(PoolPaths.Night).Rivals;
+            var looks = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
+            var buttons = new Button[rivals.Count];
+            for (int i = 0; i < buttons.Length; i++)
             {
-                (string clock, string rival, string poses, _) = Hours[i];
-                RectTransform rect = AddPlate(panel, "Hour" + i, new Vector2(0f, Top - Step * i), new Vector2(220f, 60f), out Image plate);
-                RectTransform face = UiSceneKit.CreateRect(rect, "Cat", new Vector2(0f, 0.5f), new Vector2(46f, 2f), new Vector2(58f, 58f));
-                var cat = face.gameObject.AddComponent<Image>();
-                cat.sprite = PoolArtBuilder.Load<CatPoseSet>(PoolPaths.CatPoses + poses + ".asset").GetSprite(CatPose.Stand);
+                RectTransform rect = AddPlate(panel, "Hour" + rivals[i].Hour, new Vector2(i < Rows ? -Aside : Aside, Top - Step * (i % Rows)), new Vector2(140f, 58f), out Image plate);
+                CatLooksAsset.Look look = looks.Find(rivals[i].ToRival().Cat);
+                var cat = UiSceneKit.CreateRect(rect, "Cat", new Vector2(0f, 0.5f), new Vector2(34f, 2f), new Vector2(52f, 52f)).gameObject.AddComponent<Image>();
+                cat.sprite = look.Poses.GetSprite(CatPose.Stand);
+                cat.color = look.Tint;
                 cat.raycastTarget = false;
-                if (rival == LastRival) cat.color = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks).Find("Reflection").Tint;
-                Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", Middle, new Vector2(28f, 0f), new Vector2(120f, 40f)), PoolStrings.EnglishCode, ButtonTextSize, Ink).text = clock;
+                Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", Middle, new Vector2(26f, 0f), new Vector2(80f, 40f)), PoolStrings.EnglishCode, ButtonTextSize, Ink).text = rivals[i].Hour + ":00";
                 buttons[i] = UiSceneKit.AddButton(plate);
             }
 
@@ -207,7 +196,7 @@ namespace CatGames.CatPool.Editor
 
         private static Button[] AddSounds(Transform panel)
         {
-            const float Row = -130f;
+            const float Row = -144f;
             Labels.AddLabel(UiSceneKit.CreateRect(panel, "SoundName", Middle, new Vector2(-98f, Row - 18f), new Vector2(92f, 30f)), GameText.ProtoSound, "공 소리", 17f, LeastTextSize, Ink);
             var buttons = new Button[3];
             for (int i = 0; i < buttons.Length; i++)

@@ -88,6 +88,16 @@ namespace CatGames.CatPool.Tests.PlayMode
             LocalizationSettings.Instance.ResetState();
         }
 
+        /// <summary>처음 까는 앱의 상태로 만든다: 폴더까지 비우고 새로 켠다. 한 시험에서 판을 여럿 볼 때 앞 판의 저장이 다음 판의 차례를 바꾸지 않게 한다.</summary>
+        protected void FreshStart(SystemLanguage deviceLanguage)
+        {
+            if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
+            ColdStart(deviceLanguage);
+        }
+
+        /// <summary>이 시험의 게임 저장 파일.</summary>
+        protected string SaveFile => Path.Combine(_dataRoot, GameServices.SaveFolderName, SaveSystem.FileName);
+
         /// <summary>씬 하나를 바로 연다.</summary>
         protected static IEnumerator OpenScene(string scene)
         {

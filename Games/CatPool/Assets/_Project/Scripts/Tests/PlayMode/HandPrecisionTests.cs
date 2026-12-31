@@ -24,7 +24,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator Aim_ByAShakingFinger_IsWithinAThirdOfADegree([Values(60f, 90f, 130f, 170f)] float arm)
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             var errors = new List<double>();
             for (int i = 0; i < Tries; i++)
@@ -44,7 +44,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [UnityTest]
         public IEnumerator Aim_FingerOnlyComesCloserOrGoesAway_DoesNotTurnTheLine()
         {
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             double x = Play.AimX;
             double y = Play.AimY;
@@ -69,7 +69,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             // 흰 공 위에서 나와 위로, 그리고 다시 흰 공을 지나 아래로 끈다. step 이 40 이면 한 프레임에 흰 공을 건너뛴다.
             const float Far = 120f;
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             yield return WaitForStage(PlayStage.Aim);
             yield return Touch(TouchPhase.Began, At(Vector2.up, 0f) + Vector2.right * (off * Layout.PixelsPerPoint));
             double most = 0.0;
@@ -100,10 +100,10 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             var errors = new List<double>();
             double worst = 0.0;
-            yield return OpenMatch(0);
+            yield return OpenMatch(9);
             for (int i = 0; i < 40; i++)
             {
-                if (Play == null || Play.Stage == PlayStage.Over) yield return OpenMatch(0, (ulong)i + 1);
+                if (Play == null || Play.Stage == PlayStage.Over) yield return OpenMatch(9, (ulong)i + 1);
                 yield return WaitForMe();
                 if (Play.Stage == PlayStage.Over) continue;
                 if (Play.Stage == PlayStage.Seat)

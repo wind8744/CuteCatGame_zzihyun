@@ -96,6 +96,34 @@ MonoBehaviour:
     m_Localized: Hold a hole to see their next shot.
     m_Metadata:
       m_Items: []
+  - m_Id: 161894970155008
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543616
+    m_Localized: Next hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543617
+    m_Localized: Mochi picked up tricks from Kkami.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543618
+    m_Localized: Mochi is asleep on the rail.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543619
+    m_Localized: The mouse hole lost its plug.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543620
+    m_Localized: Nabi stopped following the clock.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543621
+    m_Localized: Mochi and Nabi sleep. Kkami is awake.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
