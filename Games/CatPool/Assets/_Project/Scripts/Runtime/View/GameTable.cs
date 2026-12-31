@@ -10,6 +10,7 @@ using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.Core;
 using CatGames.Core.Save;
+using CatGames.Core.Settings;
 using CatGames.UI;
 
 namespace CatGames.CatPool.View
@@ -87,6 +88,9 @@ namespace CatGames.CatPool.View
         /// <summary>보통 솜씨의 손 (말로 치는 창구가 이 오차로 친다).</summary>
         internal HandAsset NormalHand => _normalHand;
         internal PoolShapesAsset Shapes => _shapes;
+
+        /// <summary>놓인 한 수를 못 푼 수. 판이면 0 이다.</summary>
+        internal int Tries => _view == null ? 0 : _view.Tries;
 
         /// <summary>한 수에서 앞발이 손짓을 가르치고 있나.</summary>
         internal bool IsCoaching => _view != null && _view.IsCoaching;
@@ -209,7 +213,7 @@ namespace CatGames.CatPool.View
             _table = table;
             MatchSetup setup = problem.ToSetup(_tuning.ToTuning(), _table);
             Play = new MatchPlay(setup, new RivalMind(setup, Rival.Watching(problem.Cat, problem.Reach, problem.Table), _normalHand.ToHand()), _feel);
-            _view = new MatchView(setup, _feel, _shapes, _art, _looks, problem.Cat, rival.Sky, problem) { Tries = MarkOf(problem).Tries };
+            _view = new MatchView(setup, _feel, _shapes, NewStyle(), problem.Cat, rival.Sky, problem) { Tries = MarkOf(problem).Tries };
             Begin();
             Play.Pose(problem);
         }
@@ -220,7 +224,7 @@ namespace CatGames.CatPool.View
             Close();
             if (!_night.TryGetLesson(NightHours.First, out OneShotAsset lesson) || !_night.TryGet(NightHours.First, out RivalAsset rival)) throw new InvalidOperationException("첫 수업이 없다");
             _table = lesson.ToTable();
-            Show(new ArrivalScene(_shapes, _art, _looks, _table, lesson.ToOneShot(), _tuning.ToTuning(), rival.Sky, _feel.Hop));
+            Show(new ArrivalScene(_shapes, NewStyle(), _table, lesson.ToOneShot(), _tuning.ToTuning(), rival.Sky, _feel.Hop));
         }
 
         /// <summary>엔딩을 튼다. 천에는 그 발자국이 남아 있다.</summary>
@@ -229,7 +233,7 @@ namespace CatGames.CatPool.View
             Close();
             if (!_night.TryGet(NightHours.Last, out RivalAsset rival)) throw new InvalidOperationException("6시 판이 없다");
             _table = rival.ToSetup(_tuning.ToTuning(), rival.ToRival()).Table;
-            Show(new EndingScene(_shapes, _art, _looks, _night, _table, prints));
+            Show(new EndingScene(_shapes, NewStyle(), _night, _table, prints));
         }
 
         /// <summary>장면의 다음 마디로 건너뛴다.</summary>
@@ -278,13 +282,23 @@ namespace CatGames.CatPool.View
             _table = setup.Table;
             _keeper = NewKeeper();
             Play = new MatchPlay(setup, new RivalMind(setup, rival, _normalHand.ToHand()), _feel);
-            _view = new MatchView(setup, _feel, _shapes, _art, _looks, rival.Cat, asset.Sky);
+            _view = new MatchView(setup, _feel, _shapes, NewStyle(), rival.Cat, asset.Sky);
             _watch = Services.TryGet(out ShotLog log) ? new ShotWatch(Play, log, asset.name) : null;
             Begin();
         }
 
+        // 꾸미기와 설정은 타이틀에서만 바뀐다. 그래서 판을 열 때마다 읽으면 된다.
+        private TableStyle NewStyle()
+        {
+            return new TableStyle(_art, _looks, WornLooks.Now(), Services.Get<DeviceSettings>().IsReduceShakeOn);
+        }
+
         private void Begin()
         {
+            var own = Services.Get<PoolSettings>();
+            _hand.IsFine = own.IsFineAimOn;
+            _hand.IsAlwaysFast = own.IsAlwaysFast;
+            Layout.IsLeftHanded = Services.Get<DeviceSettings>().IsLeftHanded;
             Play.Happened += OnHappened;
             _hand.Take(Play);
             _arrangedPoint = 0f;

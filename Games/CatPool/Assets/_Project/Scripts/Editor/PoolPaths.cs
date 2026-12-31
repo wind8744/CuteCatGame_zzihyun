@@ -40,6 +40,23 @@ namespace CatGames.CatPool.Editor
         public const string CatActions = "Packages/com.catgames.cats/Runtime/PoseSets/SO_CatActionSet_";
         public const string UnlitMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
+        /// <summary>앱에 실리는 글꼴과 코드가 데리고 온 라이선스 전문. 크레딧의 뒷장들이다. 빠진 것은 LicenseTests 가 찾는다.</summary>
+        public static readonly string[] Licenses =
+        {
+            "Packages/com.catgames.ui/Runtime/Fonts/FNT_Jua_OFL.txt",
+            "Packages/com.catgames.ui/Runtime/Fonts/FNT_FredokaOne_OFL.txt",
+            "Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt",
+            "Packages/com.unity.nuget.newtonsoft-json/Third Party Notices.md",
+            "Packages/com.unity.localization/Third Party Notices.md",
+            "Packages/com.unity.render-pipelines.universal/Third Party Notices.md",
+            "Packages/com.unity.render-pipelines.core/THIRD PARTY NOTICES.md",
+            "Packages/com.unity.2d.common/Third Party Notices.md",
+            "Packages/com.unity.2d.animation/Third Party Notices.md",
+            "Packages/com.unity.2d.spriteshape/Third Party Notices.md",
+            "Packages/com.unity.2d.tilemap/Third Party Notices.md",
+            "Packages/com.unity.2d.tilemap.extras/Third Party Notices.md",
+        };
+
         // 플레이어를 빌드하면 바뀌는 설정 (KeptFiles)
         public const string RenderPipeline = SettingsFolder + "/UniversalRP.asset";
         public const string RenderPipelineGlobals = SettingsFolder + "/UniversalRenderPipelineGlobalSettings.asset";

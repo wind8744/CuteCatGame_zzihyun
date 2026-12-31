@@ -13,7 +13,7 @@ namespace CatGames.CatPool.View
     {
         /// <summary>한 길에 남는 걸음의 수. 당구대의 끝에서 끝까지다.</summary>
         public const int Most = 26;
-        public const float Loud = 0.55f;
+        public const float Loud = 0.7f;
         public const float Quiet = 0.1f;
         private const float Size = 0.036f;
         private const float Aside = 0.014f;
@@ -25,12 +25,12 @@ namespace CatGames.CatPool.View
         private readonly int[] _steps = new int[PoolMatch.Sides];
         private float _alpha = Loud;
 
-        public PrintView(SpritePen pen, PoolShapesAsset shapes, PoolTable table)
+        public PrintView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, PoolTable table)
         {
             _table = table;
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
-                _prints[side] = pen.AddMany("Print" + side + "_", shapes.PawPrint, ViewOrder.Print, PoolPalette.ChalkOf(side), Most);
+                _prints[side] = pen.AddMany("Print" + side + "_", shapes.PawPrint, ViewOrder.Print, style.ChalkOf(side), Most);
                 _runs[side] = new List<Footprint>(Most);
             }
         }

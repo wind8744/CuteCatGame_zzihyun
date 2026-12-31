@@ -22,15 +22,15 @@ namespace CatGames.CatPool.View
         private float _scale;
         private Vector2 _low;
 
-        public RoomView(SpritePen pen, TableArtAsset art, NightSky sky, float width, float length)
+        public RoomView(SpritePen pen, TableStyle style, NightSky sky, float width, float length)
         {
             _width = width;
             _length = length;
-            _floor = pen.Add("Floor", art.Floor, ViewOrder.Floor, Color.white);
+            _floor = pen.Add("Floor", style.Art.Floor, ViewOrder.Floor, Color.white);
             _floor.drawMode = SpriteDrawMode.Tiled;
-            _sky = pen.Add("Sky", art.Sky(sky), ViewOrder.Sky, Color.white);
-            _sill = pen.AddPanel("Sill", art.Sill, ViewOrder.Sill, Color.white);
-            _chalk = pen.Add("SillChalk", art.Chalk, ViewOrder.SillTop, Color.white);
+            _sky = pen.Add("Sky", style.Sky(sky), ViewOrder.Sky, Color.white);
+            _sill = pen.AddPanel("Sill", style.Art.Sill, ViewOrder.Sill, Color.white);
+            _chalk = pen.Add("SillChalk", style.Chalk, ViewOrder.SillTop, Color.white);
         }
 
         /// <summary>창턱의 위. 여기부터가 창밖이다.</summary>

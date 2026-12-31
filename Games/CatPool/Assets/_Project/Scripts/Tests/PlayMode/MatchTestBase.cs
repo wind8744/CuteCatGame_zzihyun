@@ -198,9 +198,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         protected Vector2 SeatPixel(int pocket) => Layout.ToPixel(Play.Setup.Table.PocketAt(pocket).X, Play.Setup.Table.PocketAt(pocket).Y);
 
-        protected Vector2 KnobPixel() => Layout.Band.center + Vector2.left * (Layout.FullPull * 0.5f * Layout.PixelsPerPoint);
+        protected Vector2 KnobPixel() => Layout.KnobAt(0f);
 
-        protected Vector2 PullPixel(double power) => KnobPixel() + Vector2.right * ((float)power * Layout.FullPull * Layout.PixelsPerPoint);
+        protected Vector2 PullPixel(double power) => Layout.KnobAt((float)power);
 
         protected IEnumerator Touch(TouchPhase phase, Vector2 pixel, int finger = Thumb)
         {

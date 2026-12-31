@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Core;
@@ -19,11 +20,19 @@ namespace CatGames.CatPool.UI
     {
         [SerializeField] private OneShotShelfAsset _shelf;
         [SerializeField] private ShelfCell[] _cells;
+        [SerializeField] private TMP_Text[] _kinds;
         [SerializeField] private TMP_Text[] _locks;
+
+        [Tooltip("Takes the place of a locked row's name when one of its problems is tapped.")]
+        [SerializeField] private TMP_Text _why;
         [SerializeField] private TMP_Text _count;
         [SerializeField] private DayCalendar _calendar;
+        [SerializeField] private TMP_Text _todayTitle;
+        [SerializeField] private TMP_Text _todayDate;
         [SerializeField] private TMP_Text _todayKind;
         [SerializeField] private Button _todayButton;
+        [SerializeField] private GameObject _todayPlay;
+        [SerializeField] private GameObject _todayAgain;
         [SerializeField] private Button _back;
 
         private NightBook _night;
@@ -46,7 +55,13 @@ namespace CatGames.CatPool.UI
             for (int i = 0; i < _cells.Length; i++)
             {
                 OneShotAsset problem = _shelf.Problems[i];
-                _cells[i].Button.onClick.AddListener(() => Picked?.Invoke(problem));
+                ShelfCell cell = _cells[i];
+                int kind = i / OneShot.PerKind;
+                cell.Button.onClick.AddListener(() =>
+                {
+                    if (cell.IsOpen) Picked?.Invoke(problem);
+                    else SayWhy(kind);
+                });
             }
 
             _todayButton.onClick.AddListener(() => TodayPicked?.Invoke(_today));
@@ -71,6 +86,7 @@ namespace CatGames.CatPool.UI
             gameObject.SetActive(true);
             _days.Refresh();
             ShowToday();
+            _why.gameObject.SetActive(false);
             for (int kind = 0; kind < _locks.Length; kind++) ShowKind(kind);
             _count.text = _book.SolvedCount + "/" + _cells.Length;
         }
@@ -90,18 +106,35 @@ namespace CatGames.CatPool.UI
         {
             _today = _days.Today;
             _calendar.Show(_today, _book);
+
+            // 푼 뒤에도 다시 칠 수 있다. 끝난 것은 글과 단추가 함께 말한다.
+            bool isSolved = _book.MarkOfDay(_today).IsSolved;
+            _todayTitle.text = GameText.Find(isSolved ? GameText.ShelfTodaySolved : GameText.ShelfToday);
+            _todayDate.text = string.Format(CultureInfo.InvariantCulture, GameText.Find(GameText.ShelfOpened), DayCalendar.DateOf(_today));
+            _todayPlay.SetActive(!isSolved);
+            _todayAgain.SetActive(isSolved);
             _todayKind.text = GameText.Find(GameText.KindOf(OneShotDays.KindOf(OneShotDays.IndexOf(_today))));
         }
 
-        // 넘긴 밤에서도 첫 문제를 푼 묶음은 열려 있다
         private void ShowKind(int kind)
         {
             int first = kind * OneShot.PerKind;
-            int hour = _shelf.Problems[first].Hour;
-            bool isOpen = _night.HasReached(hour) || _book.MarkOf(first + 1).IsSolved;
+            bool isOpen = ShelfPath.IsOpen(_shelf, kind, _night, _book);
             for (int i = first; i < first + OneShot.PerKind; i++) _cells[i].Mark(isOpen, _book.MarkOf(i + 1).IsSolved);
+            _kinds[kind].gameObject.SetActive(true);
             _locks[kind].gameObject.SetActive(!isOpen);
-            if (!isOpen) _locks[kind].text = string.Format(GameText.Find(GameText.ShelfLocked), hour);
+            if (!isOpen) _locks[kind].text = string.Format(GameText.Find(GameText.ShelfLocked), ShelfPath.HourOf(_shelf, kind));
+        }
+
+        // 누른 줄의 이름 자리에서 바로 답한다. 한 번에 한 줄이다.
+        private void SayWhy(int kind)
+        {
+            for (int i = 0; i < _locks.Length; i++) ShowKind(i);
+            _kinds[kind].gameObject.SetActive(false);
+            _locks[kind].gameObject.SetActive(false);
+            _why.gameObject.SetActive(true);
+            _why.rectTransform.anchoredPosition = new Vector2(0f, _kinds[kind].rectTransform.anchoredPosition.y);
+            _why.text = string.Format(GameText.Find(GameText.ShelfClosed), ShelfPath.HourOf(_shelf, kind), _night.Now);
         }
     }
 }

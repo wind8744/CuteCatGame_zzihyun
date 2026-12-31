@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
@@ -9,6 +12,7 @@ using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Data;
 using CatGames.CatPool.Editor;
 using CatGames.Core.Localization;
 using CatGames.Core.Localization.Editor;
@@ -70,6 +74,23 @@ namespace CatGames.CatPool.Tests.Editor
                 {
                     Assert.IsFalse(string.IsNullOrWhiteSpace(table.GetEntry(entry.Id)?.Value), code + " 표가 비었다: " + entry.Key);
                 }
+            }
+        }
+
+        /// <summary>표의 키는 모두 시작 글이 있는 것이고, 이름 붙은 키는 모두 화면이나 데이터가 쓴다: 지운 화면의 글이 남지 않는다.</summary>
+        [Test]
+        public void Tables_HaveNoKeyThatNothingShows()
+        {
+            string[] known = PoolStrings.Lines().Concat(PoolStrings.Names()).Select(line => line.Key).ToArray();
+            CollectionAssert.AreEquivalent(known, Strings().SharedData.Entries.Select(entry => entry.Key).ToArray());
+
+            string code = string.Concat(Directory.GetFiles(PoolPaths.ScriptsFolder, "*.cs", SearchOption.AllDirectories)
+                .Where(path => !path.Contains("/Tests/") && !path.EndsWith("/GameText.cs") && !path.EndsWith("/PoolStrings.cs")).Select(File.ReadAllText));
+            var night = AssetDatabase.LoadAssetAtPath<NightAsset>(PoolPaths.Night);
+            string[] inData = night.Rivals.Select(rival => rival.LineKey).ToArray();
+            foreach (FieldInfo field in typeof(GameText).GetFields().Where(field => field.IsLiteral && known.Contains((string)field.GetRawConstantValue())))
+            {
+                Assert.IsTrue(inData.Contains((string)field.GetRawConstantValue()) || Regex.IsMatch(code, @"GameText\." + field.Name + @"\b"), "아무 데서도 보이지 않는 글: GameText." + field.Name);
             }
         }
 

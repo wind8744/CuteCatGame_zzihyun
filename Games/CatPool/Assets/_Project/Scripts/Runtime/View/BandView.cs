@@ -24,14 +24,14 @@ namespace CatGames.CatPool.View
         private float _lastPower;
         private float _clock;
 
-        public BandView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset.Look look)
+        public BandView(SpritePen pen, PoolShapesAsset shapes, TableStyle style)
         {
-            _track = pen.AddPanel("Band", art.Band, ViewOrder.Panel, Color.white);
+            _track = pen.AddPanel("Band", style.Art.Band, ViewOrder.Panel, Color.white);
             _fill = pen.AddPanel("BandFill", shapes.Plate, ViewOrder.PanelFill, PoolPalette.Of(MatchPlay.Me));
             _ticks = pen.AddMany("BandTick", shapes.Square, ViewOrder.PanelTick, PoolPalette.Chalk, Ticks);
             _chevrons = pen.AddMany("BandChevron", shapes.Chevron, ViewOrder.PanelTick, PoolPalette.Of(MatchPlay.Me), Chevrons);
-            _chalk = pen.Add("BandChalk", shapes.MarkOf(MatchPlay.Me), ViewOrder.PanelMark, PoolPalette.Chalk);
-            _knob = pen.Add("BandKnob", look.Palm, ViewOrder.PanelTop, look.Tint);
+            _chalk = pen.Add("BandChalk", shapes.MarkOf(MatchPlay.Me), ViewOrder.PanelMark, style.ChalkOf(MatchPlay.Me));
+            _knob = pen.Add("BandKnob", style.Mine.Palm, ViewOrder.PanelTop, style.Mine.Tint);
         }
 
         /// <summary>지난 샷의 자국을 남긴다. 0 이면 지운다.</summary>
@@ -46,11 +46,11 @@ namespace CatGames.CatPool.View
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
             float unit = Knob * point;
             Vector2 middle = layout.ToTable(layout.Band.center);
-            float left = middle.x - layout.FullPull * 0.5f * point;
-            float run = layout.FullPull * point;
-            bool isMine = play.Stage == PlayStage.Aim;
 
-            // 자리를 고르는 동안에는 그 자리에 안내의 글이 선다
+            // 왼손이면 오른쪽 끝에서 왼쪽으로 당긴다: 길이에 부호가 붙는다
+            float run = layout.FullPull * layout.PullSign * point;
+            float start = middle.x - run * 0.5f;
+            bool isMine = play.Stage == PlayStage.Aim;
 
             // 자리를 고를 때는 안내가, 끝난 뒤에는 결과가 이 자리에 선다
             bool isTaken = play.Stage == PlayStage.Seat || play.Stage == PlayStage.Over;
@@ -61,7 +61,7 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_fill, isMine && isPulling);
             if (isPulling)
             {
-                SpritePen.Resize(_fill, new Vector2(left + run * power * 0.5f, middle.y), new Vector2(run * power + Track * 0.7f * point, Track * 0.7f * point), unit * 0.6f);
+                SpritePen.Resize(_fill, new Vector2(start + run * power * 0.5f, middle.y), new Vector2(Mathf.Abs(run) * power + Track * 0.7f * point, Track * 0.7f * point), unit * 0.6f);
                 SpritePen.Fade(_fill, isTooWeak ? RestingAlpha : 1f);
             }
 
@@ -71,15 +71,15 @@ namespace CatGames.CatPool.View
                 SpriteRenderer tick = _ticks[i];
                 SpritePen.Show(tick, true);
                 float share = (i + 1f) / (Ticks + 1f);
-                tick.transform.localPosition = new Vector2(left + run * share, middle.y);
+                tick.transform.localPosition = new Vector2(start + run * share, middle.y);
                 tick.transform.localScale = new Vector3(1.5f * point, (i == Middle ? 20f : 12f) * point, 1f);
                 SpritePen.Fade(tick, alpha * 0.7f);
             }
 
             SpritePen.Show(_chalk, _lastPower > 0f);
-            SpritePen.Put(_chalk, new Vector2(left + run * _lastPower, middle.y), 15f * point);
+            SpritePen.Put(_chalk, new Vector2(start + run * _lastPower, middle.y), 15f * point);
             SpritePen.Fade(_chalk, alpha);
-            var knob = new Vector2(left + run * (isPulling ? power : 0f), middle.y);
+            var knob = new Vector2(start + run * (isPulling ? power : 0f), middle.y);
             SpritePen.Put(_knob, knob, Knob * point);
             SpritePen.Fade(_knob, alpha);
             for (int i = 0; i < Chevrons; i++)
@@ -89,7 +89,8 @@ namespace CatGames.CatPool.View
                 SpritePen.Show(chevron, isShown);
                 if (!isShown) continue;
                 float phase = Mathf.Repeat(_clock * 0.6f - i * 0.16f, 1f);
-                SpritePen.Put(chevron, knob + Vector2.right * ((40f + 22f * i) * point), 20f * point);
+                SpritePen.Put(chevron, knob + Vector2.right * (layout.PullSign * (40f + 22f * i) * point), 20f * point);
+                chevron.flipX = layout.IsLeftHanded;
                 SpritePen.Fade(chevron, Mathf.Clamp01(1f - Mathf.Abs(phase - 0.5f) * 2f));
             }
         }

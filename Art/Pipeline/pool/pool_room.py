@@ -13,8 +13,8 @@ from pool_pen import INK, Pen, circle, rgb, rounded, smooth
 SKY_WIDTH, SKY_HEIGHT = 1000, 500
 
 
-def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1):
-    """bands 는 위에서 아래로 하늘의 색 넷."""
+def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1, is_still=False):
+    """bands 는 위에서 아래로 하늘의 색 넷. is_still 이면 빗줄기만 뺀다 (지붕은 같은 자리에 있다)."""
     chance = random.Random(seed)
     pen = Pen(SKY_WIDTH, SKY_HEIGHT, SKY_HEIGHT, 0.0, 0.0, bands[0])
     pen.flat(bands[0], [(0, 0), (2, 0), (2, 1), (0, 1)])
@@ -31,6 +31,8 @@ def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1):
     if rain:
         for _ in range(170):
             x, y = chance.uniform(0, 2.1), chance.uniform(0.05, 1)
+            if is_still:
+                continue
             pen.flat(rgb("a9bccf"), ("line", [(x, y), (x - 0.018, y - 0.05)], 0.0045))
     x = -0.05
     while x < 2.0:
@@ -56,8 +58,8 @@ def night():
     return sky([rgb("1f2750"), rgb("28336a"), rgb("33407c"), rgb("3e4c8a")], rgb("161a38"), rgb("ffd66e"), (0.24, 0.62, 0.08, rgb("fff0bd"), True), 70, seed=5)
 
 
-def rainy():
-    return sky([rgb("48566b"), rgb("536379"), rgb("5f7087"), rgb("6c7d93")], rgb("333e50"), rgb("e8cf8d"), None, 0, True, 7)
+def rainy(is_still=False):
+    return sky([rgb("48566b"), rgb("536379"), rgb("5f7087"), rgb("6c7d93")], rgb("333e50"), rgb("e8cf8d"), None, 0, True, 7, is_still)
 
 
 def dawn():
@@ -105,13 +107,33 @@ def band():
     return pen.done()
 
 
-def chalk():
-    """창턱에 놓인 파란 초크."""
+# 초크의 색 다섯 (허브 §10.3): 바른 면과 파인 데. 발자국과 가루는 이보다 옅다 (게임의 PoolPalette.ChalkOf).
+CHALKS = {
+    "Pink": ("f59bbb", "d97a9c"),
+    "Orange": ("ffae5e", "e08c3c"),
+    "Yellow": ("ffdc6b", "dfb743"),
+    "White": ("f5f1e4", "d3cdbb"),
+}
+
+
+def chalk(top="7fc4e8", worn="5aa6d0"):
+    """창턱에 놓인 초크."""
     pen = Pen(96, 96, 96)
     pen.inked(rgb("f3e7cf"), 0.05, rounded(0.12, 0.08, 0.88, 0.80, 0.08))
-    pen.inked(rgb("7fc4e8"), 0.05, rounded(0.12, 0.62, 0.88, 0.90, 0.08))
-    pen.flat(rgb("5aa6d0"), circle(0.5, 0.78, 0.16, 0.05))
+    pen.inked(rgb(top), 0.05, rounded(0.12, 0.62, 0.88, 0.90, 0.08))
+    pen.flat(rgb(worn), circle(0.5, 0.78, 0.16, 0.05))
     return pen.done()
+
+
+def sash():
+    """창짝의 나무 틀. 가운데는 비어 하늘이 보인다. 늘여 쓴다."""
+    pen = Pen(96, 96, 96)
+    pen.flat(INK, rounded(0.005, 0.005, 0.995, 0.995, 0.06))
+    pen.flat(rgb("cc9670"), rounded(0.04, 0.04, 0.96, 0.96, 0.04))
+    pen.flat(INK, rounded(0.165, 0.165, 0.835, 0.835, 0.03))
+    whole = pen.done()
+    whole.paste((*INK[:3], 0), (19, 19, 77, 77))
+    return whole
 
 
 def room(name, draw, ppu, pivot=(0.5, 0.5), border=None, tiled=False, group="Room"):
@@ -127,10 +149,12 @@ SPRITES = [
     room("Sky_Dusk", dusk, SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Sky_Night", night, SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Sky_Rain", rainy, SKY_WIDTH, (0.5, 0.0), group="Sky"),
+    room("Sky_RainStill", lambda: rainy(True), SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Sky_Dawn", dawn, SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Room_Sill", sill, 96, border=[8, 0, 8, 0]),
     room("Room_Board", board, 96, border=[30, 30, 30, 30]),
     room("Room_Band", band, 96, border=[45, 45, 45, 45]),
     room("Room_Chalk", chalk, 96),
+    room("Room_Sash", sash, 96, border=[22, 22, 22, 22]),
     room("Room_Floor", floor, 512, tiled=True),
-]
+] + [room("Room_Chalk" + name, lambda top=top, worn=worn: chalk(top, worn), 96) for name, (top, worn) in CHALKS.items()]

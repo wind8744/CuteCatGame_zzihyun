@@ -11,12 +11,19 @@ namespace CatGames.CatPool.Play
     /// </summary>
     public sealed class TableHand
     {
+        // 곱게 겨누면 선이 도는 몫이 이만큼이다 (허브 §16: 손가락의 4분의 1)
+        private const double FineShare = 0.5;
+
+        // 구멍을 이보다 오래 누르고 있던 손가락은 겨누려다 만 것이다. 자리를 옮기지 않는다 (초).
+        private const double TapSeconds = 0.5;
+
         private readonly PoolFeelAsset _feel;
         private readonly TableLayout _layout;
         private readonly SlipGuard _slip = new SlipGuard();
         private MatchPlay _play;
         private Grip _grip;
         private Vector2 _start;
+        private double _pressed;
         private double _aimX;
         private double _aimY;
         private double _turned;
@@ -59,8 +66,14 @@ namespace CatGames.CatPool.Play
         /// <summary>떼면 치지 않는 세기인가.</summary>
         public bool IsTooWeak => Power < _feel.CancelShare;
 
-        /// <summary>화면을 누르고 있어 빨리 감는 중인가.</summary>
-        public bool IsHurrying => _grip == Grip.Hurrying && !IsMine(_play.Stage);
+        /// <summary>겨눔을 더 곱게 (허브 §16).</summary>
+        public bool IsFine { get; set; }
+
+        /// <summary>누르지 않아도 빨리 감는다 (허브 §16).</summary>
+        public bool IsAlwaysFast { get; set; }
+
+        /// <summary>화면을 누르고 있거나 늘 켜 두어 빨리 감는 중인가.</summary>
+        public bool IsHurrying => (_grip == Grip.Hurrying || IsAlwaysFast) && _play != null && !IsMine(_play.Stage);
 
         /// <summary>이 판을 만진다. 쥐고 있던 손가락은 잊는다.</summary>
         public void Take(MatchPlay play)
@@ -74,6 +87,7 @@ namespace CatGames.CatPool.Play
             Drop();
             if (_play == null || _play.Stage == PlayStage.Over) return;
             _start = point;
+            _pressed = time;
             if (_play.Stage == PlayStage.Seat)
             {
                 _grip = Grip.Seating;
@@ -133,7 +147,7 @@ namespace CatGames.CatPool.Play
             switch (grip)
             {
                 case Grip.Touching:
-                    Tap(point);
+                    Tap(point, time - _pressed <= TapSeconds);
                     return;
                 case Grip.Turning:
                     // 손가락이 떨어지며 밀린 만큼은 되돌린다
@@ -186,7 +200,7 @@ namespace CatGames.CatPool.Play
         /// </summary>
         internal double ShareAt(double points)
         {
-            return _feel.TurnShare * Math.Min(1.0, points / _feel.FullTurnRadius);
+            return _feel.TurnShare * (IsFine ? FineShare : 1.0) * Math.Min(1.0, points / _feel.FullTurnRadius);
         }
 
         // 손가락이 흰 공 둘레를 돈 각도의 몫만큼 선을 돌린다. 몫을 조각마다 곱해 더하므로 손가락이 가까워지거나 멀어지기만 하면 선은 그대로다.
@@ -231,13 +245,13 @@ namespace CatGames.CatPool.Play
 
         private void Pull(Vector2 point, double time)
         {
-            float pulled = (point.x - _start.x) / _layout.PixelsPerPoint;
+            float pulled = (point.x - _start.x) * _layout.PullSign / _layout.PixelsPerPoint;
             Power = Mathf.Clamp01(pulled / _layout.FullPull);
             _slip.Keep(Power, time);
         }
 
-        // 공을 톡 하면 한가운데를 겨누고, 고양이를 톡 하면 앞발을 들여다본다. 겹치면 가까운 것이 이긴다.
-        private void Tap(Vector2 point)
+        // 공을 톡 하면 한가운데를 겨누고, 고양이를 톡 하면 앞발을 들여다보고, 한 수에서 빈 구멍을 톡 하면 옮겨 앉는다. 겹치면 가까운 것이 이긴다.
+        private void Tap(Vector2 point, bool isShort)
         {
             BallSet balls = _play.Match.Balls;
             float reach = Mathf.Max(_feel.TouchRadius * _layout.PixelsPerPoint, (float)_play.Setup.Tuning.BallRadius * _layout.PixelsPerUnit);
@@ -257,6 +271,11 @@ namespace CatGames.CatPool.Play
                 if (SeatDistance(_play.Match.SeatOf(side), point) >= least) continue;
                 Peeked?.Invoke(side);
                 return;
+            }
+
+            for (int pocket = 0; isShort && pocket < _play.Setup.Table.PocketCount; pocket++)
+            {
+                if (SeatDistance(pocket, point) < least && _play.MoveSeat(pocket)) return;
             }
 
             if (nearest != BallSet.None) _play.Aim(balls.X(nearest) - balls.X(BallSet.Cue), balls.Y(nearest) - balls.Y(BallSet.Cue));

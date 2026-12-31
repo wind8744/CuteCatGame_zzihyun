@@ -30,6 +30,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private ClockPanel _clock;
         [SerializeField] private ShelfPanel _shelf;
         [SerializeField] private ResultBar _result;
+        [SerializeField] private SolvedBar _solved;
         [SerializeField] private EndingPanel _ending;
         [SerializeField] private Button _menu;
         [SerializeField] private Button _skipLesson;
@@ -46,6 +47,10 @@ namespace CatGames.CatPool.UI
         private int _hour;
         private bool _isHard;
         private int _nowBefore;
+
+        // 풀고 나서 이을 문제. 오늘의 한 수에는 다음이 없다.
+        private OneShotAsset _next;
+        private bool _isToday;
 
         // 수업이 끝나면 판이 아니라 시계로 간다 (첫 실행)
         private bool _isFirstRun;
@@ -90,6 +95,8 @@ namespace CatGames.CatPool.UI
             _result.Skipped += Skip;
             _result.ClockAsked += () => ShowClock();
             _ending.Finished += () => ShowClock();
+            _solved.NextAsked += () => StartProblem(_next);
+            _solved.ListAsked += ShowShelf;
         }
 
         // 당구대가 깨어난 뒤에 시작한다
@@ -122,7 +129,8 @@ namespace CatGames.CatPool.UI
             if (_untilNext > 0f) return;
             _untilNext = float.PositiveInfinity;
             if (_step == Step.Lesson) FinishLesson();
-            else if (_step == Step.OneShot) ShowShelf();
+            else if (_step == Step.OneShot && _isToday) ShowShelf();
+            else if (_step == Step.OneShot) OfferNext();
             else if (_step == Step.Match) ShowResult();
         }
 
@@ -144,6 +152,7 @@ namespace CatGames.CatPool.UI
             _clock.Close();
             _shelf.Close();
             _result.Hide();
+            _solved.Hide();
             _ending.Close();
             _skipLesson.gameObject.SetActive(false);
             _menu.gameObject.SetActive(step == Step.Match || step == Step.Lesson || step == Step.OneShot);
@@ -174,13 +183,21 @@ namespace CatGames.CatPool.UI
         private void StartProblem(OneShotAsset problem)
         {
             Clear(Step.OneShot);
+            _isToday = false;
             _board.Write(GameText.Find(problem.LineKey));
             _table.Pose(problem);
+        }
+
+        private void OfferNext()
+        {
+            _next = ShelfPath.FindNext(_table.Shelf, _table.Play.Problem.Number, _night, _lessons);
+            _solved.Show(_next != null);
         }
 
         private void StartDay(int day)
         {
             Clear(Step.OneShot);
+            _isToday = true;
             _board.Write(GameText.Find(_shelf.LineOf(OneShotDays.KindOf(OneShotDays.IndexOf(day)))));
             _table.PoseDay(day);
         }

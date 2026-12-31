@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using CatGames.CatPool.Data;
@@ -66,6 +67,26 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(bed.Night.HasReached(10), "두고 간 시각도 닿은 것이다");
             Assert.IsTrue(bed.Night.HasReached(11));
             Assert.IsFalse(bed.Night.HasReached(1));
+        }
+
+        [Test]
+        public void FindNext_TakesTheNextOpenUnsolved_ThenStartsOver_ThenNothing()
+        {
+            using var bed = new SaveBed();
+            var shelf = AssetDatabase.LoadAssetAtPath<OneShotShelfAsset>(PoolPaths.OneShotShelf);
+            int Next(int number)
+            {
+                OneShotAsset next = ShelfPath.FindNext(shelf, number, bed.Night, bed.OneShots);
+                return next == null ? 0 : Array.IndexOf(shelf.Problems.ToArray(), next) + 1;
+            }
+
+            // 새 밤에는 첫 묶음만 열려 있다
+            Assert.IsTrue(ShelfPath.IsOpen(shelf, 0, bed.Night, bed.OneShots));
+            Assert.IsFalse(ShelfPath.IsOpen(shelf, 1, bed.Night, bed.OneShots));
+            Assert.AreEqual(2, Next(1));
+            Assert.AreEqual(1, Next(OneShot.PerKind), "다음 묶음은 잠겨 있다");
+            for (int number = 1; number <= OneShot.PerKind; number++) bed.OneShots.Solve(number);
+            Assert.AreEqual(0, Next(OneShot.PerKind), "열린 것을 다 풀었다");
         }
 
         [Test]

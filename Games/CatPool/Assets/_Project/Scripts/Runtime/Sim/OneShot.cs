@@ -116,6 +116,15 @@ namespace CatGames.CatPool.Sim
             return outcome.OwnPoints == ColourCount && outcome.CueLoss == CueLoss.None;
         }
 
+        /// <summary>풀리지 않은 샷에서 말해 줄 까닭. 상대가 먹은 것이 먼저다: 그 공은 흰 공이 남았어도 내 것이 아니다.</summary>
+        public OneShotMiss MissOf(in ShotOutcome outcome)
+        {
+            if (IsSolvedBy(outcome)) return OneShotMiss.None;
+            if (outcome.RivalPoints > 0) return OneShotMiss.RivalTook;
+            if (outcome.OwnPoints == 0) return OneShotMiss.None;
+            return outcome.CueLoss != CueLoss.None ? OneShotMiss.CueLost : OneShotMiss.OneLeft;
+        }
+
         /// <summary>그 자리에 앉아 그렇게 치면 풀리나. match 는 ToSetup 의 약속으로 만든 것이다.</summary>
         public bool IsSolvedBy(PoolMatch match, MatchState laid, in Shot shot)
         {

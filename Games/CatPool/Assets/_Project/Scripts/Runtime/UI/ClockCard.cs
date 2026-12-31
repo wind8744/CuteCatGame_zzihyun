@@ -4,6 +4,7 @@ using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
 using CatGames.Cats;
@@ -24,7 +25,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _clock;
         [SerializeField] private TMP_Text _line;
         [SerializeField] private TMP_Text _closed;
-        [SerializeField] private RectTransform _myLeg;
+        [SerializeField] private Image _myLeg;
         [SerializeField] private Image _theirLeg;
         [SerializeField] private TMP_Text _reach;
         [SerializeField] private Image[] _slots;
@@ -35,7 +36,9 @@ namespace CatGames.CatPool.UI
             SayClosed(null);
             Rival rival = asset.ToRival();
             PoolTuning tuning = _tuning.ToTuning();
-            CatLooksAsset.Look look = _looks.Find(rival.Cat);
+            FurChoice fur = WornLooks.Now().Fur;
+            CatLooksAsset.Look mine = _looks.Mine(fur);
+            CatLooksAsset.Look look = _looks.Find(rival.Cat, fur);
             _portrait.sprite = look.Poses.GetSprite(CatPose.Stand);
             _portrait.color = look.Tint;
             _portrait.rectTransform.localScale = new Vector3(look.IsFlipped ? -1f : 1f, 1f, 1f);
@@ -44,7 +47,9 @@ namespace CatGames.CatPool.UI
             _line.text = GameText.Find(isHard ? GameText.ClockHardLine : asset.LineKey);
             _theirLeg.sprite = look.Leg;
             _theirLeg.color = look.Tint;
-            Stretch(_myLeg, tuning.PawReach);
+            _myLeg.sprite = mine.Leg;
+            _myLeg.color = mine.Tint;
+            Stretch(_myLeg.rectTransform, tuning.PawReach);
             Stretch(_theirLeg.rectTransform, rival.Reach);
             _reach.text = GameText.Find(rival.Reach < tuning.PawReach ? GameText.ClockShorter : rival.Reach > tuning.PawReach ? GameText.ClockLonger : GameText.ClockSame);
             int target = asset.ToSetup(tuning, rival).Rack.Target;

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.UI.SceneBuilding;
@@ -50,12 +51,12 @@ namespace CatGames.CatPool.Editor
             }
 
             back = AddBack(box, shapes);
-            Button shelf = PoolUi.AddButton(box, "ShelfButton", PoolUi.Middle, new Vector2(119f, CornerY), new Vector2(66f, 44f), GameText.ShelfOpen, "한 수", 18f);
+            Button shelf = PoolUi.AddButton(box, "ShelfButton", PoolUi.Middle, new Vector2(119f, CornerY), new Vector2(66f, 44f), GameText.ShelfTitle, "한 수", 18f);
             ClockCard card = AddCard(box, shapes);
             RectTransform actions = PoolUi.AddRow(box, "Actions", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
             Button play = PoolUi.AddButton(actions, "PlayButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockPlay, "친다");
             Button resume = PoolUi.AddButton(actions, "ResumeButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightResume, "이어 하기");
-            Button skip = PoolUi.AddButton(actions, "SkipButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightSkip, "다음 시간으로", 20f);
+            Button skip = PoolUi.AddButton(actions, "SkipButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightSkip, "다음 시각으로", 20f);
             Button hard = PoolUi.AddButton(actions, "HardButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockHard, "진심", 20f);
             Image hardMark = AddCheck(hard, shapes);
 
@@ -181,8 +182,8 @@ namespace CatGames.CatPool.Editor
             name.alignment = TextAlignmentOptions.CaplineLeft;
             TextMeshProUGUI clock = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", PoolUi.Middle, new Vector2(108f, 62f), new Vector2(72f, 28f)), PoolStrings.EnglishCode, 20f, PoolUi.Ink);
             clock.alignment = TextAlignmentOptions.CaplineRight;
-            Image mine = AddLeg(rect, "MyLeg", new Vector2(LegX, 35f), LegHeight, looks.Mine, MatchPlay.Me, shapes);
-            Image theirs = AddLeg(rect, "TheirLeg", new Vector2(LegX, 13f), LegHeight, looks.Mine, MatchPlay.Rival, shapes);
+            Image mine = AddLeg(rect, "MyLeg", new Vector2(LegX, 35f), LegHeight, looks.Mine(FurChoice.Cheese), MatchPlay.Me, shapes);
+            Image theirs = AddLeg(rect, "TheirLeg", new Vector2(LegX, 13f), LegHeight, looks.Mine(FurChoice.Cheese), MatchPlay.Rival, shapes);
             TMP_Text reach = PoolUi.AddLine(rect, "ReachLine", new Vector2(89f, 24f), new Vector2(120f, 24f), 14f);
             TMP_Text line = PoolUi.AddLine(rect, "HabitLine", new Vector2(0f, -18f), new Vector2(LineWidth, 24f), 17f);
             TMP_Text closed = PoolUi.AddLine(rect, "ClosedLine", new Vector2(0f, -18f), new Vector2(LineWidth, 24f), 17f);
@@ -200,7 +201,7 @@ namespace CatGames.CatPool.Editor
                 ("_clock", clock),
                 ("_line", line),
                 ("_closed", closed),
-                ("_myLeg", mine.rectTransform),
+                ("_myLeg", mine),
                 ("_theirLeg", theirs),
                 ("_reach", reach));
             SceneFields.FillArray(card, "_slots", slots);

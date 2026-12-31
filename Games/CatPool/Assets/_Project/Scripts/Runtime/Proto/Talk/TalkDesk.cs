@@ -51,7 +51,7 @@ namespace CatGames.CatPool.Proto
         private PlayStage StageNow => Play == null ? PlayStage.Over : Play.Stage;
 
         // 한 수는 못 풀면 저절로 다시 놓인다
-        private bool IsMine => _table == null || (!_night.IsBusy && (Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || (Play.Stage == PlayStage.Over && Play.Problem == null)));
+        private bool IsMine => _table == null || (!_night.IsBusy && (Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || (Play.Stage == PlayStage.Over && (Play.Problem == null || Play.IsSolved))));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Open()
@@ -217,6 +217,13 @@ namespace CatGames.CatPool.Proto
 
         private IEnumerator Sit(int pocket, bool isLook)
         {
+            // 한 수에서는 겨누다가도 옮겨 앉는다
+            if (Play != null && Play.Stage == PlayStage.Aim && !isLook)
+            {
+                _hasActed = Play.MoveSeat(pocket);
+                yield break;
+            }
+
             if (Play == null || Play.Stage != PlayStage.Seat || pocket < 0 || pocket >= Play.Setup.Table.PocketCount) yield break;
             Play.HoldSeat(pocket);
             _hasActed = Play.HeldSeat == pocket;

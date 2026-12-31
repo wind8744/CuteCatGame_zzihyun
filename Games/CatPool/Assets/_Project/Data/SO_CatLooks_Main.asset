@@ -287,3 +287,83 @@ MonoBehaviour:
       _top: 203
     _seatScale: 0.00124
     _runScale: 0.00124
+  - _cat: ReflectionTuxedo
+    _poses: {fileID: 11400000, guid: 155ef3458df9e402796552edd6141ff3, type: 2}
+    _runBack: {fileID: 11400000, guid: 2aee7e28503654f2aaee0065562dbeae, type: 2}
+    _actions: {fileID: 11400000, guid: 5832e32b4a3b646faae4942049c09494, type: 2}
+    _leg: {fileID: 21300000, guid: ef93e261facf0477b93cf42a9ce57b6c, type: 3}
+    _palm: {fileID: 21300000, guid: b8fc40d28c59a4e13bfa07f646bcb19a, type: 3}
+    _tail: {fileID: 21300000, guid: a36f3ee97079349ee98e5297198446a9, type: 3}
+    _collar: {fileID: 21300000, guid: 5ac95566297704fcebbfde14aa5b3272, type: 3}
+    _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
+    _isFlipped: 1
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124
+  - _cat: ReflectionGrey
+    _poses: {fileID: 11400000, guid: 85105776d647248c4ac8490e3beedb39, type: 2}
+    _runBack: {fileID: 11400000, guid: ec1c3aa3288c746109aacc0891d83b05, type: 2}
+    _actions: {fileID: 11400000, guid: 463b5de23f13c46d3b60db39e8696ad0, type: 2}
+    _leg: {fileID: 21300000, guid: ae9d0b91fdd074cfa8ab3c562b5141d3, type: 3}
+    _palm: {fileID: 21300000, guid: 1508d195defba4226bfca0851560a13e, type: 3}
+    _tail: {fileID: 21300000, guid: 309e6896e2f3845068ddeb330f93da73, type: 3}
+    _collar: {fileID: 21300000, guid: 5ac95566297704fcebbfde14aa5b3272, type: 3}
+    _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
+    _isFlipped: 1
+    _calm:
+      _outline:
+      - {x: 88, y: 40}
+      - {x: 164, y: 40}
+      - {x: 169, y: 54}
+      - {x: 175, y: 70}
+      - {x: 183, y: 84}
+      - {x: 184, y: 87}
+      - {x: 194, y: 88}
+      - {x: 194, y: 170}
+      - {x: 66, y: 170}
+      - {x: 66, y: 60}
+      _cut: 54
+      _middle: 131
+      _half: 62
+      _top: 163
+    _glad:
+      _outline:
+      - {x: 50, y: 76}
+      - {x: 166, y: 76}
+      - {x: 170, y: 90}
+      - {x: 184, y: 97}
+      - {x: 184, y: 206}
+      - {x: 50, y: 206}
+      _cut: 90
+      _middle: 117
+      _half: 67
+      _top: 203
+    _seatScale: 0.00124
+    _runScale: 0.00124

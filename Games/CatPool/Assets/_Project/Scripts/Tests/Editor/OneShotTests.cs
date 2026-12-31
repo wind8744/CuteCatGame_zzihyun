@@ -154,27 +154,79 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
-        public void Pose_AfterAMiss_IsLaidAgainWithMyLine([ValueSource(nameof(Names))] string name)
+        public void Pose_AfterAMiss_IsLaidAgainWhereISat_WithMyLine([ValueSource(nameof(Names))] string name)
         {
             OneShot problem = s_data.OneShot(name);
             MatchPlay play = Posed(problem);
+            Assert.AreEqual(problem.AsksSeat ? PlayStage.Seat : PlayStage.Aim, play.Stage, "처음에는 자리부터 묻는다");
+            if (problem.AsksSeat) Assert.IsTrue(play.Sit(problem.AnswerSeat));
+            int seat = play.Match.SeatOf(MatchPlay.Me);
             ulong laid = play.Match.Fingerprint();
-            bool isMissed = false;
-            play.Happened += moment => isMissed |= moment.Kind == PlayMomentKind.Unsolved;
             for (int i = 0; i < 3; i++)
             {
-                isMissed = false;
-                if (problem.AsksSeat) Assert.IsTrue(play.Sit(problem.Seat));
-                play.Aim(0.0, -1.0);
-                play.Shoot(0.1);
-                RunUntil(play, () => isMissed);
-                RunUntil(play, () => play.Stage == (problem.AsksSeat ? PlayStage.Seat : PlayStage.Aim));
+                Miss(play);
                 Assert.AreEqual(laid, play.Match.Fingerprint(), "처음과 같은 그림");
+                Assert.AreEqual(seat, play.Match.SeatOf(MatchPlay.Me));
                 Assert.AreEqual(0, play.Match.ScoreOf(MatchPlay.Me));
             }
 
-            if (problem.AsksSeat) play.Sit(problem.Seat);
             Assert.AreEqual(-1.0, play.AimY, 1e-9, "방금 친 선이 남아 있다");
+            play.Pose(problem);
+            Assert.AreEqual(problem.AsksSeat ? PlayStage.Seat : PlayStage.Aim, play.Stage, "다시 들어오면 처음부터다");
+        }
+
+        [Test]
+        public void MoveSeat_BeforeTheShot_KeepsTheAimAndTheBalls()
+        {
+            OneShot problem = s_data.OneShot(Names.First(name => s_data.OneShot(name).AsksSeat));
+            MatchPlay play = Posed(problem);
+            Assert.IsFalse(play.MoveSeat(problem.AnswerSeat), "첫 자리는 앉아서 고른다");
+            Assert.IsTrue(play.Sit(problem.Seat));
+            Miss(play);
+            play.Aim(0.6, 0.8);
+            Assert.IsTrue(play.MoveSeat(problem.AnswerSeat));
+            Assert.AreEqual(PlayStage.Aim, play.Stage);
+            Assert.AreEqual(problem.AnswerSeat, play.Match.SeatOf(MatchPlay.Me));
+            Assert.AreEqual(0.6, play.AimX, 1e-9);
+            Assert.AreEqual(0.8, play.AimY, 1e-9);
+            foreach (int pocket in new[] { problem.AnswerSeat, problem.RivalSeat, -1, play.Setup.Table.PocketCount }) Assert.IsFalse(play.MoveSeat(pocket), pocket.ToString());
+
+            // 옮긴 자리에서 친 것이 풀이로 선다. 구르는 동안과 푼 뒤에는 못 옮긴다.
+            play.Aim(problem.AnswerX, problem.AnswerY);
+            play.Shoot(problem.AnswerPower);
+            Assert.IsFalse(play.MoveSeat(problem.Seat));
+            RunUntil(play, () => play.Stage == PlayStage.Over);
+            Assert.IsTrue(play.IsSolved);
+            Assert.IsFalse(play.MoveSeat(problem.Seat));
+        }
+
+        [Test]
+        public void MissOf_SaysTheReasonOnlyWhenABallWentDown()
+        {
+            const int Directions = 24;
+            var seen = new HashSet<OneShotMiss>();
+            foreach (OneShot problem in s_data.NamesOf(PoolDataKind.OneShots).Select(s_data.OneShot).Concat(FromTheShelf(out _).Take(OneShot.BookCount)))
+            {
+                MatchSetup setup = problem.ToSetup(s_data.Tuning, s_data.Table(problem.Table));
+                var match = new PoolMatch(setup);
+                for (int i = 0; i < Directions; i++)
+                {
+                    double angle = 2.0 * Math.PI * i / Directions;
+                    var shot = Shot.Toward(Math.Cos(angle), Math.Sin(angle), problem.AnswerPower * setup.Tuning.MaxSpeed);
+                    bool isSolved = problem.IsSolvedBy(match, problem.Lay(problem.AnswerSeat, false), shot);
+                    ShotOutcome outcome = match.LastShot;
+                    OneShotMiss miss = problem.MissOf(outcome);
+                    seen.Add(miss);
+                    string where = problem.Number + " / " + i + " / " + miss;
+                    if (isSolved || outcome.OwnPoints + outcome.RivalPoints == 0) Assert.AreEqual(OneShotMiss.None, miss, where);
+                    else Assert.AreNotEqual(OneShotMiss.None, miss, where);
+                    if (miss == OneShotMiss.RivalTook) Assert.Greater(outcome.RivalPoints, 0, where);
+                    if (miss == OneShotMiss.CueLost) Assert.AreNotEqual(CueLoss.None, outcome.CueLoss, where);
+                    if (miss == OneShotMiss.OneLeft) Assert.AreEqual(OneShotKind.Two, problem.Kind, where);
+                }
+            }
+
+            CollectionAssert.AreEquivalent(Enum.GetValues(typeof(OneShotMiss)), seen);
         }
 
         [TestCase("number 1", "")]
@@ -229,6 +281,19 @@ namespace CatGames.CatPool.Tests.Editor
             if (problem.AsksSeat) Assert.IsTrue(play.Sit(problem.AnswerSeat));
             play.Aim(problem.AnswerX, problem.AnswerY);
             play.Shoot(problem.AnswerPower);
+        }
+
+        // 살살 아래로 친다. 못 풀고 다시 겨눌 때까지 간다.
+        private static void Miss(MatchPlay play)
+        {
+            bool isMissed = false;
+            void Hear(PlayMoment moment) => isMissed |= moment.Kind == PlayMomentKind.Unsolved;
+            play.Happened += Hear;
+            play.Aim(0.0, -1.0);
+            play.Shoot(0.1);
+            RunUntil(play, () => isMissed);
+            RunUntil(play, () => play.Stage == PlayStage.Aim);
+            play.Happened -= Hear;
         }
 
         private static void RunUntil(MatchPlay play, Func<bool> isDone)

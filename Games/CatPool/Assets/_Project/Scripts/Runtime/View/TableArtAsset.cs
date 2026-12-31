@@ -1,5 +1,6 @@
 using UnityEngine;
 using CatGames.CatPool.Data;
+using CatGames.CatPool.Progress;
 
 namespace CatGames.CatPool.View
 {
@@ -7,8 +8,10 @@ namespace CatGames.CatPool.View
     public sealed class TableArtAsset : ScriptableObject
     {
         [Header("Table")]
-        [SerializeField] private Sprite _table;
-        [SerializeField] private Sprite _mouseHole;
+        [Tooltip("In the order of ClothChoice.")]
+        [SerializeField] private Sprite[] _tables;
+        [Tooltip("In the order of ClothChoice.")]
+        [SerializeField] private Sprite[] _mouseHoles;
         [SerializeField] private Sprite _lip;
         [SerializeField] private Sprite _mat;
         [Tooltip("The first one is the cue ball.")]
@@ -17,17 +20,20 @@ namespace CatGames.CatPool.View
         [Header("Room")]
         [Tooltip("In the order of NightSky.")]
         [SerializeField] private Sprite[] _skies;
+        [Tooltip("The rainy sky with no rain falling, for reduced motion.")]
+        [SerializeField] private Sprite _stillRain;
         [SerializeField] private Sprite _sill;
         [SerializeField] private Sprite _floor;
-        [SerializeField] private Sprite _chalk;
+        [Tooltip("In the order of ChalkChoice.")]
+        [SerializeField] private Sprite[] _chalks;
         [SerializeField] private Sprite _board;
         [SerializeField] private Sprite _band;
 
         /// <summary>쥐구멍에 마개가 꽂힌 당구대. 피벗이 천의 왼아래다.</summary>
-        public Sprite Table => _table;
+        public Sprite Table(ClothChoice cloth) => _tables[(int)cloth];
 
         /// <summary>마개가 빠진 먼 난간의 한가운데. 피벗이 구멍의 중심이고 당구대 위에 꼭 맞는다.</summary>
-        public Sprite MouseHole => _mouseHole;
+        public Sprite MouseHole(ClothChoice cloth) => _mouseHoles[(int)cloth];
 
         /// <summary>구멍의 앞 테: 고양이가 구멍 속으로 내려가는 동안만 선다. 편의 색을 입힌다.</summary>
         public Sprite Lip => _lip;
@@ -36,7 +42,7 @@ namespace CatGames.CatPool.View
         public Sprite Mat => _mat;
         public Sprite Sill => _sill;
         public Sprite Floor => _floor;
-        public Sprite Chalk => _chalk;
+        public Sprite Chalk(ChalkChoice chalk) => _chalks[(int)chalk];
 
         /// <summary>늘이는 칠판과 세기 띠.</summary>
         public Sprite Board => _board;
@@ -45,6 +51,7 @@ namespace CatGames.CatPool.View
         /// <summary>공의 그림. 0 은 흰 공이고 지름이 1 이다.</summary>
         public Sprite Ball(int ball) => _balls[ball];
 
-        public Sprite Sky(NightSky sky) => _skies[(int)sky];
+        /// <param name="isCalm">움직임을 줄인다: 비 오는 하늘에 빗줄기가 없다.</param>
+        public Sprite Sky(NightSky sky, bool isCalm = false) => isCalm && sky == NightSky.Rain ? _stillRain : _skies[(int)sky];
     }
 }

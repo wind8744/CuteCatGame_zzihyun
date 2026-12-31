@@ -1,6 +1,7 @@
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.View;
 using CatGames.Cats;
 using CatGames.UI.SceneBuilding;
@@ -58,21 +59,31 @@ namespace CatGames.CatPool.Editor
             var asset = PoolDataBuilder.LoadOrCreate<TableArtAsset>(PoolPaths.TableArt);
             SceneFields.Fill(
                 asset,
-                ("_table", PoolArtBuilder.Art("Table", "Table_Plain")),
-                ("_mouseHole", PoolArtBuilder.Art("Table", "Table_MouseHole")),
                 ("_lip", PoolArtBuilder.Art("Table", "Table_Lip")),
                 ("_mat", PoolArtBuilder.Art("Table", "Table_Mat")),
                 ("_sill", PoolArtBuilder.Art("Room", "Room_Sill")),
                 ("_floor", PoolArtBuilder.Art("Room", "Room_Floor")),
-                ("_chalk", PoolArtBuilder.Art("Room", "Room_Chalk")),
+                ("_stillRain", PoolArtBuilder.Art("Sky", "Sky_RainStill")),
                 ("_board", PoolArtBuilder.Art("Room", "Room_Board")),
                 ("_band", PoolArtBuilder.Art("Room", "Room_Band")));
             var art = new SerializedObject(asset);
             string[] balls = { "Cue", "Dots", "Stripes", "Star", "Bone", "Waves", "Checks", "Ring", "Moon", "Heart" };
             Fill(SceneFields.Find(art, "_balls"), balls.Select(name => PoolArtBuilder.Art("Balls", "Ball_" + name)).ToArray());
+
+            // 처음 것 (초록 천, 파란 초크) 의 그림에는 색의 이름이 붙지 않는다
+            string[] cloths = System.Enum.GetNames(typeof(ClothChoice));
+            Fill(SceneFields.Find(art, "_tables"), cloths.Select(name => Cloth("Table_Plain", name)).ToArray());
+            Fill(SceneFields.Find(art, "_mouseHoles"), cloths.Select(name => Cloth("Table_MouseHole", name)).ToArray());
+            string[] chalks = System.Enum.GetNames(typeof(ChalkChoice));
+            Fill(SceneFields.Find(art, "_chalks"), chalks.Select(name => PoolArtBuilder.Art("Room", "Room_Chalk" + (name == nameof(ChalkChoice.Blue) ? string.Empty : name))).ToArray());
             string[] skies = System.Enum.GetNames(typeof(Data.NightSky));
             Fill(SceneFields.Find(art, "_skies"), skies.Select(name => PoolArtBuilder.Art("Sky", "Sky_" + name)).ToArray());
             art.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Object Cloth(string picture, string cloth)
+        {
+            return cloth == nameof(ClothChoice.Green) ? PoolArtBuilder.Art("Table", picture) : PoolArtBuilder.Art("Cloth" + cloth, picture + cloth);
         }
 
         // 앉은 배율은 수염까지의 폭이 가운데 구멍의 자리에 들게, 뛰는 배율은 머리가 앉아 있을 때와 같은 크기로 보이게 정했다
@@ -80,18 +91,21 @@ namespace CatGames.CatPool.Editor
         {
             var looks = new SerializedObject(PoolDataBuilder.LoadOrCreate<CatLooksAsset>(PoolPaths.CatLooks));
             SerializedProperty list = SceneFields.Find(looks, "_looks");
-            list.arraySize = 7;
-            SetHero(list, 0, "Me", "CheeseTabby", "Cheese", Color.white, false);
+            list.arraySize = 9;
+            Color glass = new Color32(0x9C, 0xBC, 0xF5, 0xFF);
+            SetHero(list, 0, CatLooksAsset.Me, "CheeseTabby", "Cheese", Color.white, false);
             Set(list, 1, "Mochi", "Mochi", "Mochi", Mochi, Mochi, 0.00109f, 0.00118f);
             Set(list, 2, "Nabi", "Nabi", "Nabi", Nabi, Nabi, 0.00094f, 0.00112f);
             Set(list, 3, "Kkami", "Kkami", "Kkami", Kkami, Kkami, 0.00136f, 0.00131f);
 
-            // 창에 비친 나: 뒤집히고 푸르다
-            SetHero(list, 4, "Reflection", "CheeseTabby", "Cheese", new Color32(0x9C, 0xBC, 0xF5, 0xFF), true);
+            // 창에 비친 나: 뒤집히고 푸르다. 내 털을 따라온다.
+            SetHero(list, 4, CatLooksAsset.Reflection, "CheeseTabby", "Cheese", glass, true);
+            SetHero(list, 7, CatLooksAsset.NameOf(CatLooksAsset.Reflection, FurChoice.Tuxedo), "Tuxedo", "Tuxedo", glass, true);
+            SetHero(list, 8, CatLooksAsset.NameOf(CatLooksAsset.Reflection, FurChoice.Grey), "GreyTabby", "Grey", glass, true);
 
-            // 내 털의 나머지 둘 (고르는 화면은 꾸미기의 것이다)
-            SetHero(list, 5, "MeTuxedo", "Tuxedo", "Tuxedo", Color.white, false);
-            SetHero(list, 6, "MeGrey", "GreyTabby", "Grey", Color.white, false);
+            // 내 털의 나머지 둘
+            SetHero(list, 5, CatLooksAsset.NameOf(CatLooksAsset.Me, FurChoice.Tuxedo), "Tuxedo", "Tuxedo", Color.white, false);
+            SetHero(list, 6, CatLooksAsset.NameOf(CatLooksAsset.Me, FurChoice.Grey), "GreyTabby", "Grey", Color.white, false);
             looks.ApplyModifiedPropertiesWithoutUndo();
         }
 

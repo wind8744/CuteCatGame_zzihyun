@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.View;
 using TMPro;
 
@@ -13,7 +14,8 @@ namespace CatGames.CatPool.UI
         [SerializeField] private GameTable _table;
         [SerializeField] private TMP_Text _first;
         [SerializeField] private TMP_Text _second;
-        [SerializeField] private RectTransform _chalk;
+        [SerializeField] private Image _chalk;
+        [SerializeField] private TableArtAsset _art;
         [SerializeField] private GameObject _credits;
         [SerializeField] private Button _done;
 
@@ -29,6 +31,7 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(true);
             _credits.SetActive(false);
+            _chalk.sprite = _art.Chalk(WornLooks.Now().Chalk);
             Write();
         }
 
@@ -64,7 +67,7 @@ namespace CatGames.CatPool.UI
             if (time <= from || time >= to || shown == 0) return;
             TMP_CharacterInfo last = text.textInfo.characterInfo[shown - 1];
             _chalk.gameObject.SetActive(true);
-            _chalk.position = text.transform.TransformPoint(new Vector3(last.xAdvance, last.baseLine, 0f));
+            _chalk.rectTransform.position = text.transform.TransformPoint(new Vector3(last.xAdvance, last.baseLine, 0f));
         }
     }
 }

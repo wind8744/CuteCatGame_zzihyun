@@ -39,12 +39,12 @@ namespace CatGames.CatPool.View
         private readonly float[] _presses;
 
         /// <param name="sitter">내 고양이의 앉은 그림. 고를 수 있는 구멍마다 작게 앉혀 본다.</param>
-        public TableView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, PoolTable table, SeatedCat sitter, CatLooksAsset.Look look)
+        public TableView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, PoolTable table, SeatedCat sitter, CatLooksAsset.Look look)
         {
             _table = table;
             _pushes = new Vector2[table.PocketCount];
             _presses = new float[table.PocketCount];
-            pen.Add("Table", art.Table, ViewOrder.Table, Color.white);
+            pen.Add("Table", style.Table, ViewOrder.Table, Color.white);
             _glows = pen.AddMany("Glow", shapes.Glow, ViewOrder.HoleGlow, PoolPalette.Lamp, table.PocketCount);
             _holes = pen.AddMany("Hole", shapes.Disc, ViewOrder.Hole, PoolPalette.Hole, table.PocketCount);
             _rims = pen.AddMany("HoleRim", shapes.Ring, ViewOrder.HoleRim, PoolPalette.Lamp, table.PocketCount);
@@ -66,7 +66,7 @@ namespace CatGames.CatPool.View
                 SpritePen.Put(_rims[i], place, across * RimSize);
                 SpritePen.Show(_holes[i], true);
                 _presses[i] = 1f;
-                if (hole.FacesY) SpritePen.Put(pen.Add("MouseHole", art.MouseHole, ViewOrder.TablePatch, Color.white), place);
+                if (hole.FacesY) SpritePen.Put(pen.Add("MouseHole", style.MouseHole, ViewOrder.TablePatch, Color.white), place);
                 SpritePen.Show(_rims[i], true);
             }
         }

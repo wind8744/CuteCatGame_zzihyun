@@ -4,7 +4,7 @@ using TMPro;
 
 namespace CatGames.CatPool.UI
 {
-    /// <summary>목록의 한 칸: 문제의 번호와, 풀었으면 초크 발자국. 아직 안 열린 것은 흐리고 눌리지 않는다.</summary>
+    /// <summary>목록의 한 칸: 문제의 번호와, 풀었으면 초크 발자국. 아직 안 열린 것은 흐리다. 그래도 눌린다: 언제 열리는지 말해야 한다.</summary>
     public sealed class ShelfCell : MonoBehaviour
     {
         private const float ClosedAlpha = 0.35f;
@@ -15,10 +15,11 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _number;
 
         public Button Button => _button;
+        public bool IsOpen { get; private set; }
 
         public void Mark(bool isOpen, bool isSolved)
         {
-            _button.interactable = isOpen;
+            IsOpen = isOpen;
             _print.enabled = isSolved;
             _number.alpha = isOpen ? 1f : ClosedAlpha;
             Color plate = _plate.color;

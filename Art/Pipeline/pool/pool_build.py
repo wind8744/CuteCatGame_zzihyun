@@ -243,6 +243,21 @@ def dust(size=96):
     return done(im, size)
 
 
+def lock(size=96):
+    """아직 못 얻었다: 자물쇠."""
+    im, d = canvas(size)
+    for color, grow in ((INK, 7), (WHITE, 0)):
+        g = grow * SMOOTH
+        w = 12 * SMOOTH + g * 2
+        left, top, right, bottom = 27 * SMOOTH, 14 * SMOOTH, 69 * SMOOTH, 56 * SMOOTH
+        d.arc((left - g, top - g, right + g, bottom + g), 180, 360, color, w)
+        for x in (left - g, right + g - w):
+            d.rectangle((x, 34 * SMOOTH, x + w, 52 * SMOOTH), color)
+        d.rounded_rectangle((17 * SMOOTH - g, 45 * SMOOTH - g, 79 * SMOOTH + g, 83 * SMOOTH + g), 8 * SMOOTH + g, color)
+    d.ellipse((42 * SMOOTH, 57 * SMOOTH, 54 * SMOOTH, 69 * SMOOTH), INK)
+    return done(im, size)
+
+
 def shape(name, size, draw, border=0):
     """표시의 도형. ppu 가 크기와 같아서 지름이나 변이 1 이다."""
     return {"name": name, "group": "Shapes", "pivot": [0.5, 0.5], "ppu": size, "border": border if isinstance(border, list) else [border] * 4, "draw": draw}
@@ -269,6 +284,7 @@ SPRITES = [
     shape("SPR_Shape_Cross", 128, cross),
     shape("SPR_Shape_ChalkRing", 256, chalk_ring),
     shape("SPR_Shape_Dust", 96, dust),
+    shape("SPR_Shape_Lock", 96, lock),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
 ] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES
 

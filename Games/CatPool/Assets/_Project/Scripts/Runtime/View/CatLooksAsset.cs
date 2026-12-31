@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CatGames.CatPool.Progress;
 using CatGames.Cats;
 
 namespace CatGames.CatPool.View
@@ -9,12 +10,21 @@ namespace CatGames.CatPool.View
     /// </summary>
     public sealed class CatLooksAsset : ScriptableObject
     {
-        [Tooltip("The first one is the player.")]
+        /// <summary>나와 창에 비친 나의 이름. 치즈 말고는 뒤에 털의 이름이 붙는다.</summary>
+        public const string Me = "Me";
+        public const string Reflection = "Reflection";
+
         [SerializeField] private Look[] _looks;
 
-        public Look Mine => _looks[0];
+        /// <summary>그 털의 나.</summary>
+        public Look Mine(FurChoice fur) => Find(NameOf(Me, fur));
 
-        /// <summary>상대의 이름으로 찾는다. 없으면 예외다.</summary>
+        /// <summary>상대의 모습. 창에 비친 나는 내 털을 따라온다.</summary>
+        public Look Find(string cat, FurChoice mine) => Find(cat == Reflection ? NameOf(cat, mine) : cat);
+
+        public static string NameOf(string cat, FurChoice fur) => fur == FurChoice.Cheese ? cat : cat + fur;
+
+        /// <summary>이름으로 찾는다. 없으면 예외다.</summary>
         public Look Find(string cat)
         {
             foreach (Look look in _looks)

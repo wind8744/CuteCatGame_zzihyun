@@ -21,11 +21,17 @@ LINE = 0.0045
 WOOD = rgb("b27a58")
 WOOD_LIGHT = rgb("cc9670")
 LEATHER = rgb("59423f")
-CLOTH = rgb("7fb09f")
-SHADE = rgb("6c9e8d")
-NOSE = rgb("5b8d7c")
 CORK = rgb("e3b884")
 CREAM = rgb("f7ecd2")
+
+# 천의 색 넷 (허브 §10.3): 천, 쿠션의 밑, 쿠션의 코. 천의 색은 게임의 PoolPalette.ClothOf 와 같아야 한다 (시험이 본다).
+# 두 편의 호와 조준선이 초록에서보다 덜 읽히지 않는 색만 쓴다 (ClothContrastTests).
+GREEN = (rgb("7fb09f"), rgb("6c9e8d"), rgb("5b8d7c"))
+CLOTHS = {
+    "Navy": (rgb("313e66"), rgb("28345a"), rgb("202a4c")),
+    "Brick": (rgb("8f4d40"), rgb("7d4137"), rgb("6b362e")),
+    "DawnViolet": (rgb("b8a4cc"), rgb("a591bb"), rgb("917da9")),
+}
 
 # 난간에 닿은 공이 빠지는 끝자리: 구멍에서 난간을 따라 잰 거리
 CORNER_END = CORNER + math.sqrt(CORNER_MOUTH ** 2 - (BALL - CORNER) ** 2)
@@ -33,7 +39,8 @@ SIDE_END = math.sqrt(SIDE_MOUTH ** 2 - BALL ** 2)
 JAW = 0.02
 
 
-def table(is_open):
+def table(is_open, colors=GREEN):
+    cloth, shade, nose = colors
     pen = Pen(round((WIDTH + 2 * EDGE) * PPU), round((LENGTH + 2 * EDGE) * PPU), PPU, -EDGE, -EDGE)
     pen.inked(WOOD, LINE * 1.3, rounded(-RAIL, -RAIL, WIDTH + RAIL, LENGTH + RAIL, 0.06))
     inner = 0.052
@@ -49,10 +56,10 @@ def table(is_open):
     # 쿠션이 없는 데까지 천이 이어진다
     c = CUSHION
     pen.flat(INK, rounded(-c - LINE, -c - LINE, WIDTH + c + LINE, LENGTH + c + LINE, 0.02))
-    pen.flat(SHADE, rounded(-c, -c, WIDTH + c, LENGTH + c, 0.018))
-    pen.flat(CLOTH, [(0, 0), (WIDTH, 0), (WIDTH, LENGTH), (0, LENGTH)])
+    pen.flat(shade, rounded(-c, -c, WIDTH + c, LENGTH + c, 0.018))
+    pen.flat(cloth, [(0, 0), (WIDTH, 0), (WIDTH, LENGTH), (0, LENGTH)])
     for shape in cushions(is_open):
-        pen.inked(NOSE, LINE, shape)
+        pen.inked(nose, LINE, shape)
 
     # 난간의 점
     for x, y in [(k / 4, end) for k in (1, 2, 3) for end in (-0.057, LENGTH + 0.057)] + [(end, LENGTH * k / 8) for k in (1, 2, 3, 5, 6, 7) for end in (-0.057, WIDTH + 0.057)]:
@@ -86,9 +93,9 @@ def plug(pen):
         pen.flat(rgb("bd8c5a"), circle(0.5 + x, LENGTH + y, 0.0038, 0.0026))
 
 
-def mouse_hole():
+def mouse_hole(colors=GREEN):
     """마개가 빠진 먼 난간의 한가운데. 보통 대의 그림 위에 꼭 맞게 얹는다."""
-    whole = table(True)
+    whole = table(True, colors)
     left, right = round((0.5 - 0.13 + EDGE) * PPU), round((0.5 + 0.13 + EDGE) * PPU)
     return whole.crop((left, 0, right, round((EDGE + 0.01) * PPU)))
 
@@ -120,11 +127,24 @@ def mat():
     return pen.done()
 
 
+PLAIN_PIVOT = [EDGE / (WIDTH + 2 * EDGE), EDGE / (LENGTH + 2 * EDGE)]
+HOLE_PIVOT = [0.5, 0.01 / (EDGE + 0.01)]
+
+
+def dressed(name, colors):
+    """다른 천의 당구대. 한 장이 아틀라스 한 쪽이라 천마다 묶음이 따로다."""
+    group = "Cloth" + name
+    return [
+        {"name": "SPR_Table_Plain" + name, "group": group, "pivot": PLAIN_PIVOT, "ppu": PPU, "draw": lambda: table(False, colors)},
+        {"name": "SPR_Table_MouseHole" + name, "group": group, "pivot": HOLE_PIVOT, "ppu": PPU, "draw": lambda: mouse_hole(colors)},
+    ]
+
+
 SPRITES = [
-    {"name": "SPR_Table_Plain", "group": "Table", "pivot": [EDGE / (WIDTH + 2 * EDGE), EDGE / (LENGTH + 2 * EDGE)], "ppu": PPU, "draw": lambda: table(False)},
-    {"name": "SPR_Table_MouseHole", "group": "Table", "pivot": [0.5, 0.01 / (EDGE + 0.01)], "ppu": PPU, "draw": mouse_hole},
+    {"name": "SPR_Table_Plain", "group": "Table", "pivot": PLAIN_PIVOT, "ppu": PPU, "draw": lambda: table(False)},
+    {"name": "SPR_Table_MouseHole", "group": "Table", "pivot": HOLE_PIVOT, "ppu": PPU, "draw": mouse_hole},
     {"name": "SPR_Table_Lip", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lip},
     {"name": "SPR_Table_Collar", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lambda: collar(0.052)},
     {"name": "SPR_Table_CollarWide", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": lambda: collar(0.077)},
     {"name": "SPR_Table_Mat", "group": "Table", "pivot": [0.5, 0.5], "ppu": PPU, "draw": mat},
-]
+] + [sprite for name, colors in CLOTHS.items() for sprite in dressed(name, colors)]

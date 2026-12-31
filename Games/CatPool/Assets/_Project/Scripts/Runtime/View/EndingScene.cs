@@ -30,12 +30,12 @@ namespace CatGames.CatPool.View
         private readonly float _sill;
 
         /// <param name="prints">6시 판에서 내가 남긴 발자국.</param>
-        public EndingScene(PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, NightAsset night, PoolTable table, IReadOnlyList<Footprint> prints)
-            : base(shapes, art, table, NightSky.Dawn, new[] { EndingBeats.Light, EndingBeats.First, EndingBeats.FirstDone, EndingBeats.Second, EndingBeats.SecondDone, EndingBeats.Sun, EndingBeats.SunDone, EndingBeats.End })
+        public EndingScene(PoolShapesAsset shapes, TableStyle style, NightAsset night, PoolTable table, IReadOnlyList<Footprint> prints)
+            : base(shapes, style, table, NightSky.Dawn, new[] { EndingBeats.Light, EndingBeats.First, EndingBeats.FirstDone, EndingBeats.Second, EndingBeats.SecondDone, EndingBeats.Sun, EndingBeats.SunDone, EndingBeats.End })
         {
             const float SpriteTurn = -90f;
             _sill = RoomView.SillTop((float)table.Length);
-            Color chalk = PoolPalette.ChalkOf(MatchPlay.Me);
+            Color chalk = style.ChalkOf(MatchPlay.Me);
             chalk.a = PrintView.Loud;
             foreach (Footprint print in prints)
             {
@@ -45,10 +45,10 @@ namespace CatGames.CatPool.View
             }
 
             // 나와 밤마다 온 셋. 창 속 고양이는 없다: 창에 비친 나다.
-            var mine = new List<CatLooksAsset.Look> { looks.Mine };
+            var mine = new List<CatLooksAsset.Look> { style.Mine };
             foreach (RivalAsset rival in night.Rivals)
             {
-                CatLooksAsset.Look look = looks.Find(rival.ToRival().Cat);
+                CatLooksAsset.Look look = style.Find(rival.ToRival().Cat);
                 if (mine.Count < Cats && !mine.Contains(look)) mine.Add(look);
             }
 
@@ -67,7 +67,7 @@ namespace CatGames.CatPool.View
             SpriteMask cloth = Pen.AddMask("Cloth", shapes.Square, ViewOrder.Sun);
             SpritePen.Cover(cloth, new Rect(0f, 0f, (float)table.Width, (float)table.Length));
             foreach (SpriteRenderer beam in _beams) beam.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
-            _board = Room.AddPanel("Board", art.Board, ViewOrder.Panel, Color.white);
+            _board = Room.AddPanel("Board", style.Art.Board, ViewOrder.Panel, Color.white);
         }
 
         /// <summary>천에 남은 발자국 하나의 이름 (시험이 센다).</summary>

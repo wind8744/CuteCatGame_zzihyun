@@ -3,17 +3,33 @@ using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.Core;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
+using TMPro;
 
 namespace CatGames.CatPool.UI
 {
-    /// <summary>Title 씬의 진입점. 시작 단추가 Game 을 연다.</summary>
+    /// <summary>
+    /// Title 씬의 진입점. 시작 단추가 Game 을 열고, 하던 판이 있으면 그 단추가 그렇다고 말한다 (Game 이 그 판부터 연다). 꾸미기와 설정은 여기서만 들어간다:
+    /// 판이 열려 있지 않으니 바꾼 것이 다음에 여는 판부터 통째로 먹는다.
+    /// </summary>
     public sealed class TitleScreen : MonoBehaviour
     {
+        [SerializeField] private GameObject _home;
+        [SerializeField] private TitleRoom _room;
         [SerializeField] private Button _start;
+        [SerializeField] private GameObject _startText;
+        [SerializeField] private GameObject _resumeText;
+        [SerializeField] private TMP_Text _going;
+        [SerializeField] private Button _openLooks;
+        [SerializeField] private Button _openSettings;
         [SerializeField] private SaveNotice _notice;
+        [SerializeField] private LooksPanel _looks;
+        [SerializeField] private SettingsPanel _settings;
+        [SerializeField] private CreditsPages _credits;
 
         private ISceneFlow _sceneFlow;
 
@@ -23,21 +39,18 @@ namespace CatGames.CatPool.UI
             GameServices.EnsureLanguage();
             GameAudio.EnsureStarted();
             _sceneFlow = Services.Get<ISceneFlow>();
+            _start.onClick.AddListener(OnStartClicked);
+            _openLooks.onClick.AddListener(() => Open(_looks.Open));
+            _openSettings.onClick.AddListener(() => Open(_settings.Open));
+            _looks.Left += ShowHome;
+            _settings.Left += ShowHome;
+            _settings.CreditsAsked += () => Open(_credits.Open);
+            _credits.Left += () => Open(_settings.Open);
         }
 
         private void Start()
         {
-            _notice.Refresh();
-        }
-
-        private void OnEnable()
-        {
-            _start.onClick.AddListener(OnStartClicked);
-        }
-
-        private void OnDisable()
-        {
-            _start.onClick.RemoveListener(OnStartClicked);
+            ShowHome();
         }
 
         // iOS 는 뒤로 물러난 앱을 알리지 않고 끝낸다. 물러날 때 저장한다.
@@ -45,6 +58,27 @@ namespace CatGames.CatPool.UI
         {
             if (isPaused) Services.Get<SaveSystem>().Save();
             else _notice.Refresh();
+        }
+
+        private void Open(Action panel)
+        {
+            _home.SetActive(false);
+            _looks.Close();
+            _settings.Close();
+            _credits.Close();
+            panel();
+        }
+
+        private void ShowHome()
+        {
+            Open(() => _home.SetActive(true));
+            _room.Refresh();
+            _notice.Refresh();
+            var match = Services.Get<MatchBook>();
+            _startText.SetActive(!match.IsUnfinished);
+            _resumeText.SetActive(match.IsUnfinished);
+            _going.gameObject.SetActive(match.IsUnfinished);
+            if (match.IsUnfinished) _going.text = string.Format(GameText.Find(GameText.TitleGoing), match.Hour, match.State.Scores[MatchPlay.Me], match.State.Scores[MatchPlay.Rival]);
         }
 
         private async void OnStartClicked()

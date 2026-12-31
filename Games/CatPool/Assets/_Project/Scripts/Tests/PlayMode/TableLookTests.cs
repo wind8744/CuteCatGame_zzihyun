@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
 using CatGames.Cats;
@@ -63,7 +64,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenMatch(3);
             PoolTable table = Play.Setup.Table;
             var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
-            foreach (string cat in new[] { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey" })
+            foreach (string cat in new[] { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey", "ReflectionTuxedo", "ReflectionGrey" })
             {
                 CatLooksAsset.Look look = looks.Find(cat);
                 float width = look.Calm.Half * 2f * look.SeatScale;
@@ -151,7 +152,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenMatch(9);
             var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
             var pen = new SpritePen(null, shapes.Material, "PrintTest");
-            var prints = new PrintView(pen, shapes, Play.Setup.Table);
+            var prints = new PrintView(pen, shapes, StyleOf(default), Play.Setup.Table);
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 prints.Begin(side);
@@ -166,8 +167,20 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual(PrintView.Quiet, Shown(pen).Max(x => x.color.a), 0.01f);
             prints.Draw(false, 1f);
             Assert.AreEqual(PrintView.Loud, Shown(pen).Max(x => x.color.a), 0.01f);
-            Assert.AreNotEqual(PoolPalette.ChalkOf(0), PoolPalette.ChalkOf(1));
             UnityEngine.Object.Destroy(pen.Root.gameObject);
+        }
+
+        [Test]
+        public void Chalks_WhateverIChoose_AreNeverTheSameOnBothSides([Values] ChalkChoice chalk)
+        {
+            TableStyle style = StyleOf(new WornLooks(FurChoice.Cheese, chalk, ClothChoice.Green));
+            Assert.AreEqual(PoolPalette.ChalkOf(chalk), style.ChalkOf(MatchPlay.Me));
+            Assert.AreNotEqual(style.ChalkOf(MatchPlay.Me), style.ChalkOf(MatchPlay.Rival));
+        }
+
+        private static TableStyle StyleOf(WornLooks worn)
+        {
+            return new TableStyle(AssetDatabase.LoadAssetAtPath<TableArtAsset>("Assets/_Project/Data/SO_TableArt_Main.asset"), AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset"), worn, false);
         }
 
         private static SpriteRenderer[] Shown(SpritePen pen) => pen.Root.GetComponentsInChildren<SpriteRenderer>().Where(x => x.enabled).ToArray();

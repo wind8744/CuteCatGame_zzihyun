@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using CatGames.CatPool.Progress;
 
 namespace CatGames.CatPool.View
 {
@@ -30,11 +32,31 @@ namespace CatGames.CatPool.View
 
         public static Color Of(int side) => side == 0 ? Mine : Theirs;
 
-        /// <summary>그 편의 초크: 발자국과 가루. 표시보다 옅다.</summary>
-        public static Color ChalkOf(int side)
+        /// <summary>초크의 가루와 발자국. 초크 그림의 바른 면보다 옅다: 천 위에서 보여야 한다.</summary>
+        public static Color ChalkOf(ChalkChoice chalk)
         {
-            const float Paleness = 0.2f;
-            return Color.Lerp(Of(side), Chalk, Paleness);
+            switch (chalk)
+            {
+                case ChalkChoice.Blue: return new Color32(0xA0, 0xDB, 0xFA, 0xFF);
+                case ChalkChoice.Pink: return new Color32(0xFF, 0xAE, 0xCC, 0xFF);
+                case ChalkChoice.Orange: return new Color32(0xFF, 0xB9, 0x72, 0xFF);
+                case ChalkChoice.Yellow: return new Color32(0xFF, 0xE2, 0x7D, 0xFF);
+                case ChalkChoice.White: return Chalk;
+                default: throw new ArgumentOutOfRangeException(nameof(chalk), chalk, "없는 초크다");
+            }
+        }
+
+        /// <summary>천의 색. 당구대 그림의 천과 같다 (PoolArtTests 가 본다).</summary>
+        public static Color ClothOf(ClothChoice cloth)
+        {
+            switch (cloth)
+            {
+                case ClothChoice.Green: return new Color32(0x7F, 0xB0, 0x9F, 0xFF);
+                case ClothChoice.Navy: return new Color32(0x31, 0x3E, 0x66, 0xFF);
+                case ClothChoice.Brick: return new Color32(0x8F, 0x4D, 0x40, 0xFF);
+                case ClothChoice.DawnViolet: return new Color32(0xB8, 0xA4, 0xCC, 0xFF);
+                default: throw new ArgumentOutOfRangeException(nameof(cloth), cloth, "없는 천이다");
+            }
         }
     }
 }

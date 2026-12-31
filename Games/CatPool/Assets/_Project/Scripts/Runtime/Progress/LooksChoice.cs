@@ -5,7 +5,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatPool.Progress
 {
     /// <summary>
-    /// 저장 섹션 `looks`: 고른 털과 초크 색, 천 색 (허브 §10.3, §17). 얻은 것은 적지 않는다: 다른 섹션에서 셈한다. 고르는 화면은 S7 이 얹는다.
+    /// 저장 섹션 `looks`: 고른 털과 초크 색, 천 색 (허브 §10.3, §17). 얻은 것은 적지 않는다: 다른 섹션에서 셈한다. 보일 것은 WornLooks 가 고른다.
     /// 저장은 부르는 쪽이 한다.
     /// </summary>
     public sealed class LooksChoice : ISaveable

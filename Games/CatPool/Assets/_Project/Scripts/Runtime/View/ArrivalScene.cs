@@ -34,8 +34,8 @@ namespace CatGames.CatPool.View
         private readonly float _hopSeconds;
         private Vector2 _stepped;
 
-        public ArrivalScene(PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, PoolTable table, OneShot first, PoolTuning tuning, NightSky sky, float hopSeconds)
-            : base(shapes, art, table, sky, new[] { End })
+        public ArrivalScene(PoolShapesAsset shapes, TableStyle style, PoolTable table, OneShot first, PoolTuning tuning, NightSky sky, float hopSeconds)
+            : base(shapes, style, table, sky, new[] { End })
         {
             const float Aside = 0.72f;
             const float Down = 0.7f;
@@ -46,14 +46,14 @@ namespace CatGames.CatPool.View
             _seats = new[] { first.Seat, first.RivalSeat };
             ref readonly Pocket hole = ref table.PocketAt(first.Seat);
             _home = new Vector2((float)hole.X, (float)hole.Y);
-            _runner = new RunnerCat(Pen, looks.Mine, "Runner");
+            _runner = new RunnerCat(Pen, style.Mine, "Runner");
             _runner.IsOutside = true;
-            _prints = new PrintView(Pen, shapes, table);
-            var both = new[] { looks.Mine, looks.Find(first.Cat) };
+            _prints = new PrintView(Pen, shapes, style, table);
+            var both = new[] { style.Mine, style.Find(first.Cat) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _pens[side] = new SpritePen(Pen.Root, shapes.Material, "Seat" + side);
-                _cats[side] = new SeatedCat(_pens[side], shapes, art, table, both[side], side);
+                _cats[side] = new SeatedCat(_pens[side], shapes, style.Art, table, both[side], side);
                 _pens[side].Root.gameObject.SetActive(false);
             }
 
@@ -68,7 +68,7 @@ namespace CatGames.CatPool.View
                 var place = new Vector2((float)laid.Xs[ball], (float)laid.Ys[ball]);
                 float across = (float)tuning.BallRadius * 2f;
                 SpritePen.Put(Pen.Add("Shadow" + ball, shapes.Disc, ViewOrder.BallShadow, shadow), place + BallsView.ShadowOffset, across);
-                SpritePen.Put(Pen.Add("Ball" + ball, art.Ball(ball), ViewOrder.Ball, Color.white), place, across);
+                SpritePen.Put(Pen.Add("Ball" + ball, style.Art.Ball(ball), ViewOrder.Ball, Color.white), place, across);
             }
         }
 

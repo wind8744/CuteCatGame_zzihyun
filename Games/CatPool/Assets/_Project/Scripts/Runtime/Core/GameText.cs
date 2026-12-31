@@ -1,4 +1,5 @@
 using UnityEngine.Localization.Settings;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.Core
@@ -15,9 +16,39 @@ namespace CatGames.CatPool.Core
         /// <summary>글꼴 표의 키.</summary>
         public const string FontKey = "font.ui";
 
+        /// <summary>두 언어의 코드.</summary>
+        public const string Korean = "ko";
+        public const string English = "en";
+
         public const string TitleName = "title.name";
         public const string TitleStart = "title.start";
-        public const string GameBack = "game.back";
+
+        /// <summary>하던 판. {0} 이 시각, {1} 과 {2} 가 나와 상대의 점수다.</summary>
+        public const string TitleGoing = "title.going";
+
+        /// <summary>꾸미기 (허브 §10.3). 고를 것의 이름은 NameOf 로 찾는다. 얻는 법의 {0} 은 시각이나 풀어야 할 수, {1} 은 지금까지 푼 수다.</summary>
+        public const string LooksPrefix = "looks.";
+        public const string LooksTitle = LooksPrefix + "title";
+        public const string LooksFur = LooksPrefix + "fur";
+        public const string LooksChalk = LooksPrefix + "chalk";
+        public const string LooksCloth = LooksPrefix + "cloth";
+        public const string LooksByHour = LooksPrefix + "by-hour";
+        public const string LooksByEnding = LooksPrefix + "by-ending";
+        public const string LooksByShots = LooksPrefix + "by-shots";
+
+        /// <summary>설정 (허브 §16).</summary>
+        public const string SettingsPrefix = "settings.";
+        public const string SettingsTitle = SettingsPrefix + "title";
+        public const string SettingsLanguage = SettingsPrefix + "language";
+        public const string SettingsMusic = SettingsPrefix + "music";
+        public const string SettingsEffects = SettingsPrefix + "effects";
+        public const string SettingsVibration = SettingsPrefix + "vibration";
+        public const string SettingsCalm = SettingsPrefix + "calm";
+        public const string SettingsLeftHand = SettingsPrefix + "left-hand";
+        public const string SettingsFineAim = SettingsPrefix + "fine-aim";
+        public const string SettingsAlwaysFast = SettingsPrefix + "always-fast";
+        public const string SettingsCredits = SettingsPrefix + "credits";
+        public const string CreditsTitle = "credits.title";
         public const string GameWon = "game.won";
         public const string GameLost = "game.lost";
 
@@ -51,11 +82,34 @@ namespace CatGames.CatPool.Core
         public const string LessonSkip = LessonPrefix + "skip";
         public const string LessonMouseHole = LessonPrefix + "mouse-hole";
 
+        /// <summary>색 공이 떨어졌는데 못 푼 까닭 (OneShotMiss). 다음 샷까지 칠판에 있다.</summary>
+        public const string MissPrefix = "miss.";
+        public const string MissCue = MissPrefix + "cue";
+        public const string MissRival = MissPrefix + "rival";
+        public const string MissOne = MissPrefix + "one";
+
+        /// <summary>못 푼 뒤 자리가 그대로라는 말과, 힌트가 처음 나올 때의 말.</summary>
+        public const string LessonSeatStays = LessonPrefix + "seat-stays";
+        public const string HintSeat = "hint.seat";
+        public const string HintMore = "hint.more";
+        public const string HintAim = "hint.aim";
+
         /// <summary>한 수의 목록과 달력 (허브 §9). 묶음의 이름은 KindOf 로 찾는다.</summary>
         public const string ShelfPrefix = "shelf.";
-        public const string ShelfOpen = ShelfPrefix + "open";
         public const string ShelfTitle = ShelfPrefix + "title";
         public const string ShelfToday = ShelfPrefix + "today";
+
+        /// <summary>오늘 것을 풀었을 때 이름의 자리에 서는 글과, 오늘 것이 열린 날. {0} 이 그 날짜 (DateTime) 다.</summary>
+        public const string ShelfTodaySolved = ShelfPrefix + "today-solved";
+        public const string ShelfOpened = ShelfPrefix + "opened";
+        public const string ShelfAgain = ShelfPrefix + "again";
+
+        /// <summary>안 열린 문제를 눌렀다. {0} 이 열리는 시각, {1} 이 지금 시각이다.</summary>
+        public const string ShelfClosed = ShelfPrefix + "closed";
+
+        /// <summary>한 수를 푼 뒤의 단추.</summary>
+        public const string ShelfNext = ShelfPrefix + "next";
+        public const string ShelfList = ShelfPrefix + "list";
 
         /// <summary>아직 안 열린 묶음. {0} 이 열리는 시각이다.</summary>
         public const string ShelfLocked = ShelfPrefix + "locked";
@@ -138,6 +192,12 @@ namespace CatGames.CatPool.Core
 
         /// <summary>한 수가 묻는 것의 이름.</summary>
         public static string KindOf(OneShotKind kind) => ShelfPrefix + "kind-" + (int)kind;
+
+        public static string NameOf(FurChoice fur) => LooksFur + "-" + (int)fur;
+
+        public static string NameOf(ChalkChoice chalk) => LooksChalk + "-" + (int)chalk;
+
+        public static string NameOf(ClothChoice cloth) => LooksCloth + "-" + (int)cloth;
 
         public static string CatOf(string cat) => CatPrefix + cat.ToLowerInvariant();
 

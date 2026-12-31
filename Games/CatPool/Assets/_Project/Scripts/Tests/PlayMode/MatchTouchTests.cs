@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -40,7 +42,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
 
             PoolMatch match = Play.Match;
-            Assert.AreEqual(match.Setup.Rack.Target, match.ScoreOf(match.Winner));
+            // 마지막 샷이 둘을 얻으면 (바로 넣고 앞발도) 다섯을 넘어 끝난다
+            Assert.GreaterOrEqual(match.ScoreOf(match.Winner), match.Setup.Rack.Target);
+            Assert.Less(match.ScoreOf(1 - match.Winner), match.Setup.Rack.Target);
             Assert.AreEqual(match.ScoreOf(0), Play.ScoreOf(0), "보이는 점수가 규칙의 점수와 다르다");
             Assert.AreEqual(match.ScoreOf(1), Play.ScoreOf(1));
             Assert.AreEqual(shots, Services.Get<ShotLog>().Notes.Count, "샷의 기록이 빠졌다");
@@ -294,6 +298,27 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < 10; i++) yield return null;
             allocations.IsOn = false;
             Assert.GreaterOrEqual(allocations.Count, 8, allocations.Report);
+        }
+
+        [UnityTest]
+        public IEnumerator FrameAllocations_WhileAnotherThreadAllocates_CountsOnlyOurs()
+        {
+            // 상대는 다른 스레드에서 생각하며 할당한다. 그것이 우리 프레임의 것으로 새면 위의 0 이 가끔 깨진다.
+            const int Frames = 3000;
+            var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
+            bool isOver = false;
+            object kept = null;
+            var thought = Task.Run(() =>
+            {
+                while (!Volatile.Read(ref isOver)) kept = new object();
+            });
+            allocations.IsOn = true;
+            for (int i = 0; i < Frames; i++) yield return null;
+            allocations.IsOn = false;
+            Volatile.Write(ref isOver, true);
+            thought.Wait();
+            Assert.IsNotNull(kept);
+            Assert.AreEqual(0, allocations.Count, allocations.Report);
         }
 
         [UnityTest]

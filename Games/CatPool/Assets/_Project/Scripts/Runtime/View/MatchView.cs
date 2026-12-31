@@ -14,6 +14,7 @@ namespace CatGames.CatPool.View
         private const float HeldAlpha = 0.8f;
 
         private readonly PoolFeelAsset _feel;
+        private readonly TableStyle _style;
         private readonly MatchSetup _setup;
         private readonly GameObject _root;
         private readonly TableView _table;
@@ -42,10 +43,12 @@ namespace CatGames.CatPool.View
         private bool _isHard;
         private float _shake = 1f;
 
-        public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset looks, string rival, NightSky sky, OneShot problem = null)
+        internal MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, TableStyle style, string rival, NightSky sky, OneShot problem = null)
         {
             _setup = setup;
             _feel = feel;
+            _style = style;
+            TableArtAsset art = style.Art;
             _root = new GameObject(nameof(MatchView));
 
             // 흔들리는 것은 당구대뿐이다. 칠판과 띠, 방은 가만히 있다.
@@ -53,8 +56,8 @@ namespace CatGames.CatPool.View
             var pen = new SpritePen(_root.transform, shapes.Material, "Table");
             var panel = new SpritePen(_root.transform, shapes.Material, "Panel");
             _tablePen = pen;
-            _prints = new PrintView(pen, shapes, setup.Table);
-            var both = new[] { looks.Mine, looks.Find(rival) };
+            _prints = new PrintView(pen, shapes, style, setup.Table);
+            var both = new[] { style.Mine, style.Find(rival) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _cats[side] = new SeatedCat(pen, shapes, art, setup.Table, both[side], side);
@@ -62,15 +65,15 @@ namespace CatGames.CatPool.View
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
             }
 
-            _table = new TableView(pen, shapes, art, setup.Table, _cats[MatchPlay.Me], both[MatchPlay.Me]);
-            _room = new RoomView(room, art, sky, (float)setup.Table.Width, (float)setup.Table.Length);
-            _naps = new NapView(pen, art, looks, setup.Table, rival);
+            _table = new TableView(pen, shapes, style, setup.Table, _cats[MatchPlay.Me], both[MatchPlay.Me]);
+            _room = new RoomView(room, style, sky, (float)setup.Table.Width, (float)setup.Table.Length);
+            _naps = new NapView(pen, style, setup.Table, rival);
             _gaze = new GazeView(setup);
             _choices = new PawArc[setup.Table.PocketCount];
             for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, setup.Table, "Choice" + i);
             _balls = new BallsView(pen, shapes, art, setup);
             _aim = new AimView(pen, shapes, setup, both[MatchPlay.Me], both[MatchPlay.Rival]);
-            _band = new BandView(panel, shapes, art, both[MatchPlay.Me]);
+            _band = new BandView(panel, shapes, style);
             _board = new BoardView(panel, shapes, art, _cats, both, problem?.ColourCount ?? setup.Rack.Target, problem == null ? setup.Rack.Target : 0);
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
@@ -194,7 +197,7 @@ namespace CatGames.CatPool.View
             _isHard = strength >= Hardest;
             _cueCats[side].Strike(play, cue);
             _sparks.Star(cue, strength);
-            _sparks.Puff(cue, new Vector2((float)play.AimX, (float)play.AimY), PoolPalette.ChalkOf(side), strength);
+            if (!_style.IsCalm) _sparks.Puff(cue, new Vector2((float)play.AimX, (float)play.AimY), _style.ChalkOf(side), strength);
         }
 
         private void Press(int pocket, Vector2 ball)
@@ -214,7 +217,7 @@ namespace CatGames.CatPool.View
         {
             if (!_isHard) return;
             _isHard = false;
-            _shake = 0f;
+            if (!_style.IsCalm) _shake = 0f;
         }
 
         private void Shake(float seconds)

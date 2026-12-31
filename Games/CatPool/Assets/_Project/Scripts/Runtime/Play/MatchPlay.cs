@@ -26,6 +26,9 @@ namespace CatGames.CatPool.Play
         private double _triedX;
         private double _triedY;
 
+        // 한 수에서 내가 고른 자리. 못 풀어도 여기 그대로 앉아 다시 겨눈다.
+        private int _solvingSeat = PoolMatch.NoSeat;
+
         public MatchPlay(MatchSetup setup, RivalMind mind, PoolFeelAsset feel)
         {
             Setup = setup;
@@ -167,6 +170,7 @@ namespace CatGames.CatPool.Play
         {
             Problem = problem;
             IsSolved = false;
+            _solvingSeat = PoolMatch.NoSeat;
             Lay();
         }
 
@@ -269,6 +273,19 @@ namespace CatGames.CatPool.Play
             return true;
         }
 
+        /// <summary>한 수에서 치기 전에 옮겨 앉는다. 겨눔은 그대로다. 옮길 수 없는 때나 구멍이면 false 다.</summary>
+        public bool MoveSeat(int pocket)
+        {
+            bool canMove = Stage == PlayStage.Aim && Problem != null && Problem.AsksSeat
+                && pocket >= 0 && pocket < Setup.Table.PocketCount && pocket != Match.SeatOf(Me) && pocket != Match.SeatOf(Rival);
+            if (!canMove) return false;
+            _triedX = AimX;
+            _triedY = AimY;
+            SitToSolve(pocket);
+            StartTurn();
+            return true;
+        }
+
         private double RecordTime => Stage == PlayStage.Roll ? Math.Min(StageTime, Record.Duration) : Record.Duration;
 
         private double FastOf(PlayStage stage)
@@ -298,9 +315,11 @@ namespace CatGames.CatPool.Play
 
         private void Lay()
         {
-            Restore(Problem.Lay(Problem.Seat, Problem.AsksSeat));
+            // 자리는 한 번만 묻는다. 그다음은 앉은 채로 겨눔부터고, 옮기는 것은 MoveSeat 다.
+            bool isAsking = Problem.AsksSeat && _solvingSeat == PoolMatch.NoSeat;
+            Restore(Problem.Lay(_solvingSeat == PoolMatch.NoSeat ? Problem.Seat : _solvingSeat, isAsking));
             Begin();
-            if (Problem.AsksSeat) AskSeat();
+            if (isAsking) AskSeat();
             else StartTurn();
         }
 
@@ -308,6 +327,7 @@ namespace CatGames.CatPool.Play
         private void SitToSolve(int pocket)
         {
             int before = Match.SeatOf(Me);
+            _solvingSeat = pocket;
             Restore(Problem.Lay(pocket, false));
             Tell(new PlayMoment(PlayMomentKind.Seated, Me, BallSet.None, before, hasMoved: pocket != before));
         }

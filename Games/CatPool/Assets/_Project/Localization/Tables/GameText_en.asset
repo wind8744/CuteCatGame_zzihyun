@@ -22,10 +22,6 @@ MonoBehaviour:
     m_Localized: Start
     m_Metadata:
       m_Items: []
-  - m_Id: 1936711680
-    m_Localized: Back
-    m_Metadata:
-      m_Items: []
   - m_Id: 2041569280
     m_Localized: Cat Pool
     m_Metadata:
@@ -97,7 +93,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543616
-    m_Localized: Next hour
+    m_Localized: Skip hour
     m_Metadata:
       m_Items: []
   - m_Id: 161894978543617
@@ -121,7 +117,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 178753740201984
-    m_Localized: Fill your row first and you win.
+    m_Localized: Fill your slots first and you win.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590592
@@ -197,7 +193,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590610
-    m_Localized: Send it into an open pocket.
+    m_Localized: Send it into an open hole.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590611
@@ -402,11 +398,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590657
-    m_Localized: The window cat won. Looks just like me.
+    m_Localized: The cat in the window won. Just like me.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590658
-    m_Localized: The window cat yawned when I did.
+    m_Localized: The cat in the window yawned when I did.
     m_Metadata:
       m_Items: []
   - m_Id: 224057701163008
@@ -429,12 +425,8 @@ MonoBehaviour:
     m_Localized: The mouse hole is a hole, too.
     m_Metadata:
       m_Items: []
-  - m_Id: 224057713745924
-    m_Localized: Shots
-    m_Metadata:
-      m_Items: []
   - m_Id: 224057713745925
-    m_Localized: One Shot
+    m_Localized: Shots
     m_Metadata:
       m_Items: []
   - m_Id: 224057713745926
@@ -475,6 +467,182 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 224057713745935
     m_Localized: Mouse hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851644272640
+    m_Localized: '{0}:00 game  {1} : {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661248
+    m_Localized: Looks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661249
+    m_Localized: Fur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661250
+    m_Localized: Orange tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661251
+    m_Localized: Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661252
+    m_Localized: Grey tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661253
+    m_Localized: Chalk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661254
+    m_Localized: Blue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661255
+    m_Localized: Pink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661256
+    m_Localized: Orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661257
+    m_Localized: Yellow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661258
+    m_Localized: White
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661259
+    m_Localized: Cloth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661260
+    m_Localized: Green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661261
+    m_Localized: Navy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661262
+    m_Localized: Brick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661263
+    m_Localized: Dawn violet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661264
+    m_Localized: Win the {0}:00 game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661265
+    m_Localized: Make it to 7:00.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661266
+    m_Localized: Solve {0} shots. {1} so far.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661267
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661268
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661269
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661270
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661271
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661272
+    m_Localized: Less motion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661273
+    m_Localized: Pull the band left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661274
+    m_Localized: Finer aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661275
+    m_Localized: Always fast-forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661276
+    m_Localized: Credits and licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661277
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801609756672
+    m_Localized: The cue ball fell too. It has to stay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145280
+    m_Localized: That one went to them. I need every ball.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145281
+    m_Localized: One is left. I need both.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145282
+    m_Localized: Same seat. Tap an open hole to move.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145283
+    m_Localized: 'Hint: sit in the hole with the ring.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145284
+    m_Localized: 'Hint: sit at the ring to see the aim, too.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145285
+    m_Localized: 'Hint: aim along the dots.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145286
+    m_Localized: Solved for today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145287
+    m_Localized: Opened {0:MMM d}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145288
+    m_Localized: Play again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145289
+    m_Localized: Opens at {0}:00. It's {1}:00 now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145290
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145291
+    m_Localized: List
     m_Metadata:
       m_Items: []
   references:

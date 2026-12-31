@@ -44,8 +44,18 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             _recorder = Recorder.Get("GC.Alloc");
             _recorder.enabled = false;
+
+            // 필터는 재는 내내 이 스레드에 걸어 둔다. 프레임마다 풀었다 걸면 그 틈에 상대가 생각하는 스레드의 할당이 하나씩 샌다.
+            _recorder.FilterToCurrentThread();
             gameObject.AddComponent<FrameAllocationsEnd>().Owner = this;
             gameObject.AddComponent<FrameAllocationsLate>().Owner = this;
+        }
+
+        // Recorder 는 이름마다 하나를 함께 쓴다. 다른 시험을 위해 처음대로 돌려 둔다.
+        private void OnDestroy()
+        {
+            _recorder.enabled = false;
+            _recorder.CollectFromAllThreads();
         }
 
         private void Update()
@@ -55,19 +65,14 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         public void Begin()
         {
-            if (!IsOn) return;
-            _recorder.FilterToCurrentThread();
-            _recorder.enabled = true;
+            if (IsOn) _recorder.enabled = true;
         }
 
         public void End(string where)
         {
             if (!_recorder.enabled) return;
             _recorder.enabled = false;
-
-            // 필터를 풀기 전에 읽는다: 풀고 나서 읽으면 상대가 생각하는 스레드의 것이 섞인다
             int count = _recorder.sampleBlockCount;
-            _recorder.CollectFromAllThreads();
             bool isSaving = _saveFrame == Frames;
             if (where == "LateUpdate")
             {

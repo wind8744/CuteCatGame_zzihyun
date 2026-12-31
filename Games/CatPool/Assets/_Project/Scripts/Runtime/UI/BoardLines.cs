@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
@@ -37,6 +38,23 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _saveFailed;
         [SerializeField] private TMP_Text _seatPrompt;
 
+        [Header("One shots")]
+        [SerializeField] private TMP_Text _missedCue;
+        [SerializeField] private TMP_Text _missedRival;
+        [SerializeField] private TMP_Text _missedOne;
+        [SerializeField] private TMP_Text _seatStays;
+        [SerializeField] private TMP_Text _hintSeat;
+        [SerializeField] private TMP_Text _hintMore;
+        [SerializeField] private TMP_Text _hintAim;
+
+        // 이 문제에서 이미 말한 것
+        private readonly HashSet<TMP_Text> _told = new HashSet<TMP_Text>();
+
+        // 방금 못 푼 까닭. 다음 샷까지 서 있다.
+        private TMP_Text _miss;
+        private bool _hasMissed;
+        private bool _isSeatStayTold;
+
         private FirstTips _tips;
         private SaveSystem _saves;
         private TMP_Text _news;
@@ -48,7 +66,7 @@ namespace CatGames.CatPool.UI
         // 지금 적힌 것이 상대가 한 일이다
         private bool _isOfRival;
 
-        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _saveFailed, _seatPrompt };
+        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _saveFailed, _seatPrompt, _missedCue, _missedRival, _missedOne, _seatStays, _hintSeat, _hintMore, _hintAim };
 
         private void Awake()
         {
@@ -80,6 +98,9 @@ namespace CatGames.CatPool.UI
             EndNews();
             _tips.Withdraw();
             _hasTips = false;
+            _told.Clear();
+            _miss = null;
+            _hasMissed = false;
             _usual = string.Empty;
             _line.text = string.Empty;
             foreach (TMP_Text text in All) Show(text, false);
@@ -118,7 +139,11 @@ namespace CatGames.CatPool.UI
             switch (moment.Kind)
             {
                 case PlayMomentKind.Struck:
-                    if (_table.Play.Problem == null) SayUsual();
+                    _miss = null;
+                    SayUsual();
+                    break;
+                case PlayMomentKind.Unsolved:
+                    SayMiss();
                     break;
                 case PlayMomentKind.Again:
                     if (moment.Side == MatchPlay.Me) SayNews(_again, NewsSeconds);
@@ -139,10 +164,12 @@ namespace CatGames.CatPool.UI
                     break;
                 case PlayMomentKind.AimAsked:
                     if (_isOfRival) SayUsual();
+                    SayDue();
                     break;
                 case PlayMomentKind.SeatAsked:
                     Show(_seatPrompt, true);
                     if (_news == null) SayTip();
+                    SayDue();
                     break;
                 case PlayMomentKind.Seated:
                     if (moment.Side != MatchPlay.Me) break;
@@ -152,6 +179,48 @@ namespace CatGames.CatPool.UI
             }
 
             TellFailure();
+        }
+
+        // 색 공이 떨어졌는데 되돌아가면 고장으로 읽힌다. 까닭을 말하고, 할 말이 더 있으면 그 뒤에 이어 한다.
+        private void SayMiss()
+        {
+            _hasMissed = true;
+            _miss = LineOf(_table.Play.Problem.MissOf(_table.Play.Match.LastShot));
+            if (_miss != null) SayNews(_miss, FindDue() == null ? float.PositiveInfinity : ReasonSeconds);
+        }
+
+        private TMP_Text LineOf(OneShotMiss miss)
+        {
+            switch (miss)
+            {
+                case OneShotMiss.CueLost: return _missedCue;
+                case OneShotMiss.RivalTook: return _missedRival;
+                case OneShotMiss.OneLeft: return _missedOne;
+                default: return null;
+            }
+        }
+
+        // 힌트나 자리의 말. 까닭을 읽을 동안은 기다린다.
+        private void SayDue()
+        {
+            bool isReading = _miss != null && _news == _miss && !float.IsPositiveInfinity(_untilUsual);
+            if (isReading || _table.Play.Problem == null) return;
+            TMP_Text due = FindDue();
+            if (due == null) return;
+            _told.Add(due);
+            if (due == _seatStays) _isSeatStayTold = true;
+            SayNews(due, FailureSeconds);
+        }
+
+        // 아직 안 한 말. 힌트는 처음 나올 때마다 힌트라고 말하고, 자리가 그대로인 것은 켠 동안 한 번만 말한다.
+        private TMP_Text FindDue()
+        {
+            OneShot problem = _table.Play.Problem;
+            bool isInPlace = !problem.AsksSeat || _table.Play.SeatOf(MatchPlay.Me) == problem.AnswerSeat;
+            TMP_Text hint = _table.Tries >= LessonView.TriesToAim ? (isInPlace ? _hintAim : _hintMore)
+                : _table.Tries >= LessonView.TriesToSeat && problem.AsksSeat ? _hintSeat : null;
+            if (hint != null && !_told.Contains(hint)) return hint;
+            return _hasMissed && problem.AsksSeat && !_isSeatStayTold ? _seatStays : null;
         }
 
         // 상대의 차례가 왜 끝나는지는 공이 멎자마자 말한다: 내 차례가 시작되면 걷으므로 그 사이에 읽어야 한다
@@ -192,7 +261,15 @@ namespace CatGames.CatPool.UI
         private void MoveOn()
         {
             SayUsual();
-            if (_table.Play != null && _table.Play.Stage == PlayStage.Seat) SayTip();
+            if (_table.Play == null) return;
+            if (_table.Play.Problem != null) SayNextOfProblem();
+            else if (_table.Play.Stage == PlayStage.Seat) SayTip();
+        }
+
+        private void SayNextOfProblem()
+        {
+            SayDue();
+            if (_news == null && _miss != null) SayNews(_miss, float.PositiveInfinity);
         }
 
         // 첫 판에서 자리를 고를 때마다 하나씩, 앉을 때까지 적혀 있다

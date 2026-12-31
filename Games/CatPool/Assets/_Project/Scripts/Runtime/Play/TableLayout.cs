@@ -37,6 +37,12 @@ namespace CatGames.CatPool.Play
         public float BandWidth { get; private set; }
         public float FullPull => BandWidth - KnobSize;
 
+        /// <summary>왼손의 띠: 손잡이가 오른쪽 끝에 있고 왼쪽으로 당긴다 (허브 §16).</summary>
+        public bool IsLeftHanded { get; set; }
+
+        /// <summary>당기는 쪽. 오른쪽이면 1, 왼쪽이면 -1 이다.</summary>
+        public float PullSign => IsLeftHanded ? -1f : 1f;
+
         /// <summary>띠를 쥐는 자리의 위 끝 (픽셀). 이보다 아래에서 누르면 당기기다.</summary>
         public float BandTop { get; private set; }
 
@@ -56,6 +62,12 @@ namespace CatGames.CatPool.Play
             BandWidth = Mathf.Min(WidestBand, safe.width / pixelsPerPoint - 2f * BandMargin);
             Band = new Rect(safe.center.x - BandWidth * 0.5f * pixelsPerPoint, safe.yMin, BandWidth * pixelsPerPoint, BandHeight * pixelsPerPoint);
             BandTop = bottom;
+        }
+
+        /// <summary>그 세기로 당긴 손잡이의 한가운데 (픽셀).</summary>
+        public Vector2 KnobAt(float power)
+        {
+            return Band.center + Vector2.right * (FullPull * PullSign * (power - 0.5f) * PixelsPerPoint);
         }
 
         public Vector2 ToTable(Vector2 pixel)

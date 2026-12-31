@@ -37,17 +37,21 @@ namespace CatGames.CatPool.Editor
 
             RectTransform today = PoolUi.AddPlate(box, "TodayPlate", PoolUi.Middle, new Vector2(0f, TodayY), new Vector2(304f, 116f), out _);
             DayCalendar calendar = AddCalendar(today, shapes);
-            PoolUi.AddLabel(today, "TodayTitle", new Vector2(74f, 40f), new Vector2(134f, 22f), GameText.ShelfToday, "오늘의 한 수", 18f);
-            TMP_Text todayKind = PoolUi.AddLine(today, "TodayKind", new Vector2(74f, 17f), new Vector2(134f, 20f), 15f);
-            Button todayButton = PoolUi.AddButton(today, "TodayButton", PoolUi.Middle, new Vector2(74f, -24f), new Vector2(128f, 48f), GameText.ClockPlay, "친다", 21f);
+            TMP_Text todayTitle = PoolUi.AddLine(today, "TodayTitle", new Vector2(74f, 43f), new Vector2(134f, 20f), 18f);
+            TMP_Text todayDate = PoolUi.AddLine(today, "TodayDate", new Vector2(74f, 24f), new Vector2(134f, 17f), 14f);
+            TMP_Text todayKind = PoolUi.AddLine(today, "TodayKind", new Vector2(74f, 7f), new Vector2(134f, 17f), 15f);
+            Button todayButton = PoolUi.AddButton(today, "TodayButton", PoolUi.Middle, new Vector2(74f, -28f), new Vector2(128f, 44f), GameText.ClockPlay, "친다", 21f);
+            TMP_Text todayAgain = PoolUi.AddLabel(todayButton.transform, "TodayAgainText", Vector2.zero, new Vector2(110f, 28f), GameText.ShelfAgain, "다시 친다", 20f);
 
             var cells = new Object[OneShot.BookCount];
             var locks = new Object[OneShot.BookCount / OneShot.PerKind];
+            var kinds = new Object[locks.Length];
             for (int kind = 0; kind < locks.Length; kind++)
             {
                 float top = RowsTop - RowStep * kind;
                 TMP_Text name = PoolUi.AddLabel(box, "Kind" + kind, new Vector2(-77f, top - 9f), new Vector2(144f, 18f), GameText.KindOf((OneShotKind)kind), "넣기", 15f);
                 name.alignment = TextAlignmentOptions.CaplineLeft;
+                kinds[kind] = name;
                 TMP_Text lockLine = PoolUi.AddLine(box, "Lock" + kind, new Vector2(74f, top - 9f), new Vector2(146f, 18f), 14f);
                 lockLine.alignment = TextAlignmentOptions.CaplineRight;
                 locks[kind] = lockLine;
@@ -59,8 +63,15 @@ namespace CatGames.CatPool.Editor
                 }
             }
 
+            TMP_Text why = PoolUi.AddLine(box, "WhyLocked", Vector2.zero, new Vector2(298f, 18f), 15f);
+            why.gameObject.SetActive(false);
             SceneFields.Fill(
                 panel,
+                ("_why", why),
+                ("_todayTitle", todayTitle),
+                ("_todayDate", todayDate),
+                ("_todayPlay", todayButton.transform.GetChild(0).gameObject),
+                ("_todayAgain", todayAgain.gameObject),
                 ("_shelf", PoolArtBuilder.Load<OneShotShelfAsset>(PoolPaths.OneShotShelf)),
                 ("_count", count),
                 ("_calendar", calendar),
@@ -68,6 +79,7 @@ namespace CatGames.CatPool.Editor
                 ("_todayButton", todayButton),
                 ("_back", back));
             SceneFields.FillArray(panel, "_cells", cells);
+            SceneFields.FillArray(panel, "_kinds", kinds);
             SceneFields.FillArray(panel, "_locks", locks);
             return panel;
         }
@@ -98,20 +110,23 @@ namespace CatGames.CatPool.Editor
             var calendar = rect.gameObject.AddComponent<DayCalendar>();
             var weekdays = new Object[OneShotDays.DaysPerWeek];
             for (int i = 0; i < weekdays.Length; i++) weekdays[i] = PoolUi.AddLine(rect, "Weekday" + i, new Vector2(LeftX + Step * i, TopY + 20f), new Vector2(Step, 18f), 13f);
-            Image today = PoolUi.AddImage(rect, "Today", Vector2.zero, Vector2.one * 21f, shapes.RingInk, PoolUi.Ink);
+            Image today = PoolUi.AddImage(rect, "Today", Vector2.zero, Vector2.one * 25f, shapes.RingInk, PoolUi.Ink);
             var dots = new Object[DayCalendar.Count];
             var prints = new Object[DayCalendar.Count];
+            var numbers = new Object[DayCalendar.Count];
             for (int i = 0; i < dots.Length; i++)
             {
                 var place = new Vector2(LeftX + Step * (i % OneShotDays.DaysPerWeek), TopY - Step * (i / OneShotDays.DaysPerWeek));
                 dots[i] = PoolUi.AddImage(rect, "Day" + i, place, Vector2.one * 5f, shapes.Disc, Color.Lerp(PoolUi.Ink, Color.white, 0.5f));
-                prints[i] = PoolUi.AddImage(rect, "DaySolved" + i, place, Vector2.one * 16f, shapes.PawPrint, Print);
+                prints[i] = PoolUi.AddImage(rect, "DaySolved" + i, place, Vector2.one * 19f, shapes.PawPrint, Print);
+                numbers[i] = PoolUi.AddLine(rect, "DayNumber" + i, place, new Vector2(Step, 18f), 13f);
             }
 
             SceneFields.Fill(calendar, ("_today", today.rectTransform));
             SceneFields.FillArray(calendar, "_weekdays", weekdays);
             SceneFields.FillArray(calendar, "_dots", dots);
             SceneFields.FillArray(calendar, "_prints", prints);
+            SceneFields.FillArray(calendar, "_numbers", numbers);
             return calendar;
         }
     }

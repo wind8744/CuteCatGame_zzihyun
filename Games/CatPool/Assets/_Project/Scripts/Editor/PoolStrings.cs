@@ -1,4 +1,5 @@
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.Core.Localization.Editor;
 
@@ -7,10 +8,10 @@ namespace CatGames.CatPool.Editor
     /// <summary>GameText 표의 키와 글. 화면 문구는 표가 원천이라 빠진 키만 더하고, 게임의 이름은 GameName 이 원천이라 표를 거기에 맞춘다.</summary>
     internal static class PoolStrings
     {
-        public const string KoreanCode = "ko";
-        public const string EnglishCode = "en";
+        public const string KoreanCode = GameText.Korean;
+        public const string EnglishCode = GameText.English;
 
-        // 받은 것과 그 라이선스의 이름. 전문은 설정 화면 (S7) 에서 연다.
+        // 받은 것과 그 라이선스의 이름. 전문은 설정에서 연다 (CreditsPages).
         private const string CreditsKorean = "만든 곳  Cat Games\n\n고양이의 자세를 그린 모델\nAnimagine XL 4.0\n(CreativeML Open RAIL++-M)\nControlNet, IP-Adapter (Apache 2.0)\n\n글꼴 (SIL Open Font License 1.1)\nJua, Fredoka One, Liberation Sans\n\n함께 쳐 줘서 고맙다.";
         private const string CreditsEnglish = "Made by  Cat Games\n\nCat poses drawn with\nAnimagine XL 4.0\n(CreativeML Open RAIL++-M)\nControlNet, IP-Adapter (Apache 2.0)\n\nFonts (SIL Open Font License 1.1)\nJua, Fredoka One, Liberation Sans\n\nThank you for playing along.";
 
@@ -20,11 +21,44 @@ namespace CatGames.CatPool.Editor
             return new[]
             {
                 Line(GameText.TitleStart, "시작", "Start"),
-                Line(GameText.GameBack, "돌아가기", "Back"),
+                Line(GameText.TitleGoing, "{0}시 판  {1} : {2}", "{0}:00 game  {1} : {2}"),
+
+                Line(GameText.LooksTitle, "꾸미기", "Looks"),
+                Line(GameText.LooksFur, "털", "Fur"),
+                Line(GameText.NameOf(FurChoice.Cheese), "치즈", "Orange tabby"),
+                Line(GameText.NameOf(FurChoice.Tuxedo), "턱시도", "Tuxedo"),
+                Line(GameText.NameOf(FurChoice.Grey), "회색", "Grey tabby"),
+                Line(GameText.LooksChalk, "초크", "Chalk"),
+                Line(GameText.NameOf(ChalkChoice.Blue), "파랑", "Blue"),
+                Line(GameText.NameOf(ChalkChoice.Pink), "분홍", "Pink"),
+                Line(GameText.NameOf(ChalkChoice.Orange), "주황", "Orange"),
+                Line(GameText.NameOf(ChalkChoice.Yellow), "노랑", "Yellow"),
+                Line(GameText.NameOf(ChalkChoice.White), "하양", "White"),
+                Line(GameText.LooksCloth, "천", "Cloth"),
+                Line(GameText.NameOf(ClothChoice.Green), "초록", "Green"),
+                Line(GameText.NameOf(ClothChoice.Navy), "남색", "Navy"),
+                Line(GameText.NameOf(ClothChoice.Brick), "벽돌색", "Brick"),
+                Line(GameText.NameOf(ClothChoice.DawnViolet), "새벽 보라", "Dawn violet"),
+                Line(GameText.LooksByHour, "{0}시 판을 이기면 얻는다.", "Win the {0}:00 game."),
+                Line(GameText.LooksByEnding, "7시를 맞으면 얻는다.", "Make it to 7:00."),
+                Line(GameText.LooksByShots, "한 수를 {0}개 풀면 얻는다. 지금 {1}개.", "Solve {0} shots. {1} so far."),
+
+                Line(GameText.SettingsTitle, "설정", "Settings"),
+                Line(GameText.SettingsLanguage, "언어", "Language"),
+                Line(GameText.SettingsMusic, "음악", "Music"),
+                Line(GameText.SettingsEffects, "효과음", "Sounds"),
+                Line(GameText.SettingsVibration, "진동", "Vibration"),
+                Line(GameText.SettingsCalm, "흔들림 줄이기", "Less motion"),
+                Line(GameText.SettingsLeftHand, "띠를 왼쪽으로 당기기", "Pull the band left"),
+                Line(GameText.SettingsFineAim, "더 곱게 겨누기", "Finer aim"),
+                Line(GameText.SettingsAlwaysFast, "늘 빨리 감기", "Always fast-forward"),
+                Line(GameText.SettingsCredits, "크레딧과 라이선스", "Credits and licenses"),
+                Line(GameText.CreditsTitle, "크레딧", "Credits"),
+
                 Line(GameText.GameWon, "내가 이겼다!", "I won!"),
                 Line(GameText.GameLost, "내가 졌다.", "I lost."),
                 Line(GameText.NightResume, "이어 하기", "Continue"),
-                Line(GameText.NightSkip, "다음 시간으로", "Next hour"),
+                Line(GameText.NightSkip, "다음 시각으로", "Skip hour"),
                 Line(GameText.BoardNine, "모찌는 앉으면 안 일어난다.", "Mochi sits down and stays down."),
                 Line(GameText.BoardTen, "모찌는 앞발에 닿을 공이 있어야 옮긴다.", "Mochi only moves for a ball in reach."),
                 Line(GameText.BoardEleven, "나비는 시계 방향으로만 돈다.", "Nabi only goes clockwise."),
@@ -35,7 +69,7 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.BoardFour, "나비가 시계를 그만 봤다.", "Nabi stopped following the clock."),
                 Line(GameText.BoardFive, "모찌도 나비도 잔다. 까미는 안 졸리다.", "Mochi and Nabi sleep. Kkami is awake."),
                 Line(GameText.BoardSix, "창 속 고양이는 칠 공만 들킨다. 갈 곳은 숨긴다.", "You see its next ball, not where it goes."),
-                Line(GameText.BoardRivalFirst, "지난 판은 내가 이겼다. 상대가 먼저 친다.", "I won the last game, so they go first."),
+                Line(GameText.BoardRivalFirst, "지난 판은 내가 이겼다. 저쪽이 먼저 친다.", "I won the last game, so they go first."),
                 Line(GameText.BoardAgain, "바로 넣었다! 한 번만 더 친다.", "Straight in! One more shot, just one."),
                 Line(GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.", "The cue ball fell too, so no extra shot."),
                 Line(GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.", "In again! A turn is two shots at most."),
@@ -44,9 +78,9 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.BoardRivalAgainLost, "저쪽 흰 공도 빠졌다. 이제 내 차례다.", "Their cue ball fell too. My turn next."),
                 Line(GameText.BoardRivalTurnSpent, "저쪽이 두 번 다 넣었다. 이제 내 차례다.", "They potted twice. My turn next."),
                 Line(GameText.TipWhySit, "막거나, 샷이 멎으면 선 안의 공을 먹는다.", "Block it, or eat balls in reach after a shot."),
-                Line(GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
+                Line(GameText.TipHoldToSee, "꾹 눌러 보자. 저쪽이 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
                 Line(GameText.SeatPrompt, "앉을 구멍을 누르자.\n내 고양이를 누르면 그대로 있는다.", "Tap a hole to sit in it.\nTap your cat to stay."),
-                Line(GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.", "Fill your row first and you win."),
+                Line(GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.", "Fill your slots first and you win."),
 
                 Line(GameText.CatOf("Mochi"), "모찌", "Mochi"),
                 Line(GameText.CatOf("Nabi"), "나비", "Nabi"),
@@ -68,7 +102,7 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.ResultAgain, "다시", "Again"),
                 Line(GameText.ResultClock, "시계", "Clock"),
 
-                Line(GameText.LessonPrefix + 9, "빈 구멍으로 보낸다.", "Send it into an open pocket."),
+                Line(GameText.LessonPrefix + 9, "빈 구멍으로 보낸다.", "Send it into an open hole."),
                 Line(GameText.LessonPrefix + 10, "앉은 자리 앞에 두면 앞발이 먹는다.", "Leave it by my seat and my paw takes it."),
                 Line(GameText.LessonPrefix + 11, "저 앞발 곁에 두면 저쪽 것이 된다.", "Left by that paw, it's theirs."),
                 Line(GameText.LessonPrefix + 1, "흰 공이 따라 빠지면 헛일이다.", "No good if the cue ball follows it in."),
@@ -76,11 +110,23 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.LessonPrefix + 4, "공이 둘, 샷은 하나.", "Two balls, one shot."),
                 Line(GameText.LessonSolved, "됐다.", "Got it."),
                 Line(GameText.LessonSkip, "넘기기", "Skip"),
+                Line(GameText.MissCue, "흰 공도 빠졌다. 흰 공은 남겨야 한다.", "The cue ball fell too. It has to stay."),
+                Line(GameText.MissRival, "저쪽이 먹었다. 다 내 것이어야 한다.", "That one went to them. I need every ball."),
+                Line(GameText.MissOne, "하나가 남았다. 둘 다 내 것이어야 한다.", "One is left. I need both."),
+                Line(GameText.LessonSeatStays, "자리는 그대로다. 빈 구멍을 누르면 옮긴다.", "Same seat. Tap an open hole to move."),
+                Line(GameText.HintSeat, "힌트: 고리가 있는 구멍에 앉아 보자.", "Hint: sit in the hole with the ring."),
+                Line(GameText.HintMore, "힌트: 고리에 앉으면 칠 방향도 보인다.", "Hint: sit at the ring to see the aim, too."),
+                Line(GameText.HintAim, "힌트: 점을 따라 겨눠 보자.", "Hint: aim along the dots."),
                 Line(GameText.LessonMouseHole, "쥐구멍도 구멍이다.", "The mouse hole is a hole, too."),
 
-                Line(GameText.ShelfOpen, "한 수", "Shots"),
-                Line(GameText.ShelfTitle, "한 수", "One Shot"),
+                Line(GameText.ShelfTitle, "한 수", "Shots"),
                 Line(GameText.ShelfToday, "오늘의 한 수", "Today's shot"),
+                Line(GameText.ShelfTodaySolved, "오늘 것은 풀었다.", "Solved for today"),
+                Line(GameText.ShelfOpened, "{0:%M}월 {0:%d}일에 열렸다.", "Opened {0:MMM d}"),
+                Line(GameText.ShelfAgain, "다시 친다", "Play again"),
+                Line(GameText.ShelfClosed, "{0}시에 닿으면 열린다. 지금은 {1}시다.", "Opens at {0}:00. It's {1}:00 now."),
+                Line(GameText.ShelfNext, "다음", "Next"),
+                Line(GameText.ShelfList, "목록", "List"),
                 Line(GameText.ShelfLocked, "{0}시에 닿으면 열린다.", "Opens at {0}:00."),
                 Line(GameText.ShelfWeekdays, "월화수목금토일", "MTWTFSS"),
                 Line(GameText.KindOf(OneShotKind.Pot), "넣기", "Pot it"),
@@ -132,8 +178,8 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.TaleOf("Kkami", false, 2), "까미가 이겼다. 하품을 한다.", "Kkami won. Yawns."),
                 Line(GameText.TaleOf("Reflection", true, 1), "창 속 고양이가 먼저 고개를 돌렸다.", "The cat in the window looked away."),
                 Line(GameText.TaleOf("Reflection", true, 2), "창 속 고양이도 숨이 찼다.", "The cat in the window is panting, too."),
-                Line(GameText.TaleOf("Reflection", false, 1), "창 속 고양이가 이겼다. 나랑 똑같다.", "The window cat won. Looks just like me."),
-                Line(GameText.TaleOf("Reflection", false, 2), "창 속 고양이가 똑같이 하품했다.", "The window cat yawned when I did."),
+                Line(GameText.TaleOf("Reflection", false, 1), "창 속 고양이가 이겼다. 나랑 똑같다.", "The cat in the window won. Just like me."),
+                Line(GameText.TaleOf("Reflection", false, 2), "창 속 고양이가 똑같이 하품했다.", "The cat in the window yawned when I did."),
             };
         }
 

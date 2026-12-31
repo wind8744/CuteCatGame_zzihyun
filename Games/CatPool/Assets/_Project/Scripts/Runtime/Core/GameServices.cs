@@ -36,8 +36,8 @@ namespace CatGames.CatPool.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), DayClock, SessionNotes, ISystemLanguageSource, DeviceSettings, ShotLog, IHaptics.
-        /// 저장은 dataRoot 아래의 세 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 설정은 파일이 없다.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), DayClock, SessionNotes, ISystemLanguageSource, DeviceSettings, PoolSettings, ShotLog, IHaptics.
+        /// 저장은 dataRoot 아래의 세 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 나 PoolSettings 가 없으면 그 설정은 파일이 없다.
         /// </summary>
         /// <param name="utcNow">저장과 오늘의 한 수가 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
         public static void EnsureRegistered(string dataRoot, Func<long> utcNow = null)
@@ -61,12 +61,16 @@ namespace CatGames.CatPool.Core
             if (!Services.IsRegistered<SessionNotes>()) Services.Register(new SessionNotes());
             if (!Services.IsRegistered<ISystemLanguageSource>()) Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());
 
-            // 이 게임만의 설정이 생기면 같은 store 에 섹션으로 더한다. 한 파일에 SaveSystem 을 둘 만들면 나중에 쓴 쪽이 앞의 것을 지운다.
+            // 공통 설정과 이 게임의 설정은 같은 store 의 두 섹션이다. 한 파일에 SaveSystem 을 둘 만들면 나중에 쓴 쪽이 앞의 것을 지운다.
             if (!Services.IsRegistered<DeviceSettings>())
             {
                 SaveSystem store = string.IsNullOrEmpty(dataRoot) ? null : new SaveSystem(Path.Combine(dataRoot, SettingsFolderName), utcNow);
                 Services.Register(store == null ? DeviceSettings.CreateVolatile() : new DeviceSettings(store));
+                if (!Services.IsRegistered<PoolSettings>()) Services.Register(new PoolSettings(store));
             }
+
+            // DeviceSettings 를 먼저 올려 둔 쪽 (시험) 의 store 는 알 수 없다
+            if (!Services.IsRegistered<PoolSettings>()) Services.Register(new PoolSettings(null));
 
             // 데이터 루트를 모르면 기록하지 않는다
             if (!Services.IsRegistered<ShotLog>() && !string.IsNullOrEmpty(dataRoot))

@@ -5,7 +5,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 한 수의 귀띔 (허브 §9). 세 번 못 풀면 앉을 구멍이, 여섯 번이면 칠 방향이 옅게 보인다. 맨 처음의 문제에서는 가만히 있으면 앞발 하나가 돌리고 당기는 손짓을 해 보인다: 글로 된 설명을 대신한다.
+    /// 한 수의 귀띔 (허브 §9). 세 번 못 풀면 앉을 구멍에 고리가, 여섯 번이면 거기 앉았을 때 칠 방향이 옅게 보인다. 고리는 다른 데 앉아 겨누는 동안에도 남아 힌트가 더 있음을 알린다. 맨 처음의 문제에서는 가만히 있으면 앞발 하나가 돌리고 당기는 손짓을 해 보인다: 글로 된 설명을 대신한다.
     /// </summary>
     internal sealed class LessonView
     {
@@ -54,7 +54,7 @@ namespace CatGames.CatPool.View
         public void Draw(MatchPlay play, TableLayout layout, int tries, bool isTouched, float pulse, float seconds)
         {
             OneShot problem = play.Problem;
-            bool isSeatShown = play.Stage == PlayStage.Seat && tries >= TriesToSeat;
+            bool isSeatShown = problem.AsksSeat && tries >= TriesToSeat && (play.Stage == PlayStage.Seat || play.Stage == PlayStage.Aim);
             SpritePen.Show(_ring, isSeatShown);
             if (isSeatShown)
             {
@@ -90,7 +90,7 @@ namespace CatGames.CatPool.View
             float turn = Mathf.Abs(off) > NearDegrees ? TurnSeconds + MoveSeconds : 0f;
             float time = Mathf.Repeat(_idle - IdleSeconds, turn + PullSeconds + RestSeconds);
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
-            Vector2 knob = layout.ToTable(layout.Band.center) + Vector2.left * (layout.FullPull * 0.5f * point);
+            Vector2 knob = layout.ToTable(layout.KnobAt(0f));
 
             // 손가락은 선보다 더 많이 돈다 (Feel 의 TurnShare)
             const float FingerShare = 2.5f;
@@ -108,7 +108,7 @@ namespace CatGames.CatPool.View
             else
             {
                 float pulled = Mathf.SmoothStep(0f, 1f, (time - turn) / PullSeconds);
-                place = knob + Vector2.right * (layout.FullPull * power * pulled * point);
+                place = layout.ToTable(layout.KnobAt(power * pulled));
                 alpha = Mathf.Clamp01(1f - (time - turn - PullSeconds) / RestSeconds * 2f);
             }
 

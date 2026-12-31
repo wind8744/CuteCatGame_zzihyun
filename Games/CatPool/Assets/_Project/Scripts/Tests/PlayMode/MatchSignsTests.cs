@@ -292,7 +292,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             FreshStart(language);
             yield return OpenMatch(10, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
             TMP_Text line = BoardLine();
-            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.LessonMouseHole })
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.LessonMouseHole, GameText.MissCue, GameText.MissRival, GameText.MissOne, GameText.LessonSeatStays, GameText.HintSeat, GameText.HintMore, GameText.HintAim })
             {
                 line.text = TextOf(key);
                 AgreeThatItFits(line);

@@ -19,10 +19,6 @@ MonoBehaviour:
     m_Key: title.start
     m_Metadata:
       m_Items: []
-  - m_Id: 1936711680
-    m_Key: game.back
-    m_Metadata:
-      m_Items: []
   - m_Id: 2041569280
     m_Key: title.name
     m_Metadata:
@@ -407,10 +403,6 @@ MonoBehaviour:
     m_Key: lesson.mouse-hole
     m_Metadata:
       m_Items: []
-  - m_Id: 224057713745924
-    m_Key: shelf.open
-    m_Metadata:
-      m_Items: []
   - m_Id: 224057713745925
     m_Key: shelf.title
     m_Metadata:
@@ -453,6 +445,182 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 224057713745935
     m_Key: shelf.kind-6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851644272640
+    m_Key: title.going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661248
+    m_Key: looks.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661249
+    m_Key: looks.fur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661250
+    m_Key: looks.fur-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661251
+    m_Key: looks.fur-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661252
+    m_Key: looks.fur-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661253
+    m_Key: looks.chalk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661254
+    m_Key: looks.chalk-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661255
+    m_Key: looks.chalk-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661256
+    m_Key: looks.chalk-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661257
+    m_Key: looks.chalk-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661258
+    m_Key: looks.chalk-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661259
+    m_Key: looks.cloth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661260
+    m_Key: looks.cloth-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661261
+    m_Key: looks.cloth-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661262
+    m_Key: looks.cloth-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661263
+    m_Key: looks.cloth-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661264
+    m_Key: looks.by-hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661265
+    m_Key: looks.by-ending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661266
+    m_Key: looks.by-shots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661267
+    m_Key: settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661268
+    m_Key: settings.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661269
+    m_Key: settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661270
+    m_Key: settings.effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661271
+    m_Key: settings.vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661272
+    m_Key: settings.calm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661273
+    m_Key: settings.left-hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661274
+    m_Key: settings.fine-aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661275
+    m_Key: settings.always-fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661276
+    m_Key: settings.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661277
+    m_Key: credits.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801609756672
+    m_Key: miss.cue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145280
+    m_Key: miss.rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145281
+    m_Key: miss.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145282
+    m_Key: lesson.seat-stays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145283
+    m_Key: hint.seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145284
+    m_Key: hint.more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145285
+    m_Key: hint.aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145286
+    m_Key: shelf.today-solved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145287
+    m_Key: shelf.opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145288
+    m_Key: shelf.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145289
+    m_Key: shelf.closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145290
+    m_Key: shelf.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145291
+    m_Key: shelf.list
     m_Metadata:
       m_Items: []
   m_Metadata:

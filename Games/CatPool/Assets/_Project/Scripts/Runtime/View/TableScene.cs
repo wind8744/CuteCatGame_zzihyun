@@ -13,15 +13,15 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _dark;
 
         /// <param name="ends">마디마다 끝나는 때 (초). 마지막 것이 장면의 끝이다.</param>
-        protected TableScene(PoolShapesAsset shapes, TableArtAsset art, PoolTable table, NightSky sky, float[] ends)
+        protected TableScene(PoolShapesAsset shapes, TableStyle style, PoolTable table, NightSky sky, float[] ends)
         {
             Ends = ends;
             Table = table;
             _root = new GameObject(GetType().Name);
             Room = new SpritePen(_root.transform, shapes.Material, "Room");
             Pen = new SpritePen(_root.transform, shapes.Material, "Table");
-            _room = new RoomView(Room, art, sky, (float)table.Width, (float)table.Length);
-            Pen.Add("Table", art.Table, ViewOrder.Table, Color.white);
+            _room = new RoomView(Room, style, sky, (float)table.Width, (float)table.Length);
+            Pen.Add("Table", style.Table, ViewOrder.Table, Color.white);
             for (int i = 0; i < table.PocketCount; i++)
             {
                 const float RimSize = 1.22f;

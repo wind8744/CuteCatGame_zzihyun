@@ -23,7 +23,7 @@ namespace CatGames.CatPool.View
         private readonly float[] _radii;
         private float _clock;
 
-        public NapView(SpritePen pen, TableArtAsset art, CatLooksAsset looks, PoolTable table, string rival)
+        public NapView(SpritePen pen, TableStyle style, PoolTable table, string rival)
         {
             int count = table.SleeperCount;
             _mats = new SpriteRenderer[count];
@@ -37,7 +37,7 @@ namespace CatGames.CatPool.View
             for (int i = 0; i < count; i++)
             {
                 if (CatAt(next) == rival) next++;
-                CatLooksAsset.Look look = looks.Find(CatAt(next++));
+                CatLooksAsset.Look look = style.Find(CatAt(next++));
                 ref readonly SoftBody body = ref table.SleeperAt(i);
                 _places[i] = new Vector2((float)body.X, (float)body.Y);
                 _presses[i] = 1f;
@@ -46,7 +46,7 @@ namespace CatGames.CatPool.View
                 Bounds shown = ShownBounds(sleep);
                 float scale = Width / shown.size.x;
                 _middles[i] = -(Vector2)shown.center * scale;
-                _mats[i] = pen.Add("Mat" + i, art.Mat, ViewOrder.Nap, Color.white);
+                _mats[i] = pen.Add("Mat" + i, style.Art.Mat, ViewOrder.Nap, Color.white);
                 _cats[i] = pen.Add("Sleeper" + i, sleep, ViewOrder.Sleeper, look.Tint);
                 _cats[i].transform.localScale = new Vector3(scale, scale, 1f);
             }
