@@ -19,5 +19,8 @@ namespace CatGames.CatPool.Play
         RivalAim = 7,
         RivalSeat = 8,
         Over = 9,
+
+        /// <summary>둘이서만 있다: 차례가 넘어갔고, 폰을 받은 쪽이 누르기를 기다린다. 끝나는 때가 없다.</summary>
+        Pass = 10,
     }
 }

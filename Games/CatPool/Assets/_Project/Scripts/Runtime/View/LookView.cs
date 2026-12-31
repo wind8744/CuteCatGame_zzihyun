@@ -67,7 +67,7 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_ballRing, isShown);
             SpritePen.Show(_holeRing, isPot);
             SpritePen.Show(_landing, isCatch);
-            bool isTold = isShown && play.Mind.ShowsPocket;
+            bool isTold = isShown && !play.IsDuo && play.Mind.ShowsPocket;
             SpritePen.Show(_head, isTold);
             if (!isTold) HideDots();
             if (!isShown) return;

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || UNITY_STANDALONE
 using UnityEngine;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
@@ -10,7 +11,7 @@ namespace CatGames.CatPool.Proto
     internal sealed class TalkNumbers
     {
         private const int PlateOrder = 60;
-        private const int TextOrder = 61;
+        private const int TextOrder = 610;
         private const float BallPlate = 0.046f;
         private const float HolePlate = 0.062f;
         private const float BallAside = 0.043f;
@@ -75,3 +76,4 @@ namespace CatGames.CatPool.Proto
         }
     }
 }
+#endif

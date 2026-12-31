@@ -12,6 +12,7 @@ namespace CatGames.CatPool.UI
 {
     /// <summary>
     /// 벽시계 (허브 §10.1): 판을 고르는 화면이자 밤이 어디까지 왔는지의 지도다. 이긴 시각에는 발자국, 두고 간 시각에는 끊긴 고리, 아직인 시각은 흐리다. 바늘은 지금 시각을 가리킨다.
+    /// 둘이서로 바꾸면 같은 숫자판이 둘이서 칠 당구대를 고르는 데가 된다: 열 시각이 다 열려 있고, 밤의 표시는 물러나고, 바늘은 고른 시각을 가리킨다 (허브 §10.3).
     /// 여기서는 고르기만 한다: 무엇을 열지는 NightScreen 이 듣고 정한다.
     /// </summary>
     public sealed class ClockPanel : MonoBehaviour
@@ -41,10 +42,15 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _foldYes;
         [SerializeField] private Button _foldNo;
         [SerializeField] private Button _shelf;
+        [SerializeField] private Button _duo;
+        [SerializeField] private GameObject _duoText;
+        [SerializeField] private GameObject _soloText;
         [SerializeField] private SoundSetAsset _sounds;
 
         private NightBook _night;
         private MatchBook _match;
+        private DuoBook _duoMatch;
+        private bool _isDuo;
         private int _picked;
         private bool _isHard;
         private float _handFrom;
@@ -56,6 +62,10 @@ namespace CatGames.CatPool.UI
         /// <summary>그 시각의 판을 새로 치겠다 (시각, 진심인가). 하던 판이 있었으면 접겠다고 답한 뒤다.</summary>
         public event Action<int, bool> Played;
         public event Action Resumed;
+
+        /// <summary>그 시각의 당구대에서 둘이서 새로 치겠다. 하던 판이 있었으면 접겠다고 답한 뒤다.</summary>
+        public event Action<int> DuoPlayed;
+        public event Action DuoResumed;
         public event Action Skipped;
         public event Action EndingAsked;
 
@@ -70,6 +80,7 @@ namespace CatGames.CatPool.UI
             GameServices.EnsureRegistered();
             _night = Services.Get<NightBook>();
             _match = Services.Get<MatchBook>();
+            _duoMatch = Services.Get<DuoBook>();
             foreach (ClockHour hour in _hours)
             {
                 int number = hour.Hour;
@@ -77,12 +88,13 @@ namespace CatGames.CatPool.UI
             }
 
             _play.onClick.AddListener(OnPlayClicked);
-            _resume.onClick.AddListener(() => Resumed?.Invoke());
+            _resume.onClick.AddListener(OnResumeClicked);
             _skip.onClick.AddListener(() => Skipped?.Invoke());
             _hard.onClick.AddListener(OnHardClicked);
-            _foldYes.onClick.AddListener(() => Played?.Invoke(_picked, _isHard));
+            _foldYes.onClick.AddListener(Begin);
             _foldNo.onClick.AddListener(KeepGoing);
             _shelf.onClick.AddListener(() => ShelfAsked?.Invoke());
+            _duo.onClick.AddListener(() => Switch(!_isDuo));
         }
 
         private void Update()
@@ -108,11 +120,13 @@ namespace CatGames.CatPool.UI
         }
 
         /// <summary>시계를 연다.</summary>
+        /// <param name="isDuo">둘이서 고르는 숫자판으로 연다.</param>
         /// <param name="from">바늘이 이 시각에서 지금 시각으로 돈다. 방금 이긴 시각이면 발자국이 찍힌다. 없으면 NightHours.None.</param>
-        public void Open(int from)
+        public void Open(int from, bool isDuo = false)
         {
             gameObject.SetActive(true);
             int now = NowOnTheClock();
+            _isDuo = false;
             _isHard = false;
             _picked = _night.Now != NightHours.None ? _night.Now : from != NightHours.None ? from : NightHours.Last;
             _handTo = -DegreesPerHour * now;
@@ -127,7 +141,8 @@ namespace CatGames.CatPool.UI
             }
 
             Turn(_handTime < 1f ? _handFrom : _handTo);
-            if (_match.IsUnfinished) KeepGoing();
+            if (isDuo) Switch(true);
+            else if (_match.IsUnfinished) KeepGoing();
             else AskFold(false);
             _notice.Refresh();
         }
@@ -137,6 +152,20 @@ namespace CatGames.CatPool.UI
             _notice.Forget();
             gameObject.SetActive(false);
         }
+
+        // 혼자와 둘이서를 바꾼다. 둘이서 고르던 시각이 밤에는 아직 안 열렸을 수 있어, 돌아오면 지금 시각을 고른다.
+        private void Switch(bool isDuo)
+        {
+            _isDuo = isDuo;
+            _isHard = false;
+            _handTime = 1f;
+            if (!isDuo) _picked = _night.Now != NightHours.None ? _night.Now : NightHours.Last;
+            if (IsUnfinished) KeepGoing();
+            else AskFold(false);
+        }
+
+        private bool IsUnfinished => _isDuo ? _duoMatch.IsUnfinished : _match.IsUnfinished;
+        private int GoingHour => _isDuo ? _duoMatch.Hour : _match.Hour;
 
         // 발자국이 내려앉는 때에 소리가 난다
         private void Stamp(int hour)
@@ -150,6 +179,15 @@ namespace CatGames.CatPool.UI
 
         private void OnHourClicked(int hour)
         {
+            if (_isDuo)
+            {
+                // 7시에는 당구대가 없다
+                if (hour == EndingHour) return;
+                _picked = hour;
+                AskFold(false);
+                return;
+            }
+
             if (!Find(hour).IsOpen)
             {
                 AskFold(false);
@@ -172,8 +210,8 @@ namespace CatGames.CatPool.UI
         // 하던 판의 시각으로 간다. 거기에 이어 하기가 있다.
         private void KeepGoing()
         {
-            _picked = _match.Hour;
-            _isHard = _match.IsHard;
+            _picked = GoingHour;
+            _isHard = !_isDuo && _match.IsHard;
             AskFold(false);
         }
 
@@ -191,8 +229,20 @@ namespace CatGames.CatPool.UI
 
         private void OnPlayClicked()
         {
-            if (_match.IsUnfinished) AskFold(true);
+            if (IsUnfinished) AskFold(true);
+            else Begin();
+        }
+
+        private void Begin()
+        {
+            if (_isDuo) DuoPlayed?.Invoke(_picked);
             else Played?.Invoke(_picked, _isHard);
+        }
+
+        private void OnResumeClicked()
+        {
+            if (_isDuo) DuoResumed?.Invoke();
+            else Resumed?.Invoke();
         }
 
         // 카드의 자리에 하던 판을 접을지 묻거나, 고른 시각을 말한다
@@ -204,12 +254,21 @@ namespace CatGames.CatPool.UI
             _actions.SetActive(!isAsking);
             Mark();
             if (!isAsking) return;
-            _foldLine.text = string.Format(GameText.Find(GameText.FoldAsk), _match.Hour);
-            _foldCost.SetActive(_match.HasShot && !_match.IsHard);
+            _foldLine.text = string.Format(GameText.Find(GameText.FoldAsk), GoingHour);
+            _foldCost.SetActive(!_isDuo && _match.HasShot && !_match.IsHard);
         }
 
         private void Mark()
         {
+            _duoText.SetActive(!_isDuo);
+            _soloText.SetActive(_isDuo);
+            if (_isDuo)
+            {
+                MarkDuo();
+                return;
+            }
+
+            if (_handTime >= 1f) Turn(_handTo);
             int now = _night.Now;
             bool isPassed = now == NightHours.None;
             foreach (ClockHour hour in _hours)
@@ -231,6 +290,19 @@ namespace CatGames.CatPool.UI
             _hard.gameObject.SetActive(_night.IsEndingSeen);
             _hardMark.enabled = _isHard;
             if (_nightAsset.TryGet(_picked, out RivalAsset rival)) _card.Show(rival, _isHard);
+        }
+
+        // 밤이 어디까지 왔는지와 상관없이 열 시각이 다 열려 있다
+        private void MarkDuo()
+        {
+            foreach (ClockHour hour in _hours) hour.Mark(false, false, false, hour.Hour != EndingHour, hour.Hour == _picked, IsUnfinished && hour.Hour == GoingHour);
+            bool isGoing = IsUnfinished && GoingHour == _picked;
+            _resume.gameObject.SetActive(isGoing);
+            _play.gameObject.SetActive(!isGoing);
+            _skip.gameObject.SetActive(false);
+            _hard.gameObject.SetActive(false);
+            Turn(-DegreesPerHour * _picked);
+            if (_nightAsset.TryGet(_picked, out RivalAsset rival)) _card.ShowDuo(rival);
         }
 
         private ClockHour Find(int hour) => Array.Find(_hours, candidate => candidate.Hour == hour);

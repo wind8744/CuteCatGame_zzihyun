@@ -8,6 +8,7 @@ namespace CatGames.CatPool.Play
     /// <summary>
     /// 한 판을 때에 맞춰 튼다 (허브 §4.1). 치는 순간 결과는 이미 PoolMatch 에 다 있고, 여기서는 그 기록을 흘리며 화면이 지금 보일 것(공, 점수, 앞발)을 준다.
     /// 규칙은 하나도 셈하지 않는다. Unity 의 화면을 몰라서 화면 없이도 끝까지 돈다. Tick 은 할당하지 않는다.
+    /// 상대의 머리가 없으면 둘이서 치는 판이다 (허브 §10.3): 두 편 다 손가락으로 겨누고 앉고, 차례가 넘어갈 때마다 폰을 받은 쪽이 누르기를 기다린다.
     /// </summary>
     public sealed class MatchPlay
     {
@@ -29,6 +30,7 @@ namespace CatGames.CatPool.Play
         // 한 수에서 내가 고른 자리. 못 풀어도 여기 그대로 앉아 다시 겨눈다.
         private int _solvingSeat = PoolMatch.NoSeat;
 
+        /// <param name="mind">상대의 머리. 둘이서 치는 판이면 null 이다.</param>
         public MatchPlay(MatchSetup setup, RivalMind mind, PoolFeelAsset feel)
         {
             Setup = setup;
@@ -44,7 +46,15 @@ namespace CatGames.CatPool.Play
         public event Action<PlayMoment> Happened;
 
         public MatchSetup Setup { get; }
+
+        /// <summary>상대의 머리. 둘이서 치는 판이면 null 이다.</summary>
         public RivalMind Mind { get; }
+
+        /// <summary>한 폰으로 둘이서 치는 판인가.</summary>
+        public bool IsDuo => Mind == null;
+
+        /// <summary>지금 손가락이 정하는 편. 혼자면 늘 나고, 둘이서면 차례인 편이다.</summary>
+        public int Holder => IsDuo ? Match.Shooter : Me;
 
         /// <summary>규칙의 판. 샷을 치는 순간 멎은 뒤까지 가 있다. 화면은 공과 점수를 여기가 아니라 아래에서 읽는다.</summary>
         public PoolMatch Match { get; }
@@ -88,10 +98,13 @@ namespace CatGames.CatPool.Play
         public double TapProgress => Math.Min(1.0, StageTime / _feel.Tap);
 
         /// <summary>차례인 쪽에 아직 안 친 샷이 있나. 치면 없어지고, 바로 넣어 한 번 더가 되면 다시 생긴다.</summary>
-        public bool HasShot => Stage == PlayStage.Aim || Stage == PlayStage.RivalThink || Stage == PlayStage.RivalAim;
+        public bool HasShot => Stage == PlayStage.Aim || Stage == PlayStage.RivalThink || Stage == PlayStage.RivalAim || Stage == PlayStage.Pass;
 
         /// <summary>앞발이 흰 공을 떨어뜨리면 바로 넣어 번 한 번 더가 없어지는가. 멎은 뒤부터 앞발이 다 거둘 때까지만 뜻이 있다.</summary>
         public bool IsAgainAtStake => (Stage == PlayStage.Hush || Stage == PlayStage.Tap) && Match.LastShot.IsAgainLost;
+
+        /// <summary>그 편을 사람이 치나.</summary>
+        public bool IsByHand(int side) => side == Me || IsDuo;
 
         /// <summary>지금 화면에 보일 점수.</summary>
         public int ScoreOf(int side) => _scores[side];
@@ -131,7 +144,7 @@ namespace CatGames.CatPool.Play
                     int ball = side == Match.LastShot.Shooter ? Match.LastShot.OwnPawBall : Match.LastShot.RivalPawBall;
                     return ball != BallSet.None && !_isTapped[ball] ? ball : BallSet.None;
                 default:
-                    int next = side == Me && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(Me, HeldSeat) : Match.InReachOf(side);
+                    int next = side == Holder && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(side, HeldSeat) : Match.InReachOf(side);
                     return next != BallSet.Cue ? next : BallSet.None;
             }
         }
@@ -139,15 +152,15 @@ namespace CatGames.CatPool.Play
         /// <summary>화면에서 그 편이 앉아 있는 구멍. 자리를 누르고 있으면 그 자리다.</summary>
         public int SeatOf(int side)
         {
-            return side == Me && HeldSeat != PoolMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
+            return side == Holder && HeldSeat != PoolMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
         }
 
-        /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없거나 감추는 상대면 None). 보여 줄 때가 아니거나 아직 모르면 false 다.</summary>
+        /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없거나 감추는 상대면 None). 보여 줄 때가 아니거나 아직 모르거나 둘이서면 false 다.</summary>
         public bool TryGetLook(out int ball, out int pocket)
         {
             ball = BallSet.None;
             pocket = BallSet.None;
-            if (Problem != null) return false;
+            if (Problem != null || IsDuo) return false;
             BotShot look = _chosen;
             bool isKnown = Stage == PlayStage.RivalThink && Mind.TryGetShot(out look, out _) || Stage == PlayStage.RivalAim;
             if (Stage == PlayStage.Seat) isKnown = Mind.TryGetLook(SeatOf(Me), out look);
@@ -189,20 +202,20 @@ namespace CatGames.CatPool.Play
             Foresee();
             if (Match.Phase == MatchPhase.Seat) AskSeat();
             else if (Match.ShotCount == 0) Enter(PlayStage.Opening);
-            else StartTurn();
+            else BeginTurn();
             return true;
         }
 
         /// <summary>때를 흘린다. isFast 면 구르는 동안과 상대의 차례가 빨라진다.</summary>
         public void Tick(double seconds, bool isFast = false)
         {
-            bool isMine = Stage == PlayStage.Aim || Stage == PlayStage.Seat;
+            bool isMine = Stage == PlayStage.Aim || Stage == PlayStage.Seat || Stage == PlayStage.Pass;
             if (!isMine && Stage != PlayStage.Over) WatchTime += seconds;
             StageTime += isFast ? seconds * FastOf(Stage) : seconds;
             switch (Stage)
             {
                 case PlayStage.Opening:
-                    if (StageTime >= _feel.Opening) StartTurn();
+                    if (StageTime >= _feel.Opening) BeginTurn();
                     break;
                 case PlayStage.Roll:
                     TellRolled();
@@ -269,6 +282,14 @@ namespace CatGames.CatPool.Play
             HeldSeat = PoolMatch.NoSeat;
             if (Problem == null) TakeSeat(pocket);
             else SitToSolve(pocket);
+            BeginTurn();
+            return true;
+        }
+
+        /// <summary>폰을 받았다: 이제 이 편이 겨눈다. 넘기는 때가 아니면 false 다.</summary>
+        public bool TakeOver()
+        {
+            if (Stage != PlayStage.Pass) return false;
             StartTurn();
             return true;
         }
@@ -362,7 +383,7 @@ namespace CatGames.CatPool.Play
         // 다음에 필요한 답을 구르는 동안 미리 묻는다. 그래서 상대의 생각이 기다림이 되지 않는다.
         private void Foresee()
         {
-            if (Problem != null) return;
+            if (Problem != null || IsDuo) return;
             if (Match.Phase == MatchPhase.Seat)
             {
                 if (Match.Shooter == Rival) Mind.AskSeat(Match);
@@ -500,9 +521,9 @@ namespace CatGames.CatPool.Play
 
         private void AskSeat()
         {
-            bool isMine = Match.Shooter == Me;
+            bool isMine = IsByHand(Match.Shooter);
             Enter(isMine ? PlayStage.Seat : PlayStage.RivalSeat);
-            if (isMine) Tell(new PlayMoment(PlayMomentKind.SeatAsked, Me));
+            if (isMine) Tell(new PlayMoment(PlayMomentKind.SeatAsked, Match.Shooter));
         }
 
         // 한 번 더 치는 것은 색 공을 바로 넣었을 때뿐이라 늘 있다
@@ -522,9 +543,22 @@ namespace CatGames.CatPool.Play
             Tell(new PlayMoment(PlayMomentKind.Seated, side, BallSet.None, before, hasMoved: pocket != before));
         }
 
+        // 차례가 이 편으로 왔다. 둘이서면 폰부터 넘긴다. 한 번 더 치는 것은 같은 손이라 여기를 지나지 않는다.
+        private void BeginTurn()
+        {
+            if (!IsDuo)
+            {
+                StartTurn();
+                return;
+            }
+
+            Enter(PlayStage.Pass);
+            Tell(new PlayMoment(PlayMomentKind.PassAsked, Match.Shooter));
+        }
+
         private void StartTurn()
         {
-            if (Match.Shooter == Rival)
+            if (!IsByHand(Match.Shooter))
             {
                 Enter(PlayStage.RivalThink);
                 return;
@@ -535,7 +569,7 @@ namespace CatGames.CatPool.Play
             // 한 수를 다시 놓으면 방금 친 선에서 시작한다: 조금만 고쳐 보면 되게
             if (Problem != null && (_triedX != 0.0 || _triedY != 0.0)) Aim(_triedX, _triedY);
             else AimAtNearest();
-            Tell(new PlayMoment(PlayMomentKind.AimAsked, Me));
+            Tell(new PlayMoment(PlayMomentKind.AimAsked, Match.Shooter));
         }
 
         // 선은 늘 어딘가를 가리키고 있다. 가장 가까운 색 공에서 시작한다.

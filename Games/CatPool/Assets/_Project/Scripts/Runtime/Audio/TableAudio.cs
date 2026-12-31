@@ -140,7 +140,7 @@ namespace CatGames.CatPool.Audio
                 case PlayMomentKind.Won:
                     // 저장된 끝난 판을 다시 연 것이면 이미 들었다
                     if (play.WatchTime <= 0.0) break;
-                    _later.Add(moment.Side == MatchPlay.Me ? PoolSoundId.JingleWon : PoolSoundId.JingleLost, JingleAfterEnd);
+                    _later.Add(play.IsByHand(moment.Side) ? PoolSoundId.JingleWon : PoolSoundId.JingleLost, JingleAfterEnd);
                     break;
             }
         }
@@ -152,7 +152,7 @@ namespace CatGames.CatPool.Audio
             _later.Add(PoolSoundId.Rattle, RattleAfterTap, RattleVolume, pan);
             if (moment.Ball == BallSet.Cue) return;
             _later.Add(PoolSoundId.ChalkMark, MarkAfterScore);
-            bool isCaught = moment.Side == MatchPlay.Me && play.Problem == null && play.Match.LastShot.Shooter == MatchPlay.Rival;
+            bool isCaught = play.IsByHand(moment.Side) && play.Problem == null && play.Match.LastShot.Shooter != moment.Side;
             if (isCaught) _later.Add(PoolSoundId.Catch, CatchAfterTap);
         }
 

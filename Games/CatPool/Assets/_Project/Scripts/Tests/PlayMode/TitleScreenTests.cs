@@ -230,6 +230,29 @@ namespace CatGames.CatPool.Tests.PlayMode
             if (!string.IsNullOrEmpty(folder)) Phone.SavePng(Path.Combine(folder, "S7_Cloth_" + cloth + "_" + hour + ".png"));
         }
 
+        /// <summary>천마다 타이틀과, 엔딩에서 사장님의 손이 줄을 당기고 쓰는 때를 그린다. 소매가 천에 묻히지 않는지는 그림으로 본다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator TitleAndEnding_OnEveryCloth_AreDrawn([Values] ClothChoice cloth)
+        {
+            string folder = Environment.GetEnvironmentVariable(MatchCaptureTests.DirVariable);
+            if (string.IsNullOrEmpty(folder)) Assert.Ignore(MatchCaptureTests.DirVariable + " 이 없다");
+            EarnEverything();
+            Services.Get<LooksChoice>().Cloth = cloth;
+            yield return OpenGame();
+            yield return Press("Hour7");
+            foreach (float time in new[] { EndingBeats.Grip + 0.1f, EndingBeats.First + 0.6f, EndingBeats.Gone - 1f })
+            {
+                yield return WaitUntil(() => Table.SceneTime >= time, "엔딩");
+                yield return null;
+                Phone.SavePng(Path.Combine(folder, "S9_Hand_" + cloth + "_" + time.ToString("00.0", System.Globalization.CultureInfo.InvariantCulture) + ".png"));
+            }
+
+            yield return OpenTitle();
+            for (int i = 0; i < 30; i++) yield return null;
+            Phone.SavePng(Path.Combine(folder, "S9_Hand_" + cloth + "_title.png"));
+        }
+
         /// <summary>왼손의 띠는 오른쪽 끝에서 왼쪽으로 당긴다. 오른쪽으로 밀면 아무 일도 없다.</summary>
         [UnityTest]
         [Timeout(120000)]

@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || UNITY_STANDALONE
 using System.IO;
 using UnityEngine;
 using CatGames.CatPool.View;
@@ -32,7 +33,7 @@ namespace CatGames.CatPool.Proto
         public void Attach(GameTable table)
         {
             const float Near = 1f;
-            const int InFront = 100;
+            const int InFront = 1000;
             _camera = Camera.main;
             _camera.targetTexture = _screen;
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>())
@@ -125,3 +126,4 @@ namespace CatGames.CatPool.Proto
         }
     }
 }
+#endif

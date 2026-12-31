@@ -68,7 +68,7 @@ namespace CatGames.CatPool.View
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
             }
 
-            _table = new TableView(pen, shapes, style, setup.Table, _cats[MatchPlay.Me], both[MatchPlay.Me]);
+            _table = new TableView(pen, shapes, style, setup.Table, _cats, both);
             _room = new RoomView(room, style, sky, (float)setup.Table.Width, (float)setup.Table.Length);
             _naps = new NapView(pen, style, setup.Table, rival);
             _gaze = new GazeView(setup);
@@ -76,7 +76,7 @@ namespace CatGames.CatPool.View
             for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, setup.Table, "Choice" + i);
             _balls = new BallsView(pen, shapes, art, setup);
             _aim = new AimView(pen, shapes, setup, both[MatchPlay.Me], both[MatchPlay.Rival]);
-            _band = new BandView(panel, shapes, style);
+            _band = new BandView(panel, shapes, style, both);
             _board = new BoardView(panel, shapes, art, _cats, both, problem?.ColourCount ?? setup.Rack.Target, problem == null ? setup.Rack.Target : 0);
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
@@ -95,10 +95,10 @@ namespace CatGames.CatPool.View
             _peek = _feel.PeekSeconds;
         }
 
-        /// <summary>띠에 초크 자국을 남긴다.</summary>
-        public void LeaveChalk(double power)
+        /// <summary>띠에 그 편의 초크 자국을 남긴다.</summary>
+        public void LeaveChalk(int side, double power)
         {
-            _band.Leave((float)power);
+            _band.Leave(side, (float)power);
         }
 
         /// <summary>이 한 수를 못 푼 수. 귀띔이 이것으로 나온다.</summary>
@@ -149,9 +149,9 @@ namespace CatGames.CatPool.View
                     _balls.ReturnCue();
                     break;
                 case PlayMomentKind.Seated:
-                    // 나는 누르고 있는 동안 이미 거기 앉아 보였다. 상대는 옮겼을 때만 뛴다.
+                    // 사람은 누르고 있는 동안 이미 거기 앉아 보였다. 상대는 옮겼을 때만 뛴다.
                     if (!moment.HasMoved) break;
-                    if (moment.Side == MatchPlay.Rival) _cats[moment.Side].HopFrom(moment.Other);
+                    if (!play.IsByHand(moment.Side)) _cats[moment.Side].HopFrom(moment.Other);
                     else _cats[moment.Side].Rise();
                     break;
                 case PlayMomentKind.Solved:
@@ -255,8 +255,8 @@ namespace CatGames.CatPool.View
             // 고를 수 있는 자리마다 앉으면 닿을 데를 옅게 보인다. 하나를 누르고 있으면 그 자리의 것만 남는다.
             for (int i = 0; i < _choices.Length; i++)
             {
-                bool isShown = play.Stage == PlayStage.Seat && !isHolding && i != play.SeatOf(MatchPlay.Me) && play.Match.CanSit(i);
-                if (isShown) _choices[i].Show(i, EdgeReach(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me), 0f, ChoiceRim);
+                bool isShown = play.Stage == PlayStage.Seat && !isHolding && i != play.SeatOf(play.Holder) && play.Match.CanSit(i);
+                if (isShown) _choices[i].Show(i, EdgeReach(play.Holder), PoolPalette.Of(play.Holder), 0f, ChoiceRim);
                 else _choices[i].Hide();
             }
         }
@@ -287,7 +287,7 @@ namespace CatGames.CatPool.View
             {
                 SeatedCat cat = _cats[side];
                 bool isBusy = play.Turn == side && play.Stage != PlayStage.Opening && play.Stage != PlayStage.Over && play.Stage != PlayStage.Roll;
-                bool isHeld = side == MatchPlay.Me && play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
+                bool isHeld = side == play.Holder && play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
                 cat.Draw(play.SeatOf(side), isBusy, _cueCats[side].IsOut, _gaze.Of(side), isHeld ? HeldAlpha : 1f, seconds, _feel.Hop);
                 bool isTapping = play.Stage == PlayStage.Tap && play.TapSide == side;
                 if (isTapping) Tap(play, cat);

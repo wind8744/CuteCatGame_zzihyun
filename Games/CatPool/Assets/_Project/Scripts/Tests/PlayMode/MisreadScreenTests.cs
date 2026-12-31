@@ -74,7 +74,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                     if (Play.Stage == PlayStage.Aim && rivals != PlayMomentKind.Opened)
                     {
                         yield return null;
-                        Assert.IsFalse(IsShown("BoardRivalAgain"), "내 차례인데 저쪽이 한 번 더 친다고 적혀 있다");
+                        Assert.IsFalse(IsShown("BoardRivalAgain"), "차례가 온 까닭 대신 앞의 줄이 적혀 있다");
 
                         // 차례가 왜 왔는지는 남아도 된다. 그 줄은 "이제 내 차례다" 로 끝난다.
                         string why = rivals == PlayMomentKind.TurnSpent ? "BoardRivalTurnSpent" : "BoardRivalAgainLost";

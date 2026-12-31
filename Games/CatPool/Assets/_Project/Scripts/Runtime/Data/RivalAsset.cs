@@ -38,5 +38,11 @@ namespace CatGames.CatPool.Data
         {
             return new MatchSetup(tuning, _table.ToTable(), _rack.ToRack(), tuning.PawReach, rival.Reach);
         }
+
+        /// <summary>같은 당구대와 공으로 사람 둘이 치는 판의 약속. 앞발은 둘 다 사람의 것이다.</summary>
+        public MatchSetup ToDuoSetup(PoolTuning tuning)
+        {
+            return new MatchSetup(tuning, _table.ToTable(), _rack.ToRack(), tuning.PawReach, tuning.PawReach);
+        }
     }
 }

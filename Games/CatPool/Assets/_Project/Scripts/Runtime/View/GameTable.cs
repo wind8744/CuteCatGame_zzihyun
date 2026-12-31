@@ -41,6 +41,7 @@ namespace CatGames.CatPool.View
         private MatchView _view;
         private ShotWatch _watch;
         private MatchKeeper _keeper;
+        private DuoKeeper _duoKeeper;
         private int _hour;
 
         // 놓인 것이 오늘의 한 수면 그날. 푸는 동안 자정이 지나도 연 날의 것이다.
@@ -71,6 +72,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>지금 판의 상대가 진심인가 (허브 §8.3).</summary>
         public bool IsHard { get; private set; }
+
+        /// <summary>지금 판을 둘이서 치나.</summary>
+        public bool IsDuo => Play != null && Play.IsDuo;
 
         /// <summary>판이 아닌 장면 (첫 장면, 엔딩) 이 돌고 있나.</summary>
         public bool HasScene => _scene != null;
@@ -208,6 +212,39 @@ namespace CatGames.CatPool.View
             return false;
         }
 
+        /// <summary>그 시각의 당구대와 그림으로 둘이서 치는 판을 새로 연다 (허브 §10.3). 하던 밤 판의 저장은 그대로 두고, 둘이서 하던 판은 덮는다. 이 밤에 없는 시각이면 아무것도 하지 않고 false 다.</summary>
+        public bool OpenDuo(int hour, ulong seed)
+        {
+            if (!_night.TryGet(hour, out RivalAsset asset)) return false;
+            Close();
+            PrepareDuo(asset);
+            Play.Open(seed, Services.Get<DuoBook>().First);
+            return true;
+        }
+
+        /// <summary>둘이서 하던 판을 이어 간다. 없거나 지금의 데이터로 되살릴 수 없는 판이면 false 고, 그런 판은 버린다.</summary>
+        public bool TryResumeDuo()
+        {
+            var book = Services.Get<DuoBook>();
+            if (!book.HasMatch) return false;
+            Release();
+            if (_night.TryGet(book.Hour, out RivalAsset asset))
+            {
+                PrepareDuo(asset);
+                if (Play.TryResume(book.State))
+                {
+                    _duoKeeper.Reopen();
+                    return true;
+                }
+            }
+
+            CatLog.Warn("둘이서 하던 판을 되살릴 수 없어 버린다: " + book.Hour + "시");
+            NewDuoKeeper().Discard();
+            Services.Get<SessionNotes>().IsMatchLost = true;
+            Release();
+            return false;
+        }
+
         /// <summary>그 시각의 판 앞에 나오는 수업을 놓는다 (허브 §9). 하던 판의 저장은 그대로 둔다. 수업이 없는 시각이면 false 다.</summary>
         public bool Pose(int hour)
         {
@@ -282,6 +319,7 @@ namespace CatGames.CatPool.View
         public void Close()
         {
             _keeper?.Leave();
+            _duoKeeper?.Leave();
             Release();
         }
 
@@ -290,7 +328,7 @@ namespace CatGames.CatPool.View
         {
             if (Play == null || Play.Stage != PlayStage.Aim) return;
             _watch?.Note(power);
-            _view.LeaveChalk(power);
+            _view.LeaveChalk(Play.Holder, power);
             Play.Shoot(power);
         }
 
@@ -308,6 +346,19 @@ namespace CatGames.CatPool.View
             Play = new MatchPlay(setup, new RivalMind(setup, rival, _normalHand.ToHand()), _feel);
             _view = new MatchView(setup, _feel, _shapes, NewStyle(), rival.Cat, asset.Sky);
             _watch = Services.TryGet(out ShotLog log) ? new ShotWatch(Play, log, asset.name) : null;
+            Begin();
+        }
+
+        // 상대의 머리도, 눈길도, 첫 말도, 샷 기록도 없다
+        private void PrepareDuo(RivalAsset asset)
+        {
+            MatchSetup setup = asset.ToDuoSetup(_tuning.ToTuning());
+            _hour = asset.Hour;
+            Sky = asset.Sky;
+            _table = setup.Table;
+            _duoKeeper = NewDuoKeeper();
+            Play = new MatchPlay(setup, null, _feel);
+            _view = new MatchView(setup, _feel, _shapes, NewStyle(), CatLooksAsset.SecondOf(asset.ToRival().Cat), asset.Sky);
             Begin();
         }
 
@@ -343,12 +394,13 @@ namespace CatGames.CatPool.View
             if (Play == null) return;
             _hand.Take(null);
             Play.Happened -= OnHappened;
-            Play.Mind.Dispose();
+            Play.Mind?.Dispose();
             _view.Release();
             Play = null;
             _view = null;
             _watch = null;
             _keeper = null;
+            _duoKeeper = null;
             _day = null;
             IsHard = false;
         }
@@ -357,6 +409,8 @@ namespace CatGames.CatPool.View
         {
             return new MatchKeeper(Services.Get<SaveSystem>(), Services.Get<NightBook>(), Services.Get<MatchBook>(), Services.Get<FirstTips>());
         }
+
+        private static DuoKeeper NewDuoKeeper() => new DuoKeeper(Services.Get<SaveSystem>(), Services.Get<DuoBook>());
 
         // 화면의 크기나 안전 영역이 바뀔 때만 다시 놓는다
         private void Arrange(float point)
@@ -395,7 +449,8 @@ namespace CatGames.CatPool.View
             _view.On(Play, moment);
 
             // 그림이 발자국을 남긴 뒤, 그리고 화면이 다음 프레임을 그리기 전에 적는다
-            if (Play.Problem == null) _keeper.On(Play, _hour, moment, _view.RunOf(MatchPlay.Me), IsHard);
+            if (_duoKeeper != null) _duoKeeper.On(Play, _hour, moment);
+            else if (Play.Problem == null) _keeper.On(Play, _hour, moment, _view.RunOf(MatchPlay.Me), IsHard);
             else WriteProblem(moment.Kind);
             Happened?.Invoke(moment);
         }

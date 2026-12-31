@@ -7,7 +7,7 @@ namespace CatGames.CatPool.View
     /// <summary>
     /// 당구대: 난간과 천의 그림, 구멍, 열린 쥐구멍. 보통 대의 쥐구멍에는 마개가 꽂혀 있다 (그림에 들어 있다). 열린 구멍은 검고 둘레에 불빛이 샌다. 막힌 구멍은 앉은 편의 색으로 메워진다.
     /// 자리를 누르고 있으면 그 둘만 말한다: 누른 구멍은 끊긴 고리로 막히고, 떠날 구멍은 빈자리의 자국을 남기며 빛살과 함께 열린다. 나머지는 다시 검은 구멍이다.
-    /// 자리를 고를 때 고를 수 있는 빈 구멍은 안이 밝아지고 내 고양이가 제 색으로 들어앉아 본다. 고리는 구멍의 테 위에만 선다: 둘레의 쿠션 모서리를 덮지 않는다.
+    /// 자리를 고를 때 고를 수 있는 빈 구멍은 안이 밝아지고 고르는 편의 고양이가 제 색으로 들어앉아 본다. 고리는 구멍의 테 위에만 선다: 둘레의 쿠션 모서리를 덮지 않는다.
     /// </summary>
     internal sealed class TableView
     {
@@ -33,15 +33,18 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _heldRing;
         private readonly SpriteRenderer _leftRing;
         private readonly SpriteRenderer _rays;
-        private readonly float _sitterScale;
-        private readonly float _sitterHeight;
+        private readonly SeatedCat[] _cats;
+        private readonly CatLooksAsset.Look[] _looks;
+        private int _holder = MatchPlay.Me;
         private readonly Vector2[] _pushes;
         private readonly float[] _presses;
 
-        /// <param name="sitter">내 고양이의 앉은 그림. 고를 수 있는 구멍마다 작게 앉혀 본다.</param>
-        public TableView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, PoolTable table, SeatedCat sitter, CatLooksAsset.Look look)
+        /// <param name="cats">두 편의 앉은 고양이. 고르는 편의 것을 고를 수 있는 구멍마다 작게 앉혀 본다.</param>
+        public TableView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, PoolTable table, SeatedCat[] cats, CatLooksAsset.Look[] looks)
         {
             _table = table;
+            _cats = cats;
+            _looks = looks;
             _pushes = new Vector2[table.PocketCount];
             _presses = new float[table.PocketCount];
             pen.Add("Table", style.Table, ViewOrder.Table, Color.white);
@@ -49,10 +52,7 @@ namespace CatGames.CatPool.View
             _holes = pen.AddMany("Hole", shapes.Disc, ViewOrder.Hole, PoolPalette.Hole, table.PocketCount);
             _rims = pen.AddMany("HoleRim", shapes.Ring, ViewOrder.HoleRim, PoolPalette.Lamp, table.PocketCount);
             _hints = pen.AddMany("SeatHint", shapes.Ring, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me), table.PocketCount);
-            _sitters = pen.AddMany("SeatCat", sitter.Face, ViewOrder.SeatHint, look.Tint, table.PocketCount);
-            foreach (SpriteRenderer cat in _sitters) cat.flipX = look.IsFlipped;
-            _sitterScale = sitter.Scale * SitterSize;
-            _sitterHeight = sitter.Height * SitterSize;
+            _sitters = pen.AddMany("SeatCat", cats[_holder].Face, ViewOrder.SeatFace, looks[_holder].Tint, table.PocketCount);
             _heldRing = pen.Add("HeldRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _leftRing = pen.Add("LeftRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _rays = pen.Add("OpenRays", shapes.Rays, ViewOrder.SeatHint, PoolPalette.Lamp);
@@ -69,6 +69,8 @@ namespace CatGames.CatPool.View
                 if (hole.FacesY) SpritePen.Put(pen.Add("MouseHole", style.MouseHole, ViewOrder.TablePatch, Color.white), place);
                 SpritePen.Show(_rims[i], true);
             }
+
+            Dress(_holder);
         }
 
         /// <summary>공이 앉은 고양이의 배에 닿았다: 막힌 구멍이 그쪽으로 폭 들어갔다 나온다.</summary>
@@ -83,7 +85,10 @@ namespace CatGames.CatPool.View
             int mine = play.SeatOf(MatchPlay.Me);
             int theirs = play.SeatOf(MatchPlay.Rival);
             bool isSeating = play.Stage == PlayStage.Seat;
-            bool isMoving = play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(MatchPlay.Me);
+            bool isMoving = play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(play.Holder);
+            if (_holder != play.Holder) Dress(play.Holder);
+            float sitterScale = _cats[_holder].Scale * SitterSize;
+            float sitterHeight = _cats[_holder].Height * SitterSize;
             DrawMove(play, isMoving, pulse);
             for (int i = 0; i < _holes.Length; i++)
             {
@@ -92,7 +97,7 @@ namespace CatGames.CatPool.View
                 Color color = isOpen ? PoolPalette.Lamp : PoolPalette.Of(i == mine ? MatchPlay.Me : MatchPlay.Rival);
                 SpritePen.Show(_glows[i], isOpen);
                 _rims[i].color = color;
-                _holes[i].color = isOpen ? (isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole) : isMoving && i == mine ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
+                _holes[i].color = isOpen ? (isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole) : isMoving && i == play.HeldSeat ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
 
                 // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 앉아 본다.
                 // 옮겨 볼 자리를 누르고 있으면 앉은 뒤의 모습 그대로다: 그 자리와 떠날 자리는 따로 그리고 나머지는 그냥 열린 구멍이다.
@@ -105,9 +110,26 @@ namespace CatGames.CatPool.View
                 float across = (float)hole.Radius * 2f;
                 SpritePen.Put(_hints[i], place, across * (HintSize + HintSwell * pulse));
                 Transform cat = _sitters[i].transform;
-                cat.localPosition = place + Vector2.down * (_sitterHeight * 0.5f);
-                cat.localScale = Vector3.one * _sitterScale;
+                cat.localPosition = place + Vector2.down * (sitterHeight * 0.5f);
+                cat.localScale = Vector3.one * sitterScale;
             }
+        }
+
+        // 고르는 편이 바뀌면 앉혀 보는 고양이와 고리의 색도 그 편의 것이다
+        private void Dress(int side)
+        {
+            _holder = side;
+            Color color = PoolPalette.Of(side);
+            foreach (SpriteRenderer hint in _hints) hint.color = color;
+            foreach (SpriteRenderer cat in _sitters)
+            {
+                cat.sprite = _cats[side].Face;
+                cat.color = _looks[side].Tint;
+                cat.flipX = _looks[side].IsFlipped;
+            }
+
+            _heldRing.color = color;
+            _leftRing.color = color;
         }
 
         private void DrawPress(int i, float seconds)
@@ -127,7 +149,7 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_rays, isMoving);
             if (!isMoving) return;
             ref readonly Pocket held = ref _table.PocketAt(play.HeldSeat);
-            ref readonly Pocket left = ref _table.PocketAt(play.Match.SeatOf(MatchPlay.Me));
+            ref readonly Pocket left = ref _table.PocketAt(play.Match.SeatOf(play.Holder));
             float across = (float)left.Radius * 2f;
             var from = new Vector2((float)left.X, (float)left.Y);
             SpritePen.Put(_heldRing, new Vector2((float)held.X, (float)held.Y), across * (HeldSize + HintSwell * pulse));

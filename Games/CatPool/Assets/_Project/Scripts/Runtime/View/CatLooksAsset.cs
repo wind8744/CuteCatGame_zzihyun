@@ -14,6 +14,9 @@ namespace CatGames.CatPool.View
         public const string Me = "Me";
         public const string Reflection = "Reflection";
 
+        // 창에 비친 나는 나와 똑같이 생겼다. 둘이서 칠 때 그 시각에는 모찌가 대신 앉는다.
+        private const string InPlaceOfReflection = "Mochi";
+
         [SerializeField] private Look[] _looks;
 
         /// <summary>그 털의 나.</summary>
@@ -21,6 +24,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>상대의 모습. 창에 비친 나는 내 털을 따라온다.</summary>
         public Look Find(string cat, FurChoice mine) => Find(cat == Reflection ? NameOf(cat, mine) : cat);
+
+        /// <summary>그 상대의 판을 둘이서 칠 때 파란 세모로 앉는 고양이.</summary>
+        public static string SecondOf(string rival) => rival == Reflection ? InPlaceOfReflection : rival;
 
         public static string NameOf(string cat, FurChoice fur) => fur == FurChoice.Cheese ? cat : cat + fur;
 

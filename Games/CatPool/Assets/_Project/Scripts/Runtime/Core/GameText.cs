@@ -179,7 +179,7 @@ namespace CatGames.CatPool.Core
         public const string BoardTurnSpent = "board.turn-spent";
         public const string BoardCueSpared = "board.cue-spared";
 
-        /// <summary>같은 일을 상대가 했을 때. 내 차례가 시작되면 걷힌다.</summary>
+        /// <summary>같은 일을 상대가 했을 때. 한 번 더의 줄은 상대가 이미 친 뒤에도, 내 차례에도 참인 말이라 끝까지 읽게 둔다.</summary>
         public const string BoardRivalAgain = "board.rival-again";
         public const string BoardRivalAgainLost = "board.rival-again-lost";
         public const string BoardRivalTurnSpent = "board.rival-turn-spent";
@@ -191,6 +191,26 @@ namespace CatGames.CatPool.Core
 
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
+
+        /// <summary>둘이서 (허브 §10.3). 사람을 "나" 와 "저쪽" 으로 부르지 않고 편의 표시 (주황 점, 파란 세모) 로 부른다. 편마다 다른 글은 아래의 셋으로 찾는다.</summary>
+        public const string DuoPrefix = "duo.";
+        public const string DuoTitle = DuoPrefix + "title";
+        public const string DuoSolo = DuoPrefix + "solo";
+        public const string DuoLine = DuoPrefix + "line";
+        public const string DuoReach = DuoPrefix + "reach";
+        public const string DuoAfter = DuoPrefix + "after";
+
+        /// <summary>둘이서 하던 판. {0} 이 시각, {1} 과 {2} 가 주황 점과 파란 세모의 점수다.</summary>
+        public const string DuoGoing = DuoPrefix + "going";
+
+        /// <summary>폰을 받을 편에게 하는 말.</summary>
+        public static string DuoPassOf(int side) => DuoPrefix + "pass-" + side;
+
+        /// <summary>자리를 고르는 편에게 하는 말.</summary>
+        public static string DuoSeatOf(int side) => DuoPrefix + "seat-" + side;
+
+        /// <summary>그 편이 이겼다.</summary>
+        public static string DuoWonOf(int side) => DuoPrefix + "won-" + side;
 
         /// <summary>한 수가 묻는 것의 이름.</summary>
         public static string KindOf(OneShotKind kind) => ShelfPrefix + "kind-" + (int)kind;

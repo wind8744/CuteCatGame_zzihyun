@@ -21,6 +21,9 @@ namespace CatGames.CatPool.UI
         // 차례가 왜 끝났는지는 눈이 당구대에 가 있을 때 뜬다. 더 오래 둔다.
         private const float ReasonSeconds = 3f;
         private const float FailureSeconds = 4f;
+
+        // 상대의 한 번 더는 적어도 이만큼 적혀 있다. 빨리 감아 다음 까닭이 먼저 오면 그 까닭이 기다린다.
+        private const float LeastAgainSeconds = 1.5f;
         private const float SlotSeconds = 2.7f;
 
         [SerializeField] private GameTable _table;
@@ -47,6 +50,10 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _hintMore;
         [SerializeField] private TMP_Text _hintAim;
 
+        [Header("For two, by side")]
+        [SerializeField] private TMP_Text[] _duoSeats;
+        [SerializeField] private PassBar[] _passes;
+
         // 이 문제에서 이미 말한 것
         private readonly HashSet<TMP_Text> _told = new HashSet<TMP_Text>();
 
@@ -58,6 +65,10 @@ namespace CatGames.CatPool.UI
         private FirstTips _tips;
         private SaveSystem _saves;
         private TMP_Text _news;
+        private float _newsTime;
+
+        // 앞의 줄을 읽을 동안 기다리는 까닭
+        private TMP_Text _waiting;
         private string _usual = string.Empty;
         private float _untilUsual = float.PositiveInfinity;
         private bool _hasTips;
@@ -86,6 +97,7 @@ namespace CatGames.CatPool.UI
         private void Update()
         {
             _untilUsual -= Time.deltaTime;
+            _newsTime += Time.deltaTime;
             if (_untilUsual <= 0f) MoveOn();
         }
 
@@ -101,6 +113,8 @@ namespace CatGames.CatPool.UI
             _usual = string.Empty;
             _line.text = string.Empty;
             foreach (TMP_Text text in All) Show(text, false);
+            foreach (TMP_Text text in _duoSeats) Show(text, false);
+            foreach (PassBar bar in _passes) bar.Show(false);
         }
 
         /// <summary>한 수나 끝난 판의 줄 하나만 적는다.</summary>
@@ -131,8 +145,10 @@ namespace CatGames.CatPool.UI
             _table.PointAtSlots(SlotSeconds);
         }
 
+        // 둘이서 치는 판에서는 두 편의 일을 모두 "바로 넣었다" 처럼 누구인지 말하지 않는 줄로 적는다: 누구 차례인지는 칠판의 등과 띠가 말한다
         private void OnHappened(PlayMoment moment)
         {
+            bool isByHand = _table.Play.IsByHand(moment.Side);
             switch (moment.Kind)
             {
                 case PlayMomentKind.Struck:
@@ -143,40 +159,45 @@ namespace CatGames.CatPool.UI
                     SayMiss();
                     break;
                 case PlayMomentKind.Again:
-                    if (moment.Side == MatchPlay.Me) SayNews(_again, NewsSeconds);
+                    if (isByHand) SayNews(_again, NewsSeconds);
                     else SayNews(_rivalAgain, ReasonSeconds);
                     break;
                 case PlayMomentKind.AgainLost:
-                    if (moment.Side == MatchPlay.Me) SayNews(_againLost, ReasonSeconds);
+                    if (isByHand) SayNews(_againLost, ReasonSeconds);
                     break;
                 case PlayMomentKind.TurnSpent:
-                    if (moment.Side == MatchPlay.Me) SayNews(_turnSpent, ReasonSeconds);
+                    if (isByHand) SayNews(_turnSpent, ReasonSeconds);
                     break;
                 case PlayMomentKind.Hushed:
-                    if (moment.Side == MatchPlay.Rival) SayWhyRivalStops(_table.Play.Match.LastShot);
+                    if (!isByHand) SayWhyRivalStops(_table.Play.Match.LastShot);
                     break;
                 case PlayMomentKind.CueSpared:
-                    SayNews(_cueSpared, ReasonSeconds);
+                    SayAfterAgain(_cueSpared);
                     break;
                 case PlayMomentKind.AimAsked:
-                    // "저쪽이 한 번 더 친다" 는 내 차례에 거짓말이 된다. 차례가 왜 왔는지의 줄은 겨누는 동안에도 다 읽게 둔다.
-                    if (_news == _rivalAgain) SayUsual();
+                    // 상대의 차례에 뜬 줄은 모두 내 차례에도 참이다. 빨리 감아도 겨누는 동안 다 읽게 둔다.
+                    foreach (PassBar bar in _passes) bar.Show(false);
                     SayDue();
                     break;
+                case PlayMomentKind.PassAsked:
+                    _passes[moment.Side].Show(true);
+                    break;
                 case PlayMomentKind.SeatAsked:
-                    Show(_seatPrompt, true);
+                    Show(PromptOf(moment.Side), true);
                     if (_news == null) SayTip();
                     SayDue();
                     break;
                 case PlayMomentKind.Seated:
-                    if (moment.Side != MatchPlay.Me) break;
-                    Show(_seatPrompt, false);
+                    if (!isByHand) break;
+                    Show(PromptOf(moment.Side), false);
                     if (_news == _whySit || _news == _holdToSee) SayUsual();
                     break;
             }
 
             TellFailure();
         }
+
+        private TMP_Text PromptOf(int side) => _table.Play.IsDuo ? _duoSeats[side] : _seatPrompt;
 
         // 색 공이 떨어졌는데 되돌아가면 고장으로 읽힌다. 까닭을 말하고, 할 말이 더 있으면 그 뒤에 이어 한다.
         private void SayMiss()
@@ -224,7 +245,7 @@ namespace CatGames.CatPool.UI
         // 상대는 1.8 초 만에, 빨리 감으면 0.6 초 만에 치므로 여기서 걷으면 읽을 수 없다.
         private void TurnPage(int side)
         {
-            if (side == MatchPlay.Me || float.IsPositiveInfinity(_untilUsual)) SayUsual();
+            if (_table.Play.IsByHand(side) || float.IsPositiveInfinity(_untilUsual)) SayUsual();
             else _line.text = _usual;
         }
 
@@ -232,8 +253,20 @@ namespace CatGames.CatPool.UI
         private void SayWhyRivalStops(in ShotOutcome outcome)
         {
             if (_table.Play.Problem != null || _table.Play.Match.Phase == MatchPhase.Over) return;
-            if (outcome.IsAgainLost) SayNews(_rivalAgainLost, ReasonSeconds);
-            else if (outcome.Direct > 0 && !outcome.IsAgain) SayNews(_rivalTurnSpent, ReasonSeconds);
+            if (outcome.IsAgainLost) SayAfterAgain(_rivalAgainLost);
+            else if (outcome.Direct > 0 && !outcome.IsAgain) SayAfterAgain(_rivalTurnSpent);
+        }
+
+        private void SayAfterAgain(TMP_Text reason)
+        {
+            if (_news != _rivalAgain || _newsTime >= LeastAgainSeconds)
+            {
+                SayNews(reason, ReasonSeconds);
+                return;
+            }
+
+            _waiting = reason;
+            _untilUsual = LeastAgainSeconds - _newsTime;
         }
 
         // 못 쓰게 된 순간에 한 번만 말한다. 다시 써지면 다음 실패를 또 말한다.
@@ -259,6 +292,12 @@ namespace CatGames.CatPool.UI
         // 잠깐 적은 줄이 지나갔다. 아직 자리를 고르고 있으면 미뤄 둔 첫 말을 한다.
         private void MoveOn()
         {
+            if (_waiting != null)
+            {
+                SayNews(_waiting, ReasonSeconds);
+                return;
+            }
+
             SayUsual();
             if (_table.Play == null) return;
             if (_table.Play.Problem != null) SayNextOfProblem();
@@ -290,6 +329,7 @@ namespace CatGames.CatPool.UI
         {
             EndNews();
             _news = news;
+            _newsTime = 0f;
             Show(news, true);
             Show(_line, false);
             _untilUsual = seconds;
@@ -298,6 +338,7 @@ namespace CatGames.CatPool.UI
         private void EndNews()
         {
             _untilUsual = float.PositiveInfinity;
+            _waiting = null;
             if (_news == null) return;
             Show(_news, false);
             Show(_line, true);

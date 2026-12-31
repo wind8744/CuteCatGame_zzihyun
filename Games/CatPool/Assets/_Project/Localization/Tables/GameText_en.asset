@@ -402,7 +402,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 224057701163008
-    m_Localized: They potted one. They shoot again.
+    m_Localized: They potted one and got an extra shot.
     m_Metadata:
       m_Items: []
   - m_Id: 224057713745920
@@ -639,6 +639,62 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 235801618145291
     m_Localized: List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024805863424
+    m_Localized: Duo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252032
+    m_Localized: Solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252033
+    m_Localized: Take turns on one phone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252034
+    m_Localized: Same reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252035
+    m_Localized: Whoever lost shoots first next game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252036
+    m_Localized: '{0}:00 for two  {1} : {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252037
+    m_Localized: 'Orange dot''s turn.
+
+      Got the phone? Tap.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252038
+    m_Localized: 'Blue triangle''s turn.
+
+      Got the phone? Tap.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252039
+    m_Localized: 'Orange dot, tap a hole to sit in it.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252040
+    m_Localized: 'Blue triangle, tap a hole to sit in it.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252041
+    m_Localized: Orange dot wins!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252042
+    m_Localized: Blue triangle wins!
     m_Metadata:
       m_Items: []
   references:

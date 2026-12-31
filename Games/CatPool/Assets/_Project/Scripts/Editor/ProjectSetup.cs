@@ -23,6 +23,7 @@ namespace CatGames.CatPool.Editor
         internal const string Version = "1.0.0";
         internal const string BuildNumber = "1";
         internal const string StatisticsSetting = "submitAnalytics";
+        internal const string BatcherSetting = "m_UseSRPBatcher";
 
         private const string KeepFileName = ".gitkeep";
 
@@ -41,9 +42,18 @@ namespace CatGames.CatPool.Editor
 
             ApplyPlayerSettings();
             RemovePostProcessing();
+            BatchSprites();
             SyncKeepFiles();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        // 그림마다 한 번씩 그리는 SRP 배처 대신 이어진 같은 아틀라스의 그림을 한 메시로 묶는다. 판 하나의 그림이 백 개가 넘어 배처로는 그리는 횟수의 예산(허브 §17)을 넘는다.
+        private static void BatchSprites()
+        {
+            var pipeline = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(PoolPaths.RenderPipeline));
+            Find(pipeline, BatcherSetting).boolValue = false;
+            pipeline.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static SerializedObject OpenPlayerSettings()

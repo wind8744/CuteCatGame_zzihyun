@@ -16,6 +16,60 @@ namespace CatGames.CatPool.Tests.Editor
     {
         private readonly PoolData _data = new PoolData(PoolPaths.DataSources);
 
+        /// <summary>둘이서: 친 쪽이 앉고, 차례가 넘어갈 때만 폰을 넘기고, 받기 전에는 겨눌 수도 칠 수도 없다. 눈길은 없다.</summary>
+        [Test]
+        public void Duo_ThroughWholeMatches_PassesThePhoneOnlyWhenTheTurnMoves()
+        {
+            const int Seeds = 6;
+            int passes = 0;
+            int agains = 0;
+            for (ulong seed = 1; seed <= Seeds; seed++)
+            {
+                AssetDatabase.LoadAssetAtPath<NightAsset>(PoolPaths.Night).TryGet(NightHours.At((int)seed), out RivalAsset asset);
+                MatchSetup setup = asset.ToDuoSetup(_data.Tuning);
+                Assert.AreEqual(setup.ReachOf(MatchPlay.Me), setup.ReachOf(MatchPlay.Rival));
+                var play = new MatchPlay(setup, null, AssetDatabase.LoadAssetAtPath<PoolFeelAsset>(PoolPaths.PoolFeel));
+                var bot = new PoolBot(setup, BotStyle.Sight(), _data.Hand(PoolData.NormalHand));
+                Assert.IsTrue(play.IsDuo);
+                int holder = -1;
+                play.Open(seed, (int)seed % 2);
+                for (int step = 0; step < 100000 && play.Stage != PlayStage.Over; step++)
+                {
+                    Assert.IsFalse(play.TryGetLook(out _, out _));
+                    Assert.IsFalse(play.Stage == PlayStage.RivalThink || play.Stage == PlayStage.RivalAim || play.Stage == PlayStage.RivalSeat, play.Stage.ToString());
+                    if (play.Stage == PlayStage.Pass)
+                    {
+                        Assert.AreNotEqual(holder, play.Turn, "같은 사람에게 폰을 넘기라 한다");
+                        Assert.IsFalse(play.Shoot(0.5), "받기 전에 쳤다");
+                        Assert.IsTrue(play.TakeOver());
+                        Assert.IsFalse(play.TakeOver());
+                        holder = play.Turn;
+                        passes++;
+                    }
+                    else if (play.Stage == PlayStage.Aim)
+                    {
+                        Assert.AreEqual(holder, play.Turn, "넘기지 않고 차례가 바뀌었다");
+                        if (play.Match.RunLength > 0) agains++;
+                        Shot shot = bot.Tremble(play.Match, bot.ChooseShot(play.Match));
+                        play.Aim(shot.DirectionX, shot.DirectionY);
+                        Assert.IsTrue(play.Shoot(shot.Speed / setup.Tuning.MaxSpeed));
+                    }
+                    else if (play.Stage == PlayStage.Seat)
+                    {
+                        Assert.AreEqual(holder, play.Turn, "친 쪽이 앉는다");
+                        Assert.IsTrue(play.Sit(bot.ChooseSeat(play.Match)));
+                    }
+
+                    play.Tick(1.0 / 30.0);
+                }
+
+                Assert.AreEqual(PlayStage.Over, play.Stage);
+            }
+
+            Assert.Greater(passes, Seeds * 3);
+            Assert.Greater(agains, 0, "전제: 한 번 더 친 일이 있다");
+        }
+
         [Test]
         public void RivalMind_OnItsOwnThread_GivesTheSameAnswers([Values("02_Ten", "04_Twelve", "10_Six")] string name)
         {

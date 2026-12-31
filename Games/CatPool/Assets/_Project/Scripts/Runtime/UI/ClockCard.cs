@@ -39,14 +39,10 @@ namespace CatGames.CatPool.UI
             FurChoice fur = WornLooks.Now().Fur;
             CatLooksAsset.Look mine = _looks.Mine(fur);
             CatLooksAsset.Look look = _looks.Find(rival.Cat, fur);
-            _portrait.sprite = look.Poses.GetSprite(CatPose.Stand);
-            _portrait.color = look.Tint;
-            _portrait.rectTransform.localScale = new Vector3(look.IsFlipped ? -1f : 1f, 1f, 1f);
+            Dress(look);
             _name.text = GameText.Find(GameText.CatOf(rival.Cat));
             _clock.text = asset.Hour + ":00";
             _line.text = GameText.Find(isHard ? GameText.ClockHardLine : asset.LineKey);
-            _theirLeg.sprite = look.Leg;
-            _theirLeg.color = look.Tint;
             _myLeg.sprite = mine.Leg;
             _myLeg.color = mine.Tint;
             Stretch(_myLeg.rectTransform, tuning.PawReach);
@@ -56,12 +52,33 @@ namespace CatGames.CatPool.UI
             for (int i = 0; i < _slots.Length; i++) _slots[i].gameObject.SetActive(i < target);
         }
 
+        /// <summary>그 판의 당구대를 둘이서 친다: 파란 세모로 누가 앉는지, 앞발이 같다는 것, 몇 칸인지.</summary>
+        public void ShowDuo(RivalAsset asset)
+        {
+            Show(asset, false);
+            CatLooksAsset.Look look = _looks.Find(CatLooksAsset.SecondOf(asset.ToRival().Cat));
+            Dress(look);
+            _name.text = GameText.Find(GameText.DuoTitle);
+            _line.text = GameText.Find(GameText.DuoLine);
+            Stretch(_theirLeg.rectTransform, _tuning.ToTuning().PawReach);
+            _reach.text = GameText.Find(GameText.DuoReach);
+        }
+
         /// <summary>버릇의 줄 대신 아직 안 열린 시각의 까닭을 말한다. null 이면 버릇의 줄로 돌아간다.</summary>
         public void SayClosed(string why)
         {
             _closed.gameObject.SetActive(why != null);
             _line.gameObject.SetActive(why == null);
             if (why != null) _closed.text = why;
+        }
+
+        private void Dress(CatLooksAsset.Look look)
+        {
+            _portrait.sprite = look.Poses.GetSprite(CatPose.Stand);
+            _portrait.color = look.Tint;
+            _portrait.rectTransform.localScale = new Vector3(look.IsFlipped ? -1f : 1f, 1f, 1f);
+            _theirLeg.sprite = look.Leg;
+            _theirLeg.color = look.Tint;
         }
 
         private static void Stretch(RectTransform leg, double reach)

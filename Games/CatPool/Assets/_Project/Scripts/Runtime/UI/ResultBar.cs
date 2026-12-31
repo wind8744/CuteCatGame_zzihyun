@@ -42,6 +42,13 @@ namespace CatGames.CatPool.UI
             gameObject.SetActive(true);
         }
 
+        /// <summary>둘이서 친 판이 끝났다. 점수는 칠판과 같은 차례로 주황 점이 왼쪽이다.</summary>
+        public void ShowDuo(int winner, int first, int second)
+        {
+            Show(true, first, second, false, false);
+            _verdict.text = GameText.Find(GameText.DuoWonOf(winner));
+        }
+
         public void Hide()
         {
             gameObject.SetActive(false);

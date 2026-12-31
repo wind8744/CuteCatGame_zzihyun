@@ -18,6 +18,14 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(EditorBuildSettings.scenes.All(scene => scene.enabled && File.Exists(scene.path)));
         }
 
+        /// <summary>배처를 켜면 그림마다 한 번씩 그려 예산을 넘는다. 횟수는 PerformanceTests 가 잰다.</summary>
+        [Test]
+        public void Pipeline_BatchesSpritesOfOneAtlas()
+        {
+            var pipeline = new SerializedObject(AssetDatabase.LoadMainAssetAtPath(PoolPaths.RenderPipeline));
+            Assert.IsFalse(pipeline.FindProperty(ProjectSetup.BatcherSetting).boolValue);
+        }
+
         [Test]
         public void PlayerSettings_ForIos_ArePortraitAndNamed()
         {

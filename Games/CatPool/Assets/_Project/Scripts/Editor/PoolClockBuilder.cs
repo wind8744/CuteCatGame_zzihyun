@@ -52,6 +52,14 @@ namespace CatGames.CatPool.Editor
 
             back = AddBack(box, shapes);
             Button shelf = PoolUi.AddButton(box, "ShelfButton", PoolUi.Middle, new Vector2(119f, CornerY), new Vector2(66f, 44f), GameText.ShelfTitle, "한 수", 18f);
+
+            // 숫자판의 왼쪽 아래 귀퉁이. 둘이서로 바꾸면 돌아갈 데를 적는다.
+            Button duo = PoolUi.AddButton(box, "DuoButton", PoolUi.Middle, new Vector2(-119f, -15f), new Vector2(66f, 44f), GameText.DuoTitle, "둘이서", 18f);
+            RectTransform soloRect = UiSceneKit.CreateFill(duo.transform, "SoloText");
+            soloRect.offsetMin = Vector2.one * 9f;
+            soloRect.offsetMax = Vector2.one * -9f;
+            TMP_Text solo = PoolUi.Labels.AddLabel(soloRect, GameText.DuoSolo, "혼자서", 18f, PoolUi.LeastTextSize, PoolUi.Ink);
+            solo.gameObject.SetActive(false);
             ClockCard card = AddCard(box, shapes);
             RectTransform actions = PoolUi.AddRow(box, "Actions", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
             Button play = PoolUi.AddButton(actions, "PlayButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockPlay, "친다");
@@ -86,7 +94,10 @@ namespace CatGames.CatPool.Editor
                 ("_foldCost", foldCost.gameObject),
                 ("_foldYes", yes),
                 ("_foldNo", no),
-                ("_shelf", shelf));
+                ("_shelf", shelf),
+                ("_duo", duo),
+                ("_duoText", duo.transform.GetChild(0).gameObject),
+                ("_soloText", solo.gameObject));
             SceneFields.FillArray(panel, "_hours", hours);
             return panel;
         }

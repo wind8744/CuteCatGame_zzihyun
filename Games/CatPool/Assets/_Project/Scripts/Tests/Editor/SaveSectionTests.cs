@@ -13,13 +13,16 @@ using CatGames.Core.Save;
 namespace CatGames.CatPool.Tests.Editor
 {
     /// <summary>
-    /// 저장 섹션 다섯 (허브 §17). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 엉뚱한 글, 더 새 버전, 쓸 수 없는 값. 실제 저장 폴더는 쓰지 않는다.
+    /// 저장 섹션 여섯 (허브 §17). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 엉뚱한 글, 더 새 버전, 쓸 수 없는 값. 실제 저장 폴더는 쓰지 않는다.
     /// </summary>
     public sealed class SaveSectionTests
     {
         // 이 글은 저장 파일의 형식이다. 바뀌었다면 이미 깔린 게임의 진행을 읽을 수 있는지부터 따진다 (버전을 올리고 옮기는 길을 만든다).
         private const string Golden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSave.json";
         private const string OlderGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS5a.json";
+
+        // S9 가 둘이서의 섹션을 더하기 앞의 저장
+        private const string WithoutDuoGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS8.json";
         private const int GoldenDay = 9861;
 
         private SaveBed _bed;
@@ -75,6 +78,77 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(1, _bed.Play.ScoreOf(MatchPlay.Rival));
             Assert.AreEqual(1.0 / 3.0, _bed.Play.Match.Balls.X(BallSet.Cue));
             Assert.AreEqual(ulong.MaxValue, _bed.Play.Match.Seed);
+
+            // 둘이서 하던 판은 따로 있다
+            Assert.AreEqual((3, MatchPlay.Rival, true), (_bed.Duo.Hour, _bed.Duo.First, _bed.Duo.IsOpen));
+            Assert.IsTrue(_bed.TryResumeDuo());
+            Assert.AreEqual((PlayStage.Pass, MatchPlay.Rival), (_bed.Play.Stage, _bed.Play.Turn));
+            Assert.AreEqual(2, _bed.Play.ScoreOf(MatchPlay.Me));
+        }
+
+        [TestCase(OlderGolden)]
+        [TestCase(WithoutDuoGolden)]
+        public void Load_FileFromBeforeTheDuo_KeepsTheNightAndTheMatch(string golden)
+        {
+            Directory.CreateDirectory(_bed.Folder);
+            File.Copy(golden, _bed.MainFile);
+            _bed.Open();
+            Assert.AreEqual(SaveLoadProblem.None, _bed.Saves.LoadProblem);
+            Assert.AreEqual((false, false, MatchPlay.Me), (_bed.Duo.HasMatch, _bed.Duo.IsOpen, _bed.Duo.First));
+            string night = _bed.Night.CaptureState();
+            string match = _bed.Book.CaptureState();
+
+            // 둘이서 한 판을 다 치고 다시 켜도 밤과 하던 판이 글자까지 그대로다
+            _bed.OpenDuo(6, 4);
+            _bed.PlayToTheEnd();
+            int winner = _bed.Play.Match.Winner;
+            _bed.Open();
+            Assert.AreEqual(night, _bed.Night.CaptureState());
+            Assert.AreEqual(match, _bed.Book.CaptureState());
+            Assert.AreEqual(1 - winner, _bed.Duo.First, "진 쪽이 먼저 친다");
+            Assert.IsTrue(_bed.TryResume());
+        }
+
+        [Test]
+        public void Duo_LeftAndFinished_IsClearedButKeepsWhoGoesFirst()
+        {
+            _bed.OpenDuo(9, 1);
+            Assert.IsTrue(_bed.Duo.IsOpen);
+            _bed.Duo.Leave();
+            Assert.AreEqual((false, true), (_bed.Duo.IsOpen, _bed.Duo.IsUnfinished), "하던 판은 남는다");
+            _bed.PlayToTheEnd();
+            int first = _bed.Duo.First;
+            Assert.AreEqual(1 - _bed.Play.Match.Winner, first);
+            _bed.Duo.Leave();
+            Assert.IsFalse(_bed.Duo.HasMatch);
+            _bed.Saves.Save();
+            _bed.Open();
+            Assert.AreEqual((false, first), (_bed.Duo.HasMatch, _bed.Duo.First));
+            _bed.OpenDuo(9, 2);
+            Assert.AreEqual(first, _bed.Play.Match.Shooter);
+        }
+
+        [TestCase("\"_first\":1,", "")]
+        [TestCase("\"_first\":1,", "\"_first\":2,")]
+        [TestCase("\"_open\":1,", "")]
+        [TestCase("\"_open\":1,", "\"_open\":7,")]
+        [TestCase("\"_match\":", "\"_mitch\":")]
+        [TestCase("\"_hour\":3,", "\"_hour\":7,")]
+        [TestCase("\"_phase\":0,", "")]
+        [TestCase("\"_seats\":[1,4],", "\"_seats\":[],")]
+        [TestCase("{\"_on\":1,", "{")]
+        public void Duo_UnusableValues_ThrowAndLeaveTheStateAlone(string good, string bad)
+        {
+            WriteGolden();
+            string json = _bed.Duo.CaptureState();
+            string broken = json.Replace(good, bad);
+            Assert.AreNotEqual(json, broken, "전제: " + json);
+            _bed.OpenDuo(11, 2);
+
+            Assert.Throws<FormatException>(() => _bed.Duo.RestoreState(DuoBook.Version, broken));
+
+            Assert.AreEqual(11, _bed.Duo.Hour);
+            Assert.AreEqual(2UL, _bed.Duo.State.Seed);
         }
 
         [Test]
@@ -163,10 +237,10 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(_bed.HasFileWith(Newer), "더 새 버전의 저장을 덮었다");
         }
 
-        // 섹션 하나가 비었거나, 잘렸거나, 엉뚱한 글이거나, 더 새 버전이어도 나머지 넷은 살고 원본은 남는다
+        // 섹션 하나가 비었거나, 잘렸거나, 엉뚱한 글이거나, 더 새 버전이어도 나머지 다섯은 살고 원본은 남는다
         [Test]
         public void Load_OneUnusableSection_KeepsTheOthersAndTheOriginal(
-            [Values(NightBook.SectionId, MatchBook.SectionId, OneShotBook.SectionId, LooksChoice.SectionId, FirstTips.SectionId)] string section,
+            [Values(NightBook.SectionId, MatchBook.SectionId, OneShotBook.SectionId, LooksChoice.SectionId, FirstTips.SectionId, DuoBook.SectionId)] string section,
             [Values("{}", "{\\\"_hour\\\":9,\\\"_se", "야옹", "newer")] string broken)
         {
             bool isNewer = broken == "newer";
@@ -186,6 +260,7 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(section != OneShotBook.SectionId, _bed.OneShots.MarkOf(1).IsSolved);
             Assert.AreEqual(section != LooksChoice.SectionId, _bed.Looks.Fur == FurChoice.Tuxedo);
             Assert.AreEqual(section != FirstTips.SectionId, _bed.Tips.IsTold(FirstTip.HoldToSee));
+            Assert.AreEqual(section != DuoBook.SectionId, _bed.Duo.HasMatch);
             Assert.AreEqual(section != MatchBook.SectionId, _bed.TryResume());
 
             if (_bed.Play == null) _bed.OpenMatch(9, 1);
@@ -393,32 +468,42 @@ namespace CatGames.CatPool.Tests.Editor
             _bed.Looks.Cloth = ClothChoice.DawnViolet;
             _bed.Tips.Tell(FirstTip.HoldToSee);
 
-            // 9시의 판을 손으로 놓는다: 물리의 수치가 바뀌어도 이 글은 그대로다
-            MatchSetup setup = _bed.SetupOf(9);
+            // 판을 손으로 놓는다: 물리의 수치가 바뀌어도 이 글은 그대로다
+            PoolMatch duo = Lay(3, MatchPhase.Shot, MatchPlay.Rival, 2, 0);
+            _bed.Duo.Begin(3, duo);
+            _bed.Duo.RestoreState(DuoBook.Version, _bed.Duo.CaptureState().Replace("\"_first\":0", "\"_first\":1"));
+            _bed.Book.Begin(9, Lay(9, MatchPhase.Seat, MatchPlay.Me, 0, 1));
+            _bed.Book.AddPrints(new[] { new Footprint(12, 34, 56) });
+            _bed.Now += 10;
+            _bed.Saves.Save();
+        }
+
+        private PoolMatch Lay(int hour, MatchPhase phase, int shooter, int mine, int theirs)
+        {
+            MatchSetup setup = _bed.SetupOf(hour);
             var match = new PoolMatch(setup);
             var state = new MatchState(setup.BallCount)
             {
                 Seed = ulong.MaxValue,
-                Phase = MatchPhase.Seat,
+                Phase = phase,
+                Shooter = shooter,
                 ShotCount = 1,
-                RunLength = 1,
-                LastScorer = MatchPlay.Rival,
+                RunLength = phase == MatchPhase.Seat ? 1 : 0,
+                LastScorer = theirs > 0 ? MatchPlay.Rival : MatchPlay.Me,
             };
             state.Seats[0] = 1;
             state.Seats[1] = 4;
-            state.Scores[1] = 1;
+            state.Scores[0] = mine;
+            state.Scores[1] = theirs;
             for (int ball = 0; ball < setup.BallCount; ball++)
             {
-                state.IsOn[ball] = ball != 7;
+                state.IsOn[ball] = ball < setup.BallCount - mine - theirs;
                 state.Xs[ball] = state.IsOn[ball] ? (ball + 1) / (ball + 3.0) : 0.0;
                 state.Ys[ball] = state.IsOn[ball] ? 0.3 + ball / 7.0 : 0.0;
             }
 
             Assert.IsTrue(match.TryRestore(state), "전제");
-            _bed.Book.Begin(9, match);
-            _bed.Book.AddPrints(new[] { new Footprint(12, 34, 56) });
-            _bed.Now += 10;
-            _bed.Saves.Save();
+            return match;
         }
     }
 }

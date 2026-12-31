@@ -19,6 +19,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         // 가장 작은 글의 크기 (허브 §13, PoolUi.LeastTextSize)
         private const float LeastText = 13f;
 
+        // 두 줄이 넘는 글
+        private static readonly string[] s_manyLines = { "CreditsBody", "SeatPrompt", "DuoSeat", "PassLine" };
+
         private string _prefix;
         private Vector2Int _size;
         private SystemLanguage _language;
@@ -65,7 +68,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 TMP_Text text = texts[i];
                 text.ForceMeshUpdate();
                 Rect ink = InkOf(text);
-                if (text.name == "CreditsBody" || text.name == "SeatPrompt") Assert.IsFalse(text.isTextOverflowing || text.isTextTruncated, where + text.text);
+                if (s_manyLines.Any(text.name.StartsWith)) Assert.IsFalse(text.isTextOverflowing || text.isTextTruncated, where + text.text);
                 else AgreeThatItFits(text);
                 Assert.IsTrue(Contains(safe, ink), where + text.name + " 의 글이 안전 영역 밖이다: " + text.text);
                 foreach (Button button in buttons)

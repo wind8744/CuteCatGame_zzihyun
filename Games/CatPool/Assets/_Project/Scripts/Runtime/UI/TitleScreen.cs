@@ -5,6 +5,7 @@ using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
+using CatGames.CatPool.Sim;
 using CatGames.Core;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
@@ -75,10 +76,21 @@ namespace CatGames.CatPool.UI
             _room.Refresh();
             _notice.Refresh();
             var match = Services.Get<MatchBook>();
-            _startText.SetActive(!match.IsUnfinished);
-            _resumeText.SetActive(match.IsUnfinished);
-            _going.gameObject.SetActive(match.IsUnfinished);
-            if (match.IsUnfinished) _going.text = string.Format(GameText.Find(GameText.TitleGoing), match.Hour, match.State.Scores[MatchPlay.Me], match.State.Scores[MatchPlay.Rival]);
+            var duo = Services.Get<DuoBook>();
+
+            // 시작을 누르면 열리는 판을 말한다. 둘이서 치다 꺼졌으면 그것이 먼저다 (NightScreen).
+            bool isDuo = duo.IsOpen && duo.IsUnfinished;
+            bool isGoing = isDuo || match.IsUnfinished;
+            _startText.SetActive(!isGoing);
+            _resumeText.SetActive(isGoing);
+            _going.gameObject.SetActive(isGoing);
+            if (isDuo) SayGoing(GameText.DuoGoing, duo.Hour, duo.State);
+            else if (isGoing) SayGoing(GameText.TitleGoing, match.Hour, match.State);
+        }
+
+        private void SayGoing(string key, int hour, MatchState state)
+        {
+            _going.text = string.Format(GameText.Find(key), hour, state.Scores[MatchPlay.Me], state.Scores[MatchPlay.Rival]);
         }
 
         private async void OnStartClicked()

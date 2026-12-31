@@ -17,6 +17,9 @@ namespace CatGames.CatPool.Play
         // 구멍을 이보다 오래 누르고 있던 손가락은 겨누려다 만 것이다. 자리를 옮기지 않는다 (초).
         private const double TapSeconds = 0.5;
 
+        // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초)
+        private const double PassGuard = 0.4;
+
         private readonly PoolFeelAsset _feel;
         private readonly TableLayout _layout;
         private readonly SlipGuard _slip = new SlipGuard();
@@ -46,6 +49,9 @@ namespace CatGames.CatPool.Play
             Pulling,
             Seating,
             Hurrying,
+
+            /// <summary>둘이서: 폰을 받는다.</summary>
+            Taking,
         }
 
         /// <summary>고양이를 톡 했다 (편). 앞발 호가 또렷해진다.</summary>
@@ -92,6 +98,10 @@ namespace CatGames.CatPool.Play
             {
                 _grip = Grip.Seating;
                 _play.HoldSeat(SeatNear(point));
+            }
+            else if (_play.Stage == PlayStage.Pass)
+            {
+                if (_play.StageTime >= PassGuard) _grip = Grip.Taking;
             }
             else if (_play.Stage != PlayStage.Aim)
             {
@@ -167,6 +177,9 @@ namespace CatGames.CatPool.Play
                     int seat = _play.HeldSeat;
                     if (seat != PoolMatch.NoSeat) _play.Sit(seat);
                     return;
+                case Grip.Taking:
+                    _play.TakeOver();
+                    return;
             }
         }
 
@@ -184,6 +197,7 @@ namespace CatGames.CatPool.Play
             if (_grip == Grip.None || _play == null) return false;
             bool isRight = _grip == Grip.Seating ? _play.Stage == PlayStage.Seat
                 : _grip == Grip.Hurrying ? !IsMine(_play.Stage)
+                : _grip == Grip.Taking ? _play.Stage == PlayStage.Pass
                 : _play.Stage == PlayStage.Aim;
             if (!isRight) Drop();
             return isRight;
@@ -191,7 +205,7 @@ namespace CatGames.CatPool.Play
 
         private static bool IsMine(PlayStage stage)
         {
-            return stage == PlayStage.Aim || stage == PlayStage.Seat || stage == PlayStage.Over;
+            return stage == PlayStage.Aim || stage == PlayStage.Seat || stage == PlayStage.Pass || stage == PlayStage.Over;
         }
 
         /// <summary>

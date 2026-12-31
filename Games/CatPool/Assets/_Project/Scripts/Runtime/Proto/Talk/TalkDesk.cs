@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || UNITY_STANDALONE
 using System;
 using System.Collections;
 using System.IO;
@@ -301,6 +302,8 @@ namespace CatGames.CatPool.Proto
                     _phone.Shoot(FilmStart);
                 }
 
+                // 둘이서는 이 창구가 두 편을 다 친다. 넘기는 화면은 필름에 남기고 받는다.
+                if (stage == PlayStage.Pass) Play.TakeOver();
                 yield return null;
                 wait -= Time.deltaTime;
             }
@@ -313,7 +316,7 @@ namespace CatGames.CatPool.Proto
         {
             const int MostFrames = 600;
             yield return null;
-            for (int i = 0; i < MostFrames && Play != null && Play.Stage == PlayStage.Seat && !Play.TryGetLook(out _, out _); i++) yield return null;
+            for (int i = 0; i < MostFrames && Play != null && Play.Stage == PlayStage.Seat && !Play.IsDuo && !Play.TryGetLook(out _, out _); i++) yield return null;
 
             // 돌아오는 흰 공과 칠판으로 날아가는 점수가 멎은 뒤에 찍는다
             const float FlourishSeconds = 0.75f;
@@ -351,3 +354,4 @@ namespace CatGames.CatPool.Proto
         }
     }
 }
+#endif

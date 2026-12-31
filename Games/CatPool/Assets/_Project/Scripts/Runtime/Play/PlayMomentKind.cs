@@ -49,5 +49,8 @@ namespace CatGames.CatPool.Play
 
         /// <summary>한 수를 못 풀었다. 곧 그대로 다시 놓인다.</summary>
         Unsolved = 19,
+
+        /// <summary>둘이서: 폰을 그 편에게 넘길 때가 됐다.</summary>
+        PassAsked = 20,
     }
 }

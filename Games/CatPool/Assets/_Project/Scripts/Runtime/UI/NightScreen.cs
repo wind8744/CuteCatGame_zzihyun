@@ -16,6 +16,7 @@ namespace CatGames.CatPool.UI
 {
     /// <summary>
     /// 하룻밤의 길 (허브 §10): 처음 켜면 고양이가 창으로 들어와 첫 한 수를 치고, 그다음은 벽시계 → 수업 → 판 → 결과 → 벽시계를 돌아 7시의 엔딩에 닿는다. 벽시계에서 한 수의 목록으로 들어갔다 나올 수 있다.
+    /// 둘이서 치는 판 (§10.3) 은 이 길의 옆이다: 같은 시계에서 골라 치고 시계로 돌아올 뿐, 밤의 어느 것도 바꾸지 않는다.
     /// 어느 화면이 설지만 정한다. 규칙과 저장은 GameTable 과 Progress 가 한다. 하던 판이 저장돼 있으면 시계를 거치지 않고 바로 잇는다.
     /// </summary>
     public sealed class NightScreen : MonoBehaviour
@@ -38,6 +39,7 @@ namespace CatGames.CatPool.UI
         private readonly MatchTale _tale = new MatchTale();
         private NightBook _night;
         private MatchBook _match;
+        private DuoBook _duo;
         private OneShotBook _lessons;
         private FirstTips _tips;
         private SaveSystem _saves;
@@ -54,6 +56,9 @@ namespace CatGames.CatPool.UI
 
         // 수업이 끝나면 판이 아니라 시계로 간다 (첫 실행)
         private bool _isFirstRun;
+
+        // 지금 판이나 방금 떠난 판이 둘이서 친 것이다
+        private bool _isDuo;
 
         private enum Step
         {
@@ -76,6 +81,7 @@ namespace CatGames.CatPool.UI
             GameServices.EnsureRegistered();
             _night = Services.Get<NightBook>();
             _match = Services.Get<MatchBook>();
+            _duo = Services.Get<DuoBook>();
             _lessons = Services.Get<OneShotBook>();
             _tips = Services.Get<FirstTips>();
             _saves = Services.Get<SaveSystem>();
@@ -84,6 +90,8 @@ namespace CatGames.CatPool.UI
             _skipLesson.onClick.AddListener(PassLesson);
             _clock.Played += StartHour;
             _clock.Resumed += Resume;
+            _clock.DuoPlayed += hour => OpenDuo(hour, NewSeed());
+            _clock.DuoResumed += ResumeDuo;
             _clock.Skipped += Skip;
             _clock.EndingAsked += PlayEnding;
             _clock.ShelfAsked += ShowShelf;
@@ -91,7 +99,7 @@ namespace CatGames.CatPool.UI
             _shelf.TodayPicked += StartDay;
             _shelf.Left += () => ShowClock();
             _result.Moved += MoveOn;
-            _result.Repeated += () => OpenMatch(_hour, _isHard, NewSeed());
+            _result.Repeated += PlayAgain;
             _result.Skipped += Skip;
             _result.ClockAsked += () => ShowClock();
             _ending.Finished += () => ShowClock();
@@ -103,6 +111,7 @@ namespace CatGames.CatPool.UI
         private void Start()
         {
             if (FirstRun.IsPending) Arrive();
+            else if (_duo.IsOpen) ResumeDuo();
             else if (_match.HasMatch) Resume();
             else ShowClock();
         }
@@ -142,6 +151,34 @@ namespace CatGames.CatPool.UI
             return true;
         }
 
+        /// <summary>그 시각의 당구대에서 둘이서 치는 판을 새로 연다. 하던 밤 판은 그대로 있다. 없는 시각이면 false 다.</summary>
+        internal bool OpenDuo(int hour, ulong seed)
+        {
+            if (!_table.Night.TryGet(hour, out _)) return false;
+            Clear(Step.Match);
+            _isDuo = true;
+            _hour = hour;
+            _isHard = false;
+            _board.BeginMatch(GameText.Find(GameText.TipFillSlots), false, false);
+            return _table.OpenDuo(hour, seed);
+        }
+
+        private void ResumeDuo()
+        {
+            _hour = _duo.Hour;
+            _isHard = false;
+            Clear(Step.Match);
+            _isDuo = true;
+            _board.BeginMatch(GameText.Find(GameText.TipFillSlots), false, false);
+            if (!_table.TryResumeDuo()) ShowClock();
+        }
+
+        private void PlayAgain()
+        {
+            if (_isDuo) OpenDuo(_hour, NewSeed());
+            else OpenMatch(_hour, _isHard, NewSeed());
+        }
+
         private static ulong NewSeed() => (ulong)DateTime.UtcNow.Ticks;
 
         private void Clear(Step step)
@@ -164,7 +201,9 @@ namespace CatGames.CatPool.UI
             _table.Close();
             Clear(Step.Clock);
             _isFirstRun = false;
-            _clock.Open(from);
+            bool isDuo = _isDuo;
+            _isDuo = false;
+            _clock.Open(from, isDuo);
         }
 
         private void OnMenuClicked()
@@ -261,6 +300,7 @@ namespace CatGames.CatPool.UI
         {
             _table.Night.TryGet(hour, out RivalAsset rival);
             Clear(Step.Match);
+            _isDuo = false;
             _hour = hour;
             _isHard = isHard;
             _nowBefore = _night.Now;
@@ -277,6 +317,7 @@ namespace CatGames.CatPool.UI
             _hour = _match.Hour;
             _isHard = _match.IsHard;
             Clear(Step.Match);
+            _isDuo = false;
             _nowBefore = state.Phase == MatchPhase.Over ? _hour : _night.Now;
             _tale.Begin(false);
 
@@ -294,8 +335,15 @@ namespace CatGames.CatPool.UI
         private void ShowResult()
         {
             MatchPlay play = _table.Play;
-            bool isWon = play.Match.Winner == MatchPlay.Me;
             _menu.gameObject.SetActive(false);
+            if (_isDuo)
+            {
+                _board.Write(GameText.Find(GameText.DuoAfter));
+                _result.ShowDuo(play.Match.Winner, play.ScoreOf(MatchPlay.Me), play.ScoreOf(MatchPlay.Rival));
+                return;
+            }
+
+            bool isWon = play.Match.Winner == MatchPlay.Me;
             if (_table.Night.TryGet(_hour, out RivalAsset rival)) _board.Write(GameText.Find(_tale.Choose(play, rival.ToRival().Cat, _isHard)));
             _result.Show(isWon, play.ScoreOf(MatchPlay.Me), play.ScoreOf(MatchPlay.Rival), HasMoved, !_isHard && _night.CanSkip && _night.Now == _hour);
         }
@@ -347,7 +395,7 @@ namespace CatGames.CatPool.UI
 
         private void OnHappened(PlayMoment moment)
         {
-            if (_step == Step.Match) _tale.Note(_table.Play, moment);
+            if (_step == Step.Match && !_isDuo) _tale.Note(_table.Play, moment);
             switch (moment.Kind)
             {
                 case PlayMomentKind.Won:

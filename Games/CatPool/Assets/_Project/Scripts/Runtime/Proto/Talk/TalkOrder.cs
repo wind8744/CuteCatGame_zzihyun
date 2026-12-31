@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || UNITY_STANDALONE
 using System;
 using System.Globalization;
 
@@ -123,3 +124,4 @@ namespace CatGames.CatPool.Proto
         public static TalkOrder Parse(string text) => new TalkOrder(text);
     }
 }
+#endif

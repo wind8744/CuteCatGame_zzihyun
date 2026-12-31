@@ -4,7 +4,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 앞발이 닿는 호 하나: 천 위만 덮는 옅은 부채꼴과 그 테. 공이 테에 닿으면 앞발이 닿는다 (부르는 쪽이 공의 반지름을 뺀 거리를 준다). 공이 걸친 데는 테가 굵어진다: 안쪽에 든 공이 아니어도 닿았다. 메시는 자리나 걸친 공이 바뀔 때만 다시 놓고 할당하지 않는다.
+    /// 앞발이 닿는 호 하나: 천 위만 덮는 옅은 부채꼴과 그 테. 공이 테에 닿으면 앞발이 닿는다 (부르는 쪽이 공의 반지름을 뺀 거리를 준다). 공이 걸친 데는 테가 굵어진다: 안쪽에 든 공이 아니어도 닿았다. 메시는 자리나 걸친 공이 바뀔 때만 다시 놓고 할당하지 않는다. 색은 꼭짓점에 둔다: 재질이 하나라 그리는 상태가 호마다 바뀌지 않는다.
     /// </summary>
     internal sealed class PawArc
     {
@@ -19,10 +19,10 @@ namespace CatGames.CatPool.View
         private readonly Mesh _rim;
         private readonly MeshRenderer _fillRenderer;
         private readonly MeshRenderer _rimRenderer;
-        private readonly Material _fillMaterial;
-        private readonly Material _rimMaterial;
         private readonly Vector3[] _fillPoints = new Vector3[Steps + 2];
         private readonly Vector3[] _rimPoints = new Vector3[(Steps + 1) * 2];
+        private readonly Color[] _fillColors = new Color[Steps + 2];
+        private readonly Color[] _rimColors = new Color[(Steps + 1) * 2];
         private readonly bool[] _isRim = new bool[Steps + 1];
         private int _pocket = PoolMatch.NoSeat;
         private double _reach;
@@ -34,12 +34,10 @@ namespace CatGames.CatPool.View
         public PawArc(Transform parent, Material material, PoolTable table, string name)
         {
             _table = table;
-            _fillMaterial = new Material(material);
-            _rimMaterial = new Material(material);
             _fill = CreateMesh(name + "Fill", _fillPoints.Length, true);
             _rim = CreateMesh(name + "Rim", _rimPoints.Length, false);
-            _fillRenderer = Add(parent, _fill, _fillMaterial, ViewOrder.ArcFill);
-            _rimRenderer = Add(parent, _rim, _rimMaterial, ViewOrder.ArcRim);
+            _fillRenderer = Add(parent, _fill, material, ViewOrder.ArcFill);
+            _rimRenderer = Add(parent, _rim, material, ViewOrder.ArcRim);
             Hide();
         }
 
@@ -67,18 +65,23 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_fillRenderer, true);
             SpritePen.Show(_rimRenderer, true);
             color.a = fillAlpha;
-            _fillMaterial.color = color;
+            Paint(_fill, _fillColors, color);
             color.a = rimAlpha;
-            _rimMaterial.color = color;
+            Paint(_rim, _rimColors, color);
         }
 
-        /// <summary>코드로 만든 메시와 재질은 씬과 함께 사라지지 않는다.</summary>
+        /// <summary>코드로 만든 메시는 씬과 함께 사라지지 않는다.</summary>
         public void Release()
         {
             Object.Destroy(_fill);
             Object.Destroy(_rim);
-            Object.Destroy(_fillMaterial);
-            Object.Destroy(_rimMaterial);
+        }
+
+        private static void Paint(Mesh mesh, Color[] colors, Color color)
+        {
+            if (colors[0] == color) return;
+            for (int i = 0; i < colors.Length; i++) colors[i] = color;
+            mesh.SetColors(colors);
         }
 
         private bool HasNewTouches()
@@ -159,9 +162,7 @@ namespace CatGames.CatPool.View
             mesh.MarkDynamic();
             mesh.SetVertices(new Vector3[points]);
             mesh.SetUVs(0, new Vector2[points]);
-            var colors = new Color[points];
-            for (int i = 0; i < points; i++) colors[i] = Color.white;
-            mesh.SetColors(colors);
+            mesh.SetColors(new Color[points]);
             var triangles = new int[isFan ? Steps * 3 : Steps * 6];
             for (int i = 0; i < Steps; i++)
             {

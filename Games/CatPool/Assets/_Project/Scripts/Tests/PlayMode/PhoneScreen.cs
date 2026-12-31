@@ -18,7 +18,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         private const float CanvasDistance = 1f;
 
         // 월드의 그림들보다 앞
-        private const int CanvasOrder = 100;
+        private const int CanvasOrder = 1000;
 
         private readonly RenderTexture _texture;
         private readonly int _top;

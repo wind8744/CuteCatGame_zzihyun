@@ -82,8 +82,8 @@ namespace CatGames.CatPool.View
         {
             const float RivalPower = 0.5f;
             _clock += seconds;
-            bool isRival = _side == MatchPlay.Rival;
-            bool isWanted = isRival ? play.Stage == PlayStage.RivalAim : play.Stage == PlayStage.Aim && isPulling;
+            bool isRival = _side == MatchPlay.Rival && !play.IsDuo;
+            bool isWanted = isRival ? play.Stage == PlayStage.RivalAim : play.Stage == PlayStage.Aim && isPulling && play.Turn == _side;
             if (isWanted)
             {
                 if (_out <= 0f) SetOut(play);

@@ -11,7 +11,7 @@ using CatGames.Core.Save;
 
 namespace CatGames.CatPool.Tests.Editor
 {
-    /// <summary>임시 폴더의 저장과 그 위의 섹션 다섯, 그리고 화면 없이 트는 판 하나. Open 이 앱을 새로 켠 것이다. 시계는 가짜다.</summary>
+    /// <summary>임시 폴더의 저장과 그 위의 섹션 여섯, 그리고 화면 없이 트는 판 하나. Open 이 앱을 새로 켠 것이다. 시계는 가짜다.</summary>
     internal sealed class SaveBed : IDisposable
     {
         private static readonly Footprint[] s_run = { new Footprint(500, 40, 90), new Footprint(480, 110, 95) };
@@ -32,6 +32,7 @@ namespace CatGames.CatPool.Tests.Editor
         public SaveSystem Saves { get; private set; }
         public NightBook Night { get; private set; }
         public MatchBook Book { get; private set; }
+        public DuoBook Duo { get; private set; }
         public OneShotBook OneShots { get; private set; }
         public LooksChoice Looks { get; private set; }
         public FirstTips Tips { get; private set; }
@@ -58,6 +59,7 @@ namespace CatGames.CatPool.Tests.Editor
             OneShots = new OneShotBook(Saves);
             Looks = new LooksChoice(Saves);
             Tips = new FirstTips(Saves);
+            Duo = new DuoBook(Saves);
             Keeper = new MatchKeeper(Saves, Night, Book, Tips);
             Play = null;
         }
@@ -75,9 +77,23 @@ namespace CatGames.CatPool.Tests.Editor
             return Play.TryResume(Book.State);
         }
 
+        public void OpenDuo(int hour, ulong seed)
+        {
+            PrepareDuo(hour);
+            Play.Open(seed, Duo.First);
+        }
+
+        public bool TryResumeDuo()
+        {
+            if (!Duo.HasMatch) return false;
+            PrepareDuo(Duo.Hour);
+            return Play.TryResume(Duo.State);
+        }
+
         /// <summary>내가 정할 때면 봇이 정하고, 아니면 때를 흘린다.</summary>
         public void Step(double seconds = 0.05)
         {
+            if (Play.TakeOver()) return;
             if (Play.Stage == PlayStage.Seat)
             {
                 Play.Sit(Mind.ChooseSeat(Play.Match));
@@ -122,6 +138,17 @@ namespace CatGames.CatPool.Tests.Editor
         public void Dispose()
         {
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
+        }
+
+        private void PrepareDuo(int hour)
+        {
+            NightPlan.TryGet(hour, out RivalAsset asset);
+            MatchSetup setup = asset.ToDuoSetup(_data.Tuning);
+            Mind = new PoolBot(setup, BotStyle.Sight(), _data.Hand(PoolData.NormalHand));
+            Play = new MatchPlay(setup, null, _feel);
+            var keeper = new DuoKeeper(Saves, Duo);
+            MatchPlay play = Play;
+            play.Happened += moment => keeper.On(play, hour, moment);
         }
 
         private void Prepare(int hour, bool isHard)

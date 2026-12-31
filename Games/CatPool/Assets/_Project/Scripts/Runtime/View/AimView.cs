@@ -55,8 +55,8 @@ namespace CatGames.CatPool.View
         public void Draw(MatchPlay play, bool isPulling, in CueStance stance, bool isCatThere)
         {
             DrawLine(play);
-            bool isRival = play.Stage == PlayStage.RivalAim;
-            bool isShown = isCatThere && (isRival || (play.Stage == PlayStage.Aim && isPulling));
+            bool isRival = play.Turn == MatchPlay.Rival;
+            bool isShown = isCatThere && (play.Stage == PlayStage.RivalAim || (play.Stage == PlayStage.Aim && isPulling));
             SpritePen.Show(_leg, isShown);
             SpritePen.Show(_cuff, isShown);
             bool isBent = isShown && stance.IsBent;

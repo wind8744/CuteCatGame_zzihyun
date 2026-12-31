@@ -108,7 +108,7 @@ namespace CatGames.CatPool.Editor
                 board,
                 ("_line", PoolUi.AddLine(AddBoardRow(content, "BoardLine"), BoardTextSize, PoolPalette.Chalk)),
                 ("_again", AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번만 더 친다.")),
-                ("_rivalAgain", AddBoardNews(content, "BoardRivalAgain", GameText.BoardRivalAgain, "저쪽이 바로 넣었다. 한 번 더 친다.")),
+                ("_rivalAgain", AddBoardNews(content, "BoardRivalAgain", GameText.BoardRivalAgain, "저쪽이 바로 넣어 한 번 더 얻었다.")),
                 ("_rivalAgainLost", AddBoardNews(content, "BoardRivalAgainLost", GameText.BoardRivalAgainLost, "저쪽 흰 공도 빠졌다. 이제 내 차례다.")),
                 ("_rivalTurnSpent", AddBoardNews(content, "BoardRivalTurnSpent", GameText.BoardRivalTurnSpent, "저쪽이 두 번 다 넣었다. 이제 내 차례다.")),
                 ("_againLost", AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.")),
@@ -125,7 +125,9 @@ namespace CatGames.CatPool.Editor
                 ("_hintSeat", AddBoardNews(content, "HintSeatLine", GameText.HintSeat, "힌트: 고리가 있는 구멍에 앉아 보자.")),
                 ("_hintMore", AddBoardNews(content, "HintMoreLine", GameText.HintMore, "힌트: 고리에 앉으면 칠 방향도 보인다.")),
                 ("_hintAim", AddBoardNews(content, "HintAimLine", GameText.HintAim, "힌트: 점을 따라 겨눠 보자.")),
-                ("_seatPrompt", AddSeatPrompt(content)));
+                ("_seatPrompt", AddBandPrompt(content, "SeatPrompt", GameText.SeatPrompt)));
+            SceneFields.FillArray(board, "_duoSeats", AddBandPrompt(content, "DuoSeat0", GameText.DuoSeatOf(0)), AddBandPrompt(content, "DuoSeat1", GameText.DuoSeatOf(1)));
+            SceneFields.FillArray(board, "_passes", AddPassBar(content, 0), AddPassBar(content, 1));
             return board;
         }
 
@@ -145,15 +147,29 @@ namespace CatGames.CatPool.Editor
         }
 
         // 자리를 고르는 동안 쉬는 세기 띠의 자리에 선다. 누르는 것은 그 밑의 당구대가 받는다.
-        private static TMP_Text AddSeatPrompt(Transform parent)
+        private static TMP_Text AddBandPrompt(Transform parent, string name, string key)
         {
             const float Size = 19f;
             const float Side = 20f;
-            RectTransform rect = UiSceneKit.CreateRect(parent, "SeatPrompt", new Vector2(0.5f, 0f), new Vector2(0f, TableLayout.BandHeight * 0.5f), new Vector2(ReferenceWidth, TableLayout.BandHeight - 16f));
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, new Vector2(0.5f, 0f), new Vector2(0f, TableLayout.BandHeight * 0.5f), new Vector2(ReferenceWidth, TableLayout.BandHeight - 16f));
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = new Vector2(1f, 0f);
             rect.sizeDelta = new Vector2(-2f * Side, TableLayout.BandHeight - 16f);
-            return PoolUi.Labels.AddLabel(rect, GameText.SeatPrompt, "앉을 구멍을 누른다.", Size, PoolUi.LeastTextSize, PoolUi.Ink);
+            return PoolUi.Labels.AddLabel(rect, key, "앉을 구멍을 누른다.", Size, PoolUi.LeastTextSize, PoolUi.Ink);
+        }
+
+        // 둘이서: 폰을 받을 편의 표시와 말. 화면의 어디를 눌러도 되므로 누름은 밑의 당구대로 보낸다.
+        private static PassBar AddPassBar(Transform parent, int side)
+        {
+            var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
+            RectTransform rect = PoolUi.AddPlate(parent, "PassBar" + side, new Vector2(0.5f, 0f), new Vector2(0f, TableLayout.BandHeight * 0.5f), new Vector2(304f, TableLayout.BandHeight - 12f), out Image plate);
+            plate.raycastTarget = false;
+            Image mark = PoolUi.AddImage(rect, "PassMark" + side, new Vector2(-118f, 0f), Vector2.one * 40f, shapes.MarkOf(side), PoolPalette.Of(side));
+            TMP_Text line = PoolUi.AddLabel(rect, "PassLine" + side, new Vector2(24f, 0f), new Vector2(224f, 54f), GameText.DuoPassOf(side), "차례다.", 20f);
+            line.alignment = TextAlignmentOptions.Center;
+            var bar = rect.gameObject.AddComponent<PassBar>();
+            SceneFields.FillArray(bar, "_parts", plate, mark, line);
+            return bar;
         }
 
         // 칠판 한가운데의 세 줄. 판을 그만두고 판 고르기로 간다.

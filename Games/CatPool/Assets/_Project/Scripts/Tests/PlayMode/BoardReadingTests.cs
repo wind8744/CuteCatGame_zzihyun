@@ -20,9 +20,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         // 내 차례가 온 까닭의 줄. 내가 겨누기 시작해도 남는다.
         private const float LeastReason = 2.9f;
 
-        // "저쪽이 한 번 더 친다" 는 그 샷이 멎거나 다음 까닭이 올 때까지만 참이다
-        private const float LeastAgain = 1.5f;
-        private const float LeastAgainFast = 0.5f;
+        // "저쪽이 한 번 더 얻었다" 는 이미 친 뒤에도 내 차례에도 참이다. 빨리 감아도 이만큼은 적혀 있다 (S9 앞에는 0.6초까지 짧았다).
+        private const float LeastAgain = 1.45f;
 
         [UnityTest]
         [Timeout(600000)]
@@ -58,7 +57,6 @@ namespace CatGames.CatPool.Tests.PlayMode
                         times.Add(seconds);
                     }
 
-                    Assert.IsFalse(now == Again && Play.Stage == PlayStage.Aim, "내 차례에 저쪽이 한 번 더 친다고 적혀 있다");
                     line = now;
                     seconds = Frame;
                 }
@@ -66,7 +64,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
             foreach (KeyValuePair<string, List<float>> one in shown) TestContext.WriteLine($"빨리 감기 {isFast}, {one.Key}: {one.Value.Count}번, 가장 짧게 {one.Value.Min():F2} 초, 평균 {one.Value.Average():F2}");
             foreach (string reason in reasons) Assert.GreaterOrEqual(shown[reason].Min(), LeastReason, reason);
-            Assert.GreaterOrEqual(shown[Again].Min(), isFast ? LeastAgainFast : LeastAgain, Again);
+            Assert.GreaterOrEqual(shown[Again].Min(), LeastAgain, Again);
         }
     }
 }

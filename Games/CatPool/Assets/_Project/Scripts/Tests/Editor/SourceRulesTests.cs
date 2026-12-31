@@ -57,6 +57,21 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
+        public void Proto_IsNotInThePhoneBuild()
+        {
+            // 말 창구는 맥의 앱에서만 쓰는 시험 도구다. 출시하는 iOS 빌드에는 한 줄도 들어가지 않는다.
+            string[] files = Directory.GetFiles(RuntimeFolder + "/Proto", "*.cs", SearchOption.AllDirectories);
+            Assert.IsNotEmpty(files);
+            foreach (string file in files)
+            {
+                string text = File.ReadAllText(file).Trim();
+                StringAssert.StartsWith("#if UNITY_EDITOR || UNITY_STANDALONE\n", text, file);
+                StringAssert.EndsWith("#endif", text, file);
+                Assert.AreEqual(1, Regex.Matches(text, "#endif").Count, file);
+            }
+        }
+
+        [Test]
         public void SimAndBots_AreInThePlayer()
         {
             string[] player = CompilationPipeline.GetAssemblies(AssembliesType.PlayerWithoutTestAssemblies).Select(assembly => assembly.name).ToArray();

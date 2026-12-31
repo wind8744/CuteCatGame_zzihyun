@@ -1,11 +1,12 @@
 using UnityEngine;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 아래의 세기 띠 (허브 §5): 눈금 열 칸, 당긴 만큼 차는 색, 앞발 손잡이, 지난 샷의 초크 자국. 칠 때면 손잡이에서 꺾쇠가 흘러 당기라고 한다.
-    /// 띠의 안쪽 폭이 곧 당긴 길이라 손잡이가 손가락을 그대로 따라간다.
+    /// 둘이서면 색과 손잡이와 자국이 지금 쥔 편의 것이다. 띠의 안쪽 폭이 곧 당긴 길이라 손잡이가 손가락을 그대로 따라간다.
     /// </summary>
     internal sealed class BandView
     {
@@ -24,28 +25,37 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _chalk;
         private readonly SpriteRenderer[] _ticks;
         private readonly SpriteRenderer[] _chevrons;
-        private float _lastPower;
+        private readonly float[] _lastPowers = new float[PoolMatch.Sides];
+        private readonly PoolShapesAsset _shapes;
+        private readonly TableStyle _style;
+        private readonly CatLooksAsset.Look[] _looks;
+        private int _holder = MatchPlay.Me;
         private float _clock;
 
-        public BandView(SpritePen pen, PoolShapesAsset shapes, TableStyle style)
+        public BandView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, CatLooksAsset.Look[] looks)
         {
+            _shapes = shapes;
+            _style = style;
+            _looks = looks;
             _track = pen.AddPanel("Band", style.Art.Band, ViewOrder.Panel, Color.white);
             _fill = pen.AddPanel("BandFill", shapes.Plate, ViewOrder.PanelFill, PoolPalette.Of(MatchPlay.Me));
             _ticks = pen.AddMany("BandTick", shapes.Square, ViewOrder.PanelTick, PoolPalette.Chalk, Ticks);
             _chevrons = pen.AddMany("BandChevron", shapes.Chevron, ViewOrder.PanelTick, PoolPalette.Of(MatchPlay.Me), Chevrons);
             _chalk = pen.Add("BandChalk", shapes.MarkOf(MatchPlay.Me), ViewOrder.PanelMark, style.ChalkOf(MatchPlay.Me));
-            _knob = pen.Add("BandKnob", style.Mine.Palm, ViewOrder.PanelTop, style.Mine.Tint);
+            _knob = pen.Add("BandKnob", looks[MatchPlay.Me].Palm, ViewOrder.PanelTop, looks[MatchPlay.Me].Tint);
         }
 
-        /// <summary>지난 샷의 자국을 남긴다. 0 이면 지운다.</summary>
-        public void Leave(float power)
+        /// <summary>그 편의 지난 샷의 자국을 남긴다. 0 이면 지운다.</summary>
+        public void Leave(int side, float power)
         {
-            _lastPower = power;
+            _lastPowers[side] = power;
         }
 
         public void Draw(MatchPlay play, TableLayout layout, float power, bool isPulling, bool isTooWeak, float seconds)
         {
             _clock += seconds;
+            if (_holder != play.Holder) Dress(play.Holder);
+            float lastPower = _lastPowers[_holder];
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
             float unit = Knob * point;
             Vector2 middle = layout.ToTable(layout.Band.center);
@@ -56,10 +66,11 @@ namespace CatGames.CatPool.View
             bool isMine = play.Stage == PlayStage.Aim;
 
             // 자리를 고를 때는 안내가, 끝난 뒤에는 결과가 이 자리에 선다
-            bool isTaken = play.Stage == PlayStage.Seat || play.Stage == PlayStage.Over;
+            bool isTaken = play.Stage == PlayStage.Seat || play.Stage == PlayStage.Pass || play.Stage == PlayStage.Over;
             float alpha = isMine ? 1f : isTaken ? 0f : RestingAlpha;
 
             SpritePen.Resize(_track, middle, new Vector2(layout.BandWidth, Track) * point, unit);
+            SpritePen.Show(_track, alpha > 0f);
             SpritePen.Fade(_track, alpha);
             SpritePen.Show(_fill, isMine && isPulling);
             if (isPulling)
@@ -72,18 +83,19 @@ namespace CatGames.CatPool.View
             {
                 const int Middle = 4;
                 SpriteRenderer tick = _ticks[i];
-                SpritePen.Show(tick, true);
+                SpritePen.Show(tick, alpha > 0f);
                 float share = (i + 1f) / (Ticks + 1f);
                 tick.transform.localPosition = new Vector2(start + run * share, middle.y);
                 tick.transform.localScale = new Vector3(1.5f * point, (i == Middle ? 20f : 12f) * point, 1f);
                 SpritePen.Fade(tick, alpha * 0.7f);
             }
 
-            SpritePen.Show(_chalk, _lastPower > 0f);
-            SpritePen.Put(_chalk, new Vector2(start + run * _lastPower, middle.y), 15f * point);
+            SpritePen.Show(_chalk, lastPower > 0f && alpha > 0f);
+            SpritePen.Put(_chalk, new Vector2(start + run * lastPower, middle.y), 15f * point);
             SpritePen.Fade(_chalk, alpha);
             var knob = new Vector2(start + run * (isPulling ? power : 0f), middle.y);
             SpritePen.Put(_knob, knob, Knob * point);
+            SpritePen.Show(_knob, alpha > 0f);
             SpritePen.Fade(_knob, alpha);
             for (int i = 0; i < Chevrons; i++)
             {
@@ -96,6 +108,17 @@ namespace CatGames.CatPool.View
                 chevron.flipX = layout.IsLeftHanded;
                 SpritePen.Fade(chevron, Mathf.Clamp01(1f - Mathf.Abs(phase - 0.5f) * 2f));
             }
+        }
+
+        private void Dress(int side)
+        {
+            _holder = side;
+            _fill.color = PoolPalette.Of(side);
+            foreach (SpriteRenderer chevron in _chevrons) chevron.color = PoolPalette.Of(side);
+            _chalk.sprite = _shapes.MarkOf(side);
+            _chalk.color = _style.ChalkOf(side);
+            _knob.sprite = _looks[side].Palm;
+            _knob.color = _looks[side].Tint;
         }
     }
 }

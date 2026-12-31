@@ -90,6 +90,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             Night = Object.FindAnyObjectByType<NightScreen>();
         }
 
+        /// <summary>그 화면에서 Game 씬을 열고 그 시각의 당구대에서 둘이서 치는 판을 시작한다.</summary>
+        protected IEnumerator OpenDuo(int hour, ulong seed = 7, int width = 1170, int height = 2532)
+        {
+            PassTheFirstRun();
+            yield return OpenGame(width, height);
+            Assert.IsTrue(Night.OpenDuo(hour, seed), hour + "시의 판이 없다");
+            yield return null;
+        }
+
         protected IEnumerator WaitForStage(PlayStage stage)
         {
             yield return WaitUntil(() => Play != null && Play.Stage == stage, stage.ToString());
@@ -99,7 +108,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         /// <summary>내가 정할 것이 생기거나 판이 끝날 때까지.</summary>
         protected IEnumerator WaitForMe()
         {
-            yield return WaitUntil(() => Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Over, "내 차례");
+            yield return WaitUntil(() => Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Pass || Play.Stage == PlayStage.Over, "내 차례");
         }
 
         /// <summary>흰 공 둘레로 손가락을 돌려 선을 그쪽으로 맞춘다. 눈으로 보며 맞추듯 모자라면 다시 돌린다.</summary>
@@ -167,6 +176,12 @@ namespace CatGames.CatPool.Tests.PlayMode
         /// <summary>봇이 고르는 것을 손가락으로 쳐서 내 결정 하나를 마친다.</summary>
         protected IEnumerator Decide(PoolBot mind)
         {
+            if (Play.Stage == PlayStage.Pass)
+            {
+                yield return TakeThePhone();
+                yield break;
+            }
+
             if (Play.Stage == PlayStage.Seat)
             {
                 yield return Sit(mind.ChooseSeat(Play.Match));
@@ -179,6 +194,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Less(Math.Abs(DegreesTo(chosen.Shot.DirectionX, chosen.Shot.DirectionY)), 0.05, "겨눔이 맞지 않는다");
             yield return Pull(power);
             yield return LetGo(power);
+        }
+
+        /// <summary>둘이서: 폰을 받은 쪽이 화면의 한가운데를 누른다.</summary>
+        protected IEnumerator TakeThePhone()
+        {
+            yield return WaitUntil(() => Play.StageTime > 0.45, "폰을 넘기는 틈");
+            var middle = new Vector2(Phone.Width * 0.5f, Phone.Height * 0.5f);
+            yield return Touch(TouchPhase.Began, middle);
+            yield return Touch(TouchPhase.Ended, middle);
         }
 
         /// <summary>멎어 있는 그 공이 그 편의 앞발이 닿는 데에 있나. 자리는 화면의 것이다.</summary>
@@ -225,6 +249,12 @@ namespace CatGames.CatPool.Tests.PlayMode
                 ulong now = Play.Match.Fingerprint();
                 if (states.Count == 0 || states[states.Count - 1] != now) states.Add(now);
                 if (isEnough() || Play.Stage == PlayStage.Over) yield break;
+                if (Play.Stage == PlayStage.Pass && Play.StageTime > 0.2)
+                {
+                    Play.TakeOver();
+                    continue;
+                }
+
                 if (Play.Stage == PlayStage.Seat && Play.StageTime > 0.2)
                 {
                     Play.Sit(mind.ChooseSeat(Play.Match));

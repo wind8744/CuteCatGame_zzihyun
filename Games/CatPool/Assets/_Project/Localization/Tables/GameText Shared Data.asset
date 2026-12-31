@@ -619,6 +619,54 @@ MonoBehaviour:
     m_Key: shelf.list
     m_Metadata:
       m_Items: []
+  - m_Id: 279024805863424
+    m_Key: duo.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252032
+    m_Key: duo.solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252033
+    m_Key: duo.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252034
+    m_Key: duo.reach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252035
+    m_Key: duo.after
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252036
+    m_Key: duo.going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252037
+    m_Key: duo.pass-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252038
+    m_Key: duo.pass-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252039
+    m_Key: duo.seat-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252040
+    m_Key: duo.seat-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252041
+    m_Key: duo.won-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252042
+    m_Key: duo.won-1
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
