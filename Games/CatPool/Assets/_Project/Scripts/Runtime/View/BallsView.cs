@@ -6,12 +6,12 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 공과 그 위의 표시 (허브 §6.4). 앞발이 떨어뜨릴 공 하나에만 먹선 있는 고리가 붙는다. 닿지만 이번은 아닌 공에는 아무것도 없다: 호가 이미 말한다.
-    /// 흰 공이 떨어질 때는 고리 대신 가위표다: 점수가 아니라 차례를 잃는다. 돌아오는 흰 공은 삼킨 구멍에서 시작 점까지 굴러온다.
+    /// 흰 공이 떨어질 때는 고리 대신 끊긴 테다: 점수가 아니다. 바로 넣어 번 한 번 더까지 잃을 때만 붉어지고 가위표가 선다. 돌아오는 흰 공은 삼킨 구멍에서 시작 점까지 굴러온다.
     /// </summary>
     internal sealed class BallsView
     {
         private const float DropRing = 1.5f;
-        private const float LossRing = 1.45f;
+        private const float CueDropRing = 1.45f;
         private const float LossCross = 0.075f;
         private const float FallSeconds = 0.22f;
         private const float ReturnSeconds = 0.55f;
@@ -20,7 +20,7 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer[] _balls;
         private readonly SpriteRenderer[] _shadows;
         private readonly SpriteRenderer[] _drops;
-        private readonly SpriteRenderer _lossRing;
+        private readonly SpriteRenderer _cueDrop;
         private readonly SpriteRenderer _lossCross;
         private readonly SpriteRenderer _spot;
         private readonly SpriteRenderer[] _falls;
@@ -43,7 +43,7 @@ namespace CatGames.CatPool.View
             for (int i = 0; i < _balls.Length; i++) _balls[i].color = PoolPalette.Ball(i);
             _drops = pen.AddMany("DropRing", shapes.RingInk, ViewOrder.DropRing, Color.white, PoolMatch.Sides);
             for (int side = 0; side < PoolMatch.Sides; side++) _drops[side].color = PoolPalette.Of(side);
-            _lossRing = pen.Add("LossRing", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Loss);
+            _cueDrop = pen.Add("CueDropRing", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Loss);
             _lossCross = pen.Add("LossCross", shapes.Cross, ViewOrder.Loss, PoolPalette.Loss);
             _spot = pen.Add("CueSpot", shapes.DashRing, ViewOrder.DropRing, PoolPalette.Cue);
             _falls = pen.AddMany("Fall", shapes.Ball, ViewOrder.Falling, Color.white, Falls);
@@ -90,7 +90,7 @@ namespace CatGames.CatPool.View
 
             DrawRing(play, MatchPlay.Me, mine, mine == theirs, pulse);
             DrawRing(play, MatchPlay.Rival, theirs, false, pulse);
-            DrawLoss(play, mine == BallSet.Cue || theirs == BallSet.Cue, pulse);
+            DrawCueDrop(play, mine == BallSet.Cue || theirs == BallSet.Cue, pulse);
             for (int i = 0; i < Falls; i++) DrawFall(i, seconds);
         }
 
@@ -104,15 +104,16 @@ namespace CatGames.CatPool.View
             SpritePen.Put(_drops[side], new Vector2((float)x, (float)y), _size * (DropRing + 0.1f * pulse) * (isShared ? SharedMore : 1f));
         }
 
-        private void DrawLoss(MatchPlay play, bool isLost, float pulse)
+        private void DrawCueDrop(MatchPlay play, bool isDropped, float pulse)
         {
-            bool isShown = isLost && play.IsBallShown(BallSet.Cue) && _return >= 1f;
-            SpritePen.Show(_lossRing, isShown);
-            SpritePen.Show(_lossCross, isShown);
+            bool isShown = isDropped && play.IsBallShown(BallSet.Cue) && _return >= 1f;
+            SpritePen.Show(_cueDrop, isShown);
+            SpritePen.Show(_lossCross, isShown && play.IsAgainAtStake);
             if (!isShown) return;
             play.BallAt(BallSet.Cue, out double x, out double y);
             var place = new Vector2((float)x, (float)y);
-            SpritePen.Put(_lossRing, place, _size * (LossRing + 0.1f * pulse));
+            SpritePen.Put(_cueDrop, place, _size * (CueDropRing + 0.1f * pulse));
+            _cueDrop.color = play.IsAgainAtStake ? PoolPalette.Loss : PoolPalette.Cue;
             SpritePen.Put(_lossCross, place, LossCross);
         }
 

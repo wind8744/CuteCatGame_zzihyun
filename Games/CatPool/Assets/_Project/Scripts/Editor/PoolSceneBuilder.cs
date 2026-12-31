@@ -25,6 +25,7 @@ namespace CatGames.CatPool.Editor
         private const float ArtScale = 3f;
         private const float NameSize = 46f;
         private const float ButtonTextSize = 25f;
+        private const float BoardTextSize = 17f;
         private const float LeastTextSize = 13f;
         private const string ButtonArt = "SPR_Button_Plain";
 
@@ -85,6 +86,9 @@ namespace CatGames.CatPool.Editor
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
             UiSceneKit.FitSafeArea(canvas, content);
             TextMeshProUGUI line = AddBoardLine(content);
+            TMP_Text again = AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.");
+            TMP_Text againLost = AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.");
+            TMP_Text seatPrompt = AddSeatPrompt(content);
             Button menu = AddMenuButton(content);
             RectTransform panel = UiSceneKit.CreateFill(content, "HourPanel");
             Button[] hours = AddHours(panel);
@@ -108,7 +112,7 @@ namespace CatGames.CatPool.Editor
             SceneFields.Fill(tones, ("_table", table));
 
             var picker = new GameObject(nameof(HourPanel)).AddComponent<HourPanel>();
-            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_line", line));
+            SceneFields.Fill(picker, ("_table", table), ("_sounds", tones), ("_panel", panel.gameObject), ("_menu", menu), ("_line", line), ("_again", again), ("_againLost", againLost), ("_seatPrompt", seatPrompt));
             SceneFields.FillArray(picker, "_rivals", System.Array.ConvertAll(Hours, hour => (Object)PoolArtBuilder.Load<RivalAsset>(PoolPaths.RivalAsset(hour.Rival))));
             SceneFields.FillArray(picker, "_hours", hours);
             SceneFields.FillArray(picker, "_ballSounds", sounds);
@@ -122,17 +126,39 @@ namespace CatGames.CatPool.Editor
 
         private static TextMeshProUGUI AddBoardLine(Transform parent)
         {
-            const float Size = 17f;
-            RectTransform rect = UiSceneKit.CreateRect(parent, "BoardLine", new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(ReferenceWidth, 24f));
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = new Vector2(-56f, 24f);
-            TextMeshProUGUI line = Labels.AddNumber(rect, null, Size, PoolPalette.Chalk);
+            TextMeshProUGUI line = Labels.AddNumber(AddBoardRow(parent, "BoardLine"), null, BoardTextSize, PoolPalette.Chalk);
             line.text = string.Empty;
             line.enableAutoSizing = true;
             line.fontSizeMin = LeastTextSize;
-            line.fontSizeMax = Size;
+            line.fontSizeMax = BoardTextSize;
             return line;
+        }
+
+        // 버릇의 줄과 같은 자리에 잠깐 비치는 줄
+        private static TMP_Text AddBoardNews(Transform parent, string name, string key, string preview)
+        {
+            return Labels.AddLabel(AddBoardRow(parent, name), key, preview, BoardTextSize, LeastTextSize, PoolPalette.Chalk);
+        }
+
+        private static RectTransform AddBoardRow(Transform parent, string name)
+        {
+            RectTransform rect = UiSceneKit.CreateRect(parent, name, new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(ReferenceWidth, 24f));
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = Vector2.one;
+            rect.sizeDelta = new Vector2(-56f, 24f);
+            return rect;
+        }
+
+        // 자리를 고르는 동안 쉬는 세기 띠의 자리에 선다. 누르는 것은 그 밑의 당구대가 받는다.
+        private static TMP_Text AddSeatPrompt(Transform parent)
+        {
+            const float Size = 19f;
+            const float Side = 20f;
+            RectTransform rect = UiSceneKit.CreateRect(parent, "SeatPrompt", new Vector2(0.5f, 0f), new Vector2(0f, TableLayout.BandHeight * 0.5f), new Vector2(ReferenceWidth, TableLayout.BandHeight - 16f));
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.sizeDelta = new Vector2(-2f * Side, TableLayout.BandHeight - 16f);
+            return Labels.AddLabel(rect, GameText.SeatPrompt, "앉을 구멍을 누른다.", Size, LeastTextSize, Ink);
         }
 
         // 칠판 한가운데의 세 줄. 판을 그만두고 판 고르기로 간다.

@@ -5,5 +5,6 @@ hand 1.4
 mind Sight
 seat ReachOrBlock
 slowest 0.5
+direct 1.6
 table Plain
 rack Bone

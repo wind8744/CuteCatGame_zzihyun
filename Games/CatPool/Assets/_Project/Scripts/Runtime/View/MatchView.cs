@@ -30,6 +30,7 @@ namespace CatGames.CatPool.View
         private float _clock;
         private float _peek;
         private int _peekSide;
+        private Vector2 _cueFell;
 
         public MatchView(MatchSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, CatLooksAsset looks, string rival)
         {
@@ -38,13 +39,13 @@ namespace CatGames.CatPool.View
             var pen = new SpritePen(null, shapes.Material, nameof(MatchView));
             _root = pen.Root.gameObject;
             var both = new[] { looks.Mine, looks.Find(rival) };
-            _table = new TableView(pen, shapes, setup.Table);
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _cats[side] = new SeatedCat(pen, shapes, setup.Table, both[side], side);
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
             }
 
+            _table = new TableView(pen, shapes, setup.Table, _cats[MatchPlay.Me].Face, both[MatchPlay.Me]);
             _choices = new PawArc[setup.Table.PocketCount];
             for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, setup.Table, "Choice" + i);
             _balls = new BallsView(pen, shapes, setup);
@@ -54,7 +55,7 @@ namespace CatGames.CatPool.View
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
             _pips = new PipView(pen, shapes);
-            _turn = new TurnView(pen, shapes, setup);
+            _turn = new TurnView(pen, shapes);
         }
 
         /// <summary>고양이를 톡 했다: 그 앞발 호가 잠깐 또렷해진다.</summary>
@@ -83,11 +84,14 @@ namespace CatGames.CatPool.View
                     break;
                 case PlayMomentKind.Pocketed:
                 case PlayMomentKind.Tapped:
-                    Fall(play, moment, place);
+                    Fall(moment, place);
                     if (moment.Ball != BallSet.Cue) _cats[moment.Side].Cheer(CheerSeconds);
                     break;
                 case PlayMomentKind.Again:
                     _turn.Give(moment.Side, place);
+                    break;
+                case PlayMomentKind.AgainLost:
+                    _turn.Lose(moment.Side, _cueFell);
                     break;
                 case PlayMomentKind.CueReturned:
                     _balls.ReturnCue();
@@ -213,15 +217,15 @@ namespace CatGames.CatPool.View
             cat.Reach(from + (Vector2)(Quaternion.Euler(0f, 0f, angle) * tip), Mathf.SmoothStep(0f, 1f, outward));
         }
 
-        private void Fall(MatchPlay play, in PlayMoment moment, Vector2 from)
+        private void Fall(in PlayMoment moment, Vector2 from)
         {
             ref readonly Pocket hole = ref _setup.Table.PocketAt(moment.Other);
             var to = new Vector2((float)hole.X, (float)hole.Y);
             _balls.Drop(moment.Ball, from, to);
             if (moment.Ball == BallSet.Cue)
             {
-                // 앞발이 떨어뜨렸으면 고양이의 얼굴을 덮지 않게 공이 있던 데에 뜬다
-                _turn.Lose(play.Match.LastShot.Shooter, play.ShotsLeft, moment.Kind == PlayMomentKind.Tapped ? from : to);
+                // 앞발이 떨어뜨렸으면 가위표가 고양이의 얼굴을 덮지 않게 공이 있던 데에 뜬다
+                _cueFell = moment.Kind == PlayMomentKind.Tapped ? from : to;
                 return;
             }
 

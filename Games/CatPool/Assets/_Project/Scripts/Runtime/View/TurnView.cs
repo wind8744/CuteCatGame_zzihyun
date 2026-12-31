@@ -5,13 +5,11 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 이 차례에 칠 수 있는 샷 (허브 §6.3): 차례인 쪽의 점수 칸 밑에 발자국으로 선다. 지금 칠 것은 그 편의 색이고, 바로 넣으면 생길 것은 비어 있다.
-    /// 바로 넣으면 그 구멍에서 발자국이 날아와 빈 것을 채운다: 한 번 더. 색 하나만 남았으면 이번이 마지막이다.
-    /// 흰 공을 잃으면 가위표가 거기서 날아와 남은 발자국을 지운다: 잃는 것은 점수가 아니라 차례다.
+    /// 지금 칠 샷 하나 (허브 §6.4): 차례인 쪽의 점수 칸 밑에 발자국 하나로 서고, 치면 없어진다. 앞으로 생길지 모르는 샷은 그리지 않는다.
+    /// 바로 넣으면 그 구멍에서 새 발자국이 날아온다: 한 번 더. 바로 넣고도 흰 공을 잃으면 날아왔을 발자국이 옅게 서고 가위표가 지운다.
     /// </summary>
     internal sealed class TurnView
     {
-        private const int Room = 4;
         private const float GiveSeconds = 0.6f;
         private const float PopSeconds = 0.35f;
         private const float GiveSize = 0.15f;
@@ -20,24 +18,21 @@ namespace CatGames.CatPool.View
         private const float FlySeconds = 0.4f;
         private const float StaySeconds = 0.9f;
         private const float CrossSize = 0.11f;
-        private const float EmptyAlpha = 0.4f;
+        private const float LostAlpha = 0.4f;
 
-        private readonly SpriteRenderer[][] _paws = new SpriteRenderer[PoolMatch.Sides][];
+        private readonly SpriteRenderer[] _paws;
         private readonly SpriteRenderer _given;
         private readonly SpriteRenderer _cross;
-        private readonly int _most;
         private int _givenSide = PoolMatch.NoSide;
         private Vector2 _givenFrom;
         private float _givenTime;
         private int _lostSide = PoolMatch.NoSide;
-        private int _lostShots;
         private Vector2 _lostFrom;
         private float _lostTime;
 
-        public TurnView(SpritePen pen, PoolShapesAsset shapes, MatchSetup setup)
+        public TurnView(SpritePen pen, PoolShapesAsset shapes)
         {
-            _most = Mathf.Min(Room, (int)setup.Tuning.TurnShotLimit);
-            for (int side = 0; side < PoolMatch.Sides; side++) _paws[side] = pen.AddMany("TurnPaw" + side + "_", shapes.PawPrint, ViewOrder.PanelMark, PoolPalette.Of(side), _most);
+            _paws = pen.AddMany("TurnPaw", shapes.PawPrint, ViewOrder.PanelMark, Color.white, PoolMatch.Sides);
             _given = pen.Add("GivenPaw", shapes.PawPrint, ViewOrder.Pip, Color.white);
             _cross = pen.Add("PotCross", shapes.Cross, ViewOrder.PipLoss, PoolPalette.Loss);
             SpritePen.Show(_given, false);
@@ -53,12 +48,10 @@ namespace CatGames.CatPool.View
             _given.color = PoolPalette.Of(side);
         }
 
-        /// <summary>흰 공을 잃은 데에 가위표가 떴다가 남은 발자국으로 간다.</summary>
-        /// <param name="shots">잃기 전에 남아 있던 샷. 방금 친 것도 센다.</param>
-        public void Lose(int side, int shots, Vector2 place)
+        /// <summary>흰 공을 잃은 데에 가위표가 떴다가 없어진 한 번 더로 간다.</summary>
+        public void Lose(int side, Vector2 place)
         {
             _lostSide = side;
-            _lostShots = shots;
             _lostFrom = place;
             _lostTime = 0f;
         }
@@ -70,38 +63,26 @@ namespace CatGames.CatPool.View
             _lostTime += seconds;
             if (_givenTime >= GiveSeconds + PopSeconds) _givenSide = PoolMatch.NoSide;
 
-            // 자리를 고르는 동안에는 지워진 차례가 그대로 남는다
+            // 자리를 고르는 동안에는 지워진 한 번 더가 그대로 남는다
             bool isStillMine = play.Stage == PlayStage.Seat && play.Match.Shooter == _lostSide;
             if (_lostTime >= GrowSeconds + HoldSeconds + FlySeconds + StaySeconds && !isStillMine) _lostSide = PoolMatch.NoSide;
-            for (int side = 0; side < PoolMatch.Sides; side++)
-            {
-                bool isLost = side == _lostSide;
-                int left = Mathf.Min(_most, isLost ? _lostShots : play.Turn == side ? play.ShotsLeft : 0);
-                DrawPaws(side, left, isLost && _lostTime >= GrowSeconds + HoldSeconds + FlySeconds, board, pulse);
-            }
-
+            for (int side = 0; side < PoolMatch.Sides; side++) DrawPaw(side, play.HasShot && play.Turn == side, board, pulse);
             DrawGiven(board);
             DrawCross(board);
         }
 
-        private void DrawPaws(int side, int left, bool isStruckOut, BoardView board, float pulse)
+        private void DrawPaw(int side, bool hasShot, BoardView board, float pulse)
         {
-            int now = _most - left;
-            bool isComing = side == _givenSide && _givenTime < GiveSeconds;
-            float pop = side == _givenSide ? Mathf.Clamp01(1f - (_givenTime - GiveSeconds) / PopSeconds) : 0f;
-            for (int i = 0; i < _most; i++)
-            {
-                SpriteRenderer paw = _paws[side][i];
-                SpritePen.Show(paw, i >= now);
-                if (i < now) continue;
-                bool isLit = i == now && !isComing && !isStruckOut;
-                float swell = isLit ? 1f + 0.08f * pulse + (isComing ? 0f : pop) : 1f;
-                SpritePen.Put(paw, board.PawAt(side, i), board.PawSize * swell);
-                SpritePen.Tint(paw, isLit ? PoolPalette.Of(side) : PoolPalette.Chalk, isLit ? 1f : EmptyAlpha);
-            }
+            bool isGiven = side == _givenSide;
+            bool isLost = side == _lostSide;
+            bool isLit = hasShot && !(isGiven && _givenTime < GiveSeconds);
+            SpritePen.Show(_paws[side], isLit || isLost);
+            float pop = isGiven ? Mathf.Clamp01(1f - (_givenTime - GiveSeconds) / PopSeconds) : 0f;
+            SpritePen.Put(_paws[side], board.PawAt(side), board.PawSize * (isLit ? 1f + 0.08f * pulse + pop : 1f));
+            SpritePen.Tint(_paws[side], isLit ? PoolPalette.Of(side) : PoolPalette.Chalk, isLit ? 1f : LostAlpha);
         }
 
-        // 구멍 위에 잠깐 떴다가 빈 발자국으로 간다
+        // 구멍 위에 잠깐 떴다가 제자리로 간다
         private void DrawGiven(BoardView board)
         {
             const float RestShare = 0.35f;
@@ -110,7 +91,7 @@ namespace CatGames.CatPool.View
             if (!isShown) return;
             float share = Mathf.SmoothStep(0f, 1f, (_givenTime / GiveSeconds - RestShare) / (1f - RestShare));
             float grown = Mathf.Min(1f, _givenTime / GrowSeconds);
-            SpritePen.Put(_given, Vector2.Lerp(_givenFrom, board.PawAt(_givenSide, _most - 1), share), Mathf.Lerp(GiveSize * grown, board.PawSize, share));
+            SpritePen.Put(_given, Vector2.Lerp(_givenFrom, board.PawAt(_givenSide), share), Mathf.Lerp(GiveSize * grown, board.PawSize, share));
         }
 
         private void DrawCross(BoardView board)
@@ -120,7 +101,7 @@ namespace CatGames.CatPool.View
             if (!isShown) return;
             float share = Mathf.SmoothStep(0f, 1f, (_lostTime - GrowSeconds - HoldSeconds) / FlySeconds);
             float grown = Mathf.Min(1f, _lostTime / GrowSeconds);
-            SpritePen.Put(_cross, Vector2.Lerp(_lostFrom, board.PawAt(_lostSide, _most - 1), share), Mathf.Lerp(CrossSize * grown, board.PawSize, share));
+            SpritePen.Put(_cross, Vector2.Lerp(_lostFrom, board.PawAt(_lostSide), share), Mathf.Lerp(CrossSize * grown, board.PawSize, share));
         }
     }
 }

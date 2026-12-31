@@ -18,7 +18,7 @@ namespace CatGames.CatPool.Bots
         public ShotKind Kind { get; }
         public Shot Shot { get; }
 
-        /// <summary>칠 공.</summary>
+        /// <summary>칠 공: 떨지 않고 치면 흰 공이 처음 맞는 색 공이다. 아무것도 안 맞는 샷이면 None 이다.</summary>
         public int Ball { get; }
 
         /// <summary>노리는 구멍. 노리는 데가 없으면 None 이다.</summary>

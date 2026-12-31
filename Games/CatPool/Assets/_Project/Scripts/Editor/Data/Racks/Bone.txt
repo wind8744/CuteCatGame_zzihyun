@@ -2,8 +2,8 @@
 height 0.56
 target 5
 ball 0 -0.296
-pair 0.187 -0.230
-ball 0 -0.035
-pair 0.192 0.080
-ball 0 0.096
-pair 0.092 0.277
+pair 0.193 -0.219
+ball 0 -0.027
+pair 0.192 0.072
+ball 0 0.100
+pair 0.101 0.296

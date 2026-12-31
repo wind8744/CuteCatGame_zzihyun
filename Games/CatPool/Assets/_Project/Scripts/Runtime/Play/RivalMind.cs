@@ -11,7 +11,7 @@ namespace CatGames.CatPool.Play
     /// </summary>
     public sealed class RivalMind : IDisposable
     {
-        /// <summary>창에 비친 나. 공이 아니라 나를 보므로 눈길이 없다 (허브 §6.4).</summary>
+        /// <summary>창에 비친 나. 칠 공만 들키고 어디로 보낼지는 안 보인다 (허브 §6.4).</summary>
         private const string ReflectionName = "Reflection";
 
         private readonly PoolBot _bot;
@@ -34,7 +34,7 @@ namespace CatGames.CatPool.Play
         public RivalMind(MatchSetup setup, Rival rival, Hand normal, bool isThreaded = true)
         {
             _bot = new PoolBot(setup, rival.Style, normal.Times(rival.HandScale));
-            HasLook = rival.Cat != ReflectionName;
+            ShowsPocket = rival.Cat != ReflectionName;
             _asked = new PoolMatch(setup);
             _working = new PoolMatch(setup);
             _looks = new BotShot[setup.Table.PocketCount];
@@ -52,8 +52,8 @@ namespace CatGames.CatPool.Play
             Looks,
         }
 
-        /// <summary>다음에 칠 공을 눈으로 알려 주는 상대인가.</summary>
-        public bool HasLook { get; }
+        /// <summary>눈길이 칠 공만이 아니라 노리는 구멍까지 알려 주는 상대인가.</summary>
+        public bool ShowsPocket { get; }
 
         /// <summary>무엇을 칠지 묻는다. 상대가 칠 차례인 판이어야 한다.</summary>
         public void AskShot(PoolMatch match) => Ask(Question.Shot, match);

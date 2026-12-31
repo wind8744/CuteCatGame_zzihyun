@@ -7,7 +7,7 @@ namespace CatGames.CatPool.Tests.Editor
     /// <summary>재미 관문을 넘긴 수치를 얼린다 (허브 §6.6): 당구대, 공, 고양이, 차례의 한도. 미리보기의 길이와 상대, 그림은 넣지 않는다.</summary>
     public sealed class FrozenNumbersTests
     {
-        private const string Frozen = "b8cbc6ee1c6e6386";
+        private const string Frozen = "35fa7e4c4a8cbed2";
         private const string PreviewKeys = "Preview";
 
         [Test]

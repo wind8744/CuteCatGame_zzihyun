@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b1e47a376a1d4bfc9fd108951063606, type: 3}
   m_Name: SO_PoolTable_TwoNaps
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.PoolTableAsset
-  _text: "# \uBA3C \uB09C\uAC04\uACFC \uC55E \uB09C\uAC04\uC5D0\uC11C \uACE0\uC591\uC774 \uB458\uC774 \uC794\uB2E4 (\uD5C8\uBE0C \xA77)\nsize 1 1.65\ncue 0.5 0.363\nseats 1 4\npocket 0.015 0.015 0.082\npocket 0 0.825 0.082\npocket 0.015 1.635 0.082\npocket 0.985 1.635 0.082\npocket 1 0.825 0.082\npocket 0.985 0.015 0.082\nsleeper 0.5 1.55 0.1\nsleeper 0.5 0.1 0.1\n"
+  _text: "# \uBA3C \uB09C\uAC04\uACFC \uC55E \uB09C\uAC04\uC5D0\uC11C \uACE0\uC591\uC774 \uB458\uC774 \uC794\uB2E4 (\uD5C8\uBE0C \xA77)\nsize 1 1.65\ncue 0.5 0.363\nseats 1 4\npocket 0.015 0.015 0.055 0.090\npocket 0 0.825 0.055 0.087\npocket 0.015 1.635 0.055 0.090\npocket 0.985 1.635 0.055 0.090\npocket 1 0.825 0.055 0.087\npocket 0.985 0.015 0.055 0.090\nsleeper 0.5 1.55 0.1\nsleeper 0.5 0.1 0.1\n"

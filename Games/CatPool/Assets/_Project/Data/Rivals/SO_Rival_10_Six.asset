@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5ecc5f5a2a894779b18a043d1990941, type: 3}
   m_Name: SO_Rival_10_Six
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.RivalAsset
-  _text: "# 6\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Reflection\nreach 0.24\nhand 2.05\nmind Planner\nseat LookAhead\ntable Plain\nrack Paw\n"
+  _text: "# 6\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Reflection\nreach 0.24\nhand 2.15\nmind Planner\nseat LookAhead\ntable Plain\nrack Paw\n"
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _rack: {fileID: 11400000, guid: d5d7cc6cdff0448419280c610dbafdbe, type: 2}

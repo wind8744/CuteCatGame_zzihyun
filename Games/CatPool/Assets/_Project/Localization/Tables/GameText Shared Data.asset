@@ -63,6 +63,18 @@ MonoBehaviour:
     m_Key: board.rival-first
     m_Metadata:
       m_Items: []
+  - m_Id: 117039623561216
+    m_Key: board.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755520
+    m_Key: board.again-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755521
+    m_Key: seat.prompt
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

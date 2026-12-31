@@ -1,7 +1,7 @@
 # 6시 (허브 §8.2)
 cat Reflection
 reach 0.24
-hand 2.05
+hand 2.15
 mind Planner
 seat LookAhead
 table Plain

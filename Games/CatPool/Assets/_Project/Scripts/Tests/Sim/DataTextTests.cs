@@ -40,7 +40,14 @@ namespace CatGames.CatPool.Tests.Sim
         [Test]
         public void Table_WithBothCatsOnOnePocket_Throws()
         {
-            Assert.Throws<FormatException>(() => PoolTableText.Parse("size 1 1.65\ncue 0.5 0.4\nseats 0 0\npocket 0 0 0.07\npocket 1 0 0.07"));
+            Assert.Throws<FormatException>(() => PoolTableText.Parse("size 1 1.65\ncue 0.5 0.4\nseats 0 0\npocket 0 0 0.07 0.1\npocket 1 0 0.07 0.1"));
+        }
+
+        [TestCase("pocket 0 0 0.07 0.06", TestName = "어귀가 구멍보다 좁다")]
+        [TestCase("pocket 0 0 0.07", TestName = "어귀가 없다")]
+        public void Table_WithABadPocketMouth_Throws(string pocket)
+        {
+            Assert.Throws<FormatException>(() => PoolTableText.Parse("size 1 1.65\ncue 0.5 0.4\nseats 0 1\n" + pocket + "\npocket 1 0 0.07 0.1"));
         }
 
         [Test]

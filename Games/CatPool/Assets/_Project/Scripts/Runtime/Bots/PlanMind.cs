@@ -122,7 +122,7 @@ namespace CatGames.CatPool.Bots
                 for (int pocket = 0; pocket < _setup.Table.PocketCount; pocket++)
                 {
                     if (!_sight.TryAim(balls, ball, pocket, out AimLine line)) continue;
-                    if (!CanReach(balls, ball, line)) continue;
+                    if (!CanReach(balls, ball, line, seat, rivalSeat)) continue;
                     ref readonly Pocket hole = ref _setup.Table.PocketAt(pocket);
                     if (style.Shots != ShotHabit.CatchOnly && pocket != seat && pocket != rivalSeat
                         && _sight.IsClear(balls, balls.X(ball), balls.Y(ball), hole.X, hole.Y, ball, BallSet.Cue))
@@ -147,12 +147,11 @@ namespace CatGames.CatPool.Bots
             if (travel > LeastTravel) Add(ShotKind.Catch, line, ball, pocket, _sight.SpeedToSend(line, travel));
         }
 
-        // 흰 공이 유령 공까지 갈 수 있고, 너무 얇지 않나
-        private bool CanReach(BallSet balls, int ball, in AimLine line)
+        // 흰 공이 유령 공까지 아무것에도 안 닿고 가고, 너무 얇지 않나
+        private bool CanReach(BallSet balls, int ball, in AimLine line, int seat, int rivalSeat)
         {
             const double LeastCut = 0.15;
-            return line.Cut >= LeastCut && _sight.CanStandAt(line.GhostX, line.GhostY)
-                && _sight.IsClear(balls, balls.X(BallSet.Cue), balls.Y(BallSet.Cue), line.GhostX, line.GhostY, BallSet.Cue, ball);
+            return line.Cut >= LeastCut && _sight.IsFirstHit(balls, ball, line, seat, rivalSeat);
         }
 
         private void Add(ShotKind kind, in AimLine line, int ball, int pocket, double speed)

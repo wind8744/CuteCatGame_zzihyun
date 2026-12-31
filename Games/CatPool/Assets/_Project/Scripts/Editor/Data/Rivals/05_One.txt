@@ -4,6 +4,6 @@ reach 0.20
 hand 1.45
 mind Sight
 seat ReachOrBlock
-direct 1.3
+direct 2
 table Plain
 rack Face

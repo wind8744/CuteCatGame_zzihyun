@@ -28,5 +28,12 @@ namespace CatGames.CatPool.Core
 
         /// <summary>상대가 먼저 치는 까닭. 상대의 첫 샷까지 위의 한 줄 대신 적힌다.</summary>
         public const string BoardRivalFirst = "board.rival-first";
+
+        /// <summary>바로 넣어 한 번 더 치게 된 때와, 바로 넣고도 흰 공을 잃은 때 위의 한 줄 대신 잠깐 적힌다.</summary>
+        public const string BoardAgain = "board.again";
+        public const string BoardAgainLost = "board.again-lost";
+
+        /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
+        public const string SeatPrompt = "seat.prompt";
     }
 }

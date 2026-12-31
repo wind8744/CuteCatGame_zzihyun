@@ -17,6 +17,7 @@ namespace CatGames.CatPool.Bots
         private readonly PlanMind _planMind;
         private readonly SeatMind _seatMind;
         private readonly PoolMatch _ahead;
+        private readonly PoolMatch _rolled;
 
         public PoolBot(MatchSetup setup, BotStyle style, Hand hand)
         {
@@ -28,6 +29,7 @@ namespace CatGames.CatPool.Bots
             _planMind = new PlanMind(setup, sight);
             _seatMind = new SeatMind(setup, sight, _planMind);
             _ahead = new PoolMatch(setup);
+            _rolled = new PoolMatch(setup);
         }
 
         public BotStyle Style { get; }
@@ -38,9 +40,18 @@ namespace CatGames.CatPool.Bots
         {
             if (match.Phase != MatchPhase.Shot) throw new InvalidOperationException("샷을 고를 때가 아니다: " + match.Phase);
             PoolRandom random = PoolRandom.Of(match.Fingerprint(), ThoughtStream);
-            return Style.IsPlanner
+            BotShot chosen = Style.IsPlanner
                 ? _planMind.Think(match, Style, Hand, PlanDepth.Full, ref random)
                 : _sightMind.Think(match, Style, Hand, ref random);
+            return chosen.Pocket == BallSet.None ? NameFirstHit(match, chosen) : chosen;
+        }
+
+        // 구멍을 노리지 않는 샷은 앞이 막힌 공이나 쿠션을 돌아가는 길에서도 나온다. 떨지 않고 쳤을 때 정말 처음 맞는 공을 적는다.
+        private BotShot NameFirstHit(PoolMatch match, in BotShot chosen)
+        {
+            _rolled.CopyFrom(match);
+            _rolled.Shoot(chosen.Shot);
+            return new BotShot(chosen.Kind, chosen.Shot, _rolled.LastShot.FirstHit, chosen.Pocket, chosen.CueDistance, chosen.Value);
         }
 
         /// <summary>고른 샷을 이 손으로 칠 때 정말 나가는 샷.</summary>

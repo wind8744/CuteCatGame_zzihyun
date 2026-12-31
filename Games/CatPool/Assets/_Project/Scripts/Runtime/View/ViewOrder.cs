@@ -11,7 +11,7 @@ namespace CatGames.CatPool.View
         public const int Hole = 5;
         public const int HoleRim = 6;
 
-        /// <summary>앉을 수 있다는 고리와 발자국. 내 고양이의 얼굴을 가리지 않는다.</summary>
+        /// <summary>앉을 수 있다는 고리와 옅은 고양이. 내 고양이의 얼굴을 가리지 않는다.</summary>
         public const int SeatHint = 8;
 
         /// <summary>떨어뜨릴 공으로 뻗어 기다리는 옅은 앞다리. 고양이의 몸 밑에서 나온다.</summary>
@@ -34,7 +34,7 @@ namespace CatGames.CatPool.View
         public const int Arrow = 29;
         public const int Arm = 31;
 
-        /// <summary>흰 공을 잃는다는 가위표.</summary>
+        /// <summary>흰 공과 함께 한 번 더를 잃는다는 가위표.</summary>
         public const int Loss = 34;
         public const int Spark = 36;
 

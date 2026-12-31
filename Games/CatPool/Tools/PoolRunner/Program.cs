@@ -46,6 +46,12 @@ namespace CatGames.CatPool.PoolRunner
                 case "again":
                     AgainTable.Print(data, Number(args, 2, PlanGames));
                     return 0;
+                case "lip":
+                    LipTable.Print(data, Number(args, 2, PlanGames));
+                    return 0;
+                case "foretold":
+                    ForetoldTable.Print(data, Number(args, 2, PlanGames));
+                    return 0;
                 case "first":
                     FirstLineTable.Print(data);
                     return 0;

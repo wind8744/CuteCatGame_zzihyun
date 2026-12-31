@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b1e47a376a1d4bfc9fd108951063606, type: 3}
   m_Name: SO_PoolTable_Plain
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.PoolTableAsset
-  _text: "# \uBCF4\uD1B5 \uB300 (\uD5C8\uBE0C \xA76.1). \uAD6C\uBA4D\uC740 \uC67C\uC544\uB798\uBD80\uD130 \uC2DC\uACC4 \uBC29\uD5A5\uC774\uB2E4.\nsize 1 1.65\ncue 0.5 0.363\nseats 1 4\npocket 0.015 0.015 0.082\npocket 0 0.825 0.082\npocket 0.015 1.635 0.082\npocket 0.985 1.635 0.082\npocket 1 0.825 0.082\npocket 0.985 0.015 0.082\n"
+  _text: "# \uBCF4\uD1B5 \uB300 (\uD5C8\uBE0C \xA76.1). \uAD6C\uBA4D\uC740 \uC67C\uC544\uB798\uBD80\uD130 \uC2DC\uACC4 \uBC29\uD5A5\uC774\uB2E4.\nsize 1 1.65\ncue 0.5 0.363\nseats 1 4\npocket 0.015 0.015 0.055 0.090\npocket 0 0.825 0.055 0.087\npocket 0.015 1.635 0.055 0.090\npocket 0.985 1.635 0.055 0.090\npocket 1 0.825 0.055 0.087\npocket 0.985 0.015 0.055 0.090\n"

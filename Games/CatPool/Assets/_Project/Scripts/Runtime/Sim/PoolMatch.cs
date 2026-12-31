@@ -213,8 +213,9 @@ namespace CatGames.CatPool.Sim
             AddPoints(rival, rivals > BallSet.Cue ? 1 : 0);
 
             Winner = FindWinner();
-            bool isAgain = direct > 0 && loss == CueLoss.None && Winner == NoSide && RunLength < Setup.Tuning.TurnShotLimit;
-            LastShot = new ShotOutcome(me, direct, own, rivals, loss, _roller.FirstHit, isAgain, ticks);
+            bool hasEarned = direct > 0 && Winner == NoSide && RunLength < Setup.Tuning.TurnShotLimit;
+            bool isAgain = hasEarned && loss == CueLoss.None;
+            LastShot = new ShotOutcome(me, direct, own, rivals, loss, _roller.FirstHit, isAgain, hasEarned && !isAgain, ticks);
             if (Winner != NoSide)
             {
                 Phase = MatchPhase.Over;

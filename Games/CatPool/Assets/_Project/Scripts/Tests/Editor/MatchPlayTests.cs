@@ -116,37 +116,91 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [Test]
-        public void ShotsLeft_ThroughWholeMatches_CountsDownToTheEndOfTheTurn([Values("02_Ten", "04_Twelve")] string name)
+        public void RivalAim_DrawsTheShotItForetold_NotTheTremblingHand([ValueSource(nameof(Rivals))] string name)
+        {
+            int aims = 0;
+            int trembled = 0;
+            double aimX = 0.0;
+            double aimY = 0.0;
+            PlayThrough(name, 6, (play, me) => play.Sit(me.ChooseSeat(play.Match)), open: play => play.Happened += moment =>
+            {
+                if (moment.Kind != PlayMomentKind.Struck || moment.Side != MatchPlay.Rival) return;
+                play.Record.PositionAt(BallSet.Cue, 0.05, out double x, out double y);
+                if (Math.Abs((x - moment.X) * aimY - (y - moment.Y) * aimX) > 1e-9) trembled++;
+            }, tick: play =>
+            {
+                if (play.Stage != PlayStage.RivalAim) return;
+                aimX = play.AimX;
+                aimY = play.AimY;
+                Assert.IsTrue(play.Mind.TryGetShot(out BotShot chosen, out _));
+                Assert.AreEqual(chosen.Shot.DirectionX, play.AimX);
+                Assert.AreEqual(chosen.Shot.DirectionY, play.AimY);
+                Assert.IsTrue(play.TryGetLook(out int ball, out _));
+
+                // 쿠션을 돌아 맞히는 길이면 선의 첫 충돌은 공이 아니다
+                if (play.Preview.Hit != ShotEventKind.Ball) return;
+                Assert.AreEqual(ball, play.Preview.HitIndex, "예고한 공과 선이 닿는 공");
+                aims++;
+            });
+            Assert.Greater(aims, 6);
+            Assert.Greater(trembled, 0, "손은 그래도 떨린다");
+        }
+
+        [Test]
+        public void Look_OfTheReflection_TellsTheBallButNotThePocket()
+        {
+            int seen = 0;
+            PlayThrough("10_Six", 2, (play, me) =>
+            {
+                int seat = me.ChooseSeat(play.Match);
+                play.HoldSeat(seat);
+                Assert.IsFalse(play.Mind.ShowsPocket);
+                Assert.IsTrue(play.TryGetLook(out int ball, out int pocket));
+                Assert.AreEqual(BallSet.None, pocket);
+                play.Sit(seat);
+                while (play.Stage != PlayStage.RivalAim) play.Tick(0.01);
+                Assert.IsTrue(play.Mind.TryGetShot(out BotShot chosen, out _));
+                Assert.AreEqual(chosen.Ball, ball);
+                seen++;
+            });
+            Assert.Greater(seen, 4);
+        }
+
+        [Test]
+        public void HasShot_ThroughWholeMatches_IsOnlyTheShotNotYetStruck([Values("02_Ten", "04_Twelve")] string name)
         {
             int agains = 0;
-            int shots = 0;
-            int lefts = 0;
-            PlayThrough(name, 8, (play, me) =>
+            int losses = 0;
+            bool isAgainLost = false;
+            PlayThrough(name, 24, (play, me) =>
             {
-                Assert.AreEqual(0, play.ShotsLeft, "자리를 고를 때는 남은 샷이 없다");
+                Assert.IsFalse(play.HasShot, "자리를 고를 때는 칠 샷이 없다");
                 play.Sit(me.ChooseSeat(play.Match));
-            }, open: play => play.Happened += moment =>
+            }, play => Assert.IsTrue(play.HasShot), play => play.Happened += moment =>
             {
                 switch (moment.Kind)
                 {
                     case PlayMomentKind.Struck:
-                        lefts = play.ShotsLeft;
-                        shots++;
-                        Assert.AreEqual(play.MostShots + 1 - shots, lefts);
+                        Assert.IsFalse(play.HasShot, "친 샷은 없어진다");
+                        isAgainLost = false;
                         break;
                     case PlayMomentKind.Again:
                         agains++;
-                        Assert.Greater(lefts, 1, "마지막이라던 샷 뒤에 한 번 더가 나온다");
-                        Assert.IsTrue(play.Setup.Table.PocketAt(moment.Other).IsWithin(moment.X, moment.Y, play.Setup.Table.PocketAt(moment.Other).Radius + 1e-6));
+                        Pocket hole = play.Setup.Table.PocketAt(moment.Other);
+                        Assert.IsTrue(hole.IsWithin(moment.X, moment.Y, hole.Mouth + 1e-6));
                         break;
-                    case PlayMomentKind.SeatAsked:
-                    case PlayMomentKind.Seated:
-                    case PlayMomentKind.Won:
-                        shots = 0;
+                    case PlayMomentKind.AgainLost:
+                        losses++;
+                        isAgainLost = true;
+                        break;
+                    case PlayMomentKind.CueReturned:
+                        ShotOutcome outcome = play.Match.LastShot;
+                        Assert.AreEqual(outcome.Direct > 0 && play.Match.RunLength < play.Setup.Tuning.TurnShotLimit, isAgainLost, "정말 잃은 것이 있을 때만 말한다");
                         break;
                 }
             });
             Assert.Greater(agains, 4);
+            Assert.Greater(losses, 0);
         }
 
         [Test]
@@ -191,6 +245,8 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(136.0, guard.ValueAt(0.0), "기억보다 앞이면 가장 오래된 값이다");
         }
 
+        private static string[] Rivals() => new PoolData(PoolPaths.DataSources).NamesOf(PoolDataKind.Rivals);
+
         private static void Agree(MatchPlay play)
         {
             for (int side = 0; side < PoolMatch.Sides; side++) Assert.AreEqual(play.Match.ScoreOf(side), play.ScoreOf(side));
@@ -207,7 +263,7 @@ namespace CatGames.CatPool.Tests.Editor
             }
         }
 
-        private void PlayThrough(string name, int matches, Action<MatchPlay, PoolBot> seat, Action<MatchPlay> aim = null, Action<MatchPlay> open = null)
+        private void PlayThrough(string name, int matches, Action<MatchPlay, PoolBot> seat, Action<MatchPlay> aim = null, Action<MatchPlay> open = null, Action<MatchPlay> tick = null)
         {
             Rival rival = _data.Rival(name);
             MatchSetup setup = _data.Setup(rival);
@@ -235,6 +291,7 @@ namespace CatGames.CatPool.Tests.Editor
                     }
 
                     play.Tick(0.02);
+                    tick?.Invoke(play);
                 }
             }
         }

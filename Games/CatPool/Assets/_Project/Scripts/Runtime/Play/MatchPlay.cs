@@ -76,29 +76,11 @@ namespace CatGames.CatPool.Play
         /// <summary>앞발을 뻗기 시작해서 다 거둘 때까지 0–1.</summary>
         public double TapProgress => Math.Min(1.0, StageTime / _feel.Tap);
 
-        /// <summary>이 차례에 많아야 몇 번 칠 수 있나. 지금 칠 샷이나 굴러가고 있는 샷도 센다. 자리를 고를 때부터는 0 이다.</summary>
-        public int ShotsLeft
-        {
-            get
-            {
-                switch (Stage)
-                {
-                    case PlayStage.Aim:
-                    case PlayStage.RivalThink:
-                    case PlayStage.RivalAim:
-                        return MostShots - Match.RunLength;
-                    case PlayStage.Roll:
-                    case PlayStage.Hush:
-                    case PlayStage.Tap:
-                        return MostShots - Match.RunLength + 1;
-                    default:
-                        return 0;
-                }
-            }
-        }
+        /// <summary>차례인 쪽에 아직 안 친 샷이 있나. 치면 없어지고, 바로 넣어 한 번 더가 되면 다시 생긴다.</summary>
+        public bool HasShot => Stage == PlayStage.Aim || Stage == PlayStage.RivalThink || Stage == PlayStage.RivalAim;
 
-        /// <summary>한 차례에 칠 수 있는 가장 많은 샷.</summary>
-        public int MostShots => (int)Setup.Tuning.TurnShotLimit;
+        /// <summary>앞발이 흰 공을 떨어뜨리면 바로 넣어 번 한 번 더가 없어지는가. 멎은 뒤부터 앞발이 다 거둘 때까지만 뜻이 있다.</summary>
+        public bool IsAgainAtStake => (Stage == PlayStage.Hush || Stage == PlayStage.Tap) && Match.LastShot.IsAgainLost;
 
         /// <summary>지금 화면에 보일 점수.</summary>
         public int ScoreOf(int side) => _scores[side];
@@ -145,15 +127,15 @@ namespace CatGames.CatPool.Play
             return side == Me && HeldSeat != PoolMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
         }
 
-        /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없으면 None). 보여 줄 때가 아니거나 아직 모르면 false 다.</summary>
+        /// <summary>상대의 눈길: 다음에 칠 공과 넣을 구멍 (노리는 데가 없거나 감추는 상대면 None). 보여 줄 때가 아니거나 아직 모르면 false 다.</summary>
         public bool TryGetLook(out int ball, out int pocket)
         {
             BotShot look = _chosen;
             bool isKnown = Stage == PlayStage.RivalThink && Mind.TryGetShot(out look, out _) || Stage == PlayStage.RivalAim;
             if (Stage == PlayStage.Seat) isKnown = Mind.TryGetLook(SeatOf(Me), out look);
             ball = look.Ball;
-            pocket = look.Pocket;
-            return isKnown && Mind.HasLook;
+            pocket = Mind.ShowsPocket ? look.Pocket : BallSet.None;
+            return isKnown;
         }
 
         public void Open(ulong seed, int first)
@@ -197,7 +179,9 @@ namespace CatGames.CatPool.Play
                     break;
                 case PlayStage.RivalThink:
                     if (StageTime < _feel.RivalThink || !Mind.TryGetShot(out _chosen, out _rivalShot)) break;
-                    SetLine(_rivalShot.DirectionX, _rivalShot.DirectionY);
+
+                    // 선은 고른 샷이다. 떨린 손의 샷을 그리면 손의 오차가 "예고와 다른 공을 겨눈다" 로 보인다. 빗나가는 것은 친 뒤에 보인다.
+                    SetLine(_chosen.Shot.DirectionX, _chosen.Shot.DirectionY);
                     Enter(PlayStage.RivalAim);
                     break;
                 case PlayStage.RivalAim:
@@ -391,6 +375,7 @@ namespace CatGames.CatPool.Play
                 return;
             }
 
+            if (Match.LastShot.IsAgainLost) Tell(new PlayMoment(PlayMomentKind.AgainLost, Match.LastShot.Shooter));
             if (Match.LastShot.CueLoss != CueLoss.None)
             {
                 Tell(new PlayMoment(PlayMomentKind.CueReturned, Match.LastShot.Shooter, BallSet.Cue, BallSet.None, Match.Balls.X(BallSet.Cue), Match.Balls.Y(BallSet.Cue)));

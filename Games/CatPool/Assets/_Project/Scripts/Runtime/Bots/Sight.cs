@@ -62,6 +62,17 @@ namespace CatGames.CatPool.Bots
             return true;
         }
 
+        /// <summary>공의 한가운데를 곧게 치는 겨눔.</summary>
+        public AimLine AimAtMiddle(BallSet balls, int ball)
+        {
+            double x = balls.X(ball) - balls.X(BallSet.Cue);
+            double y = balls.Y(ball) - balls.Y(BallSet.Cue);
+            double distance = Math.Sqrt(x * x + y * y);
+            x /= distance;
+            y /= distance;
+            return new AimLine(x, y, x, y, balls.X(ball) - x * Diameter, balls.Y(ball) - y * Diameter, Math.Max(0.0, distance - Diameter), 0.0);
+        }
+
         /// <summary>열린 구멍에 바로 넣을 확률. 길이 없거나 enough 를 못 넘으면 0 이다.</summary>
         public double PotChance(BallSet balls, int ball, int pocket, in AimLine line, Hand hand, double enough = 0.0)
         {
@@ -119,6 +130,36 @@ namespace CatGames.CatPool.Bots
             return true;
         }
 
+        /// <summary>
+        /// 그 겨눔대로 곧게 치면 흰 공이 처음 맞는 것이 정말 그 공인가. 스치는 다른 공, 두 고양이의 배, 열린 구멍, 난간까지 본다.
+        /// 봇이 고르는 샷은 이것을 지나야 한다: 화면이 예고한 공과 겨누는 공이 같다는 약속이다 (허브 §6.4).
+        /// </summary>
+        public bool IsFirstHit(BallSet balls, int ball, in AimLine line, int seat0, int seat1)
+        {
+            if (!CanStandAt(line.GhostX, line.GhostY)) return false;
+            double x = balls.X(BallSet.Cue);
+            double y = balls.Y(BallSet.Cue);
+            for (int i = 1; i < balls.Count; i++)
+            {
+                if (balls.IsOn(i) && i != ball && Meets(balls.X(i) - x, balls.Y(i) - y, line, Diameter)) return false;
+            }
+
+            for (int i = 0; i < _table.SleeperCount; i++)
+            {
+                ref readonly SoftBody sleeper = ref _table.SleeperAt(i);
+                if (Meets(sleeper.X - x, sleeper.Y - y, line, sleeper.Radius + _tuning.BallRadius)) return false;
+            }
+
+            for (int i = 0; i < _table.PocketCount; i++)
+            {
+                ref readonly Pocket hole = ref _table.PocketAt(i);
+                double touching = i == seat0 || i == seat1 ? _tuning.CatRadius + _tuning.BallRadius : hole.Radius;
+                if (Meets(hole.X - x, hole.Y - y, line, touching)) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>공의 중심이 다닐 수 있는 곳인가.</summary>
         public bool CanStandAt(double x, double y)
         {
@@ -131,6 +172,17 @@ namespace CatGames.CatPool.Bots
         {
             double spread = hand.AimError(line.CueDistance, _tuning.BallRadius) * Math.Max(line.CueDistance, Diameter) / (Diameter * line.Cut);
             return Erf(half / line.BallDistance / (Sqrt2 * spread));
+        }
+
+        // 흰 공에서 (px, py) 떨어진 것에 유령 공까지 가는 동안 닿나. 맞닿아 있어도 멀어지는 쪽이면 닿지 않는다 (Roller 와 같다).
+        private static bool Meets(double px, double py, in AimLine line, double touching)
+        {
+            double along = px * line.AimX + py * line.AimY;
+            if (along <= 0.0) return false;
+            along = Math.Min(along, line.CueDistance);
+            px -= along * line.AimX;
+            py -= along * line.AimY;
+            return px * px + py * py < touching * touching;
         }
 
         private static bool IsNearPath(double x, double y, double ax, double ay, double bx, double by, double distance)

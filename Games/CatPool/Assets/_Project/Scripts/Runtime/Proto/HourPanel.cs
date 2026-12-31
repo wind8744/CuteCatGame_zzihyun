@@ -15,12 +15,16 @@ namespace CatGames.CatPool.Proto
     public sealed class HourPanel : MonoBehaviour
     {
         private const float AfterEnd = 1.8f;
+        private const float NewsSeconds = 1.8f;
 
         [SerializeField] private GameTable _table;
         [SerializeField] private TableSounds _sounds;
         [SerializeField] private GameObject _panel;
         [SerializeField] private Button _menu;
         [SerializeField] private TMP_Text _line;
+        [SerializeField] private TMP_Text _again;
+        [SerializeField] private TMP_Text _againLost;
+        [SerializeField] private TMP_Text _seatPrompt;
         [SerializeField] private RivalAsset[] _rivals;
         [SerializeField] private string[] _lines;
         [SerializeField] private Button[] _hours;
@@ -29,6 +33,8 @@ namespace CatGames.CatPool.Proto
         private int _first = MatchPlay.Me;
         private string _habitLine;
         private float _untilPanel = float.PositiveInfinity;
+        private float _untilHabit = float.PositiveInfinity;
+        private TMP_Text _news;
 
         /// <summary>고를 수 있는 판의 수.</summary>
         internal int Count => _rivals.Length;
@@ -63,9 +69,10 @@ namespace CatGames.CatPool.Proto
 
         private void Update()
         {
+            _untilHabit -= Time.deltaTime;
+            if (_untilHabit <= 0f) SayHabit();
             _untilPanel -= Time.deltaTime;
-            if (_untilPanel > 0f) return;
-            ShowPanel();
+            if (_untilPanel <= 0f) ShowPanel();
         }
 
         /// <summary>그 시각의 판을 연다.</summary>
@@ -77,6 +84,7 @@ namespace CatGames.CatPool.Proto
 
             // 상대가 먼저 치면 그 까닭부터 말하고, 첫 샷이 나가면 버릇을 적는다
             _habitLine = TextOf(_lines[hour]);
+            EndNews();
             _line.text = _first == MatchPlay.Rival ? TextOf(GameText.BoardRivalFirst) : _habitLine;
             _table.Open(_rivals[hour], seed, _first);
         }
@@ -84,6 +92,10 @@ namespace CatGames.CatPool.Proto
         private void ShowPanel()
         {
             _untilPanel = float.PositiveInfinity;
+            EndNews();
+            Show(_again, false);
+            Show(_againLost, false);
+            Show(_seatPrompt, false);
             _table.Close();
             _line.text = string.Empty;
             _menu.gameObject.SetActive(false);
@@ -106,11 +118,61 @@ namespace CatGames.CatPool.Proto
 
         private void OnHappened(PlayMoment moment)
         {
-            if (moment.Kind == PlayMomentKind.Struck) _line.text = _habitLine;
-            if (moment.Kind != PlayMomentKind.Won) return;
-            _first = PoolMatch.Sides - 1 - moment.Side;
-            _line.text = TextOf(moment.Side == MatchPlay.Me ? GameText.GameWon : GameText.GameLost);
-            _untilPanel = AfterEnd;
+            switch (moment.Kind)
+            {
+                case PlayMomentKind.Struck:
+                    SayHabit();
+                    break;
+                case PlayMomentKind.Again:
+                    SayNews(_again);
+                    break;
+                case PlayMomentKind.AgainLost:
+                    SayNews(_againLost);
+                    break;
+                case PlayMomentKind.SeatAsked:
+                    Show(_seatPrompt, true);
+                    break;
+                case PlayMomentKind.Seated:
+                    Show(_seatPrompt, false);
+                    break;
+                case PlayMomentKind.Won:
+                    _first = PoolMatch.Sides - 1 - moment.Side;
+                    EndNews();
+                    _line.text = TextOf(moment.Side == MatchPlay.Me ? GameText.GameWon : GameText.GameLost);
+                    _untilPanel = AfterEnd;
+                    break;
+            }
+        }
+
+        private void SayHabit()
+        {
+            EndNews();
+            _line.text = _habitLine;
+        }
+
+        // 잠깐 적었다가 버릇의 줄로 돌아간다
+        private void SayNews(TMP_Text news)
+        {
+            EndNews();
+            _news = news;
+            Show(news, true);
+            Show(_line, false);
+            _untilHabit = NewsSeconds;
+        }
+
+        private void EndNews()
+        {
+            _untilHabit = float.PositiveInfinity;
+            if (_news == null) return;
+            Show(_news, false);
+            Show(_line, true);
+            _news = null;
+        }
+
+        // 켜고 끄거나 글을 바꾸면 치는 동안 메모리가 할당된다. 다 만들어 두고 비치기만 바꾼다.
+        private static void Show(TMP_Text text, bool isShown)
+        {
+            text.canvasRenderer.SetAlpha(isShown ? 1f : 0f);
         }
 
         private static string TextOf(string key)

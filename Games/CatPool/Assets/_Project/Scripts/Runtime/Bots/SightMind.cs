@@ -55,7 +55,7 @@ namespace CatGames.CatPool.Bots
                     double chance = isCatch
                         ? _sight.CatchChance(balls, ball, pocket, line, hand, _setup.ReachOf(match.Shooter))
                         : _sight.PotChance(balls, ball, pocket, line, hand);
-                    if (chance <= 0.0) continue;
+                    if (chance <= 0.0 || !_sight.IsFirstHit(balls, ball, line, seat, rivalSeat)) continue;
                     bestChance = Math.Max(bestChance, chance);
                     double value = isCatch ? CatchWeight * chance : directWeight * chance + bonus;
                     if (value <= best.Value) continue;
@@ -64,35 +64,40 @@ namespace CatGames.CatPool.Bots
                 }
             }
 
-            if (bestChance < LeastChance) best = HitNearest(balls, held, ref random);
+            if (bestChance < LeastChance) best = HitNearest(match, held, ref random);
             double slowest = style.SlowestShare * _setup.Tuning.MaxSpeed;
             if (best.Shot.Speed >= slowest) return best;
             return new BotShot(best.Kind, Shot.Toward(best.Shot.DirectionX, best.Shot.DirectionY, slowest), best.Ball, best.Pocket, best.CueDistance, best.Value);
         }
 
-        // 가장 가까운 공의 한가운데를 친다. 제 앞발 안의 공은 그것밖에 없을 때만 건드린다.
-        private BotShot HitNearest(BallSet balls, int held, ref PoolRandom random)
+        // 곧게 닿는 공 가운데 가장 가까운 것의 한가운데를 친다. 제 앞발 안의 공은 그것밖에 없을 때만 건드린다.
+        private BotShot HitNearest(PoolMatch match, int held, ref PoolRandom random)
         {
+            BallSet balls = match.Balls;
+            int nearest = FindNearest(match, held, true);
+            if (nearest == BallSet.None) nearest = FindNearest(match, held, false);
+            if (nearest == BallSet.None) nearest = held;
+            double least = SquaredFromCue(balls, nearest);
+            double speed = _setup.Tuning.MaxSpeed * (BlindLeastShare + BlindShareRange * random.Next());
+            Shot shot = Shot.Toward(balls.X(nearest) - balls.X(BallSet.Cue), balls.Y(nearest) - balls.Y(BallSet.Cue), speed);
+            return new BotShot(ShotKind.Blind, shot, nearest, BallSet.None, Math.Sqrt(least), 0.0);
+        }
+
+        private int FindNearest(PoolMatch match, int held, bool isClear)
+        {
+            BallSet balls = match.Balls;
             int nearest = BallSet.None;
             double least = double.PositiveInfinity;
             for (int ball = 1; ball < balls.Count; ball++)
             {
                 if (!balls.IsOn(ball) || ball == held) continue;
                 double squared = SquaredFromCue(balls, ball);
-                if (squared >= least) continue;
+                if (squared >= least || (isClear && !_sight.IsFirstHit(balls, ball, _sight.AimAtMiddle(balls, ball), match.SeatOf(0), match.SeatOf(1)))) continue;
                 least = squared;
                 nearest = ball;
             }
 
-            if (nearest == BallSet.None)
-            {
-                nearest = held;
-                least = SquaredFromCue(balls, held);
-            }
-
-            double speed = _setup.Tuning.MaxSpeed * (BlindLeastShare + BlindShareRange * random.Next());
-            Shot shot = Shot.Toward(balls.X(nearest) - balls.X(BallSet.Cue), balls.Y(nearest) - balls.Y(BallSet.Cue), speed);
-            return new BotShot(ShotKind.Blind, shot, nearest, BallSet.None, Math.Sqrt(least), 0.0);
+            return nearest;
         }
 
         private static double SquaredFromCue(BallSet balls, int ball)

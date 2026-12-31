@@ -65,7 +65,7 @@ namespace CatGames.CatPool.Sim
             {
                 // 구멍마다 가까운 난간 쪽을 그만큼 잘라 낸다
                 ref readonly Pocket pocket = ref _table.PocketAt(i);
-                double reach = Math.Max(pocket.Radius, _tuning.CatRadius + _tuning.BallRadius);
+                double reach = Math.Max(pocket.Mouth, _tuning.CatRadius + _tuning.BallRadius);
                 if (pocket.X <= reach) _openLeft = Math.Max(_openLeft, pocket.X + reach);
                 else if (pocket.X >= _table.Width - reach) _openRight = Math.Min(_openRight, pocket.X - reach);
                 else if (pocket.Y <= _table.Length * 0.5) _openBottom = Math.Max(_openBottom, pocket.Y + reach);
@@ -151,6 +151,7 @@ namespace CatGames.CatPool.Sim
                     {
                         FindCushion(i, x, vx, _left, _right, true, ref first);
                         FindCushion(i, y, vy, _bottom, _top, false, ref first);
+                        if (_kind == ShotEventKind.Cushion && _ball == i) FindMouth(i, x + vx * first, y + vy * first);
                         FindPockets(i, x, y, vx, vy, ref first);
                     }
 
@@ -309,6 +310,19 @@ namespace CatGames.CatPool.Sim
             first = time;
             _isSide = isSide;
             Find(ShotEventKind.Cushion, ball, BallSet.None);
+        }
+
+        // 난간에 닿는 데가 열린 구멍의 어귀면 거기에는 난간이 없다: 튕기는 대신 빠진다 (허브 §6.1)
+        private void FindMouth(int ball, double x, double y)
+        {
+            for (int i = 0; i < _table.PocketCount; i++)
+            {
+                if (i == _seat0 || i == _seat1) continue;
+                ref readonly Pocket pocket = ref _table.PocketAt(i);
+                if (!pocket.IsWithin(x, y, pocket.Mouth)) continue;
+                Find(ShotEventKind.Pocketed, ball, i);
+                return;
+            }
         }
 
         // 쿠션과 구멍, 앉은 몸이 닿지 않는 한가운데. 네모라서 두 끝이 안이면 그 사이도 안이다

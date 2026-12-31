@@ -47,7 +47,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318915
-    m_Localized: Mochi only moves for a ball in reach.
+    m_Localized: Mochi comes for balls left by a hole.
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318916
@@ -55,15 +55,29 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318917
-    m_Localized: Kkami sits where you are aiming.
+    m_Localized: Kkami blocks your best hole. Try another.
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318918
-    m_Localized: The cat in the window watches you, not the balls.
+    m_Localized: You see its next ball, not where it goes.
     m_Metadata:
       m_Items: []
   - m_Id: 95470088085504
     m_Localized: I won the last game, so they go first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039623561216
+    m_Localized: Straight in! One more shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755520
+    m_Localized: The cue ball fell too, so no extra shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755521
+    m_Localized: 'Tap a hole to sit in it.
+
+      Tap your cat to stay.'
     m_Metadata:
       m_Items: []
   references:

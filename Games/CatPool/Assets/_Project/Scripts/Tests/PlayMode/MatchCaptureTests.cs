@@ -57,13 +57,13 @@ namespace CatGames.CatPool.Tests.PlayMode
                 {
                     if (!hasSeat)
                     {
-                        yield return WaitUntil(() => Play.TryGetLook(out _, out _) || !Play.Mind.HasLook, "눈길");
+                        yield return WaitUntil(() => Play.TryGetLook(out _, out _), "눈길");
                         yield return null;
                         Save("3seat");
                         int seat = mind.ChooseSeat(Play.Match);
                         if (seat == Play.Match.SeatOf(0)) seat = Play.Match.CanSit(5) ? 5 : 2;
                         yield return Touch(UnityEngine.InputSystem.TouchPhase.Began, SeatPixel(seat));
-                        yield return WaitUntil(() => Play.TryGetLook(out _, out _) || !Play.Mind.HasLook, "눈길");
+                        yield return WaitUntil(() => Play.TryGetLook(out _, out _), "눈길");
                         yield return null;
                         Save("4held");
                         hasSeat = true;
@@ -83,7 +83,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
         }
 
-        /// <summary>지나가는 순간들: 안 닿은 앞발, 상대 차례의 내 앞발(찜), 흰 공을 잃은 구멍과 돌아오는 흰 공, 날아가는 점수, 한 번 더와 마지막 샷, 지워진 차례.</summary>
+        /// <summary>지나가는 순간들: 안 닿은 앞발, 상대 차례의 내 앞발(찜), 흰 공을 잃은 구멍과 돌아오는 흰 공, 날아가는 점수, 한 번 더, 새 발자국, 지워진 한 번 더.</summary>
         [UnityTest]
         [Timeout(1200000)]
         public IEnumerator Capture_PassingMoments([Values(750, 1170, 2048)] int width)
@@ -93,9 +93,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             Directory.CreateDirectory(folder);
             const int Kinds = 8;
             var saved = new bool[Kinds];
-            string[] names = { "miss", "claim", "cueLost", "cueBack", "point", "again", "last", "turnLost" };
+            string[] names = { "miss", "claim", "cueLost", "cueBack", "point", "again", "secondShot", "againLost" };
             int height = width == 750 ? 1334 : width == 1170 ? 2532 : 2732;
-            for (ulong seed = 0; seed < 40 && Array.IndexOf(saved, false) >= 0; seed++)
+            for (ulong seed = 0; seed < 80 && Array.IndexOf(saved, false) >= 0; seed++)
             {
                 ColdStart(SystemLanguage.Korean);
                 yield return OpenMatch(1 + (int)(seed % 3), 300 + seed, width, height);
@@ -121,7 +121,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                     bool isAgain = again == MatchPlay.Me && sinceAgain < 1.1f;
                     int kind = isAgain && sinceAgain > 0.25f && sinceAgain < 0.4f ? 5
                         : isAgain && sinceAgain > 0.95f ? 6
-                        : Play.Stage == PlayStage.Seat && Play.Match.LastShot.CueLoss != CueLoss.None && since > 1.1f && since < 1.4f ? 7
+                        : Play.Stage == PlayStage.Seat && Play.Match.LastShot.IsAgainLost && since > 1.1f && since < 1.4f ? 7
                         : isTap && Play.IsTapInVain ? 0
                         : isTap && Play.TapSide == MatchPlay.Me && Play.Match.LastShot.Shooter == MatchPlay.Rival ? 1
                         : isPotted && last.Ball == 0 ? 2

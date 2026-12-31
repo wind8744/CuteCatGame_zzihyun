@@ -14,7 +14,8 @@ namespace CatGames.CatPool.View
         private const float GlowSize = 2.1f;
         private const float RimSize = 1.22f;
         private const float HintSize = 1.5f;
-        private const float HintPrint = 0.09f;
+        private const float SitterSize = 0.7f;
+        private const float SitterAlpha = 0.5f;
         private const float QuietHint = 0.25f;
         private const float HeldFill = 0.45f;
         private const float RaysSize = 2f;
@@ -26,12 +27,15 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer[] _holes;
         private readonly SpriteRenderer[] _rims;
         private readonly SpriteRenderer[] _hints;
-        private readonly SpriteRenderer[] _prints;
+        private readonly SpriteRenderer[] _sitters;
         private readonly SpriteRenderer _heldRing;
         private readonly SpriteRenderer _leftRing;
         private readonly SpriteRenderer _rays;
+        private readonly float _sitterScale;
+        private readonly float _sitterHeight;
 
-        public TableView(SpritePen pen, PoolShapesAsset shapes, PoolTable table)
+        /// <param name="sitter">내 고양이의 앉은 그림. 고를 수 있는 구멍마다 옅게 앉혀 본다.</param>
+        public TableView(SpritePen pen, PoolShapesAsset shapes, PoolTable table, Sprite sitter, CatLooksAsset.Look look)
         {
             const float Corner = 0.18f;
             _table = table;
@@ -44,7 +48,10 @@ namespace CatGames.CatPool.View
             _holes = pen.AddMany("Hole", shapes.Disc, ViewOrder.Hole, PoolPalette.Hole, table.PocketCount);
             _rims = pen.AddMany("HoleRim", shapes.Ring, ViewOrder.HoleRim, PoolPalette.Lamp, table.PocketCount);
             _hints = pen.AddMany("SeatHint", shapes.Ring, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me), table.PocketCount);
-            _prints = pen.AddMany("SeatPrint", shapes.PawPrint, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me), table.PocketCount);
+            _sitters = pen.AddMany("SeatCat", sitter, ViewOrder.SeatHint, look.Tint, table.PocketCount);
+            foreach (SpriteRenderer cat in _sitters) cat.flipX = look.IsFlipped;
+            _sitterScale = SeatSpot.CatWidth * SitterSize / sitter.bounds.size.x;
+            _sitterHeight = sitter.bounds.size.y * _sitterScale;
             _heldRing = pen.Add("HeldRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _leftRing = pen.Add("LeftRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _rays = pen.Add("OpenRays", shapes.Rays, ViewOrder.SeatHint, PoolPalette.Lamp);
@@ -76,19 +83,21 @@ namespace CatGames.CatPool.View
                 _rims[i].color = color;
                 _holes[i].color = isOpen ? PoolPalette.Hole : isMoving && i == mine ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
 
-                // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 앉으라는 발자국이 뜬다.
+                // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 옅게 앉아 본다.
                 // 옮겨 볼 자리를 누르고 있으면 그 자리와 떠날 자리는 따로 그린다.
                 bool isChoice = isSeating && play.Match.CanSit(i) && !(isMoving && (i == mine || i == play.Match.SeatOf(MatchPlay.Me)));
                 SpritePen.Show(_hints[i], isChoice);
-                SpritePen.Show(_prints[i], isChoice && isOpen);
+                SpritePen.Show(_sitters[i], isChoice && isOpen);
                 if (!isChoice) continue;
                 ref readonly Pocket hole = ref _table.PocketAt(i);
                 var place = new Vector2((float)hole.X, (float)hole.Y);
                 float across = (float)hole.Radius * 2f;
                 SpritePen.Put(_hints[i], place, across * (HintSize + 0.2f * pulse));
-                SpritePen.Put(_prints[i], place, HintPrint * (0.9f + 0.2f * pulse));
+                Transform cat = _sitters[i].transform;
+                cat.localPosition = place + Vector2.down * (_sitterHeight * 0.5f);
+                cat.localScale = Vector3.one * _sitterScale;
                 SpritePen.Fade(_hints[i], isMoving ? QuietHint : 1f);
-                SpritePen.Fade(_prints[i], isMoving ? QuietHint : 1f);
+                SpritePen.Fade(_sitters[i], isMoving ? QuietHint : SitterAlpha);
             }
         }
 

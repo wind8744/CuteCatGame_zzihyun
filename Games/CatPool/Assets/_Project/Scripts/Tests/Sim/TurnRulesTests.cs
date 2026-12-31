@@ -102,6 +102,7 @@ namespace CatGames.CatPool.Tests.Sim
             match.Shoot(PoolBed.Aim(match, 0.015, 0.015, 2.0));
 
             Assert.AreEqual(CueLoss.Pocket, match.LastShot.CueLoss);
+            Assert.IsFalse(match.LastShot.IsAgainLost, "넣은 것이 없으면 어차피 끝날 차례다");
             Assert.AreEqual(MatchPhase.Seat, match.Phase);
             Assert.IsTrue(match.Balls.IsOn(BallSet.Cue));
             Assert.AreEqual(0.5, match.Balls.X(BallSet.Cue));
@@ -121,6 +122,7 @@ namespace CatGames.CatPool.Tests.Sim
             match.Shoot(PoolBed.Aim(match, 0.015, 0.015, PotSpeed));
 
             Assert.AreEqual(1, match.LastShot.Direct);
+            Assert.IsTrue(match.LastShot.IsAgainLost);
             Assert.AreEqual(CueLoss.RivalPaw, match.LastShot.CueLoss);
             Assert.AreEqual(1, match.ScoreOf(0));
             Assert.AreEqual(0, match.ScoreOf(1));

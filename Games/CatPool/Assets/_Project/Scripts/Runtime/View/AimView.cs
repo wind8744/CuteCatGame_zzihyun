@@ -6,7 +6,7 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 겨눔선과 흰 공 뒤에 선 앞다리. 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
-    /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 그 편의 색으로 가로막는 빗장이, 흰 공이 구멍으로 곧장 가면 가위표가 선다.
+    /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 그 편의 색으로 가로막는 빗장이 선다. 흰 공이 구멍으로 곧장 가면 선이 구멍에서 끝난다.
     /// </summary>
     internal sealed class AimView
     {
@@ -21,7 +21,6 @@ namespace CatGames.CatPool.View
         private const float CuffLength = 0.06f;
         private const float BarWidth = 0.024f;
         private const float BarLength = 0.1f;
-        private const float LossSize = 0.075f;
 
         private readonly MatchSetup _setup;
         private readonly SpriteRenderer _cueLine;
@@ -32,7 +31,6 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _leg;
         private readonly SpriteRenderer _cuff;
         private readonly SpriteRenderer _bar;
-        private readonly SpriteRenderer _loss;
         private readonly Color _myPaw;
         private readonly Color _rivalPaw;
 
@@ -49,7 +47,6 @@ namespace CatGames.CatPool.View
             _leg = pen.AddPanel("CueLeg", shapes.Foreleg, ViewOrder.CueLeg, myPaw);
             _cuff = pen.AddPanel("CueCuff", shapes.Arm, ViewOrder.CueCuff, PoolPalette.Of(MatchPlay.Me));
             _bar = pen.AddPanel("Bar", shapes.Arm, ViewOrder.Arrow, Color.white);
-            _loss = pen.Add("AimLoss", shapes.Cross, ViewOrder.Loss, PoolPalette.Loss);
         }
 
         /// <param name="power">지금 당긴 세기 0–1.</param>
@@ -86,7 +83,6 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_cueAfter, isShown && preview.Hit != ShotEventKind.Pocketed);
             SpritePen.Show(_ghost, isShown);
             SpritePen.Show(_objectLine, isBall);
-            SpritePen.Show(_loss, isShown && preview.Hit == ShotEventKind.Pocketed);
             bool isBarred = isShown && TryBar(play, preview);
             SpritePen.Show(_bar, isBarred);
             SpritePen.Show(_objectArrow, isBall && !isBarred);
@@ -103,7 +99,6 @@ namespace CatGames.CatPool.View
             SpritePen.Tint(_cueLine, color, 1f);
             SpritePen.Tint(_cueAfter, color, AfterAlpha);
             SpritePen.Tint(_ghost, color, 1f);
-            if (preview.Hit == ShotEventKind.Pocketed) SpritePen.Put(_loss, ghost, LossSize);
             if (!isBall) return;
             var from = new Vector2((float)balls.X(preview.HitIndex), (float)balls.Y(preview.HitIndex));
             var to = new Vector2((float)preview.ObjectEndX, (float)preview.ObjectEndY);

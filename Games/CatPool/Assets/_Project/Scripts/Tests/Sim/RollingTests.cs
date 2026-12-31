@@ -93,6 +93,59 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
+        public void CornerMouth_TakesTheBallThatTouchesTheRailBesideTheHole([Values] bool isTaken)
+        {
+            // 구멍의 원에는 못 들고 옆 난간에 먼저 닿는 공이다. 고양이가 앉으면 난간이 돌아온다
+            PoolTable table = PoolBed.Table("Plain");
+            Pocket corner = table.PocketAt(PoolBed.NearLeft);
+            double railX = PoolBed.Tuning.BallRadius;
+            double beside = corner.Y + 0.5 * (corner.Radius + corner.Mouth);
+            PoolMatch match = PoolBed.Empty(railX + 0.3, beside + 0.3);
+            match.Balls.Put(1, 0.5, 1.2);
+            if (isTaken) match.Arrange(0, PoolBed.NearLeft, PoolBed.MidRight);
+
+            match.Shoot(Shot.Toward(-1.0, -1.0, 1.5));
+
+            Assert.AreEqual(isTaken, match.LastShot.CueLoss != CueLoss.Pocket);
+        }
+
+        [Test]
+        public void CornerMouth_JustOutside_StillHasItsRail()
+        {
+            Pocket corner = PoolBed.Table("Plain").PocketAt(PoolBed.NearLeft);
+            double railX = PoolBed.Tuning.BallRadius;
+            double height = Math.Sqrt(corner.Mouth * corner.Mouth - (railX - corner.X) * (railX - corner.X));
+            foreach (double off in new[] { -0.002, 0.002 })
+            {
+                PoolMatch match = PoolBed.Empty(railX + 0.3, corner.Y + height + off);
+                match.Balls.Put(1, 0.5, 1.2);
+
+                match.Shoot(Shot.Toward(-1.0, 0.0, 1.0));
+
+                Assert.AreEqual(off < 0.0, match.LastShot.CueLoss == CueLoss.Pocket);
+            }
+        }
+
+        [Test]
+        public void Rails_NeverBounceABallThatClearlyHangsOverAnOpenHole()
+        {
+            // 난간이 되튕기는 가장 가까운 공이 검은 원을 덮는 폭 (공 지름의 몫). 더 줄이면 너무 쉬워져 자리가 가벼워진다 (M1 §7.9)
+            const double UnseenAtCorner = 0.12;
+            const double UnseenAtSide = 0.15;
+            double ball = PoolBed.Tuning.BallRadius;
+            foreach (string name in new[] { "Plain", "Nap", "TwoNaps", "MouseHole" })
+            {
+                PoolTable table = PoolBed.Table(name);
+                for (int i = 0; i < table.PocketCount; i++)
+                {
+                    Pocket pocket = table.PocketAt(i);
+                    double unseen = pocket.FacesX || pocket.FacesY ? UnseenAtSide : UnseenAtCorner;
+                    Assert.Less(pocket.Radius + ball - pocket.Mouth, unseen * 2.0 * ball, name + " " + i);
+                }
+            }
+        }
+
+        [Test]
         public void SittingCat_GivesBackFortyPercentAndLetsSixtySlide()
         {
             // 구멍 가운데보다 조금 위로 보내 비스듬히 닿게 한다

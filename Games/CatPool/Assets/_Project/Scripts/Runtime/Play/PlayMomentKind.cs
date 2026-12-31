@@ -34,5 +34,8 @@ namespace CatGames.CatPool.Play
 
         /// <summary>바로 넣어서 같은 쪽이 한 번 더 친다. 자리는 그 공이 빠진 구멍이다.</summary>
         Again = 14,
+
+        /// <summary>바로 넣었지만 흰 공을 잃어 한 번 더가 없어졌다.</summary>
+        AgainLost = 15,
     }
 }

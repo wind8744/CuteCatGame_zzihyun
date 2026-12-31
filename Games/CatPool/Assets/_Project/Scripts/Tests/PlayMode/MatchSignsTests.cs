@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
@@ -44,8 +45,8 @@ namespace CatGames.CatPool.Tests.PlayMode
             int losses = 0;
             int drops = 0;
             int misses = 0;
-            int firsts = 0;
-            int lasts = 0;
+            int aims = 0;
+            int harmless = 0;
             for (ulong seed = 0; seed < 12; seed++)
             {
                 ColdStart(SystemLanguage.Korean);
@@ -80,15 +81,16 @@ namespace CatGames.CatPool.Tests.PlayMode
                         }
 
                         bool isLost = Play.DropOf(0) == BallSet.Cue || Play.DropOf(1) == BallSet.Cue;
-                        Assert.AreEqual(isLost, GameObject.Find("LossCross") != null, "흰 공을 잃는다는 가위표");
-                        if (isLost) losses++;
+                        bool isPenalty = isLost && Play.Match.LastShot.IsAgainLost;
+                        Assert.AreEqual(isLost, GameObject.Find("CueDropRing") != null, "흰 공이 떨어진다는 테");
+                        Assert.AreEqual(isPenalty, GameObject.Find("LossCross") != null, "한 번 더를 잃는다는 가위표");
+                        if (isPenalty) losses++;
+                        else if (isLost) harmless++;
                     }
 
                     if (Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.RivalAim)
                     {
-                        AgreeOnTurnPaws();
-                        if (Play.Match.IsLastOfTurn) lasts++;
-                        else firsts++;
+                        if (AgreeOnTurnPaws()) aims++;
                     }
 
                     if (Play.Stage == PlayStage.Seat && Play.TryGetLook(out int aimed, out int pocket) && aimed != BallSet.None)
@@ -118,8 +120,8 @@ namespace CatGames.CatPool.Tests.PlayMode
                 }
             }
 
-            TestContext.WriteLine($"구멍 {pots}, 받기 {catches}, 그냥 {hits}, 흰 공을 잃음 {losses}, 떨어질 공 {drops}, 안 닿음 {misses}, 한 번 더가 있음 {firsts}, 마지막 {lasts}");
-            CollectionAssert.DoesNotContain(new[] { pots, catches, hits, losses, drops, misses, firsts, lasts }, 0, "만나지 못한 표시가 있다");
+            TestContext.WriteLine($"구멍 {pots}, 받기 {catches}, 그냥 {hits}, 흰 공을 잃음 {losses}, 떨어질 공 {drops}, 안 닿음 {misses}, 잃은 것 없이 돌아옴 {harmless}, 발자국 {aims}");
+            CollectionAssert.DoesNotContain(new[] { pots, catches, hits, losses, drops, misses, harmless, aims }, 0, "만나지 못한 표시가 있다");
         }
 
         [UnityTest]
@@ -153,9 +155,11 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator LostCue_StrikesOutTheTurnNotTheScore()
+        public IEnumerator LostCue_IsStruckOutOnlyWhenItCostsAnotherShot()
         {
-            for (ulong seed = 0; seed < 40; seed++)
+            bool hasCost = false;
+            bool hasNoCost = false;
+            for (ulong seed = 0; seed < 60 && !(hasCost && hasNoCost); seed++)
             {
                 ColdStart(SystemLanguage.Korean);
                 yield return OpenMatch(1, 500 + seed);
@@ -171,9 +175,21 @@ namespace CatGames.CatPool.Tests.PlayMode
                     }
                     else if (Play.Stage == PlayStage.Seat && Play.Match.LastShot.CueLoss != CueLoss.None)
                     {
-                        // 가위표는 흰 공이 떨어진 데에서 내 발자국으로 와서 거기 멈춘다
-                        yield return WaitUntil(() => CrossIsOnMyTurn(), "차례를 지우는 가위표");
-                        yield break;
+                        if (Play.Match.LastShot.IsAgainLost)
+                        {
+                            // 가위표는 흰 공이 떨어진 데에서 없어진 한 번 더로 와서 거기 멈춘다
+                            Assert.AreEqual("BoardAgainLost", BoardSays());
+                            yield return WaitUntil(() => CrossIsOnMyTurn(), "한 번 더를 지우는 가위표");
+                            hasCost = true;
+                        }
+                        else
+                        {
+                            Assert.IsNull(GameObject.Find("PotCross"), "잃은 것이 없으면 벌도 없다");
+                            Assert.IsNull(GameObject.Find("TurnPaw0"));
+                            hasNoCost = true;
+                        }
+
+                        Play.Sit(mind.ChooseSeat(Play.Match));
                     }
                     else if (Play.Stage == PlayStage.Seat)
                     {
@@ -182,33 +198,101 @@ namespace CatGames.CatPool.Tests.PlayMode
                 }
             }
 
-            Assert.Fail("흰 공을 잃은 판이 없다");
+            Assert.IsTrue(hasCost && hasNoCost, "흰 공을 잃은 두 경우를 다 만나지 못했다");
         }
 
         [UnityTest]
-        public IEnumerator MirrorCat_LooksAtMyCat_WhereverIHoldTheSeat()
+        public IEnumerator MirrorCat_RingsTheBallItWillHitAndNothingElse_WhereverIHoldTheSeat()
         {
             const int Six = 4;
             yield return OpenMatch(Six);
-            Assert.IsFalse(Play.Mind.HasLook);
             PoolBot mind = MindOf(Play);
-            while (Play.Stage != PlayStage.Seat)
-            {
-                Assert.AreNotEqual(PlayStage.Over, Play.Stage);
-                if (Play.Stage == PlayStage.Aim) yield return Decide(mind);
-                yield return null;
-            }
-
-            yield return null;
-            Assert.IsNull(GameObject.Find("LookBall"), "공은 보지 않는다");
-            Assert.Less(Vector2.Distance(GameObject.Find("LookHole").transform.position, HoleOf(Play.Match.SeatOf(0))), Close);
+            yield return PlayToMySeat(mind);
             for (int seat = 0; seat < Play.Setup.Table.PocketCount; seat++)
             {
                 if (!Play.Match.CanSit(seat)) continue;
                 Play.HoldSeat(seat);
+                int ball = BallSet.None;
+                yield return WaitUntil(() => Play.TryGetLook(out ball, out _), "비친 고양이의 눈길");
                 yield return null;
                 yield return null;
-                Assert.Less(Vector2.Distance(GameObject.Find("LookHole").transform.position, HoleOf(seat)), Close);
+                Assert.Less(Vector2.Distance(GameObject.Find("LookBall").transform.position, BallPlace(ball)), Close);
+                foreach (string hidden in new[] { "LookHole", "LookLanding", "LookHead", "LookDot0" }) Assert.IsNull(GameObject.Find(hidden), hidden);
+            }
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator SeatPrompt_StandsOnlyWhileIChooseASeat([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [Values(640, 2048)] int width)
+        {
+            ColdStart(language);
+            yield return OpenMatch(1, 7, width, width == 640 ? 1136 : 2732);
+            Assert.IsFalse(IsShown("SeatPrompt"));
+            PoolBot mind = MindOf(Play);
+            yield return PlayToMySeat(mind);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(IsShown("SeatPrompt"));
+            var prompt = GameObject.Find("SeatPrompt").GetComponent<TMP_Text>();
+            Assert.AreEqual(TextOf(GameText.SeatPrompt), prompt.text);
+            prompt.ForceMeshUpdate();
+            Assert.AreEqual(2, prompt.textInfo.lineCount, prompt.text);
+            Assert.IsFalse(prompt.isTextOverflowing, prompt.text);
+            int mine = Play.Match.SeatOf(MatchPlay.Me);
+            for (int seat = 0; seat < Play.Setup.Table.PocketCount; seat++)
+            {
+                bool isOpen = Play.Match.CanSit(seat) && seat != mine;
+                Assert.AreEqual(isOpen, GameObject.Find("SeatCat" + seat) != null, "앉아 볼 수 있는 구멍의 옅은 고양이 " + seat);
+            }
+
+            Play.Sit(mine);
+            yield return null;
+            Assert.IsFalse(IsShown("SeatPrompt"));
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator DirectPot_SaysAnotherShotForAMoment()
+        {
+            for (ulong seed = 0; seed < 20; seed++)
+            {
+                ColdStart(SystemLanguage.Korean);
+                yield return OpenMatch(1, 300 + seed);
+                PoolBot mind = MindOf(Play);
+                bool isAgain = false;
+                Table.Happened += moment => isAgain |= moment.Kind == PlayMomentKind.Again && moment.Side == MatchPlay.Me;
+                while (Play.Stage != PlayStage.Over && !isAgain)
+                {
+                    if (Play.Stage == PlayStage.Aim) ShootAs(mind);
+                    else if (Play.Stage == PlayStage.Seat) Play.Sit(mind.ChooseSeat(Play.Match));
+                    yield return null;
+                }
+
+                if (!isAgain) continue;
+                Assert.AreEqual("BoardAgain", BoardSays());
+                Assert.AreEqual(TextOf(GameText.BoardAgain), GameObject.Find("BoardAgain").GetComponent<TMP_Text>().text);
+                yield return null;
+                Assert.IsNull(GameObject.Find("TurnPaw0"), "새 발자국은 날아온 뒤에 선다");
+                yield return WaitUntil(() => GameObject.Find("TurnPaw0") != null, "새로 생긴 발자국");
+                yield return WaitUntil(() => BoardSays() == "BoardLine", "버릇의 줄로 돌아온다");
+                Assert.AreEqual(TextOf(GameText.BoardTen), BoardLine().text);
+                yield break;
+            }
+
+            Assert.Fail("바로 넣은 판이 없다");
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator BoardTexts_FitOnOneLine([Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [Values(640, 750, 1170, 2048)] int width)
+        {
+            ColdStart(language);
+            yield return OpenMatch(1, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
+            TMP_Text line = BoardLine();
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst })
+            {
+                line.text = TextOf(key);
+                AgreeThatItFits(line);
             }
         }
 
@@ -225,7 +309,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             {
                 ColdStart(language);
                 yield return OpenMatch(Easiest, 900 + seed, width, height);
-                line = GameObject.Find("BoardLine").GetComponent<TMP_Text>();
+                line = BoardLine();
                 yield return PlayToTheEnd();
                 hasWon = Play.ScoreOf(MatchPlay.Me) > Play.ScoreOf(MatchPlay.Rival);
             }
@@ -263,6 +347,30 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
         }
 
+        private IEnumerator PlayToMySeat(PoolBot mind)
+        {
+            while (Play.Stage != PlayStage.Seat)
+            {
+                Assert.AreNotEqual(PlayStage.Over, Play.Stage);
+                if (Play.Stage == PlayStage.Aim) yield return Decide(mind);
+                yield return null;
+            }
+        }
+
+        private void ShootAs(PoolBot mind)
+        {
+            Shot shot = mind.Tremble(Play.Match, mind.ChooseShot(Play.Match));
+            Play.Aim(shot.DirectionX, shot.DirectionY);
+            Play.Shoot(shot.Speed / Play.Setup.Tuning.MaxSpeed);
+        }
+
+        // 칠판의 한 줄 자리에 비치는 것의 이름. 둘이 겹치면 안 된다
+        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost" }.Where(IsShown));
+
+        private static bool IsShown(string name) => GameObject.Find(name).GetComponent<TMP_Text>().canvasRenderer.GetAlpha() > 0f;
+
+        private static TMP_Text BoardLine() => GameObject.Find("BoardLine").GetComponent<TMP_Text>();
+
         private static string TextOf(string key) => LocalizationSettings.StringDatabase.GetLocalizedString(GameText.TableName, key);
 
         private static void AgreeThatItFits(TMP_Text line)
@@ -270,27 +378,25 @@ namespace CatGames.CatPool.Tests.PlayMode
             line.ForceMeshUpdate();
             Assert.AreEqual(1, line.textInfo.lineCount, line.text);
             Assert.IsFalse(line.isTextOverflowing, line.text);
+
+            // 줄을 안 바꾸는 글은 상자 밖으로 나가도 넘쳤다고 하지 않는다
+            Assert.LessOrEqual(line.textBounds.size.x, line.rectTransform.rect.width + 0.5f, line.text);
         }
 
-        // 켜져 있는 발자국의 수가 이 차례에 칠 수 있는 샷의 수다. 쉬는 편에는 없다.
-        private void AgreeOnTurnPaws()
+        // 발자국은 지금 칠 샷 하나뿐이고 차례인 쪽에만 선다. 날아오고 있거나 가위표가 지우고 있으면 보지 않는다 (false).
+        private bool AgreeOnTurnPaws()
         {
+            if (GameObject.Find("GivenPaw") != null || GameObject.Find("PotCross") != null) return false;
             int turn = Play.Match.Shooter;
-            Assert.AreEqual(Play.Match.IsLastOfTurn ? 1 : Play.MostShots - Play.Match.RunLength, Play.ShotsLeft);
-            Assert.AreEqual(Play.ShotsLeft, CountPaws(turn), "이 차례의 발자국");
-        }
-
-        private int CountPaws(int side)
-        {
-            int count = 0;
-            for (int i = 0; i < Play.MostShots; i++) if (GameObject.Find("TurnPaw" + side + "_" + i) != null) count++;
-            return count;
+            Assert.IsNotNull(GameObject.Find("TurnPaw" + turn), "이 차례의 발자국");
+            Assert.IsNull(GameObject.Find("TurnPaw" + (1 - turn)), "쉬는 편의 발자국");
+            return true;
         }
 
         private bool CrossIsOnMyTurn()
         {
             GameObject cross = GameObject.Find("PotCross");
-            GameObject paw = GameObject.Find("TurnPaw0_" + (Play.MostShots - 1));
+            GameObject paw = GameObject.Find("TurnPaw0");
             return cross != null && paw != null && Vector2.Distance(cross.transform.position, paw.transform.position) < Close;
         }
 

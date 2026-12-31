@@ -3,7 +3,7 @@ namespace CatGames.CatPool.Sim
     /// <summary>샷 하나의 셈 (허브 §6.3). "내" 는 친 쪽이다.</summary>
     public readonly struct ShotOutcome
     {
-        internal ShotOutcome(int shooter, int direct, int ownPawBall, int rivalPawBall, CueLoss cueLoss, int firstHit, bool isAgain, int ticks)
+        internal ShotOutcome(int shooter, int direct, int ownPawBall, int rivalPawBall, CueLoss cueLoss, int firstHit, bool isAgain, bool isAgainLost, int ticks)
         {
             Shooter = shooter;
             Direct = direct;
@@ -12,6 +12,7 @@ namespace CatGames.CatPool.Sim
             CueLoss = cueLoss;
             FirstHit = firstHit;
             IsAgain = isAgain;
+            IsAgainLost = isAgainLost;
             Ticks = ticks;
         }
 
@@ -32,6 +33,9 @@ namespace CatGames.CatPool.Sim
 
         /// <summary>같은 쪽이 한 번 더 친다.</summary>
         public bool IsAgain { get; }
+
+        /// <summary>바로 넣고도 흰 공을 잃어 한 번 더가 없어졌다. 흰 공을 잃어 정말 손해인 것은 이때뿐이다: 다른 때는 어차피 차례가 끝난다.</summary>
+        public bool IsAgainLost { get; }
 
         /// <summary>공이 구른 틱의 수.</summary>
         public int Ticks { get; }

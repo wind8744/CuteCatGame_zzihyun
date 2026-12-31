@@ -51,7 +51,9 @@ namespace CatGames.CatPool.View
             float left = middle.x - layout.FullPull * 0.5f * point;
             float run = layout.FullPull * point;
             bool isMine = play.Stage == PlayStage.Aim;
-            float alpha = isMine ? 1f : RestingAlpha;
+
+            // 자리를 고르는 동안에는 그 자리에 안내의 글이 선다
+            float alpha = isMine ? 1f : play.Stage == PlayStage.Seat ? 0f : RestingAlpha;
 
             SpritePen.Resize(_track, middle, new Vector2(layout.BandWidth, Track) * point, unit);
             SpritePen.Fade(_track, alpha);

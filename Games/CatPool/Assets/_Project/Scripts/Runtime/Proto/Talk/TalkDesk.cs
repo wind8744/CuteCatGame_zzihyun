@@ -254,7 +254,7 @@ namespace CatGames.CatPool.Proto
         {
             const int MostFrames = 600;
             yield return null;
-            for (int i = 0; i < MostFrames && Play != null && Play.Stage == PlayStage.Seat && Play.Mind.HasLook && !Play.TryGetLook(out _, out _); i++) yield return null;
+            for (int i = 0; i < MostFrames && Play != null && Play.Stage == PlayStage.Seat && !Play.TryGetLook(out _, out _); i++) yield return null;
 
             // 돌아오는 흰 공과 칠판으로 날아가는 점수가 멎은 뒤에 찍는다
             const float FlourishSeconds = 0.75f;

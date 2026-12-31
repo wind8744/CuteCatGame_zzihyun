@@ -129,7 +129,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                     }
 
                     // 자리를 고를 때는 눈길이 떠오를 때까지 기다려 본다
-                    if (Play.Stage == PlayStage.Seat && Play.Mind.HasLook && !Play.TryGetLook(out _, out _)) yield return null;
+                    if (Play.Stage == PlayStage.Seat && !Play.TryGetLook(out _, out _)) yield return null;
                     else if (Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat) Decide(mind, Play);
                     yield return null;
                 }

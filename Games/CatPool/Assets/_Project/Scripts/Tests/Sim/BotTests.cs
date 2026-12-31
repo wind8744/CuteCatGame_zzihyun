@@ -53,6 +53,42 @@ namespace CatGames.CatPool.Tests.Sim
         }
 
         [Test]
+        public void ChosenShot_OfEveryRival_ReallyHitsTheBallItForetells([ValueSource(typeof(PoolBed), nameof(PoolBed.RivalNames))] string name)
+        {
+            // 떨지 않은 손으로 치면 처음 맞는 공이 예고한 공이다 (허브 §6.4)
+            Rival rival = PoolBed.Rival(name);
+            MatchSetup setup = PoolBed.Setup(rival);
+            var me = new PoolBot(setup, BotStyle.Sight(), PoolBed.NormalHand);
+            var bot = new PoolBot(setup, rival.Style, PoolBed.NormalHand.Times(rival.HandScale));
+            var match = new PoolMatch(setup);
+            var straight = new PoolMatch(setup);
+            int shots = 0;
+            int matches = rival.Style.IsPlanner ? 12 : 60;
+            for (int i = 0; i < matches; i++)
+            {
+                match.Open((ulong)i, i % PoolMatch.Sides);
+                while (match.Phase != MatchPhase.Over)
+                {
+                    PoolBot shooter = match.Shooter == 0 ? me : bot;
+                    if (match.Phase == MatchPhase.Seat)
+                    {
+                        match.Sit(shooter.ChooseSeat(match));
+                        continue;
+                    }
+
+                    BotShot chosen = shooter.ChooseShot(match);
+                    straight.CopyFrom(match);
+                    straight.Shoot(chosen.Shot);
+                    Assert.AreEqual(chosen.Ball, straight.LastShot.FirstHit, $"씨앗 {i}, 샷 {match.ShotCount}, {chosen.Kind}");
+                    if (match.Shooter == 1) shots++;
+                    match.Shoot(shooter.Tremble(match, chosen));
+                }
+            }
+
+            Assert.Greater(shots, matches);
+        }
+
+        [Test]
         public void Thinking_OnAnotherThread_GivesTheSameAnswer()
         {
             MatchSetup setup = PoolBed.Setup();
