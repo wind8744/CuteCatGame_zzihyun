@@ -53,6 +53,9 @@ namespace CatGames.CatPool.Progress
         /// <summary>지금 시각을 두고 갈 수 있나.</summary>
         public bool CanSkip => Now != NightHours.None && MarkOf(Now).Losses >= LossesToSkip;
 
+        /// <summary>밤이 그 시각에 닿았나: 지금이거나 이미 지났다.</summary>
+        public bool HasReached(int hour) => hour == Now || MarkOf(hour).IsPassed;
+
         public HourMark MarkOf(int hour) => _marks[IndexOf(hour)];
 
         /// <summary>그 시각의 판이 끝났다.</summary>

@@ -7,7 +7,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatPool.Progress
 {
     /// <summary>
-    /// 저장 섹션 `oneshot`: 한 수 서른여섯과 오늘의 한 수에서 한 것 (허브 §9, §17). 화면은 S6b 가 얹는다. 날은 2000-01-01 이 0 인 번호이고 부르는 쪽이 준다:
+    /// 저장 섹션 `oneshot`: 한 수 서른여섯과 오늘의 한 수에서 한 것 (허브 §9, §17). 날은 2000-01-01 이 0 인 번호이고 부르는 쪽이 준다:
     /// 여기서는 시계를 보지 않으므로 시계를 돌려도 적어 둔 날을 지우지 않는다. 저장도 부르는 쪽이 한다.
     /// </summary>
     public sealed class OneShotBook : ISaveable
@@ -32,6 +32,21 @@ namespace CatGames.CatPool.Progress
 
         public string SaveId => SectionId;
         public int SaveVersion => Version;
+
+        /// <summary>푼 문제의 수. 오늘의 한 수는 들지 않는다.</summary>
+        public int SolvedCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (OneShotMark mark in _problems.Values)
+                {
+                    if (mark.IsSolved) count++;
+                }
+
+                return count;
+            }
+        }
 
         /// <summary>1–36 번 문제에서 한 것.</summary>
         public OneShotMark MarkOf(int problem) => Find(_problems, CheckProblem(problem));

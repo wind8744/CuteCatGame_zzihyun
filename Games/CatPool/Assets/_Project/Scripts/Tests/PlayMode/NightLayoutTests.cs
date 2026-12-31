@@ -2,41 +2,30 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.Core;
 using CatGames.Core.Save;
-using TMPro;
-using Object = UnityEngine.Object;
 
 namespace CatGames.CatPool.Tests.PlayMode
 {
     /// <summary>
     /// S5b 의 화면마다 글이 잘리지 않고, 단추가 안전 영역 안에서 손가락만 하고, 글과 단추가 서로 덮지 않는다: 여섯 화면비 × 두 언어.
-    /// CATPOOL_CAPTURE_DIR 를 주면 본 화면을 그림으로 남긴다.
     /// </summary>
-    public sealed class NightLayoutTests : MatchTestBase
+    public sealed class NightLayoutTests : LayoutTestBase
     {
-        private const float LeastTouch = 44f;
-
-        private Vector2Int _size;
-        private SystemLanguage _language;
-
         [UnityTest]
         [Timeout(600000)]
         public IEnumerator EveryScreen_FitsAndNothingCoversAnother(
             [ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.Sizes))] Vector2Int size, [Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language)
         {
-            _size = size;
-            _language = language;
+            Begin("S5b_", size, language);
 
             // 첫 실행과 첫 수업
             FreshStart(language);
@@ -147,72 +136,6 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return null;
             yield return TapButton("PlayButton");
             yield return WaitUntil(() => Play != null, "수업");
-        }
-
-        private static IEnumerator Wait(float seconds)
-        {
-            float until = Time.time + seconds;
-            while (Time.time < until) yield return null;
-        }
-
-        /// <param name="isOverlay">크레딧은 칠판의 두 줄 위에 선다: 글끼리는 보지 않는다.</param>
-        private void Look(string name, bool isOverlay = false)
-        {
-            string folder = Environment.GetEnvironmentVariable(MatchCaptureTests.DirVariable);
-            if (!string.IsNullOrEmpty(folder)) Phone.SavePng(Path.Combine(folder, "S5b_" + name + "_" + _size.x + "_" + _language + ".png"));
-            Canvas.ForceUpdateCanvases();
-            Rect safe = Grown(Phone.SafeArea, 1f);
-            Button[] buttons = Object.FindObjectsByType<Button>();
-            TMP_Text[] texts = Object.FindObjectsByType<TMP_Text>().Where(text => text.text.Length > 0 && text.canvasRenderer.GetAlpha() > 0f && text.maxVisibleCharacters > 0).ToArray();
-            string where = name + " " + _size + " " + _language + ": ";
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                Rect rect = RectOf(buttons[i].transform);
-                Assert.IsTrue(Contains(safe, rect), where + buttons[i].name + " 이 안전 영역 밖이다");
-                Assert.GreaterOrEqual(Mathf.Min(rect.width, rect.height) / Phone.PixelsPerPoint, LeastTouch - 0.5f, where + buttons[i].name + " 이 작다");
-                for (int k = 0; k < i; k++) Assert.IsFalse(rect.Overlaps(RectOf(buttons[k].transform)), where + buttons[i].name + " 과 " + buttons[k].name + " 이 겹친다");
-            }
-
-            for (int i = 0; i < texts.Length; i++)
-            {
-                TMP_Text text = texts[i];
-                text.ForceMeshUpdate();
-                Rect ink = InkOf(text);
-                if (text.name == "CreditsBody" || text.name == "SeatPrompt") Assert.IsFalse(text.isTextOverflowing || text.isTextTruncated, where + text.text);
-                else AgreeThatItFits(text);
-                Assert.IsTrue(Contains(safe, ink), where + text.name + " 의 글이 안전 영역 밖이다: " + text.text);
-                foreach (Button button in buttons)
-                {
-                    if (text.transform.IsChildOf(button.transform)) continue;
-                    Assert.IsFalse(Grown(ink, -1f).Overlaps(RectOf(button.transform)), where + text.text + " 을 " + button.name + " 이 덮는다");
-                }
-
-                for (int k = 0; k < i && !isOverlay; k++) Assert.IsFalse(Grown(ink, -1f).Overlaps(InkOf(texts[k])), where + text.text + " 과 " + texts[k].text + " 이 겹친다");
-            }
-        }
-
-        private static bool Contains(Rect whole, Rect part) => part.xMin >= whole.xMin && part.xMax <= whole.xMax && part.yMin >= whole.yMin && part.yMax <= whole.yMax;
-
-        private static Rect Grown(Rect rect, float by) => Rect.MinMaxRect(rect.xMin - by, rect.yMin - by, rect.xMax + by, rect.yMax + by);
-
-        private Rect RectOf(Transform shown)
-        {
-            var corners = new Vector3[4];
-            ((RectTransform)shown).GetWorldCorners(corners);
-            return Between(corners[0], corners[2]);
-        }
-
-        private Rect InkOf(TMP_Text text)
-        {
-            Bounds bounds = text.textBounds;
-            return Between(text.transform.TransformPoint(bounds.min), text.transform.TransformPoint(bounds.max));
-        }
-
-        private Rect Between(Vector3 low, Vector3 high)
-        {
-            Vector2 from = RectTransformUtility.WorldToScreenPoint(Phone.Camera, low);
-            Vector2 to = RectTransformUtility.WorldToScreenPoint(Phone.Camera, high);
-            return Rect.MinMaxRect(from.x, from.y, to.x, to.y);
         }
     }
 }

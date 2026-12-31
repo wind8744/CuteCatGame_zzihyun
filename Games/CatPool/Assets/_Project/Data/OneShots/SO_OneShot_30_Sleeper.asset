@@ -22,17 +22,17 @@ MonoBehaviour:
 
     table Nap
 
-    seat 2
+    seat 1
 
     asks 1
 
-    rival 3
+    rival 2
 
-    cue 0.857 1.409
+    cue 0.518 0.73
 
-    ball 0.763 1.592
+    ball 0.468 1.395
 
-    answer 4 -0.21474 0.97667 1'
+    answer 4 -0.83676 0.54756 1'
   _table: {fileID: 11400000, guid: 23c827153d89e4564a9d63e166678d5c, type: 2}
   _hour: 2
   _lineKey: lesson.2

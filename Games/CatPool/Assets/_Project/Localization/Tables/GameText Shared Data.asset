@@ -387,6 +387,74 @@ MonoBehaviour:
     m_Key: tale.reflection.lost2
     m_Metadata:
       m_Items: []
+  - m_Id: 224057701163008
+    m_Key: board.rival-again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745920
+    m_Key: board.rival-again-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745921
+    m_Key: board.rival-turn-spent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745922
+    m_Key: clock.closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745923
+    m_Key: lesson.mouse-hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745924
+    m_Key: shelf.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745925
+    m_Key: shelf.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745926
+    m_Key: shelf.today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745927
+    m_Key: shelf.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745928
+    m_Key: shelf.weekdays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745929
+    m_Key: shelf.kind-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745930
+    m_Key: shelf.kind-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745931
+    m_Key: shelf.kind-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745932
+    m_Key: shelf.kind-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745933
+    m_Key: shelf.kind-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745934
+    m_Key: shelf.kind-5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745935
+    m_Key: shelf.kind-6
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

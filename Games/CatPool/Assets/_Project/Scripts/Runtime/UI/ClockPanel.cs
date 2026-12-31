@@ -21,6 +21,7 @@ namespace CatGames.CatPool.UI
         private const int OnTheClock = 12;
         private const float DegreesPerHour = 30f;
         private const float HandSeconds = 0.7f;
+        private const float ClosedSeconds = 2.6f;
 
         [SerializeField] private NightAsset _nightAsset;
         [SerializeField] private ClockHour[] _hours;
@@ -38,6 +39,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private GameObject _foldCost;
         [SerializeField] private Button _foldYes;
         [SerializeField] private Button _foldNo;
+        [SerializeField] private Button _shelf;
 
         private NightBook _night;
         private MatchBook _match;
@@ -46,12 +48,16 @@ namespace CatGames.CatPool.UI
         private float _handFrom;
         private float _handTo;
         private float _handTime = 1f;
+        private float _untilHabit = float.PositiveInfinity;
 
         /// <summary>그 시각의 판을 새로 치겠다 (시각, 진심인가). 하던 판이 있었으면 접겠다고 답한 뒤다.</summary>
         public event Action<int, bool> Played;
         public event Action Resumed;
         public event Action Skipped;
         public event Action EndingAsked;
+
+        /// <summary>한 수의 목록을 보겠다.</summary>
+        public event Action ShelfAsked;
 
         /// <summary>바늘이 도는 중인가.</summary>
         public bool IsMoving => gameObject.activeInHierarchy && _handTime < 1f;
@@ -72,12 +78,15 @@ namespace CatGames.CatPool.UI
             _skip.onClick.AddListener(() => Skipped?.Invoke());
             _hard.onClick.AddListener(OnHardClicked);
             _foldYes.onClick.AddListener(() => Played?.Invoke(_picked, _isHard));
-            _foldNo.onClick.AddListener(() => AskFold(false));
+            _foldNo.onClick.AddListener(KeepGoing);
+            _shelf.onClick.AddListener(() => ShelfAsked?.Invoke());
         }
 
         private void Update()
         {
             foreach (ClockHour hour in _hours) hour.Tick(Time.deltaTime);
+            _untilHabit -= Time.deltaTime;
+            if (_untilHabit <= 0f) SayHabit();
             if (_handTime >= 1f) return;
             _handTime = Mathf.Min(1f, _handTime + Time.deltaTime / HandSeconds);
             Turn(Mathf.Lerp(_handFrom, _handTo, Mathf.SmoothStep(0f, 1f, _handTime)));
@@ -94,8 +103,8 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(true);
             int now = NowOnTheClock();
-            _isHard = _match.IsUnfinished && _match.IsHard;
-            _picked = _match.IsUnfinished ? _match.Hour : _night.Now != NightHours.None ? _night.Now : from != NightHours.None ? from : NightHours.Last;
+            _isHard = false;
+            _picked = _night.Now != NightHours.None ? _night.Now : from != NightHours.None ? from : NightHours.Last;
             _handTo = -DegreesPerHour * now;
             _handTime = 1f;
             if (from != NightHours.None && from != now)
@@ -106,7 +115,8 @@ namespace CatGames.CatPool.UI
             }
 
             Turn(_handTime < 1f ? _handFrom : _handTo);
-            AskFold(false);
+            if (_match.IsUnfinished) KeepGoing();
+            else AskFold(false);
             _notice.Refresh();
         }
 
@@ -121,6 +131,14 @@ namespace CatGames.CatPool.UI
 
         private void OnHourClicked(int hour)
         {
+            if (!Find(hour).IsOpen)
+            {
+                AskFold(false);
+                _card.SayClosed(string.Format(GameText.Find(GameText.ClockClosed), _night.Now));
+                _untilHabit = ClosedSeconds;
+                return;
+            }
+
             if (hour == EndingHour)
             {
                 EndingAsked?.Invoke();
@@ -130,6 +148,20 @@ namespace CatGames.CatPool.UI
             _picked = hour;
             if (_match.IsUnfinished) _isHard = _match.Hour == hour && _match.IsHard;
             AskFold(false);
+        }
+
+        // 하던 판의 시각으로 간다. 거기에 이어 하기가 있다.
+        private void KeepGoing()
+        {
+            _picked = _match.Hour;
+            _isHard = _match.IsHard;
+            AskFold(false);
+        }
+
+        private void SayHabit()
+        {
+            _untilHabit = float.PositiveInfinity;
+            _card.SayClosed(null);
         }
 
         private void OnHardClicked()
@@ -147,6 +179,7 @@ namespace CatGames.CatPool.UI
         // 카드의 자리에 하던 판을 접을지 묻거나, 고른 시각을 말한다
         private void AskFold(bool isAsking)
         {
+            _untilHabit = float.PositiveInfinity;
             _fold.SetActive(isAsking);
             _card.gameObject.SetActive(!isAsking);
             _actions.SetActive(!isAsking);
@@ -164,12 +197,12 @@ namespace CatGames.CatPool.UI
             {
                 if (hour.Hour == EndingHour)
                 {
-                    hour.Mark(false, false, false, isPassed, false);
+                    hour.Mark(false, false, false, isPassed, false, false);
                     continue;
                 }
 
                 HourMark mark = _night.MarkOf(hour.Hour);
-                hour.Mark(mark.IsWon, mark.IsSkipped, mark.IsHardWon, mark.IsPassed || hour.Hour == now, hour.Hour == _picked);
+                hour.Mark(mark.IsWon, mark.IsSkipped, mark.IsHardWon, _night.HasReached(hour.Hour), hour.Hour == _picked, _match.IsUnfinished && hour.Hour == _match.Hour);
             }
 
             bool isMine = _match.IsUnfinished && _match.Hour == _picked && _match.IsHard == _isHard;

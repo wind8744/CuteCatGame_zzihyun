@@ -38,17 +38,20 @@ namespace CatGames.CatPool.Proto
         private string _folder;
         private GameTable _table;
         private NightScreen _night;
+        private ISceneFlow _flow;
+        private string _scene;
         private TalkNumbers _numbers;
         private MatchPlay _numbered;
         private PoolRandom _random;
         private int _turn;
         private bool _hasActed = true;
 
-        private MatchPlay Play => _table.Play;
+        // 타이틀에는 당구대가 없다
+        private MatchPlay Play => _table == null ? null : _table.Play;
         private PlayStage StageNow => Play == null ? PlayStage.Over : Play.Stage;
 
         // 한 수는 못 풀면 저절로 다시 놓인다
-        private bool IsMine => !_night.IsBusy && (Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || (Play.Stage == PlayStage.Over && Play.Problem == null));
+        private bool IsMine => _table == null || (!_night.IsBusy && (Play == null || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Seat || (Play.Stage == PlayStage.Over && Play.Problem == null)));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Open()
@@ -68,22 +71,12 @@ namespace CatGames.CatPool.Proto
         private IEnumerator Start()
         {
             _random = new PoolRandom((ulong)DateTime.UtcNow.Ticks);
-            ISceneFlow flow = Services.Get<ISceneFlow>();
+            _flow = Services.Get<ISceneFlow>();
 
             // 처음 켠 앱은 타이틀을 거치지 않고 들어온다
-            while (flow.IsLoading || (flow.CurrentScene != SceneNames.Title && flow.CurrentScene != SceneNames.Game)) yield return null;
-            if (flow.CurrentScene == SceneNames.Title) LoadGame(flow);
-            while (_table == null)
-            {
-                yield return null;
-                _table = FindAnyObjectByType<GameTable>();
-            }
-
-            _night = FindAnyObjectByType<NightScreen>();
-            _phone.Attach(_table);
-            yield return null;
-            _phone.Fit();
-            yield return null;
+            while (_flow.IsLoading || (_flow.CurrentScene != SceneNames.Title && _flow.CurrentScene != SceneNames.Game)) yield return null;
+            if (_flow.CurrentScene == SceneNames.Title) LoadGame(_flow);
+            yield return FollowScene();
 
             // 저장된 판이 있으면 이미 이어지고 있다. 새 그림이 앞의 그림을 덮지 않게 번호를 이어 가고, 상대의 차례에 꺼졌으면 내 차례까지 튼다.
             string last = Directory.GetFiles(_folder, "*_now.png").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).LastOrDefault();
@@ -97,9 +90,23 @@ namespace CatGames.CatPool.Proto
             }
         }
 
+        // 단추가 씬을 바꿨으면 새 씬의 당구대와 캔버스를 다시 찾아 건다. 앞 씬에서 쥔 것은 모두 죽어 있다.
+        private IEnumerator FollowScene()
+        {
+            while (_flow.IsLoading) yield return null;
+            if (_flow.CurrentScene == _scene) yield break;
+            _scene = _flow.CurrentScene;
+            yield return null;
+            _table = FindAnyObjectByType<GameTable>();
+            _night = FindAnyObjectByType<NightScreen>();
+            _phone.Attach(_table);
+            yield return null;
+            _phone.Fit();
+            yield return null;
+        }
+
         private void LateUpdate()
         {
-            if (_table == null) return;
             if (Play != _numbered)
             {
                 _numbers?.Release();
@@ -150,6 +157,12 @@ namespace CatGames.CatPool.Proto
                 yield break;
             }
 
+            if (_table == null && order.Hour != null)
+            {
+                Answer("여기는 타이틀이다. 단추 시작 으로 들어간다.");
+                yield break;
+            }
+
             if (order.Hour != null && !_table.Night.TryGet(order.Hour.Value, out _))
             {
                 Answer("그런 판은 없다. 있는 판: " + string.Join(" ", _table.Night.Rivals.Select(rival => rival.Hour)));
@@ -193,6 +206,7 @@ namespace CatGames.CatPool.Proto
 
             // 새 화면이 열리면 글을 이 창의 크기로 다시 그린다
             yield return null;
+            yield return FollowScene();
         }
 
         private IEnumerator OpenMatch(TalkOrder order)

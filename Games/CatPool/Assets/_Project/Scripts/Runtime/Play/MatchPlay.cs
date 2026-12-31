@@ -112,7 +112,10 @@ namespace CatGames.CatPool.Play
             y = Match.Balls.Y(ball);
         }
 
-        /// <summary>그 편의 앞발이 지금 이대로면 떨어뜨릴 공. 구르는 동안에는 없다. 자리를 누르고 있으면 거기 앉았을 때의 것이다.</summary>
+        /// <summary>
+        /// 그 편의 앞발이 지금 이대로면 떨어뜨릴 공. 구르는 동안에는 없다. 자리를 누르고 있으면 거기 앉았을 때의 것이다.
+        /// 흰 공은 멎은 뒤 앞발이 나올 때까지만 답한다: 그 밖에는 다음 샷이 흰 공부터 옮기므로 "이대로면" 이 없다.
+        /// </summary>
         public int DropOf(int side)
         {
             switch (Stage)
@@ -125,7 +128,8 @@ namespace CatGames.CatPool.Play
                     int ball = side == Match.LastShot.Shooter ? Match.LastShot.OwnPawBall : Match.LastShot.RivalPawBall;
                     return ball != BallSet.None && !_isTapped[ball] ? ball : BallSet.None;
                 default:
-                    return side == Me && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(Me, HeldSeat) : Match.InReachOf(side);
+                    int next = side == Me && HeldSeat != PoolMatch.NoSeat ? Match.InReachFrom(Me, HeldSeat) : Match.InReachOf(side);
+                    return next != BallSet.Cue ? next : BallSet.None;
             }
         }
 
@@ -401,14 +405,15 @@ namespace CatGames.CatPool.Play
             FinishShot();
         }
 
-        // 이번 샷에 굴러와 앞발 끝에 가까스로 모자라게 멎은 공. 판이 끝났으면 찾지 않는다. 가만히 있던 공을 샷마다 다시 젓지 않는다.
+        // 이번 샷에 굴러와 앞발 끝에 가까스로 모자라게 멎은 색 공. 판이 끝났으면 찾지 않는다. 가만히 있던 공을 샷마다 다시 젓지 않는다.
+        // 흰 공은 놓쳐도 잃은 점수가 없어, 저으면 왜 뻗었는지 읽히지 않는다.
         private int FindBarelyOut(int side)
         {
             if (Match.Phase == MatchPhase.Over) return BallSet.None;
             ref readonly Pocket hole = ref Setup.Table.PocketAt(Match.SeatOf(side));
             double least = Setup.ReachOf(side) * (1.0 + _feel.MissShare);
             int nearest = BallSet.None;
-            for (int ball = 0; ball < Setup.BallCount; ball++)
+            for (int ball = BallSet.Cue + 1; ball < Setup.BallCount; ball++)
             {
                 if (_isTapped[ball] || !Record.IsRolling(ball, Record.Duration)) continue;
                 Record.PositionAt(ball, Record.Duration, out double x, out double y);

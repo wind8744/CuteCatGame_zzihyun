@@ -1,12 +1,12 @@
-# 받기 5. 상대의 배에 튕긴 흰 공이 공을 밀어 준다 (book_Catch 의 4922)
+# 받기 5. 상대 쪽으로 민 공이 배에 튕겨 난간을 따라 건너온다 (book_Catch 의 2067)
 number 11
 hour 10
 cat Mochi
 reach 0.2
 table Plain
-seat 1
+seat 2
 asks 1
-rival 3
-cue 0.452 1.061
-ball 0.922 1.125
-answer 4 0.70957 0.70463 0.857
+rival 5
+cue 0.235 0.587
+ball 0.697 0.227
+answer 0 0.72897 -0.68455 0.786

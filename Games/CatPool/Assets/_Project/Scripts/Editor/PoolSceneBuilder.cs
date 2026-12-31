@@ -68,6 +68,7 @@ namespace CatGames.CatPool.Editor
             ResultBar result = AddResultBar(content);
             EndingPanel ending = AddEnding(content);
             ClockPanel clock = PoolClockBuilder.Build(content, out Button back);
+            ShelfPanel shelf = PoolShelfBuilder.Build(content);
             SceneFields.Fill(new GameObject(nameof(GameScreen)).AddComponent<GameScreen>(), ("_back", back));
 
             var table = new GameObject(nameof(GameTable)).AddComponent<GameTable>();
@@ -78,6 +79,7 @@ namespace CatGames.CatPool.Editor
                 ("_fitter", canvas.GetComponent<SafeAreaFitter>()),
                 ("_pad", pad),
                 ("_night", PoolArtBuilder.Load<NightAsset>(PoolPaths.Night)),
+                ("_shelf", PoolArtBuilder.Load<OneShotShelfAsset>(PoolPaths.OneShotShelf)),
                 ("_tuning", PoolArtBuilder.Load<PoolTuningAsset>(PoolPaths.PoolTuning)),
                 ("_normalHand", PoolArtBuilder.Load<HandAsset>(PoolPaths.HandAsset(PoolData.NormalHand))),
                 ("_feel", PoolArtBuilder.Load<PoolFeelAsset>(PoolPaths.PoolFeel)),
@@ -89,7 +91,7 @@ namespace CatGames.CatPool.Editor
 
             SceneFields.Fill(board, ("_table", table));
             SceneFields.Fill(ending, ("_table", table));
-            SceneFields.Fill(new GameObject(nameof(NightScreen)).AddComponent<NightScreen>(), ("_table", table), ("_board", board), ("_clock", clock), ("_result", result), ("_ending", ending), ("_menu", menu), ("_skipLesson", skipLesson));
+            SceneFields.Fill(new GameObject(nameof(NightScreen)).AddComponent<NightScreen>(), ("_table", table), ("_board", board), ("_clock", clock), ("_shelf", shelf), ("_result", result), ("_ending", ending), ("_menu", menu), ("_skipLesson", skipLesson));
             UiSceneKit.Save(scene);
         }
 
@@ -99,12 +101,15 @@ namespace CatGames.CatPool.Editor
             SceneFields.Fill(
                 board,
                 ("_line", PoolUi.AddLine(AddBoardRow(content, "BoardLine"), BoardTextSize, PoolPalette.Chalk)),
-                ("_again", AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.")),
+                ("_again", AddBoardNews(content, "BoardAgain", GameText.BoardAgain, "바로 넣었다! 한 번만 더 친다.")),
+                ("_rivalAgain", AddBoardNews(content, "BoardRivalAgain", GameText.BoardRivalAgain, "저쪽이 바로 넣었다. 한 번 더 친다.")),
+                ("_rivalAgainLost", AddBoardNews(content, "BoardRivalAgainLost", GameText.BoardRivalAgainLost, "저쪽 흰 공도 빠졌다. 이제 내 차례다.")),
+                ("_rivalTurnSpent", AddBoardNews(content, "BoardRivalTurnSpent", GameText.BoardRivalTurnSpent, "저쪽이 두 번 다 넣었다. 이제 내 차례다.")),
                 ("_againLost", AddBoardNews(content, "BoardAgainLost", GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.")),
                 ("_turnSpent", AddBoardNews(content, "BoardTurnSpent", GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.")),
                 ("_cueSpared", AddBoardNews(content, "BoardCueSpared", GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.")),
                 ("_fillSlots", AddBoardNews(content, "TipFillSlots", GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.")),
-                ("_whySit", AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.")),
+                ("_whySit", AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "막거나, 샷이 멎으면 선 안의 공을 먹는다.")),
                 ("_holdToSee", AddBoardNews(content, "TipHoldToSee", GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.")),
                 ("_saveFailed", AddBoardNews(content, "BoardSaveFailed", GameText.SaveFailed, "저장하지 못했다.")),
                 ("_seatPrompt", AddSeatPrompt(content)));

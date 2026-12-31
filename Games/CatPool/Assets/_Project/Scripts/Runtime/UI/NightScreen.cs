@@ -15,7 +15,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatPool.UI
 {
     /// <summary>
-    /// 하룻밤의 길 (허브 §10): 처음 켜면 고양이가 창으로 들어와 첫 한 수를 치고, 그다음은 벽시계 → 수업 → 판 → 결과 → 벽시계를 돌아 7시의 엔딩에 닿는다.
+    /// 하룻밤의 길 (허브 §10): 처음 켜면 고양이가 창으로 들어와 첫 한 수를 치고, 그다음은 벽시계 → 수업 → 판 → 결과 → 벽시계를 돌아 7시의 엔딩에 닿는다. 벽시계에서 한 수의 목록으로 들어갔다 나올 수 있다.
     /// 어느 화면이 설지만 정한다. 규칙과 저장은 GameTable 과 Progress 가 한다. 하던 판이 저장돼 있으면 시계를 거치지 않고 바로 잇는다.
     /// </summary>
     public sealed class NightScreen : MonoBehaviour
@@ -28,6 +28,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private GameTable _table;
         [SerializeField] private BoardLines _board;
         [SerializeField] private ClockPanel _clock;
+        [SerializeField] private ShelfPanel _shelf;
         [SerializeField] private ResultBar _result;
         [SerializeField] private EndingPanel _ending;
         [SerializeField] private Button _menu;
@@ -55,6 +56,8 @@ namespace CatGames.CatPool.UI
             Arrival,
             Lesson,
             Match,
+            Shelf,
+            OneShot,
             Ending,
             Credits,
         }
@@ -72,12 +75,16 @@ namespace CatGames.CatPool.UI
             _tips = Services.Get<FirstTips>();
             _saves = Services.Get<SaveSystem>();
             _notes = Services.Get<SessionNotes>();
-            _menu.onClick.AddListener(() => ShowClock());
+            _menu.onClick.AddListener(OnMenuClicked);
             _skipLesson.onClick.AddListener(PassLesson);
             _clock.Played += StartHour;
             _clock.Resumed += Resume;
             _clock.Skipped += Skip;
             _clock.EndingAsked += PlayEnding;
+            _clock.ShelfAsked += ShowShelf;
+            _shelf.Picked += StartProblem;
+            _shelf.TodayPicked += StartDay;
+            _shelf.Left += () => ShowClock();
             _result.Moved += MoveOn;
             _result.Repeated += () => OpenMatch(_hour, _isHard, NewSeed());
             _result.Skipped += Skip;
@@ -115,6 +122,7 @@ namespace CatGames.CatPool.UI
             if (_untilNext > 0f) return;
             _untilNext = float.PositiveInfinity;
             if (_step == Step.Lesson) FinishLesson();
+            else if (_step == Step.OneShot) ShowShelf();
             else if (_step == Step.Match) ShowResult();
         }
 
@@ -134,10 +142,11 @@ namespace CatGames.CatPool.UI
             _untilNext = float.PositiveInfinity;
             _board.Clear();
             _clock.Close();
+            _shelf.Close();
             _result.Hide();
             _ending.Close();
             _skipLesson.gameObject.SetActive(false);
-            _menu.gameObject.SetActive(step == Step.Match || step == Step.Lesson);
+            _menu.gameObject.SetActive(step == Step.Match || step == Step.Lesson || step == Step.OneShot);
         }
 
         /// <param name="from">방금 지나온 시각. 바늘이 거기서부터 돈다.</param>
@@ -147,6 +156,33 @@ namespace CatGames.CatPool.UI
             Clear(Step.Clock);
             _isFirstRun = false;
             _clock.Open(from);
+        }
+
+        private void OnMenuClicked()
+        {
+            if (_step == Step.OneShot) ShowShelf();
+            else ShowClock();
+        }
+
+        private void ShowShelf()
+        {
+            _table.Close();
+            Clear(Step.Shelf);
+            _shelf.Open();
+        }
+
+        private void StartProblem(OneShotAsset problem)
+        {
+            Clear(Step.OneShot);
+            _board.Write(GameText.Find(problem.LineKey));
+            _table.Pose(problem);
+        }
+
+        private void StartDay(int day)
+        {
+            Clear(Step.OneShot);
+            _board.Write(GameText.Find(_shelf.LineOf(OneShotDays.KindOf(OneShotDays.IndexOf(day)))));
+            _table.PoseDay(day);
         }
 
         private void Arrive()
@@ -306,7 +342,7 @@ namespace CatGames.CatPool.UI
                     _untilNext = AfterSolved;
                     break;
                 case PlayMomentKind.Unsolved:
-                    OfferPass();
+                    if (_step == Step.Lesson) OfferPass();
                     break;
             }
         }

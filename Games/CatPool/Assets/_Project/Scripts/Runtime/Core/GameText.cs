@@ -1,4 +1,5 @@
 using UnityEngine.Localization.Settings;
+using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.Core
 {
@@ -30,6 +31,9 @@ namespace CatGames.CatPool.Core
         public const string ClockLonger = "clock.reach-longer";
         public const string ClockSame = "clock.reach-same";
 
+        /// <summary>아직 안 열린 시각을 눌렀다. {0} 이 지금 시각이다.</summary>
+        public const string ClockClosed = "clock.closed";
+
         /// <summary>하던 판을 접을까. {0} 이 그 시각이다.</summary>
         public const string FoldAsk = "fold.ask";
         public const string FoldCost = "fold.cost";
@@ -45,6 +49,19 @@ namespace CatGames.CatPool.Core
         public const string LessonPrefix = "lesson.";
         public const string LessonSolved = LessonPrefix + "solved";
         public const string LessonSkip = LessonPrefix + "skip";
+        public const string LessonMouseHole = LessonPrefix + "mouse-hole";
+
+        /// <summary>한 수의 목록과 달력 (허브 §9). 묶음의 이름은 KindOf 로 찾는다.</summary>
+        public const string ShelfPrefix = "shelf.";
+        public const string ShelfOpen = ShelfPrefix + "open";
+        public const string ShelfTitle = ShelfPrefix + "title";
+        public const string ShelfToday = ShelfPrefix + "today";
+
+        /// <summary>아직 안 열린 묶음. {0} 이 열리는 시각이다.</summary>
+        public const string ShelfLocked = ShelfPrefix + "locked";
+
+        /// <summary>월요일부터의 한 글자씩을 이어 적은 것.</summary>
+        public const string ShelfWeekdays = ShelfPrefix + "weekdays";
 
         /// <summary>사장님의 두 줄 (허브 §10.2) 과 크레딧.</summary>
         public const string EndingFirst = "ending.first";
@@ -106,6 +123,11 @@ namespace CatGames.CatPool.Core
         public const string BoardTurnSpent = "board.turn-spent";
         public const string BoardCueSpared = "board.cue-spared";
 
+        /// <summary>같은 일을 상대가 했을 때. 내 차례가 시작되면 걷힌다.</summary>
+        public const string BoardRivalAgain = "board.rival-again";
+        public const string BoardRivalAgainLost = "board.rival-again-lost";
+        public const string BoardRivalTurnSpent = "board.rival-turn-spent";
+
         /// <summary>첫 판에서 그 순간이 처음 올 때 한 번만 하는 말.</summary>
         public const string TipWhySit = "tip.why-sit";
         public const string TipHoldToSee = "tip.hold-to-see";
@@ -113,6 +135,9 @@ namespace CatGames.CatPool.Core
 
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
+
+        /// <summary>한 수가 묻는 것의 이름.</summary>
+        public static string KindOf(OneShotKind kind) => ShelfPrefix + "kind-" + (int)kind;
 
         public static string CatOf(string cat) => CatPrefix + cat.ToLowerInvariant();
 

@@ -91,10 +91,10 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         /// <summary>처음 까는 앱의 상태로 만든다: 폴더까지 비우고 새로 켠다. 한 시험에서 판을 여럿 볼 때 앞 판의 저장이 다음 판의 차례를 바꾸지 않게 한다.</summary>
-        protected void FreshStart(SystemLanguage deviceLanguage)
+        protected void FreshStart(SystemLanguage deviceLanguage, Func<long> utcNow = null)
         {
             if (Directory.Exists(_dataRoot)) Directory.Delete(_dataRoot, true);
-            ColdStart(deviceLanguage);
+            ColdStart(deviceLanguage, utcNow);
         }
 
         /// <summary>처음 켠 앱이 아니게 한다: 들어오는 장면과 첫 수업을 이미 지났다.</summary>

@@ -23,6 +23,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _name;
         [SerializeField] private TMP_Text _clock;
         [SerializeField] private TMP_Text _line;
+        [SerializeField] private TMP_Text _closed;
         [SerializeField] private RectTransform _myLeg;
         [SerializeField] private Image _theirLeg;
         [SerializeField] private TMP_Text _reach;
@@ -31,6 +32,7 @@ namespace CatGames.CatPool.UI
         /// <summary>그 판을 말한다.</summary>
         public void Show(RivalAsset asset, bool isHard)
         {
+            SayClosed(null);
             Rival rival = asset.ToRival();
             PoolTuning tuning = _tuning.ToTuning();
             CatLooksAsset.Look look = _looks.Find(rival.Cat);
@@ -47,6 +49,14 @@ namespace CatGames.CatPool.UI
             _reach.text = GameText.Find(rival.Reach < tuning.PawReach ? GameText.ClockShorter : rival.Reach > tuning.PawReach ? GameText.ClockLonger : GameText.ClockSame);
             int target = asset.ToSetup(tuning, rival).Rack.Target;
             for (int i = 0; i < _slots.Length; i++) _slots[i].gameObject.SetActive(i < target);
+        }
+
+        /// <summary>버릇의 줄 대신 아직 안 열린 시각의 까닭을 말한다. null 이면 버릇의 줄로 돌아간다.</summary>
+        public void SayClosed(string why)
+        {
+            _closed.gameObject.SetActive(why != null);
+            _line.gameObject.SetActive(why == null);
+            if (why != null) _closed.text = why;
         }
 
         private static void Stretch(RectTransform leg, double reach)

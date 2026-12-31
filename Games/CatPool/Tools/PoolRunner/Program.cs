@@ -53,6 +53,9 @@ namespace CatGames.CatPool.PoolRunner
                 case "foretold":
                     ForetoldTable.Print(data, Number(args, 2, PlanGames));
                     return 0;
+                case "lines":
+                    LineTable.Print(data, Number(args, 2, HumanGames));
+                    return 0;
                 case "first":
                     FirstLineTable.Print(data);
                     return 0;

@@ -28,6 +28,7 @@ namespace CatGames.CatPool.View
         [SerializeField] private SafeAreaFitter _fitter;
         [SerializeField] private TouchPad _pad;
         [SerializeField] private NightAsset _night;
+        [SerializeField] private OneShotShelfAsset _shelf;
         [SerializeField] private PoolTuningAsset _tuning;
         [SerializeField] private HandAsset _normalHand;
         [SerializeField] private PoolFeelAsset _feel;
@@ -40,6 +41,9 @@ namespace CatGames.CatPool.View
         private ShotWatch _watch;
         private MatchKeeper _keeper;
         private int _hour;
+
+        // 놓인 것이 오늘의 한 수면 그날. 푸는 동안 자정이 지나도 연 날의 것이다.
+        private int? _day;
         private TableScene _scene;
         private PoolTable _table;
         private Vector2 _arrangedScreen;
@@ -57,6 +61,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>열 수 있는 열 판.</summary>
         public NightAsset Night => _night;
+
+        /// <summary>한 수의 책꽂이.</summary>
+        public OneShotShelfAsset Shelf => _shelf;
 
         /// <summary>지금 판의 시각. 판이 없으면 NightHours.None 이다.</summary>
         public int Hour => Play == null ? NightHours.None : _hour;
@@ -178,17 +185,33 @@ namespace CatGames.CatPool.View
         /// <summary>그 시각의 판 앞에 나오는 수업을 놓는다 (허브 §9). 하던 판의 저장은 그대로 둔다. 수업이 없는 시각이면 false 다.</summary>
         public bool Pose(int hour)
         {
-            if (!_night.TryGetLesson(hour, out OneShotAsset lesson) || !_night.TryGet(hour, out RivalAsset rival)) return false;
+            if (!_night.TryGetLesson(hour, out OneShotAsset lesson)) return false;
+            Pose(lesson);
+            return true;
+        }
+
+        /// <summary>서른여섯 가운데 하나를 놓는다.</summary>
+        public void Pose(OneShotAsset problem) => Pose(problem.ToOneShot(), problem.ToTable(), null);
+
+        /// <summary>그날의 한 수를 놓는다. 날은 2000-01-01 이 0 인 번호다. 한 것은 그날에 적힌다.</summary>
+        public void PoseDay(int day)
+        {
+            OneShot problem = _shelf.OfDay(day);
+            Pose(problem, _shelf.ToTable(problem), day);
+        }
+
+        private void Pose(OneShot problem, PoolTable table, int? day)
+        {
+            if (!_night.TryGet(problem.Hour, out RivalAsset rival)) throw new InvalidOperationException("이 밤에 없는 시각의 문제다: " + problem.Number);
             Close();
-            OneShot problem = lesson.ToOneShot();
-            _hour = hour;
-            _table = lesson.ToTable();
+            _day = day;
+            _hour = problem.Hour;
+            _table = table;
             MatchSetup setup = problem.ToSetup(_tuning.ToTuning(), _table);
             Play = new MatchPlay(setup, new RivalMind(setup, Rival.Watching(problem.Cat, problem.Reach, problem.Table), _normalHand.ToHand()), _feel);
-            _view = new MatchView(setup, _feel, _shapes, _art, _looks, problem.Cat, rival.Sky, problem) { Tries = Services.Get<OneShotBook>().MarkOf(problem.Number).Tries };
+            _view = new MatchView(setup, _feel, _shapes, _art, _looks, problem.Cat, rival.Sky, problem) { Tries = MarkOf(problem).Tries };
             Begin();
             Play.Pose(problem);
-            return true;
         }
 
         /// <summary>첫 실행의 4초를 튼다. 끝나면 첫 수업의 그림과 같다.</summary>
@@ -288,6 +311,7 @@ namespace CatGames.CatPool.View
             _view = null;
             _watch = null;
             _keeper = null;
+            _day = null;
             IsHard = false;
         }
 
@@ -342,11 +366,20 @@ namespace CatGames.CatPool.View
         {
             var book = Services.Get<OneShotBook>();
             int number = Play.Problem.Number;
-            if (kind == PlayMomentKind.Solved) book.Solve(number);
-            else if (kind == PlayMomentKind.Unsolved) book.Try(number);
-            else return;
-            _view.Tries = book.MarkOf(number).Tries;
+            bool isSolved = kind == PlayMomentKind.Solved;
+            if (!isSolved && kind != PlayMomentKind.Unsolved) return;
+            if (_day.HasValue && isSolved) book.SolveDay(_day.Value);
+            else if (_day.HasValue) book.TryDay(_day.Value);
+            else if (isSolved) book.Solve(number);
+            else book.Try(number);
+            _view.Tries = MarkOf(Play.Problem).Tries;
             Services.Get<SaveSystem>().Save();
+        }
+
+        private OneShotMark MarkOf(OneShot problem)
+        {
+            var book = Services.Get<OneShotBook>();
+            return _day.HasValue ? book.MarkOfDay(_day.Value) : book.MarkOf(problem.Number);
         }
     }
 }

@@ -18,6 +18,7 @@
 #   run.sh first                  그림마다 첫 샷에 보이는 길과 그것이 되는 비율 (허브 §7)
 #   run.sh lip [판 수]            구멍 턱: 걸쳐 보이다 난간에 튕겨 나온 공, 모서리와 옆 (M1 §7.9). 상대마다, 기본 600
 #   run.sh foretold [판 수]       상대가 예고한 공을 정말 겨누나 (M1 §7.9). 상대마다, 기본 600
+#   run.sh lines [판 수]          칠판의 줄이 상대가 정말 하는 일과 맞나: 얼마나 자주 옮기고 먹고 막나 (허브 §11). 기본 4000
 #   run.sh compare [판 수] [shape|nights]  안을 견줄 숫자. 안마다 데이터 폴더를 베껴 고치고 DATA 로 준다 (M1 §7.8)
 #   run.sh catch                  세기마다 받기와 바로 넣기의 확률 (M1 §7.4)
 #   run.sh again [판 수]          같은 판에서 같은 샷을 다시 고르는 비율, 고양이가 있을 때와 뺐을 때 (관문 A). 그림마다, 기본 600
@@ -33,7 +34,7 @@ GAME="$(cd "$HERE/../.." && pwd)"
 SCRIPTS="$GAME/Assets/_Project/Scripts"
 OUT="${OUT:-$GAME/Builds/PoolRunner}"
 DATA="${DATA:-$SCRIPTS/Editor/Data}"
-WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, bake, sheet, keep, book, year, openings, first, lip, foretold, compare, catch, again, play, time, print, stamp 가운데 하나}"
+WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, bake, sheet, keep, book, year, openings, first, lip, foretold, lines, compare, catch, again, play, time, print, stamp 가운데 하나}"
 shift
 
 # 화면을 쓰는 사람과 다른 일을 위해 코어 둘을 남긴다

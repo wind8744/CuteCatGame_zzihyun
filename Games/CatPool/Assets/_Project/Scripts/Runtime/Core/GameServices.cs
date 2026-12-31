@@ -6,6 +6,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.Core;
+using CatGames.Core.Calendar;
 using CatGames.Core.Events;
 using CatGames.Core.Save;
 using CatGames.Core.Scenes;
@@ -35,10 +36,10 @@ namespace CatGames.CatPool.Core
         }
 
         /// <summary>
-        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), SessionNotes, ISystemLanguageSource, DeviceSettings, ShotLog, IHaptics.
+        /// 아직 등록되지 않은 서비스만 등록한다: ISceneFlow, EventBus, SaveSystem, 저장 섹션 다섯 (NightBook, MatchBook, OneShotBook, LooksChoice, FirstTips), DayClock, SessionNotes, ISystemLanguageSource, DeviceSettings, ShotLog, IHaptics.
         /// 저장은 dataRoot 아래의 세 폴더를 쓴다. SaveSystem 이 이미 있으면 dataRoot 는 비어도 되고, 그때 DeviceSettings 가 없으면 설정은 파일이 없다.
         /// </summary>
-        /// <param name="utcNow">저장이 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
+        /// <param name="utcNow">저장과 오늘의 한 수가 보는 시계 (유닉스 초). null 이면 기기의 시계다.</param>
         public static void EnsureRegistered(string dataRoot, Func<long> utcNow = null)
         {
             if (!Services.IsRegistered<ISceneFlow>()) Services.Register<ISceneFlow>(new SceneFlow());
@@ -56,6 +57,7 @@ namespace CatGames.CatPool.Core
             if (!Services.IsRegistered<OneShotBook>()) Services.Register(new OneShotBook(saves));
             if (!Services.IsRegistered<LooksChoice>()) Services.Register(new LooksChoice(saves));
             if (!Services.IsRegistered<FirstTips>()) Services.Register(new FirstTips(saves));
+            if (!Services.IsRegistered<DayClock>()) Services.Register(new DayClock(utcNow ?? (() => DateTimeOffset.UtcNow.ToUnixTimeSeconds())));
             if (!Services.IsRegistered<SessionNotes>()) Services.Register(new SessionNotes());
             if (!Services.IsRegistered<ISystemLanguageSource>()) Services.Register<ISystemLanguageSource>(new DeviceLanguageSource());
 

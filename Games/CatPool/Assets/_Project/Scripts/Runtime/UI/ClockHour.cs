@@ -4,7 +4,7 @@ using TMPro;
 
 namespace CatGames.CatPool.UI
 {
-    /// <summary>숫자판의 시각 하나: 숫자, 이긴 자리의 초크 발자국, 두고 간 자리의 끊긴 고리, 진심까지 이긴 별. 뜻은 모양이 나르고 색은 거들 뿐이다.</summary>
+    /// <summary>숫자판의 시각 하나: 숫자, 이긴 자리의 초크 발자국, 두고 간 자리의 끊긴 고리, 진심까지 이긴 별, 하던 판이 있는 자리의 쪽지. 뜻은 모양이 나르고 색은 거들 뿐이다.</summary>
     public sealed class ClockHour : MonoBehaviour
     {
         private const float ClosedAlpha = 0.35f;
@@ -18,21 +18,27 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Image _print;
         [SerializeField] private Image _ring;
         [SerializeField] private Image _star;
+        [SerializeField] private Image _going;
+        [SerializeField] private Image _goingMark;
 
         private float _stamp = 1f;
 
         public int Hour => _hour;
         public Button Button => _button;
+        public bool IsOpen { get; private set; }
 
-        /// <param name="isOpen">고를 수 있다.</param>
+        /// <param name="isOpen">고를 수 있다. 아닌 시각도 눌리기는 한다: 까닭을 들으려고 누른다.</param>
         /// <param name="isPicked">지금 아래의 카드가 이 시각을 말한다.</param>
-        public void Mark(bool isWon, bool isSkipped, bool isHardWon, bool isOpen, bool isPicked)
+        /// <param name="isGoing">하던 판이 이 시각의 것이다.</param>
+        public void Mark(bool isWon, bool isSkipped, bool isHardWon, bool isOpen, bool isPicked, bool isGoing)
         {
-            _button.interactable = isOpen;
+            IsOpen = isOpen;
             _plate.enabled = isPicked;
             _print.enabled = isWon;
             _ring.enabled = isSkipped && !isWon;
             _star.enabled = isHardWon;
+            _going.enabled = isGoing;
+            _goingMark.enabled = isGoing;
             _number.alpha = isOpen ? 1f : ClosedAlpha;
         }
 

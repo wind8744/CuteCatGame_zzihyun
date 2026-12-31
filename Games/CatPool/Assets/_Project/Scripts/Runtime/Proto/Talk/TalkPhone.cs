@@ -28,7 +28,7 @@ namespace CatGames.CatPool.Proto
         private int _frames;
         private int _sheets;
 
-        /// <summary>지금 씬의 카메라와 캔버스를 건다. 캔버스의 크기는 다음 프레임에 정해지니 그때 Fit 을 부른다.</summary>
+        /// <summary>지금 씬의 카메라와 캔버스를 건다. 당구대가 없는 씬(타이틀)이면 table 은 null 이다. 캔버스의 크기는 다음 프레임에 정해지니 그때 Fit 을 부른다.</summary>
         public void Attach(GameTable table)
         {
             const float Near = 1f;
@@ -43,7 +43,7 @@ namespace CatGames.CatPool.Proto
                 canvas.sortingOrder += InFront;
             }
 
-            table.PointOverride = PixelsPerPoint;
+            if (table != null) table.PointOverride = PixelsPerPoint;
         }
 
         public void Fit()

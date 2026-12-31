@@ -1,12 +1,12 @@
-# 자는 고양이 6. 상대와 자는 고양이 사이에서 빼낸다 (book_Sleeper 의 24341)
+# 자는 고양이 6. 흰 공을 먼저 난간에 튕긴다 (book_Sleeper 의 34698)
 number 30
 hour 2
 cat Nabi
 reach 0.24
 table Nap
-seat 2
+seat 1
 asks 1
-rival 3
-cue 0.857 1.409
-ball 0.763 1.592
-answer 4 -0.21474 0.97667 1
+rival 2
+cue 0.518 0.73
+ball 0.468 1.395
+answer 4 -0.83676 0.54756 1

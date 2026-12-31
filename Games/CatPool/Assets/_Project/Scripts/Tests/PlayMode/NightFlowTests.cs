@@ -116,7 +116,8 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual("10:00", GameObject.Find("Clock").GetComponent<TMP_Text>().text);
             Assert.AreEqual(-300f, GameObject.Find("Hand").transform.localEulerAngles.z - 360f, 0.5f, "바늘은 10시");
             Assert.IsTrue(GameObject.Find("Hour9").transform.Find("Won").GetComponent<UnityEngine.UI.Image>().enabled, "이긴 자리의 발자국");
-            Assert.IsFalse(GameObject.Find("Hour11").GetComponent<UnityEngine.UI.Button>().interactable, "아직인 시각");
+            yield return Press("Hour11");
+            Assert.AreEqual("10:00", GameObject.Find("Clock").GetComponent<TMP_Text>().text, "아직인 시각은 고를 수 없다");
         }
 
         [UnityTest]
@@ -197,7 +198,6 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.IsNotNull(GameObject.Find("FoldCost"));
             yield return Press("FoldNoButton");
             Assert.AreEqual(0, Services.Get<NightBook>().MarkOf(10).Losses);
-            yield return Press("Hour10");
             yield return Press("ResumeButton");
             Assert.AreEqual(going, Play.Match.Fingerprint());
             yield return Press("MenuButton");
@@ -369,14 +369,6 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             GameObject line = GameObject.Find("NoticeLine");
             return line == null ? null : line.GetComponent<TMP_Text>().text;
-        }
-
-        // 막 켜진 단추는 한 번 그려진 뒤에야 눌린다
-        private IEnumerator Press(string name)
-        {
-            for (int i = 0; i < 2; i++) yield return null;
-            yield return TapButton(name);
-            for (int i = 0; i < 2; i++) yield return null;
         }
 
         private IEnumerator Tap(Vector2 pixel)

@@ -1,6 +1,7 @@
 using UnityEngine;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
 using CatGames.Core;
 using CatGames.Core.Save;
@@ -26,6 +27,9 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _again;
         [SerializeField] private TMP_Text _againLost;
         [SerializeField] private TMP_Text _turnSpent;
+        [SerializeField] private TMP_Text _rivalAgain;
+        [SerializeField] private TMP_Text _rivalAgainLost;
+        [SerializeField] private TMP_Text _rivalTurnSpent;
         [SerializeField] private TMP_Text _cueSpared;
         [SerializeField] private TMP_Text _fillSlots;
         [SerializeField] private TMP_Text _whySit;
@@ -41,7 +45,10 @@ namespace CatGames.CatPool.UI
         private bool _hasTips;
         private bool _isFailureTold;
 
-        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _saveFailed, _seatPrompt };
+        // 지금 적힌 것이 상대가 한 일이다
+        private bool _isOfRival;
+
+        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _saveFailed, _seatPrompt };
 
         private void Awake()
         {
@@ -114,16 +121,24 @@ namespace CatGames.CatPool.UI
                     if (_table.Play.Problem == null) SayUsual();
                     break;
                 case PlayMomentKind.Again:
-                    SayNews(_again, NewsSeconds);
+                    if (moment.Side == MatchPlay.Me) SayNews(_again, NewsSeconds);
+                    else SayOfRival(_rivalAgain);
                     break;
                 case PlayMomentKind.AgainLost:
-                    SayNews(_againLost, ReasonSeconds);
+                    if (moment.Side == MatchPlay.Me) SayNews(_againLost, ReasonSeconds);
                     break;
                 case PlayMomentKind.TurnSpent:
-                    SayNews(_turnSpent, ReasonSeconds);
+                    if (moment.Side == MatchPlay.Me) SayNews(_turnSpent, ReasonSeconds);
+                    break;
+                case PlayMomentKind.Hushed:
+                    if (moment.Side == MatchPlay.Rival) SayWhyRivalStops(_table.Play.Match.LastShot);
                     break;
                 case PlayMomentKind.CueSpared:
-                    SayNews(_cueSpared, ReasonSeconds);
+                    if (moment.Side == MatchPlay.Me) SayNews(_cueSpared, ReasonSeconds);
+                    else SayOfRival(_cueSpared);
+                    break;
+                case PlayMomentKind.AimAsked:
+                    if (_isOfRival) SayUsual();
                     break;
                 case PlayMomentKind.SeatAsked:
                     Show(_seatPrompt, true);
@@ -137,6 +152,20 @@ namespace CatGames.CatPool.UI
             }
 
             TellFailure();
+        }
+
+        // 상대의 차례가 왜 끝나는지는 공이 멎자마자 말한다: 내 차례가 시작되면 걷으므로 그 사이에 읽어야 한다
+        private void SayWhyRivalStops(in ShotOutcome outcome)
+        {
+            if (_table.Play.Problem != null || _table.Play.Match.Phase == MatchPhase.Over) return;
+            if (outcome.IsAgainLost) SayOfRival(_rivalAgainLost);
+            else if (outcome.Direct > 0 && !outcome.IsAgain) SayOfRival(_rivalTurnSpent);
+        }
+
+        private void SayOfRival(TMP_Text news)
+        {
+            SayNews(news, ReasonSeconds);
+            _isOfRival = true;
         }
 
         // 못 쓰게 된 순간에 한 번만 말한다. 다시 써지면 다음 실패를 또 말한다.
@@ -193,6 +222,7 @@ namespace CatGames.CatPool.UI
         private void EndNews()
         {
             _untilUsual = float.PositiveInfinity;
+            _isOfRival = false;
             if (_news == null) return;
             Show(_news, false);
             Show(_line, true);

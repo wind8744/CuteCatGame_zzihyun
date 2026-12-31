@@ -1,4 +1,5 @@
 using CatGames.CatPool.Core;
+using CatGames.CatPool.Sim;
 using CatGames.Core.Localization.Editor;
 
 namespace CatGames.CatPool.Editor
@@ -25,7 +26,7 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.NightResume, "이어 하기", "Continue"),
                 Line(GameText.NightSkip, "다음 시간으로", "Next hour"),
                 Line(GameText.BoardNine, "모찌는 앉으면 안 일어난다.", "Mochi sits down and stays down."),
-                Line(GameText.BoardTen, "구멍 앞에 공을 남기면 모찌가 와서 먹는다.", "Mochi comes for balls left by a hole."),
+                Line(GameText.BoardTen, "모찌는 앞발에 닿을 공이 있어야 옮긴다.", "Mochi only moves for a ball in reach."),
                 Line(GameText.BoardEleven, "나비는 시계 방향으로만 돈다.", "Nabi only goes clockwise."),
                 Line(GameText.BoardTwelve, "까미는 제일 쉬운 구멍을 막는다. 둘째를 노리자.", "Kkami blocks your best hole. Try another."),
                 Line(GameText.BoardOne, "모찌가 까미를 보고 배웠다.", "Mochi picked up tricks from Kkami."),
@@ -35,11 +36,14 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.BoardFive, "모찌도 나비도 잔다. 까미는 안 졸리다.", "Mochi and Nabi sleep. Kkami is awake."),
                 Line(GameText.BoardSix, "창 속 고양이는 칠 공만 들킨다. 갈 곳은 숨긴다.", "You see its next ball, not where it goes."),
                 Line(GameText.BoardRivalFirst, "지난 판은 내가 이겼다. 상대가 먼저 친다.", "I won the last game, so they go first."),
-                Line(GameText.BoardAgain, "바로 넣었다! 한 번 더 친다.", "Straight in! One more shot."),
+                Line(GameText.BoardAgain, "바로 넣었다! 한 번만 더 친다.", "Straight in! One more shot, just one."),
                 Line(GameText.BoardAgainLost, "흰 공도 빠져서 한 번 더는 없다.", "The cue ball fell too, so no extra shot."),
                 Line(GameText.BoardTurnSpent, "또 넣었다! 한 차례는 두 샷까지다.", "In again! A turn is two shots at most."),
                 Line(GameText.BoardCueSpared, "흰 공은 점수가 아니다. 제자리로 돌아온다.", "The cue ball scores nothing. It returns."),
-                Line(GameText.TipWhySit, "앉아서 막거나, 선에 닿은 공을 먹는다.", "Block a hole, or eat a ball on your line."),
+                Line(GameText.BoardRivalAgain, "저쪽이 바로 넣었다. 한 번 더 친다.", "They potted one. They shoot again."),
+                Line(GameText.BoardRivalAgainLost, "저쪽 흰 공도 빠졌다. 이제 내 차례다.", "Their cue ball fell too. My turn next."),
+                Line(GameText.BoardRivalTurnSpent, "저쪽이 두 번 다 넣었다. 이제 내 차례다.", "They potted twice. My turn next."),
+                Line(GameText.TipWhySit, "막거나, 샷이 멎으면 선 안의 공을 먹는다.", "Block it, or eat balls in reach after a shot."),
                 Line(GameText.TipHoldToSee, "꾹 눌러 보자. 상대가 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
                 Line(GameText.SeatPrompt, "앉을 구멍을 누르자.\n내 고양이를 누르면 그대로 있는다.", "Tap a hole to sit in it.\nTap your cat to stay."),
                 Line(GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.", "Fill your row first and you win."),
@@ -55,6 +59,7 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.ClockShorter, "앞발이 나보다 짧다.", "Shorter reach."),
                 Line(GameText.ClockLonger, "앞발이 나보다 길다.", "Longer reach."),
                 Line(GameText.ClockSame, "앞발이 나랑 같다.", "Same reach."),
+                Line(GameText.ClockClosed, "지금은 {0}시다. 시각은 차례로 열린다.", "It's {0}:00 now. Hours open in turn."),
                 Line(GameText.FoldAsk, "하던 {0}시 판을 접을까?", "Fold the {0}:00 game?"),
                 Line(GameText.FoldCost, "접으면 한 번 진 것으로 센다.", "Folding counts as a loss."),
                 Line(GameText.FoldYes, "접는다", "Fold"),
@@ -71,6 +76,20 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.LessonPrefix + 4, "공이 둘, 샷은 하나.", "Two balls, one shot."),
                 Line(GameText.LessonSolved, "됐다.", "Got it."),
                 Line(GameText.LessonSkip, "넘기기", "Skip"),
+                Line(GameText.LessonMouseHole, "쥐구멍도 구멍이다.", "The mouse hole is a hole, too."),
+
+                Line(GameText.ShelfOpen, "한 수", "Shots"),
+                Line(GameText.ShelfTitle, "한 수", "One Shot"),
+                Line(GameText.ShelfToday, "오늘의 한 수", "Today's shot"),
+                Line(GameText.ShelfLocked, "{0}시에 닿으면 열린다.", "Opens at {0}:00."),
+                Line(GameText.ShelfWeekdays, "월화수목금토일", "MTWTFSS"),
+                Line(GameText.KindOf(OneShotKind.Pot), "넣기", "Pot it"),
+                Line(GameText.KindOf(OneShotKind.Catch), "받기", "Catch it"),
+                Line(GameText.KindOf(OneShotKind.Steal), "찜 뺏기", "Take it back"),
+                Line(GameText.KindOf(OneShotKind.CueBall), "흰 공도 공이다", "Mind the cue ball"),
+                Line(GameText.KindOf(OneShotKind.Sleeper), "자는 고양이", "Sleeping cat"),
+                Line(GameText.KindOf(OneShotKind.Two), "둘을 한 번에", "Two at once"),
+                Line(GameText.KindOf(OneShotKind.MouseHole), "쥐구멍 대", "Mouse hole"),
 
                 Line(GameText.EndingFirst, "밤새 누가 쳤을까.", "Who was playing all night?"),
                 Line(GameText.EndingSecond, "창문은 조금 열어 둔다.", "I'll leave the window open a little."),

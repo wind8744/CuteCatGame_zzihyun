@@ -275,6 +275,14 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < NightHours.Count && NightHours.At(i) != hour; i++) Services.Get<NightBook>().Finish(NightHours.At(i), true, Array.Empty<Footprint>());
         }
 
+        /// <summary>그 이름의 단추를 누른다. 막 켜진 단추는 한 번 그려진 뒤에야 눌린다.</summary>
+        protected IEnumerator Press(string name)
+        {
+            for (int i = 0; i < 2; i++) yield return null;
+            yield return TapButton(name);
+            for (int i = 0; i < 2; i++) yield return null;
+        }
+
         /// <summary>지금 언어로 표에 적힌 글.</summary>
         protected static string TextOf(string key) => GameText.Find(key);
 

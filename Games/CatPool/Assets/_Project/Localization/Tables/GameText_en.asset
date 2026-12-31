@@ -43,7 +43,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318915
-    m_Localized: Mochi comes for balls left by a hole.
+    m_Localized: Mochi only moves for a ball in reach.
     m_Metadata:
       m_Items: []
   - m_Id: 69646081318916
@@ -63,7 +63,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 117039623561216
-    m_Localized: Straight in! One more shot.
+    m_Localized: Straight in! One more shot, just one.
     m_Metadata:
       m_Items: []
   - m_Id: 117039627755520
@@ -85,7 +85,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 151041776541697
-    m_Localized: Block a hole, or eat a ball on your line.
+    m_Localized: Block it, or eat balls in reach after a shot.
     m_Metadata:
       m_Items: []
   - m_Id: 151041776541698
@@ -407,6 +407,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 178753748590658
     m_Localized: The window cat yawned when I did.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057701163008
+    m_Localized: They potted one. They shoot again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745920
+    m_Localized: Their cue ball fell too. My turn next.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745921
+    m_Localized: They potted twice. My turn next.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745922
+    m_Localized: It's {0}:00 now. Hours open in turn.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745923
+    m_Localized: The mouse hole is a hole, too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745924
+    m_Localized: Shots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745925
+    m_Localized: One Shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745926
+    m_Localized: Today's shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745927
+    m_Localized: Opens at {0}:00.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745928
+    m_Localized: MTWTFSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745929
+    m_Localized: Pot it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745930
+    m_Localized: Catch it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745931
+    m_Localized: Take it back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745932
+    m_Localized: Mind the cue ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745933
+    m_Localized: Sleeping cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745934
+    m_Localized: Two at once
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745935
+    m_Localized: Mouse hole
     m_Metadata:
       m_Items: []
   references:

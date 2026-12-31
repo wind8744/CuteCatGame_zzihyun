@@ -1,4 +1,4 @@
-# 자는 고양이 2. 배에 기대며 내 앞으로 꺾인다 (book_Sleeper 의 2170)
+# 자는 고양이 2. 똑바로 보내면 온 길로 되돌아온다 (book_Sleeper 의 8260)
 number 26
 hour 2
 cat Nabi
@@ -6,7 +6,7 @@ reach 0.24
 table Nap
 seat 2
 asks 1
-rival 4
-cue 0.935 0.257
-ball 0.613 1.419
-answer 3 -0.28234 0.95931 0.714
+rival 3
+cue 0.122 0.979
+ball 0.263 1.133
+answer 1 0.78801 0.61566 1

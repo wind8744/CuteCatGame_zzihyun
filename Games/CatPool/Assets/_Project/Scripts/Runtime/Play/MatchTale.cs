@@ -21,7 +21,10 @@ namespace CatGames.CatPool.Play
         private int _eaten;
         private int _gifts;
         private int _mostBehind;
-        private int _mostAhead;
+
+        // 지금 차례가 시작될 때 내가 앞선 점수. 판이 끝나면 마지막 차례의 것이다.
+        private int _aheadAtTurn;
+        private int _shooter;
         private bool _hasMouseHole;
         private bool _isWhole;
 
@@ -35,7 +38,8 @@ namespace CatGames.CatPool.Play
             _eaten = 0;
             _gifts = 0;
             _mostBehind = 0;
-            _mostAhead = 0;
+            _aheadAtTurn = 0;
+            _shooter = PoolMatch.NoSide;
             _hasMouseHole = false;
             _isWhole = isWhole;
         }
@@ -44,8 +48,14 @@ namespace CatGames.CatPool.Play
         public void Note(MatchPlay play, in PlayMoment moment)
         {
             bool isMine = moment.Side == MatchPlay.Me;
+            int ahead = play.ScoreOf(MatchPlay.Me) - play.ScoreOf(MatchPlay.Rival);
             switch (moment.Kind)
             {
+                case PlayMomentKind.Struck:
+                    if (moment.Side == _shooter) break;
+                    _shooter = moment.Side;
+                    _aheadAtTurn = ahead;
+                    break;
                 case PlayMomentKind.Seated:
                     if (!isMine) break;
                     _seats++;
@@ -73,8 +83,6 @@ namespace CatGames.CatPool.Play
                     break;
             }
 
-            int ahead = play.ScoreOf(MatchPlay.Me) - play.ScoreOf(MatchPlay.Rival);
-            if (ahead > _mostAhead) _mostAhead = ahead;
             if (-ahead > _mostBehind) _mostBehind = -ahead;
         }
 
@@ -93,7 +101,7 @@ namespace CatGames.CatPool.Play
             if (_cueByCats >= Many) return GameText.TaleCueFell;
             if (_gifts >= Many) return GameText.TaleGifts;
             if (mine == 0) return GameText.TaleNothing;
-            if (_mostAhead >= Behind) return GameText.TaleWasAhead;
+            if (_aheadAtTurn > 0) return GameText.TaleWasAhead;
             return mine == play.Setup.Rack.Target - 1 ? GameText.TaleOneShort : null;
         }
 

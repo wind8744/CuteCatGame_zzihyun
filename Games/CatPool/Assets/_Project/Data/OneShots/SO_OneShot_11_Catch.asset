@@ -22,17 +22,17 @@ MonoBehaviour:
 
     table Plain
 
-    seat 1
+    seat 2
 
     asks 1
 
-    rival 3
+    rival 5
 
-    cue 0.452 1.061
+    cue 0.235 0.587
 
-    ball 0.922 1.125
+    ball 0.697 0.227
 
-    answer 4 0.70957 0.70463 0.857'
+    answer 0 0.72897 -0.68455 0.786'
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _hour: 10
   _lineKey: lesson.10

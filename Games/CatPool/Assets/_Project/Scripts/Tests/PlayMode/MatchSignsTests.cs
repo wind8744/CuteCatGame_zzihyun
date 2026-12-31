@@ -292,7 +292,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             FreshStart(language);
             yield return OpenMatch(10, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
             TMP_Text line = BoardLine();
-            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.TipWhySit, GameText.TipHoldToSee })
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.LessonMouseHole })
             {
                 line.text = TextOf(key);
                 AgreeThatItFits(line);
@@ -434,7 +434,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         // 칠판의 한 줄 자리에 비치는 것의 이름. 둘이 겹치면 안 된다
-        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee" }.Where(IsShown));
+        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardRivalAgain", "BoardRivalAgainLost", "BoardRivalTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee" }.Where(IsShown));
 
         private static TMP_Text BoardLine() => GameObject.Find("BoardLine").GetComponent<TMP_Text>();
 

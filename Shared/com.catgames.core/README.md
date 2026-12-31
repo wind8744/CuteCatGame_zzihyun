@@ -26,6 +26,15 @@
 - DTO 의 필드 이름이 곧 파일 형식입니다. 필드를 바꾸면 `SaveVersion` 을 올립니다.
 - 테스트는 임시 폴더를 줍니다. 이 패키지는 `Application.persistentDataPath` 를 읽지 않습니다.
 
+## 오늘 (`CatGames.Core.Calendar`)
+
+`new DayClock(utcNow)` 를 `Services` 에 등록해 씁니다. `Today` 는 기기의 시계와 시간대로 본 날짜이고 2000-01-01 이 0 인 번호입니다.
+
+- `Today` 는 매 프레임 물어도 됩니다. 시간대는 드물게만 다시 읽습니다.
+- 날짜를 보이는 화면을 열 때와 앱이 앞으로 돌아왔을 때 `Refresh()` 를 부릅니다 (시간대가 바뀌었을 수 있습니다).
+- 시계를 돌리면 돌린 날입니다. 적어 둔 날을 어떻게 할지는 게임이 정합니다.
+- iOS 에서는 `Plugins/iOS/CatGamesDeviceZone.mm` 이 시스템에 묻습니다 (.NET 의 `TimeZoneInfo` 는 한 번 읽는 데 수백 ms 가 걸립니다).
+
 ## 기기 설정 (`CatGames.Core.Settings`)
 
 `DeviceSettings` 는 게임 저장과 다른 폴더의 `SaveSystem` 에 섹션 `settings` 로 저장합니다 (ADR 0003). 언어(고르기 전에는 `null`), 왼손, 음악·효과음 음량(0..1), 진동, 화면 흔들림 줄이기, 조준 보정을 들고, 값을 바꾸면 곧바로 저장합니다. 매끄러운 음량 막대는 손을 뗐을 때 한 번, 단계가 몇 개뿐인 줄은 단계가 바뀔 때 부릅니다. 옛 버전의 섹션은 없던 값을 기본값으로 읽습니다. 기기 언어는 `ISystemLanguageSource` 를 `Services` 에 올려 정하고, 테스트는 `FixedLanguageSource` 를 끼웁니다.
