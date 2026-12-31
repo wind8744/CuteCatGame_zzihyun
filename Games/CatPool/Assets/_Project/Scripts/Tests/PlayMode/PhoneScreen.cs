@@ -39,8 +39,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         public int Height { get; }
         public Camera Camera { get; private set; }
 
-        /// <summary>1 pt 의 픽셀 수. 폭이 3배 화면의 것인 두 폰만 3 이다.</summary>
-        public float PixelsPerPoint => Width == 1170 || Width == 1290 ? 3f : 2f;
+        /// <summary>1 pt 의 픽셀 수. 안전 영역이 있는 폰만 3배 화면이다.</summary>
+        public float PixelsPerPoint => Width == 1170 || Width == 1290 || Width == 1206 || Width == 1320 ? 3f : 2f;
 
         /// <summary>안전 영역 (픽셀, 왼쪽 아래에서).</summary>
         public Rect SafeArea => new Rect(0f, _bottom, Width, Height - _bottom - _top);
@@ -56,12 +56,23 @@ namespace CatGames.CatPool.Tests.PlayMode
             new Vector2Int(640, 1136),
         };
 
+        /// <summary>App Store 가 받는 크기 (2027-01-01 확인): iPhone 6.9형, 6.3형, iPad 13형.</summary>
+        public static Vector2Int[] StoreSizes => new[]
+        {
+            new Vector2Int(1320, 2868),
+            new Vector2Int(1206, 2622),
+            new Vector2Int(2064, 2752),
+        };
+
         public static PhoneScreen Of(int width, int height)
         {
             switch (width)
             {
                 case 1170: return new PhoneScreen(width, height, 141, 102);
                 case 1290: return new PhoneScreen(width, height, 177, 102);
+                case 1206:
+                case 1320: return new PhoneScreen(width, height, 186, 102);
+                case 2064:
                 case 2048:
                 case 1640: return new PhoneScreen(width, height, 0, 40);
                 default: return new PhoneScreen(width, height, 0, 0);

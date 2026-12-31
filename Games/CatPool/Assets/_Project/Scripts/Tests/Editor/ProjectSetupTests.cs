@@ -84,6 +84,19 @@ namespace CatGames.CatPool.Tests.Editor
             {
                 Assert.AreEqual((Color32)PoolSceneBuilder.Background, (Color32)settings.FindProperty(color).colorValue, color);
             }
+
+            // 칸이 비면 Unity 가 바탕색 대신 거의 까만 기본 그림을 넣는다
+            var picture = AssetDatabase.LoadAssetAtPath<Texture2D>(PoolPaths.LaunchPicture);
+            Assert.IsNotNull(picture);
+            foreach (string slot in new[] { "iOSLaunchScreenPortrait", "iOSLaunchScreenLandscape", "iOSLaunchScreeniPadImage" })
+            {
+                Assert.AreSame(picture, settings.FindProperty(slot).objectReferenceValue, slot);
+            }
+
+            var painted = new Texture2D(1, 1);
+            painted.LoadImage(System.IO.File.ReadAllBytes(PoolPaths.LaunchPicture));
+            foreach (Color32 pixel in painted.GetPixels32()) Assert.AreEqual((Color32)PoolSceneBuilder.Background, pixel);
+            Object.DestroyImmediate(painted);
         }
 
         [Test]

@@ -67,6 +67,9 @@ namespace CatGames.CatPool.Editor
         public const string RenderPipeline = SettingsFolder + "/UniversalRP.asset";
         public const string RenderPipelineGlobals = SettingsFolder + "/UniversalRenderPipelineGlobalSettings.asset";
 
+        /// <summary>실행 화면을 채우는 바탕색 한 장. ProjectSetup 이 만든다 (그림 스크립트의 것이 아니라 Art 에 두지 않는다).</summary>
+        public const string LaunchPicture = SettingsFolder + "/SPR_App_Launch.png";
+
         // 그림의 표는 만드는 스크립트의 옆에 있다 (게임에 실리지 않는다)
         public const string ArtFolder = ProjectRoot + "/Art";
         public const string AtlasFolder = ArtFolder + "/Atlases";

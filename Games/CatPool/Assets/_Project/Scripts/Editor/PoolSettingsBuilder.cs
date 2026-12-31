@@ -111,7 +111,8 @@ namespace CatGames.CatPool.Editor
         /// <param name="picture">얻어야 하는 것이면 그 그림. 못 얻은 동안 흐려지고 자물쇠가 선다.</param>
         internal static ChoiceButton AddChoice(Image plate, PoolShapesAsset shapes, Vector2 mark, Image picture = null)
         {
-            const float MarkSize = 18f;
+            // 둥근 모서리의 테두리와 글 사이에 든다
+            const float MarkSize = 13f;
             UiSceneKit.AddButton(plate).transition = Selectable.Transition.None;
             Image paw = PoolUi.AddImage(plate.transform, "ChosenMark", mark, Vector2.one * MarkSize, shapes.PawPrint, PoolUi.Ink);
             var choice = plate.gameObject.AddComponent<ChoiceButton>();
@@ -143,7 +144,7 @@ namespace CatGames.CatPool.Editor
             PoolUi.AddPlate(row, name, PoolUi.Middle, new Vector2(x, 0f), new Vector2(92f, RowHeight), out Image plate);
             TMP_Text text = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(plate.transform, name + "Text", PoolUi.Middle, Vector2.zero, new Vector2(64f, 26f)), code, 16f, PoolUi.Ink);
             text.text = word;
-            return AddChoice(plate, shapes, new Vector2(-35f, 13f));
+            return AddChoice(plate, shapes, new Vector2(-34f, 11f));
         }
 
         private static SettingToggle AddToggle(Transform box, int index, string name, string key, string preview, PoolShapesAsset shapes)

@@ -299,7 +299,7 @@ namespace CatGames.CatPool.Editor
                 if (pictures[i].Sprite == shapes.Disc) PoolUi.AddImage(plate, "Rim", Vector2.zero, Vector2.one * (pictures[i].Size + 4f), shapes.Disc, PoolUi.Ink);
                 Image picture = PoolUi.AddImage(plate, "Picture", Vector2.zero, Vector2.one * pictures[i].Size, pictures[i].Sprite, pictures[i].Color);
                 picture.preserveAspect = true;
-                choices[i] = PoolSettingsBuilder.AddChoice(image, shapes, new Vector2(17f, 17f), picture);
+                choices[i] = PoolSettingsBuilder.AddChoice(image, shapes, new Vector2(15f, 16f), picture);
             }
 
             var row = rect.gameObject.AddComponent<LooksRow>();

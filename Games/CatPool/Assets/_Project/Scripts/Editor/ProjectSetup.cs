@@ -26,6 +26,7 @@ namespace CatGames.CatPool.Editor
         internal const string BatcherSetting = "m_UseSRPBatcher";
 
         private const string KeepFileName = ".gitkeep";
+        private const int LaunchPictureSize = 64;
 
         /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다.</summary>
         internal static string[] GameScenes()
@@ -144,19 +145,35 @@ namespace CatGames.CatPool.Editor
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        // 실행 화면은 바탕색뿐이다: 그림 없이 타이틀로 이어진다
+        // 실행 화면은 바탕색뿐이다. 그래도 그림은 건다: 비워 두면 Unity 가 바탕색을 버리고 거의 까만 1×1 그림을 화면 가득 늘린 기본 실행 화면을 넣는다 (뽑은 Xcode 프로젝트에서 확인).
         private static void ApplyLaunchScreen()
         {
+            if (!File.Exists(PoolPaths.LaunchPicture)) PaintLaunchPicture();
+            Texture2D picture = LoadAppPicture(PoolPaths.LaunchPicture);
             PlayerSettings.SplashScreen.show = false;
             PlayerSettings.SplashScreen.showUnityLogo = false;
             PlayerSettings.SplashScreen.backgroundColor = PoolSceneBuilder.Background;
             PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
             PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
+            PlayerSettings.iOS.SetLaunchScreenImage(picture, iOSLaunchScreenImageType.iPhonePortraitImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(picture, iOSLaunchScreenImageType.iPhoneLandscapeImage);
+            PlayerSettings.iOS.SetLaunchScreenImage(picture, iOSLaunchScreenImageType.iPadImage);
 
             SerializedObject settings = OpenPlayerSettings();
             Find(settings, "iOSLaunchScreenBackgroundColor").colorValue = PoolSceneBuilder.Background;
             Find(settings, "iOSLaunchScreeniPadBackgroundColor").colorValue = PoolSceneBuilder.Background;
             settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void PaintLaunchPicture()
+        {
+            var picture = new Texture2D(LaunchPictureSize, LaunchPictureSize, TextureFormat.RGB24, false);
+            var pixels = new Color32[LaunchPictureSize * LaunchPictureSize];
+            Array.Fill(pixels, (Color32)PoolSceneBuilder.Background);
+            picture.SetPixels32(pixels);
+            File.WriteAllBytes(PoolPaths.LaunchPicture, picture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(picture);
+            AssetDatabase.ImportAsset(PoolPaths.LaunchPicture);
         }
 
         // 후처리를 쓰지 않는다. 렌더러가 후처리 자료를 물고 있으면 빌드에서 빠진 Bloom 셰이더를 프레임마다 찾다 로그를 남긴다.
