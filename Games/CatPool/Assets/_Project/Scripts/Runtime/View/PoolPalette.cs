@@ -16,6 +16,9 @@ namespace CatGames.CatPool.View
         public static Color Board => new Color32(0x33, 0x3D, 0x39, 0xFF);
         public static Color Slot => new Color32(0x59, 0x66, 0x60, 0xFF);
         public static Color Chalk => new Color32(0xF5, 0xF1, 0xE4, 0xFF);
+
+        /// <summary>흰 공을 잃는다. 늘 가위표와 함께 쓴다.</summary>
+        public static Color Loss => new Color32(0xE6, 0x2E, 0x3C, 0xFF);
         public static Color Cue => new Color32(0xFF, 0xFD, 0xF4, 0xFF);
 
         private static Color Mine => new Color32(0xFF, 0x8A, 0x1F, 0xFF);

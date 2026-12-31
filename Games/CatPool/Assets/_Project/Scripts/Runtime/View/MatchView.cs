@@ -10,7 +10,7 @@ namespace CatGames.CatPool.View
     {
         private const float PulseSeconds = 0.9f;
         private const float CheerSeconds = 1.1f;
-        private const float HeldAlpha = 0.8f;
+        private const float HeldAlpha = 0.5f;
 
         private readonly PoolFeelAsset _feel;
         private readonly MatchSetup _setup;
@@ -21,6 +21,8 @@ namespace CatGames.CatPool.View
         private readonly BandView _band;
         private readonly BoardView _board;
         private readonly SparkView _sparks;
+        private readonly LookView _look;
+        private readonly PipView _pips;
         private readonly SeatedCat[] _cats = new SeatedCat[PoolMatch.Sides];
         private readonly PawArc[] _arcs = new PawArc[PoolMatch.Sides];
         private readonly PawArc[] _choices;
@@ -49,6 +51,8 @@ namespace CatGames.CatPool.View
             _band = new BandView(pen, shapes, both[MatchPlay.Me].Paw);
             _board = new BoardView(pen, shapes, _cats, both, setup.Rack.Target);
             _sparks = new SparkView(pen, shapes);
+            _look = new LookView(pen, shapes, setup);
+            _pips = new PipView(pen, shapes);
         }
 
         /// <summary>고양이를 톡 했다: 그 앞발 호가 잠깐 또렷해진다.</summary>
@@ -77,8 +81,11 @@ namespace CatGames.CatPool.View
                     break;
                 case PlayMomentKind.Pocketed:
                 case PlayMomentKind.Tapped:
-                    Fall(moment.Ball, place, moment.Other, moment.Side);
+                    Fall(moment, place);
                     if (moment.Ball != BallSet.Cue) _cats[moment.Side].Cheer(CheerSeconds);
+                    break;
+                case PlayMomentKind.CueReturned:
+                    _balls.ReturnCue();
                     break;
                 case PlayMomentKind.Seated:
                     // 나는 누르고 있는 동안 이미 거기 앉아 보였다. 상대는 옮겼을 때만 뛴다.
@@ -98,10 +105,12 @@ namespace CatGames.CatPool.View
             _table.Draw(play, pulse);
             DrawArcs(play);
             _balls.Draw(play, pulse, seconds);
-            _aim.Draw(play, (float)hand.Power, hand.IsPulling, pulse);
+            _aim.Draw(play, (float)hand.Power, hand.IsPulling);
+            _look.Draw(play, pulse, seconds);
             DrawCats(play, seconds);
             _band.Draw(play, layout, (float)hand.Power, hand.IsPulling, hand.IsTooWeak, seconds);
-            _board.Draw(play, layout, pulse, seconds);
+            _pips.Draw(_board, seconds);
+            _board.Draw(play, _pips, layout, pulse, seconds);
             _sparks.Draw(seconds);
         }
 
@@ -119,48 +128,99 @@ namespace CatGames.CatPool.View
             const float Rim = 0.75f;
             const float PeekFill = 0.4f;
             const float ChoiceRim = 0.3f;
+            const float QuietRim = 0.12f;
+            bool isHolding = play.HeldSeat != PoolMatch.NoSeat;
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
-                bool isPeeked = _peek > 0f && _peekSide == side;
-                _arcs[side].Show(play.SeatOf(side), _setup.ReachOf(side), PoolPalette.Of(side), isPeeked ? PeekFill : Fill, isPeeked ? 1f : Rim);
+                // 앞발이 나올 때도 또렷해진다: 누구 차례든 그 앞발의 자리에서 일어난 일이다
+                bool isBright = (_peek > 0f && _peekSide == side) || (play.Stage == PlayStage.Tap && play.TapSide == side);
+                _arcs[side].Show(play.SeatOf(side), EdgeReach(side), PoolPalette.Of(side), isBright ? PeekFill : Fill, isBright ? 1f : Rim);
             }
 
-            // 고를 수 있는 자리마다 앉으면 닿을 데를 옅게 보인다
+            // 고를 수 있는 자리마다 앉으면 닿을 데를 옅게 보인다. 하나를 누르고 있으면 나머지는 물러난다.
             for (int i = 0; i < _choices.Length; i++)
             {
                 bool isShown = play.Stage == PlayStage.Seat && i != play.SeatOf(MatchPlay.Me) && play.Match.CanSit(i);
-                if (isShown) _choices[i].Show(i, _setup.ReachOf(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me), 0f, ChoiceRim);
+                if (isShown) _choices[i].Show(i, EdgeReach(MatchPlay.Me), PoolPalette.Of(MatchPlay.Me), 0f, isHolding ? QuietRim : ChoiceRim);
                 else _choices[i].Hide();
             }
         }
+
+        // 규칙은 공의 중심으로 잰다. 호를 공의 반지름만큼 안쪽에 그리면 "호에 닿은 공은 앞발이 닿는 공" 이 꼭 맞는 말이 된다.
+        private double EdgeReach(int side) => _setup.ReachOf(side) - _setup.Tuning.BallRadius;
 
         private void DrawCats(MatchPlay play, float seconds)
         {
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
+                SeatedCat cat = _cats[side];
                 bool isBusy = play.Turn == side && play.Stage != PlayStage.Opening && play.Stage != PlayStage.Over && play.Stage != PlayStage.Roll;
-                bool isHeld = side == MatchPlay.Me && play.HeldSeat != PoolMatch.NoSeat;
-                _cats[side].Draw(play.SeatOf(side), isBusy, isHeld ? HeldAlpha : 1f, seconds, _feel.Hop);
-                if (play.Stage == PlayStage.Tap && play.TapSide == side) Tap(play, _cats[side]);
-                else _cats[side].HidePaw();
+                bool isHeld = side == MatchPlay.Me && play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
+                cat.Draw(play.SeatOf(side), isBusy, isHeld ? HeldAlpha : 1f, seconds, _feel.Hop);
+                bool isTapping = play.Stage == PlayStage.Tap && play.TapSide == side;
+                if (isTapping) Tap(play, cat);
+                else cat.HidePaw();
+                if (!isTapping && TryGetWaiting(play, side, out Vector2 target)) cat.Wait(target);
+                else cat.HideWaiting();
             }
+        }
+
+        // 옅은 앞발이 기다리는 데: 지금 떨어뜨릴 공, 없으면 상대가 받으려는 공이 설 자리
+        private bool TryGetWaiting(MatchPlay play, int side, out Vector2 target)
+        {
+            int ball = play.DropOf(side);
+            if (ball == BallSet.None || !play.IsBallShown(ball)) return _look.TryGetCatch(play, out target) && side == MatchPlay.Rival;
+            play.BallAt(ball, out double x, out double y);
+            target = new Vector2((float)x, (float)y);
+            return true;
         }
 
         // 앞발이 천천히 나와 닿고, 빨리 거둔다
         private void Tap(MatchPlay play, SeatedCat cat)
         {
             var progress = (float)play.TapProgress;
-            float outward = progress < _feel.TapTouch ? Mathf.SmoothStep(0f, 1f, progress / _feel.TapTouch) : 1f - (progress - _feel.TapTouch) / (1f - _feel.TapTouch);
             play.Record.PositionAt(play.TapBall, play.Record.Duration, out double x, out double y);
-            cat.Reach(new Vector2((float)x, (float)y), outward);
+            var target = new Vector2((float)x, (float)y);
+            if (play.IsTapInVain)
+            {
+                Miss(play, cat, target, progress);
+                return;
+            }
+
+            float outward = progress < _feel.TapTouch ? Mathf.SmoothStep(0f, 1f, progress / _feel.TapTouch) : 1f - (progress - _feel.TapTouch) / (1f - _feel.TapTouch);
+            cat.Reach(target, outward);
         }
 
-        private void Fall(int ball, Vector2 from, int pocket, int side)
+        // 끝까지 뻗어도 공의 바로 앞이다: 허공을 두 번 젓고 거둔다. 발끝은 호의 끝을 넘지 않는다.
+        private void Miss(MatchPlay play, SeatedCat cat, Vector2 ball, float progress)
         {
-            ref readonly Pocket hole = ref _setup.Table.PocketAt(pocket);
+            const float OutShare = 0.25f;
+            const float BackShare = 0.8f;
+            const float Swings = 2f;
+            const float SwingDegrees = 13f;
+            ref readonly Pocket hole = ref _setup.Table.PocketAt(play.Match.SeatOf(play.TapSide));
+            var from = new Vector2((float)hole.X, (float)hole.Y);
+            float swing = Mathf.Clamp01((progress - OutShare) / (BackShare - OutShare));
+            float angle = SwingDegrees * Mathf.Sin(swing * Swings * 2f * Mathf.PI);
+            Vector2 tip = (ball - from).normalized * (float)EdgeReach(play.TapSide);
+            float outward = progress < OutShare ? progress / OutShare : progress > BackShare ? (1f - progress) / (1f - BackShare) : 1f;
+            cat.Reach(from + (Vector2)(Quaternion.Euler(0f, 0f, angle) * tip), Mathf.SmoothStep(0f, 1f, outward));
+        }
+
+        private void Fall(PlayMoment moment, Vector2 from)
+        {
+            ref readonly Pocket hole = ref _setup.Table.PocketAt(moment.Other);
             var to = new Vector2((float)hole.X, (float)hole.Y);
-            _balls.Drop(ball, from, to);
-            _sparks.Ring(to, PoolPalette.Of(side));
+            _balls.Drop(moment.Ball, from, to);
+            if (moment.Ball == BallSet.Cue)
+            {
+                // 앞발이 떨어뜨렸으면 고양이의 얼굴을 덮지 않게 공이 있던 데에 뜬다
+                _sparks.Cross(moment.Kind == PlayMomentKind.Tapped ? from : to);
+                return;
+            }
+
+            _sparks.Ring(to, PoolPalette.Of(moment.Side));
+            _pips.Fly(moment.Side, to);
         }
     }
 }

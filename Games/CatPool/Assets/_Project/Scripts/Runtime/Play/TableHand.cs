@@ -20,8 +20,8 @@ namespace CatGames.CatPool.Play
         private double _aimX;
         private double _aimY;
         private double _turned;
-        private double _lastAngle;
-        private bool _hasAngle;
+        private Vector2 _lastArm;
+        private bool _hasArm;
 
         public TableHand(PoolFeelAsset feel, TableLayout layout)
         {
@@ -103,8 +103,9 @@ namespace CatGames.CatPool.Play
                     _aimX = _play.AimX;
                     _aimY = _play.AimY;
                     _turned = 0.0;
-                    _hasAngle = false;
+                    _hasArm = false;
                     _slip.Clear();
+                    _slip.Keep(0.0, time);
                     Turn(point, time);
                     return;
                 case Grip.Turning:
@@ -134,8 +135,8 @@ namespace CatGames.CatPool.Play
                 case Grip.Turning:
                     // 손가락이 떨어지며 밀린 만큼은 되돌린다
                     double kept = _slip.ValueAt(before);
-                    double radius = (point - CuePixel()).magnitude;
-                    if (Math.Abs(kept - _turned) * radius <= _feel.SlipDistance * _layout.PixelsPerPoint) AimTurned(kept);
+                    double radius = (point - CuePixel()).magnitude / _layout.PixelsPerPoint;
+                    if (Math.Abs(kept - _turned) * radius <= _feel.SlipDistance * ShareAt(radius)) AimTurned(kept);
                     return;
                 case Grip.Pulling:
                     double pulled = _slip.ValueAt(before);
@@ -176,35 +177,50 @@ namespace CatGames.CatPool.Play
             return stage == PlayStage.Aim || stage == PlayStage.Seat || stage == PlayStage.Over;
         }
 
-        // 손가락이 흰 공 둘레를 돈 각도의 몫만큼 선을 돌린다. 손가락 자리로 튀지 않는다.
+        /// <summary>
+        /// 흰 공에서 그만큼 (pt) 떨어진 손가락이 돈 각도 가운데 선이 도는 몫. 가까울수록 거리에 곧게 비례해 준다.
+        /// 그래서 가까이 대도 떨리는 손가락이 선을 더 흔들지 않는다.
+        /// </summary>
+        internal double ShareAt(double points)
+        {
+            return _feel.TurnShare * Math.Min(1.0, points / _feel.FullTurnRadius);
+        }
+
+        // 손가락이 흰 공 둘레를 돈 각도의 몫만큼 선을 돌린다. 몫을 조각마다 곱해 더하므로 손가락이 가까워지거나 멀어지기만 하면 선은 그대로다.
         private void Turn(Vector2 point, double time)
         {
-            Vector2 arm = point - CuePixel();
-            if (arm.magnitude < _feel.LeastTurnRadius * _layout.PixelsPerPoint)
+            Vector2 arm = (point - CuePixel()) / _layout.PixelsPerPoint;
+            if (arm.magnitude < _feel.LeastTurnRadius)
             {
                 // 흰 공 바로 곁에서는 각도가 뜻이 없다. 벗어난 데서 다시 잰다.
-                _hasAngle = false;
+                _hasArm = false;
                 return;
             }
 
-            double angle = Math.Atan2(arm.y, arm.x);
-            if (_hasAngle)
+            // 한 번에 흰 공 위를 가로질러 뛴 손가락은 어느 쪽으로 돌았는지 알 수 없다. 거기서도 다시 잰다.
+            if (_hasArm && DistanceToPath(_lastArm, arm) >= _feel.LeastTurnRadius)
             {
-                double step = angle - _lastAngle;
-                if (step > Math.PI) step -= 2.0 * Math.PI;
-                if (step < -Math.PI) step += 2.0 * Math.PI;
-                _turned += step;
+                double step = Math.Atan2(_lastArm.x * arm.y - _lastArm.y * arm.x, _lastArm.x * arm.x + _lastArm.y * arm.y);
+                _turned += step * (ShareAt(_lastArm.magnitude) + ShareAt(arm.magnitude)) * 0.5;
             }
 
-            _hasAngle = true;
-            _lastAngle = angle;
+            _hasArm = true;
+            _lastArm = arm;
             _slip.Keep(_turned, time);
             AimTurned(_turned);
         }
 
-        private void AimTurned(double turned)
+        // 흰 공(원점)에서 from 과 to 를 잇는 곧은 길까지
+        private static float DistanceToPath(Vector2 from, Vector2 to)
         {
-            double angle = turned * _feel.TurnShare;
+            Vector2 way = to - from;
+            float squared = way.sqrMagnitude;
+            if (squared <= 0f) return from.magnitude;
+            return (from + way * Mathf.Clamp01(-Vector2.Dot(from, way) / squared)).magnitude;
+        }
+
+        private void AimTurned(double angle)
+        {
             double cos = Math.Cos(angle);
             double sin = Math.Sin(angle);
             _play.Aim(_aimX * cos - _aimY * sin, _aimX * sin + _aimY * cos);

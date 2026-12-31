@@ -149,9 +149,98 @@ def star(size=96):
     return done(im, size)
 
 
+def ring_ink(size=256):
+    """먹선 사이에 낀 고리. 같은 색의 구멍 고리 곁에서도 갈린다."""
+    im, d = canvas(size)
+    for inset, color, width in ((2, INK, 46), (10, WHITE, 28)):
+        edge = inset * SMOOTH
+        d.ellipse((edge, edge, im.width - 1 - edge, im.height - 1 - edge), None, color, width * SMOOTH)
+    return done(im, size)
+
+
+def arcs(d, size, far, count, share, color, width):
+    """같은 간격의 호 토막들. far 는 한가운데 선의 반지름, share 는 토막이 차지하는 몫이다."""
+    middle = size * SMOOTH / 2
+    r, w = far * SMOOTH, width * SMOOTH
+    step = 360 / count
+    for i in range(count):
+        start = i * step + step / 2 - step * share / 2
+        end = start + step * share
+        d.arc((middle - r - w / 2, middle - r - w / 2, middle + r + w / 2, middle + r + w / 2), start, end, color, round(w))
+        for angle in (math.radians(start), math.radians(end)):
+            x, y = middle + r * math.cos(angle), middle + r * math.sin(angle)
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), color)
+
+
+def dash_ring(size=256):
+    """끊긴 고리: 아직 거기 없는 것 (앉아 볼 자리, 떠난 자리, 공이 설 자리)."""
+    im, d = canvas(size)
+    arcs(d, size, 114, 10, 0.5, INK, 24)
+    arcs(d, size, 114, 10, 0.5, WHITE, 13)
+    return done(im, size)
+
+
+def aim_ring(size=256):
+    """상대가 노리는 것 하나를 두르는 네 토막."""
+    im, d = canvas(size)
+    arcs(d, size, 110, 4, 0.52, INK, 34)
+    arcs(d, size, 110, 4, 0.52, WHITE, 18)
+    return done(im, size)
+
+
+def rays(size=256):
+    """방금 열렸다: 둘레로 뻗는 짧은 빛살."""
+    im, d = canvas(size)
+    middle = size * SMOOTH / 2
+    for color, width in ((INK, 20), (WHITE, 11)):
+        w = width * SMOOTH
+        for i in range(12):
+            angle = 2 * math.pi * (i + 0.5) / 12
+            ends = [(middle + far * SMOOTH * math.cos(angle), middle + far * SMOOTH * math.sin(angle)) for far in (94, 114)]
+            d.line(ends, color, w)
+            for x, y in ends:
+                d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), color)
+    return done(im, size)
+
+
+def cross(size=128):
+    """잃었다: 가위표."""
+    im, d = canvas(size)
+    for color, width in ((INK, 44), (WHITE, 24)):
+        w = width * SMOOTH
+        for a, b in (((0.22, 0.22), (0.78, 0.78)), ((0.22, 0.78), (0.78, 0.22))):
+            ends = scaled([a, b], size)
+            d.line(ends, color, w)
+            for x, y in ends:
+                d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), color)
+    return done(im, size)
+
+
+def foreleg(size=256):
+    """오른쪽으로 뻗은 앞다리: 긴 팔, 팔보다 넓은 발, 발가락 넷. 길쭉해서 공으로 세지 않는다. 발끝이 오른쪽 끝이고, 가운데의 팔만 늘어난다."""
+    im, d = canvas(size)
+    line = 9
+    toes = [(0.905, 0.385), (0.945, 0.462), (0.945, 0.538), (0.905, 0.615)]
+    for grow, color in ((line, INK), (0, WHITE)):
+        g = grow / size
+
+        def oval(x, y, rx, ry):
+            box = scaled([(x - rx - g, y - ry - g), (x + rx + g, y + ry + g)], size)
+            d.ellipse(box[0] + box[1], color)
+
+        box = scaled([(0.04 - g, 0.40 - g), (0.80, 0.60 + g)], size)
+        d.rounded_rectangle(box[0] + box[1], 0.08 * size * SMOOTH, color)
+        for x, y in toes:
+            oval(x - 0.035, y, 0.05, 0.045)
+        oval(0.82, 0.5, 0.10, 0.145)
+    for y in (0.425, 0.5, 0.575):
+        d.line(scaled([(0.885, y), (0.955, y)], size), INK, 6 * SMOOTH)
+    return done(im, size)
+
+
 def shape(name, size, draw, border=0):
     """시제품의 도형. ppu 가 크기와 같아서 지름이나 변이 1 이다."""
-    return {"name": name, "group": "Shapes", "pivot": [0.5, 0.5], "ppu": size, "border": [border] * 4, "draw": draw}
+    return {"name": name, "group": "Shapes", "pivot": [0.5, 0.5], "ppu": size, "border": border if isinstance(border, list) else [border] * 4, "draw": draw}
 
 
 SPRITES = [
@@ -168,6 +257,12 @@ SPRITES = [
     shape("SPR_Shape_Arm", 96, lambda: rounded(96, 44, 9), 45),
     shape("SPR_Shape_PawPrint", 128, paw_print),
     shape("SPR_Shape_Star", 96, star),
+    shape("SPR_Shape_RingInk", 256, ring_ink),
+    shape("SPR_Shape_DashRing", 256, dash_ring),
+    shape("SPR_Shape_AimRing", 256, aim_ring),
+    shape("SPR_Shape_Rays", 256, rays),
+    shape("SPR_Shape_Cross", 128, cross),
+    shape("SPR_Shape_Foreleg", 256, foreleg, [32, 0, 88, 0]),
     shape("SPR_Shape_Panel", 96, lambda: rounded(96, 40, 5), 44),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
 ]

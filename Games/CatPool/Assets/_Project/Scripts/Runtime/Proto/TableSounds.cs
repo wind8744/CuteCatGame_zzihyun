@@ -89,6 +89,10 @@ namespace CatGames.CatPool.Proto
                 case PlayMomentKind.Hushed:
                     _player.Play(_tick);
                     break;
+                case PlayMomentKind.Missed:
+                    const float Brush = 0.25f;
+                    _player.Play(_cushion, Brush, 1f / LowPitch);
+                    break;
                 case PlayMomentKind.Tapped:
                     _player.Play(_tap);
                     break;

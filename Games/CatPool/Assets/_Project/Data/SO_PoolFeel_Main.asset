@@ -16,6 +16,7 @@ MonoBehaviour:
   _hush: 0.25
   _tap: 0.5
   _tapTouch: 0.55
+  _missShare: 0.05
   _rivalThink: 0.6
   _rivalAim: 0.6
   _rivalSeat: 0.6
@@ -23,6 +24,7 @@ MonoBehaviour:
   _fast: 3
   _fastRest: 2
   _turnShare: 0.5
+  _fullTurnRadius: 170
   _tapSlop: 8
   _leastTurnRadius: 24
   _touchRadius: 22

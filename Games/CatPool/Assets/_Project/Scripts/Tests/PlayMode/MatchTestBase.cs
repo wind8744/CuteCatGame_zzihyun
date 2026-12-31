@@ -19,6 +19,9 @@ namespace CatGames.CatPool.Tests.PlayMode
     {
         protected const int Thumb = 1;
         private const int FramesPerSecond = 60;
+
+        // 선을 돌리는 손가락이 흰 공에서 떨어진 거리 (pt)
+        private const float ArmPoints = 130f;
         private const double SecondsToSettle = 0.09;
 
         internal PhoneScreen Phone { get; private set; }
@@ -78,11 +81,12 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         /// <summary>흰 공 둘레로 손가락을 돌려 선을 그쪽으로 맞춘다. 눈으로 보며 맞추듯 모자라면 다시 돌린다.</summary>
-        protected IEnumerator AimTo(double x, double y, double withinDegrees = 0.02, int tries = 10)
+        protected IEnumerator AimTo(double x, double y, double withinDegrees = 0.02, int tries = 14)
         {
             // 한 번에 많이 돌리면 손가락이 띠에서 출발하게 된다. 사람처럼 몇 번에 나눠 돌린다.
-            const double Most = 55.0;
-            for (int i = 0; i < tries && Math.Abs(DegreesTo(x, y)) > withinDegrees; i++) yield return TurnBy(Math.Max(-Most, Math.Min(Most, DegreesTo(x, y))));
+            const double MostFinger = 110.0;
+            double most = MostFinger / FingerPerLine(ArmPoints);
+            for (int i = 0; i < tries && Math.Abs(DegreesTo(x, y)) > withinDegrees; i++) yield return TurnBy(Math.Max(-most, Math.Min(most, DegreesTo(x, y))));
         }
 
         /// <summary>지금 선에서 그쪽까지 돌려야 할 각도 (도, 반시계가 양수).</summary>
@@ -93,13 +97,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             return Math.Atan2(cross, dot) * Mathf.Rad2Deg;
         }
 
-        /// <summary>선이 그만큼 돌도록 손가락을 두 배로 돌린다.</summary>
+        /// <summary>흰 공에서 그만큼 (pt) 떨어진 손가락이 선을 1도 돌리려면 돌아야 하는 각도.</summary>
+        protected float FingerPerLine(float arm) => (float)(1.0 / Table.Hand.ShareAt(arm));
+
+        /// <summary>선이 그만큼 돌도록 손가락을 돌린다.</summary>
         protected IEnumerator TurnBy(double degrees, int steps = 8)
         {
-            const float ArmPoints = 130f;
             Vector2 cue = CuePixel();
             float arm = ArmPoints * Layout.PixelsPerPoint;
-            var turn = (float)(degrees * 2.0);
+            var turn = (float)degrees * FingerPerLine(ArmPoints);
 
             // 당구대의 가운데 쪽을 지나는 호를 그린다
             float middle = Mathf.Atan2(Layout.ToPixel(0.5, 0.825).y - cue.y, Layout.ToPixel(0.5, 0.825).x - cue.x) * Mathf.Rad2Deg;

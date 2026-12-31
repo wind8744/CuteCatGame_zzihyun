@@ -13,9 +13,16 @@ namespace CatGames.CatPool.View
 
         /// <summary>앉을 수 있다는 고리와 발자국. 내 고양이의 얼굴을 가리지 않는다.</summary>
         public const int SeatHint = 8;
+
+        /// <summary>떨어뜨릴 공으로 뻗어 기다리는 옅은 앞다리. 고양이의 몸 밑에서 나온다.</summary>
+        public const int WaitingLeg = 9;
         public const int Cat = 10;
         public const int Badge = 12;
         public const int BadgeMark = 13;
+        /// <summary>상대의 눈길과 흰 공을 치는 앞다리. 공보다 뒤라 공을 덮지 않는다.</summary>
+        public const int CueLeg = 14;
+        public const int CueCuff = 15;
+        public const int Look = 18;
         public const int Line = 20;
         public const int Ghost = 21;
         public const int Falling = 24;
@@ -26,10 +33,10 @@ namespace CatGames.CatPool.View
 
         /// <summary>맞은 공이 가는 쪽. 짧을 때도, 앞이 다른 공에 막혔을 때도 보여야 한다.</summary>
         public const int Arrow = 29;
-        public const int CuePaw = 30;
         public const int Arm = 31;
-        public const int Paw = 32;
-        public const int Look = 35;
+
+        /// <summary>흰 공을 잃는다는 가위표.</summary>
+        public const int Loss = 34;
         public const int Spark = 36;
 
         /// <summary>칠판과 띠.</summary>
@@ -38,5 +45,8 @@ namespace CatGames.CatPool.View
         public const int PanelTick = 52;
         public const int PanelMark = 53;
         public const int PanelTop = 54;
+
+        /// <summary>칠판으로 날아가는 점수.</summary>
+        public const int Pip = 56;
     }
 }

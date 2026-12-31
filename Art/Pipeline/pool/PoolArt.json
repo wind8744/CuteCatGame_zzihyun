@@ -13,6 +13,12 @@
     {"name": "SPR_Shape_Arm", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [45, 45, 45, 45], "size": [96, 96]},
     {"name": "SPR_Shape_PawPrint", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
     {"name": "SPR_Shape_Star", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [0, 0, 0, 0], "size": [96, 96]},
+    {"name": "SPR_Shape_RingInk", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},
+    {"name": "SPR_Shape_DashRing", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},
+    {"name": "SPR_Shape_AimRing", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},
+    {"name": "SPR_Shape_Rays", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [0, 0, 0, 0], "size": [256, 256]},
+    {"name": "SPR_Shape_Cross", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 128, "border": [0, 0, 0, 0], "size": [128, 128]},
+    {"name": "SPR_Shape_Foreleg", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 256, "border": [32, 0, 88, 0], "size": [256, 256]},
     {"name": "SPR_Shape_Panel", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [44, 44, 44, 44], "size": [96, 96]},
     {"name": "SPR_Shape_Plate", "group": "Shapes", "pivot": [0.5, 0.5], "ppu": 96, "border": [45, 45, 45, 45], "size": [96, 96]}
   ]

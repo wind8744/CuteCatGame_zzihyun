@@ -28,5 +28,8 @@ namespace CatGames.CatPool.Play
         /// <summary>자리를 정했다 (지금 자리일 수도 있다).</summary>
         Seated = 11,
         Won = 12,
+
+        /// <summary>앞발이 모자라 허공을 저었다. Ball 은 바로 앞에 멎은 공이다.</summary>
+        Missed = 13,
     }
 }

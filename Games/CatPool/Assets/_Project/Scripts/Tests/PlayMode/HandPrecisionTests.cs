@@ -22,7 +22,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator Aim_ByAShakingFinger_IsWithinAThirdOfADegree([Values(90f, 130f, 170f)] float arm)
+        public IEnumerator Aim_ByAShakingFinger_IsWithinAThirdOfADegree([Values(60f, 90f, 130f, 170f)] float arm)
         {
             yield return OpenMatch(0);
             yield return WaitForStage(PlayStage.Aim);
@@ -38,10 +38,61 @@ namespace CatGames.CatPool.Tests.PlayMode
 
             double typical = Math.Sqrt(errors.Average(error => error * error));
             TestContext.WriteLine($"손가락이 흰 공에서 {arm:F0} pt: 각도 오차 제곱평균 {typical:F3}°, 평균 {errors.Average():F3}°, 90 % {errors.OrderBy(e => e).ElementAt(Tries * 9 / 10):F3}°");
-
-            // 흰 공에 바짝 댄 손가락은 원래 거칠다. 기준은 보통 대는 거리부터 지킨다.
-            if (arm >= 130f) Assert.Less(typical, 0.35);
+            Assert.Less(typical, 0.35);
         }
+
+        [UnityTest]
+        public IEnumerator Aim_FingerOnlyComesCloserOrGoesAway_DoesNotTurnTheLine()
+        {
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            double x = Play.AimX;
+            double y = Play.AimY;
+            var way = new Vector2(0.6f, 0.8f);
+            foreach (float from in new[] { 170f, 40f })
+            {
+                float to = 210f - from;
+                yield return Touch(TouchPhase.Began, At(way, from));
+                for (int i = 1; i <= 20; i++)
+                {
+                    yield return Touch(TouchPhase.Moved, At(way, Mathf.Lerp(from, to, i / 20f)));
+                    Assert.Less(Math.Abs(DegreesTo(x, y)), 0.01, "흰 공에서 " + Mathf.Lerp(from, to, i / 20f) + " pt");
+                }
+
+                yield return Touch(TouchPhase.Ended, At(way, to));
+                Assert.Less(Math.Abs(DegreesTo(x, y)), 0.01);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Aim_DragStartsOnTheCueBall_NeverJumps([Values(0f, 5f, 20f)] float off, [Values(6f, 40f)] float step)
+        {
+            // 흰 공 위에서 나와 위로, 그리고 다시 흰 공을 지나 아래로 끈다. step 이 40 이면 한 프레임에 흰 공을 건너뛴다.
+            const float Far = 120f;
+            yield return OpenMatch(0);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return Touch(TouchPhase.Began, At(Vector2.up, 0f) + Vector2.right * (off * Layout.PixelsPerPoint));
+            double most = 0.0;
+            double x = Play.AimX;
+            double y = Play.AimY;
+            foreach (float way in new[] { 1f, -1f })
+            {
+                float start = way > 0f ? 0f : Far;
+                for (float gone = step; gone <= (way > 0f ? Far : 2f * Far); gone += step)
+                {
+                    double beforeX = Play.AimX;
+                    double beforeY = Play.AimY;
+                    yield return Touch(TouchPhase.Moved, At(Vector2.up, start + way * gone) + Vector2.right * (off * Layout.PixelsPerPoint));
+                    most = Math.Max(most, Math.Abs(DegreesTo(beforeX, beforeY)));
+                }
+            }
+
+            yield return Touch(TouchPhase.Ended, At(Vector2.up, -Far) + Vector2.right * (off * Layout.PixelsPerPoint));
+            TestContext.WriteLine($"옆으로 {off} pt, 한 번에 {step} pt: 한 프레임에 가장 많이 돈 것 {most:F2}°, 모두 {Math.Abs(DegreesTo(x, y)):F2}°");
+            Assert.Less(most, 3.0, "선이 튀었다");
+        }
+
+        private Vector2 At(Vector2 way, float points) => CuePixel() + way.normalized * (points * Layout.PixelsPerPoint);
 
         [UnityTest]
         [Timeout(300000)]
@@ -84,18 +135,21 @@ namespace CatGames.CatPool.Tests.PlayMode
         // 선을 그쪽에 놓고, 보이는 차이만큼 손가락을 조금씩 옮기다가 멈춘 뒤 뗀다. 옮기는 동안에도, 멈춘 동안에도 떤다.
         private IEnumerator Settle(double x, double y, float arm)
         {
-            const int Looks = 14;
+            const int Looks = 24;
+            const float MostTurn = 60f;
             Vector2 cue = CuePixel();
             float far = arm * Layout.PixelsPerPoint;
             float angle = 90f - (float)DegreesTo(x, y);
             Vector2 At() => cue + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * far;
+            float perLine = FingerPerLine(arm);
             Shake = Tremble;
             Vector2 start = At();
             yield return Touch(TouchPhase.Began, start + (start - cue).normalized * (14f * Layout.PixelsPerPoint));
             yield return Touch(TouchPhase.Moved, At());
             for (int i = 0; i < Looks; i++)
             {
-                angle += (float)DegreesTo(x, y) * 2f * 0.5f;
+                // 손가락은 한 프레임에 흰 공을 반 바퀴 돌지 못한다
+                angle += Mathf.Clamp((float)DegreesTo(x, y) * perLine * 0.5f, -MostTurn, MostTurn);
                 yield return Touch(TouchPhase.Moved, At());
             }
 
@@ -108,7 +162,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 mean += DegreesTo(x, y) / Glances;
             }
 
-            angle += (float)mean * 2f;
+            angle += (float)mean * perLine;
             yield return Hold(At());
             yield return Touch(TouchPhase.Ended, At());
             Shake = 0f;

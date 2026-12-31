@@ -25,6 +25,7 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer[][] _slots = new SpriteRenderer[PoolMatch.Sides][];
         private readonly int[] _shown = new int[PoolMatch.Sides];
         private readonly float[] _pops = new float[PoolMatch.Sides];
+        private readonly Vector2[] _nextSlots = new Vector2[PoolMatch.Sides];
         private readonly float _faceWidth;
 
         public BoardView(SpritePen pen, PoolShapesAsset shapes, SeatedCat[] cats, CatLooksAsset.Look[] looks, int target)
@@ -42,7 +43,11 @@ namespace CatGames.CatPool.View
             _faceWidth = cats[0].Face.bounds.size.x;
         }
 
-        public void Draw(MatchPlay play, TableLayout layout, float pulse, float seconds)
+        /// <summary>그 편이 다음에 켤 칸의 자리.</summary>
+        public Vector2 NextSlot(int side) => _nextSlots[side];
+
+        /// <param name="pips">날아오고 있는 점수는 닿은 뒤에 켠다.</param>
+        public void Draw(MatchPlay play, PipView pips, TableLayout layout, float pulse, float seconds)
         {
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
             float width = Mathf.Min(Widest, layout.Safe.width / layout.PixelsPerPoint - 2f * Margin);
@@ -61,13 +66,12 @@ namespace CatGames.CatPool.View
                 SpritePen.Put(_lamps[side], face, (Face + 3f + 3f * pulse) * point);
                 SpritePen.Put(_faces[side], face + Vector2.down * (Face * 0.42f * point), Face * 0.92f * point / _faceWidth);
                 SpritePen.Fade(_faces[side], isActive ? 1f : WaitingAlpha);
-                DrawSlots(play, side, face, -outward, width * 0.5f, isActive, point, seconds);
+                DrawSlots(play.ScoreOf(side) - pips.FlyingOf(side), side, face, -outward, width * 0.5f, isActive, point, seconds);
             }
         }
 
-        private void DrawSlots(MatchPlay play, int side, Vector2 face, float inward, float room, bool isActive, float point, float seconds)
+        private void DrawSlots(int score, int side, Vector2 face, float inward, float room, bool isActive, float point, float seconds)
         {
-            int score = play.ScoreOf(side);
             if (score > _shown[side]) _pops[side] = 1f;
             _shown[side] = score;
             _pops[side] = Mathf.Max(0f, _pops[side] - seconds / PopSeconds);
@@ -80,6 +84,7 @@ namespace CatGames.CatPool.View
             for (int i = 0; i < slots.Length; i++)
             {
                 bool isWon = i < score;
+                if (i == Mathf.Clamp(score, 0, slots.Length - 1)) _nextSlots[side] = face + Vector2.right * (inward * (Face * 0.5f + First + step * i) * point);
                 float pop = i == score - 1 ? _pops[side] : 0f;
                 SpritePen.Show(slots[i], true);
                 SpritePen.Put(slots[i], face + Vector2.right * (inward * (Face * 0.5f + First + step * i) * point), Mathf.Min(SlotSize, step) * (1f + pop) * point);

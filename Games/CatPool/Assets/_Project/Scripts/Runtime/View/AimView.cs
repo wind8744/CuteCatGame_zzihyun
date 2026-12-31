@@ -5,19 +5,23 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 겨눔선, 흰 공 뒤에 선 앞발, 상대의 눈길. 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
-    /// 눈길은 다음에 칠 공과 넣을 구멍을 가리키는 떠 있는 세모다.
+    /// 겨눔선과 흰 공 뒤에 선 앞다리. 선은 ShotPreview 가 준 점만 잇는다: 흰 공의 길, 유령 공, 갈라지는 두 짧은 선.
+    /// 짧은 선이 앉은 고양이에 닿으면 화살촉 대신 그 편의 색으로 가로막는 빗장이, 흰 공이 구멍으로 곧장 가면 가위표가 선다.
     /// </summary>
     internal sealed class AimView
     {
         private const float CueWidth = 0.009f;
         private const float ObjectWidth = 0.016f;
         private const float ArrowSize = 0.045f;
-        private const float CuePawGap = 0.075f;
+        private const float CuePawGap = 0.05f;
         private const float CuePawPull = 0.11f;
-        private const float CuePawSize = 0.095f;
-        private const float LookSize = 0.075f;
-        private const float LookGap = 0.085f;
+        private const float LegLength = 0.17f;
+        private const float LegUnit = 0.24f;
+        private const float CuffWidth = 0.03f;
+        private const float CuffLength = 0.06f;
+        private const float BarWidth = 0.024f;
+        private const float BarLength = 0.1f;
+        private const float LossSize = 0.075f;
 
         private readonly MatchSetup _setup;
         private readonly SpriteRenderer _cueLine;
@@ -25,9 +29,10 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _objectLine;
         private readonly SpriteRenderer _objectArrow;
         private readonly SpriteRenderer _ghost;
-        private readonly SpriteRenderer _cuePaw;
-        private readonly SpriteRenderer _lookBall;
-        private readonly SpriteRenderer _lookHole;
+        private readonly SpriteRenderer _leg;
+        private readonly SpriteRenderer _cuff;
+        private readonly SpriteRenderer _bar;
+        private readonly SpriteRenderer _loss;
         private readonly Color _myPaw;
         private readonly Color _rivalPaw;
 
@@ -41,30 +46,35 @@ namespace CatGames.CatPool.View
             _objectLine = pen.Add("ObjectLine", shapes.Square, ViewOrder.Line, PoolPalette.Line);
             _objectArrow = pen.Add("ObjectArrow", shapes.Chevron, ViewOrder.Arrow, PoolPalette.Line);
             _ghost = pen.Add("Ghost", shapes.Ring, ViewOrder.Ghost, PoolPalette.Line);
-            _cuePaw = pen.Add("CuePaw", shapes.Paw, ViewOrder.CuePaw, myPaw);
-            _lookBall = pen.Add("LookBall", shapes.MarkOf(MatchPlay.Rival), ViewOrder.Look, PoolPalette.Of(MatchPlay.Rival));
-            _lookHole = pen.Add("LookHole", shapes.MarkOf(MatchPlay.Rival), ViewOrder.Look, PoolPalette.Of(MatchPlay.Rival));
+            _leg = pen.AddPanel("CueLeg", shapes.Foreleg, ViewOrder.CueLeg, myPaw);
+            _cuff = pen.AddPanel("CueCuff", shapes.Arm, ViewOrder.CueCuff, PoolPalette.Of(MatchPlay.Me));
+            _bar = pen.AddPanel("Bar", shapes.Arm, ViewOrder.Arrow, Color.white);
+            _loss = pen.Add("AimLoss", shapes.Cross, ViewOrder.Loss, PoolPalette.Loss);
         }
 
         /// <param name="power">지금 당긴 세기 0–1.</param>
         /// <param name="isPulling">띠를 당기고 있다.</param>
-        public void Draw(MatchPlay play, float power, bool isPulling, float pulse)
+        public void Draw(MatchPlay play, float power, bool isPulling)
         {
             DrawLine(play);
             bool isRival = play.Stage == PlayStage.RivalAim;
-            SpritePen.Show(_cuePaw, isRival || (play.Stage == PlayStage.Aim && isPulling));
-            if (_cuePaw.gameObject.activeSelf)
-            {
-                const float RivalPull = 0.5f;
-                BallSet balls = play.Match.Balls;
-                var cue = new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue));
-                var toward = new Vector2((float)play.AimX, (float)play.AimY);
-                SpritePen.Put(_cuePaw, cue - toward * (CuePawGap + CuePawPull * (isRival ? RivalPull : power)), CuePawSize);
-                SpritePen.Turn(_cuePaw, toward);
-                _cuePaw.color = isRival ? _rivalPaw : _myPaw;
-            }
+            bool isShown = isRival || (play.Stage == PlayStage.Aim && isPulling);
+            SpritePen.Show(_leg, isShown);
+            SpritePen.Show(_cuff, isShown);
+            if (!isShown) return;
 
-            DrawLook(play, pulse);
+            const float RivalPull = 0.5f;
+            BallSet balls = play.Match.Balls;
+            var cue = new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue));
+            var toward = new Vector2((float)play.AimX, (float)play.AimY);
+            Vector2 tip = cue - toward * (CuePawGap + CuePawPull * (isRival ? RivalPull : power));
+            SpritePen.PutLeg(_leg, tip, toward, LegLength, LegUnit);
+            _leg.color = isRival ? _rivalPaw : _myPaw;
+
+            // 다리 끝의 띠가 누구의 앞발인지 말한다
+            SpritePen.Resize(_cuff, tip - toward * (LegLength - CuffWidth * 0.5f), new Vector2(CuffWidth, CuffLength), CuffWidth);
+            SpritePen.Turn(_cuff, toward);
+            _cuff.color = PoolPalette.Of(isRival ? MatchPlay.Rival : MatchPlay.Me);
         }
 
         private void DrawLine(MatchPlay play)
@@ -76,7 +86,10 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_cueAfter, isShown && preview.Hit != ShotEventKind.Pocketed);
             SpritePen.Show(_ghost, isShown);
             SpritePen.Show(_objectLine, isBall);
-            SpritePen.Show(_objectArrow, isBall);
+            SpritePen.Show(_loss, isShown && preview.Hit == ShotEventKind.Pocketed);
+            bool isBarred = isShown && TryBar(play, preview);
+            SpritePen.Show(_bar, isBarred);
+            SpritePen.Show(_objectArrow, isBall && !isBarred);
             if (!isShown) return;
 
             Color color = play.Stage == PlayStage.Aim ? PoolPalette.Line : PoolPalette.Of(MatchPlay.Rival);
@@ -90,6 +103,7 @@ namespace CatGames.CatPool.View
             SpritePen.Tint(_cueLine, color, 1f);
             SpritePen.Tint(_cueAfter, color, AfterAlpha);
             SpritePen.Tint(_ghost, color, 1f);
+            if (preview.Hit == ShotEventKind.Pocketed) SpritePen.Put(_loss, ghost, LossSize);
             if (!isBall) return;
             var from = new Vector2((float)balls.X(preview.HitIndex), (float)balls.Y(preview.HitIndex));
             var to = new Vector2((float)preview.ObjectEndX, (float)preview.ObjectEndY);
@@ -98,31 +112,34 @@ namespace CatGames.CatPool.View
             // 공의 앞머리가 가는 길을 그린다. 한가운데에서 그리면 얇게 맞을 때의 짧은 선이 공에 가려 안 보인다.
             Vector2 front = way.normalized * (float)_setup.Tuning.BallRadius;
             SpritePen.Stretch(_objectLine, from + front, to + front, ObjectWidth);
+            SpritePen.Tint(_objectLine, color, 1f);
             SpritePen.Put(_objectArrow, to + front, ArrowSize);
             SpritePen.Turn(_objectArrow, way);
-            SpritePen.Tint(_objectLine, color, 1f);
             SpritePen.Tint(_objectArrow, color, 1f);
         }
 
-        // 세모의 끝이 가리키는 데가 눈길이다: 공은 위에서, 구멍은 당구대 안쪽에서 가리킨다
-        private void DrawLook(MatchPlay play, float pulse)
+        // 흰 공이, 또는 맞은 공의 짧은 선이 앉은 고양이의 배에 닿으면 닿은 데에 빗장을 놓는다
+        private bool TryBar(MatchPlay play, ShotPreview preview)
         {
-            const float Upright = 90f;
-            bool isKnown = play.TryGetLook(out int ball, out int pocket);
-            SpritePen.Show(_lookBall, isKnown && ball != BallSet.None);
-            SpritePen.Show(_lookHole, isKnown && pocket != BallSet.None);
-            if (!isKnown || ball == BallSet.None) return;
-            float gap = LookGap + 0.012f * pulse;
-            BallSet balls = play.Match.Balls;
-            var place = new Vector2((float)balls.X(ball), (float)balls.Y(ball));
-            SpritePen.Put(_lookBall, place + Vector2.up * gap, LookSize);
-            SpritePen.Turn(_lookBall, Vector2.down, -Upright);
-            if (pocket == BallSet.None) return;
-            ref readonly Pocket hole = ref _setup.Table.PocketAt(pocket);
-            var at = new Vector2((float)hole.X, (float)hole.Y);
-            Vector2 inward = (place - at).normalized;
-            SpritePen.Put(_lookHole, at + inward * (gap + 0.03f), LookSize);
-            SpritePen.Turn(_lookHole, -inward, -Upright);
+            const float Touching = 1e-3f;
+            if (preview.Hit != ShotEventKind.Cat && preview.Hit != ShotEventKind.Ball) return false;
+            Vector2 ball = preview.Hit == ShotEventKind.Cat
+                ? new Vector2((float)preview.GhostX, (float)preview.GhostY)
+                : new Vector2((float)preview.ObjectEndX, (float)preview.ObjectEndY);
+            var belly = (float)_setup.Tuning.CatRadius;
+            for (int side = 0; side < PoolMatch.Sides; side++)
+            {
+                ref readonly Pocket hole = ref _setup.Table.PocketAt(play.Match.SeatOf(side));
+                var middle = new Vector2((float)hole.X, (float)hole.Y);
+                Vector2 away = ball - middle;
+                if (away.magnitude > belly + (float)_setup.Tuning.BallRadius + Touching) continue;
+                SpritePen.Resize(_bar, middle + away.normalized * (belly + BarWidth * 0.5f), new Vector2(BarWidth, BarLength), BarWidth);
+                SpritePen.Turn(_bar, away);
+                _bar.color = PoolPalette.Of(side);
+                return true;
+            }
+
+            return false;
         }
     }
 }

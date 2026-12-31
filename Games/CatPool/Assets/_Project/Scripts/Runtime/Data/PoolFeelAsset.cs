@@ -16,6 +16,8 @@ namespace CatGames.CatPool.Data
         [Tooltip("The paw touches the ball at this share of the tap.")]
         [Range(0f, 1f)]
         [SerializeField] private float _tapTouch = 0.55f;
+        [Tooltip("A ball that stopped this share of the reach too far is pawed at in vain.")]
+        [SerializeField] private float _missShare = 0.05f;
         [SerializeField] private float _rivalThink = 0.6f;
         [SerializeField] private float _rivalAim = 0.6f;
         [SerializeField] private float _rivalSeat = 0.6f;
@@ -30,6 +32,8 @@ namespace CatGames.CatPool.Data
         [Header("Aiming")]
         [Tooltip("The line turns by this share of the finger's turn around the cue ball.")]
         [SerializeField] private float _turnShare = 0.5f;
+        [Tooltip("...and by less the closer the finger is, below this distance from the cue ball (pt). A shaking finger then shakes the line no more.")]
+        [SerializeField] private float _fullTurnRadius = 170f;
         [Tooltip("A press that moves less than this is a tap (pt).")]
         [SerializeField] private float _tapSlop = 8f;
         [Tooltip("Closer to the cue ball than this the finger's angle means nothing (pt).")]
@@ -52,6 +56,7 @@ namespace CatGames.CatPool.Data
         public float Hush => _hush;
         public float Tap => _tap;
         public float TapTouch => _tapTouch;
+        public float MissShare => _missShare;
         public float RivalThink => _rivalThink;
         public float RivalAim => _rivalAim;
         public float RivalSeat => _rivalSeat;
@@ -59,6 +64,7 @@ namespace CatGames.CatPool.Data
         public float Fast => _fast;
         public float FastRest => _fastRest;
         public float TurnShare => _turnShare;
+        public float FullTurnRadius => _fullTurnRadius;
         public float TapSlop => _tapSlop;
         public float LeastTurnRadius => _leastTurnRadius;
         public float TouchRadius => _touchRadius;

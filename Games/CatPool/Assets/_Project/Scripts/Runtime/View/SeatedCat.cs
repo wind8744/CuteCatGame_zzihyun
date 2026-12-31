@@ -15,8 +15,9 @@ namespace CatGames.CatPool.View
         private const float BadgeSize = 0.062f;
         private const float LipHeight = 0.032f;
         private const float LipShare = 0.98f;
-        private const float ArmWidth = 0.05f;
-        private const float PawSize = 0.075f;
+        private const float LegUnit = 0.26f;
+        private const float WaitingAlpha = 0.6f;
+        private const float GhostLip = 0.35f;
         private const float BobHeight = 0.008f;
         private const float BobsPerSecond = 1.1f;
 
@@ -24,8 +25,8 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer _body;
         private readonly SpriteRenderer _lip;
         private readonly SpriteRenderer _badge;
-        private readonly SpriteRenderer _arm;
-        private readonly SpriteRenderer _paw;
+        private readonly SpriteRenderer _leg;
+        private readonly SpriteRenderer _waitingLeg;
         private readonly Sprite _calm;
         private readonly Sprite _glad;
         private readonly float _scale;
@@ -48,9 +49,11 @@ namespace CatGames.CatPool.View
             _body.flipX = look.IsFlipped;
             _lip = pen.AddPanel("Lip" + side, shapes.Arm, ViewOrder.Badge, PoolPalette.Of(side));
             _badge = pen.Add("Badge" + side, shapes.MarkOf(side), ViewOrder.BadgeMark, PoolPalette.Of(side));
-            _arm = pen.AddPanel("Arm" + side, shapes.Arm, ViewOrder.Arm, look.Paw);
-            _paw = pen.Add("Paw" + side, shapes.Paw, ViewOrder.Paw, look.Paw);
+            _leg = pen.AddPanel("Leg" + side, shapes.Foreleg, ViewOrder.Arm, look.Paw);
+            _waitingLeg = pen.AddPanel("WaitingLeg" + side, shapes.Foreleg, ViewOrder.WaitingLeg, look.Paw);
+            SpritePen.Fade(_waitingLeg, WaitingAlpha);
             HidePaw();
+            HideWaiting();
         }
 
         public Sprite Face => _calm;
@@ -70,7 +73,7 @@ namespace CatGames.CatPool.View
 
         /// <param name="seat">앉은 구멍.</param>
         /// <param name="isBusy">제 차례라 들썩인다.</param>
-        /// <param name="alpha">자리를 고르며 미리 앉혀 본 것이면 옅다.</param>
+        /// <param name="alpha">자리를 고르며 미리 앉혀 본 것이면 옅고, 앞 테와 편의 표시도 함께 옅다.</param>
         public void Draw(int seat, bool isBusy, float alpha, float seconds, float hopSeconds)
         {
             _clock += seconds;
@@ -89,28 +92,46 @@ namespace CatGames.CatPool.View
             // 윗몸만 나온 그림의 잘린 데를 구멍의 앞 테로 덮는다
             SpritePen.Resize(_lip, foot, new Vector2(SeatSpot.CatWidth * LipShare, LipHeight), LipHeight);
             SpritePen.Put(_badge, SeatSpot.Badge(_table, _shownSeat, _height), BadgeSize * up);
+            SpritePen.Fade(_lip, alpha < 1f ? GhostLip : 1f);
+            SpritePen.Show(_badge, alpha >= 1f);
         }
 
-        /// <summary>앞발을 뻗는다. out 이 1 이면 발끝이 target 에 닿는다.</summary>
+        /// <summary>앞발을 뻗는다. outward 가 1 이면 발끝이 target 에 닿는다.</summary>
         public void Reach(Vector2 target, float outward)
         {
-            ref readonly Pocket hole = ref _table.PocketAt(_shownSeat);
-            var from = new Vector2((float)hole.X, (float)hole.Y);
-            Vector2 tip = Vector2.Lerp(from, target, outward);
-            float length = (tip - from).magnitude;
-            SpritePen.Show(_arm, true);
-            SpritePen.Show(_paw, true);
-            const float Unit = 0.05f;
-            SpritePen.Resize(_arm, (from + tip) * 0.5f, new Vector2(length + ArmWidth, ArmWidth), Unit);
-            SpritePen.Turn(_arm, target - from);
-            SpritePen.Put(_paw, tip, PawSize);
-            SpritePen.Turn(_paw, target - from);
+            Vector2 from = Hole();
+            SpritePen.Show(_leg, true);
+            Stretch(_leg, from, Vector2.Lerp(from, target, outward), target - from);
+        }
+
+        /// <summary>떨어뜨릴 공으로 옅은 앞발을 뻗어 둔다: 그 공이 이 고양이의 것이라는 뜻이다.</summary>
+        public void Wait(Vector2 target)
+        {
+            Vector2 from = Hole();
+            SpritePen.Show(_waitingLeg, true);
+            Stretch(_waitingLeg, from, target, target - from);
         }
 
         public void HidePaw()
         {
-            SpritePen.Show(_arm, false);
-            SpritePen.Show(_paw, false);
+            SpritePen.Show(_leg, false);
+        }
+
+        public void HideWaiting()
+        {
+            SpritePen.Show(_waitingLeg, false);
+        }
+
+        private Vector2 Hole()
+        {
+            ref readonly Pocket hole = ref _table.PocketAt(_shownSeat);
+            return new Vector2((float)hole.X, (float)hole.Y);
+        }
+
+        private static void Stretch(SpriteRenderer leg, Vector2 from, Vector2 tip, Vector2 toward)
+        {
+            const float Behind = 0.03f;
+            SpritePen.PutLeg(leg, tip, toward, (tip - from).magnitude + Behind, LegUnit);
         }
 
         /// <summary>코드로 자른 그림은 씬과 함께 사라지지 않는다.</summary>

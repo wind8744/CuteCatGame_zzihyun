@@ -20,6 +20,12 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite _star;
         [SerializeField] private Sprite _panel;
         [SerializeField] private Sprite _plate;
+        [SerializeField] private Sprite _ringInk;
+        [SerializeField] private Sprite _dashRing;
+        [SerializeField] private Sprite _aimRing;
+        [SerializeField] private Sprite _rays;
+        [SerializeField] private Sprite _cross;
+        [SerializeField] private Sprite _foreleg;
 
         public Material Material => _material;
         public Sprite Square => _square;
@@ -45,5 +51,23 @@ namespace CatGames.CatPool.View
         /// <summary>늘이는 둥근 네모. 앞의 것은 먹선이 있고 뒤의 것은 없다.</summary>
         public Sprite Panel => _panel;
         public Sprite Plate => _plate;
+
+        /// <summary>먹선이 있는 고리: 앞발이 떨어뜨릴 공.</summary>
+        public Sprite RingInk => _ringInk;
+
+        /// <summary>끊긴 고리: 아직 거기 없는 것 (앉아 볼 자리, 떠난 자리, 공이 설 자리).</summary>
+        public Sprite DashRing => _dashRing;
+
+        /// <summary>네 토막의 고리: 상대가 노리는 공과 구멍.</summary>
+        public Sprite AimRing => _aimRing;
+
+        /// <summary>빛살: 방금 열린 구멍.</summary>
+        public Sprite Rays => _rays;
+
+        /// <summary>가위표: 흰 공을 잃는다.</summary>
+        public Sprite Cross => _cross;
+
+        /// <summary>오른쪽으로 뻗은 앞다리. 발끝이 오른쪽 끝이다.</summary>
+        public Sprite Foreleg => _foreleg;
     }
 }

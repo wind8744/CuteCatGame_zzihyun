@@ -70,6 +70,9 @@ namespace CatGames.CatPool.Play
         /// <summary>앞발이 떨어뜨리는 공.</summary>
         public int TapBall { get; private set; }
 
+        /// <summary>앞발이 TapBall 에 닿지 않아 허공을 젓고 거두는 것인가 (허브 §13 의 "안 닿음").</summary>
+        public bool IsTapInVain { get; private set; }
+
         /// <summary>앞발을 뻗기 시작해서 다 거둘 때까지 0–1.</summary>
         public double TapProgress => Math.Min(1.0, StageTime / _feel.Tap);
 
@@ -313,10 +316,14 @@ namespace CatGames.CatPool.Play
             while (_tapIndex < PoolMatch.Sides)
             {
                 bool isShooter = _tapIndex++ == 0;
+                int side = isShooter ? outcome.Shooter : 1 - outcome.Shooter;
                 int ball = isShooter ? outcome.OwnPawBall : outcome.RivalPawBall;
+                bool isInVain = ball == BallSet.None;
+                if (isInVain) ball = FindBarelyOut(side);
                 if (ball == BallSet.None) continue;
-                TapSide = isShooter ? outcome.Shooter : 1 - outcome.Shooter;
+                TapSide = side;
                 TapBall = ball;
+                IsTapInVain = isInVain;
                 _hasTouched = false;
                 Enter(PlayStage.Tap);
                 return;
@@ -325,9 +332,36 @@ namespace CatGames.CatPool.Play
             FinishShot();
         }
 
+        // 이번 샷에 굴러와 앞발 끝에 가까스로 모자라게 멎은 공. 판이 끝났으면 찾지 않는다. 가만히 있던 공을 샷마다 다시 젓지 않는다.
+        private int FindBarelyOut(int side)
+        {
+            if (Match.Phase == MatchPhase.Over) return BallSet.None;
+            ref readonly Pocket hole = ref Setup.Table.PocketAt(Match.SeatOf(side));
+            double least = Setup.ReachOf(side) * (1.0 + _feel.MissShare);
+            int nearest = BallSet.None;
+            for (int ball = 0; ball < Setup.BallCount; ball++)
+            {
+                if (_isTapped[ball] || !Record.IsRolling(ball, Record.Duration)) continue;
+                Record.PositionAt(ball, Record.Duration, out double x, out double y);
+                Record.PositionAt(ball, 0.0, out double fromX, out double fromY);
+                double distance = Math.Sqrt((x - hole.X) * (x - hole.X) + (y - hole.Y) * (y - hole.Y));
+                if (distance >= least || (x == fromX && y == fromY)) continue;
+                least = distance;
+                nearest = ball;
+            }
+
+            return nearest;
+        }
+
         private void Touch()
         {
             _hasTouched = true;
+            if (IsTapInVain)
+            {
+                Tell(new PlayMoment(PlayMomentKind.Missed, TapSide, TapBall, Match.SeatOf(TapSide)));
+                return;
+            }
+
             _isTapped[TapBall] = true;
             if (TapBall != BallSet.Cue) _scores[TapSide]++;
             Record.PositionAt(TapBall, Record.Duration, out double x, out double y);

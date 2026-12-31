@@ -31,7 +31,13 @@ namespace CatGames.CatPool.Editor
                 ("_pawPrint", PoolArtBuilder.Shape("PawPrint")),
                 ("_star", PoolArtBuilder.Shape("Star")),
                 ("_panel", PoolArtBuilder.Shape("Panel")),
-                ("_plate", PoolArtBuilder.Shape("Plate")));
+                ("_plate", PoolArtBuilder.Shape("Plate")),
+                ("_ringInk", PoolArtBuilder.Shape("RingInk")),
+                ("_dashRing", PoolArtBuilder.Shape("DashRing")),
+                ("_aimRing", PoolArtBuilder.Shape("AimRing")),
+                ("_rays", PoolArtBuilder.Shape("Rays")),
+                ("_cross", PoolArtBuilder.Shape("Cross")),
+                ("_foreleg", PoolArtBuilder.Shape("Foreleg")));
 
             var looks = new SerializedObject(PoolDataBuilder.LoadOrCreate<CatLooksAsset>(PoolPaths.CatLooks));
             SerializedProperty list = SceneFields.Find(looks, "_looks");

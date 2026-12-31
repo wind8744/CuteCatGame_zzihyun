@@ -4,7 +4,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 앞발이 닿는 호 하나: 천 위만 덮는 옅은 부채꼴과 그 테. 공의 중심이 테 안에 들면 닿는다. 메시는 자리가 바뀔 때만 다시 놓고 할당하지 않는다.
+    /// 앞발이 닿는 호 하나: 천 위만 덮는 옅은 부채꼴과 그 테. 공이 테에 닿으면 앞발이 닿는다 (부르는 쪽이 공의 반지름을 뺀 거리를 준다). 메시는 자리가 바뀔 때만 다시 놓고 할당하지 않는다.
     /// </summary>
     internal sealed class PawArc
     {
