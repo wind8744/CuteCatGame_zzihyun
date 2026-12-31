@@ -39,7 +39,8 @@ namespace CatGames.CatPool.Editor
             foreach (string name in rivals) Link(name, data.Rival(name));
             string[] problems = data.NamesOf(PoolDataKind.OneShots);
             foreach (string name in problems) Link(name, data.OneShot(name));
-            WriteNight(rivals, problems, data.HardHandScale);
+            WriteNight(rivals, Array.FindAll(problems, name => data.OneShot(name).IsLesson), data.HardHandScale);
+            WriteShelf(problems, data.DayLines, data.NamesOf(PoolDataKind.Tables));
             AssetDatabase.SaveAssets();
         }
 
@@ -52,10 +53,13 @@ namespace CatGames.CatPool.Editor
             foreach (string name in data.NamesOf(PoolDataKind.Rivals)) data.Setup(data.Rival(name));
             foreach (string name in data.NamesOf(PoolDataKind.OneShots))
             {
-                OneShot problem = data.OneShot(name);
-                if (NumberOf(name) != problem.Number) throw new InvalidDataException("한 수의 이름과 번호가 다르다: " + name);
+                if (NumberOf(name) != data.OneShot(name).Number) throw new InvalidDataException("한 수의 이름과 번호가 다르다: " + name);
+            }
+
+            foreach (OneShot problem in data.AllOneShots())
+            {
                 var match = new PoolMatch(problem.ToSetup(data.Tuning, data.Table(problem.Table)));
-                if (!match.TryRestore(problem.Lay(problem.Seat, problem.AsksSeat))) throw new InvalidDataException("놓을 수 없는 한 수다: " + name);
+                if (!match.TryRestore(problem.Lay(problem.Seat, problem.AsksSeat))) throw new InvalidDataException("놓을 수 없는 한 수다: " + problem.Number);
             }
         }
 
@@ -85,7 +89,9 @@ namespace CatGames.CatPool.Editor
             foreach (string name in names)
             {
                 var serialized = new SerializedObject(LoadOrCreate<T>(pathOf(name)));
-                SceneFields.Find(serialized, TextField).stringValue = data.TextOf(kind, name);
+
+                // 한 수의 주석에는 고른 까닭과 후보의 번호가 있다. 게임에는 배치와 답만 싣는다.
+                SceneFields.Find(serialized, TextField).stringValue = kind == PoolDataKind.OneShots ? string.Join("\n", DataLines.Read(data.TextOf(kind, name))) : data.TextOf(kind, name);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
         }
@@ -125,6 +131,28 @@ namespace CatGames.CatPool.Editor
             SceneFields.FillArray(night, "_lessons", Array.ConvertAll(problems, name => (UnityEngine.Object)Load<OneShotAsset>(PoolPaths.OneShotAsset(name))));
             var serialized = new SerializedObject(night);
             SceneFields.Find(serialized, "_hardHandScale").doubleValue = hardHandScale;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void WriteShelf(string[] problems, string[] days, string[] tables)
+        {
+            if (problems.Length != OneShot.BookCount || days.Length != OneShotDays.Count) throw new InvalidDataException($"한 수는 {OneShot.BookCount} 과 {OneShotDays.Count} 이다: {problems.Length}, {days.Length}");
+            var shelf = LoadOrCreate<OneShotShelfAsset>(PoolPaths.OneShotShelf);
+            SceneFields.FillArray(shelf, "_problems", Array.ConvertAll(problems, name => (UnityEngine.Object)Load<OneShotAsset>(PoolPaths.OneShotAsset(name))));
+            SceneFields.FillArray(shelf, "_tables", Array.ConvertAll(tables, name => (UnityEngine.Object)Load<PoolTableAsset>(PoolPaths.TableAsset(name))));
+            FillTexts(shelf, "_tableNames", tables);
+            FillTexts(shelf, "_days", days);
+        }
+
+        // 비운 뒤에 채운다 (SceneFields.FillArray 와 같은 까닭)
+        private static void FillTexts(UnityEngine.Object target, string field, string[] texts)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty array = SceneFields.Find(serialized, field);
+            array.ClearArray();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            array.arraySize = texts.Length;
+            for (int i = 0; i < texts.Length; i++) array.GetArrayElementAtIndex(i).stringValue = texts[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

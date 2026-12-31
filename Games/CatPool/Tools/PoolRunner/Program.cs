@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using CatGames.CatPool.Editor;
+using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.PoolRunner
 {
@@ -65,7 +66,21 @@ namespace CatGames.CatPool.PoolRunner
                     TimeTable.Print(data);
                     return 0;
                 case "oneshots":
-                    OneShotTable.Print(data);
+                    return OneShotTable.Print(data, args.Length > 2 && args[2] == "stamp" ? Path.Combine(args[1], "OneShotStamps.txt") : null) ? 0 : 1;
+                case "keep":
+                    OneShotCandidate.Keep(args[2], int.Parse(args[3]), int.Parse(args[4]), args[5], Path.Combine(args[1], PoolDataKind.OneShots));
+                    return 0;
+                case "book":
+                    OneShotSheet.OfBook(new OneShotBed(data), data.AllOneShots(), int.Parse(args[2]), int.Parse(args[3]), args[4]);
+                    return 0;
+                case "year":
+                    OneShotYear.Pick(data, args[2], ulong.Parse(args[3]), Path.Combine(args[1], "OneShotDays.txt"));
+                    return 0;
+                case "bake":
+                    OneShotBaker.Bake(data, Enum.Parse<OneShotKind>(args[2]), args[3], int.Parse(args[4]), ulong.Parse(args[5]), args[6]);
+                    return 0;
+                case "sheet":
+                    OneShotSheet.OfCandidates(new OneShotBed(data), OneShotCandidate.Read(args[2]), int.Parse(args[3]), int.Parse(args[4]), args[5]);
                     return 0;
                 case "hard":
                     tables.Hard(Number(args, 2, PlanGames), args.Length > 3 ? double.Parse(args[3]) : data.HardHandScale);

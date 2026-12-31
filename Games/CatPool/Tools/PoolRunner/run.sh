@@ -7,7 +7,13 @@
 #   run.sh nights [판 수]         열 판의 승률 (허브 §8.2)
 #   run.sh hard [판 수] [배율]    진심인 열 판의 승률 (허브 §8.3). 배율을 안 주면 Hard.txt 의 것, 기본 600
 #   run.sh evening [판 수]        첫 엔딩까지의 시간 (허브 §10.3). 상대마다, 기본 600
-#   run.sh oneshots               놓아 둔 한 수가 정말 풀리나, 답을 치면 무슨 일이 일어나나 (허브 §9)
+#   run.sh oneshots [stamp]       한 수 서른여섯과 오늘의 한 수 364 를 기준마다 다시 잰다 (허브 §9). stamp 를 주면 도장(Editor/Data/OneShotStamps.txt)도 쓴다
+#   run.sh bake <묶음> <book|first|days> <수> <씨앗> <파일>  합격한 배치가 그만큼 모일 때까지 굽는다. 묶음은 OneShotKind 의 이름이다.
+#                                 book 은 서른여섯의 후보, first 는 그 첫 문제(수업)의 후보, days 는 오늘의 한 수의 후보. 씨앗이 같으면 결과가 같다
+#   run.sh sheet <파일> <몇째부터> <몇 개> <그림.svg>  후보의 배치와 답의 길을 한 장으로 그린다. png 로는 sips -s format png 가 바꾼다
+#   run.sh keep <파일> <후보의 번호> <문제의 번호> <한마디>  고른 후보를 서른여섯의 그 번호로 적는다 (Editor/Data/OneShots)
+#   run.sh book <몇째부터> <몇 개> <그림.svg>  고른 문제를 그린다. 0부터 35 가 서른여섯이고 그 뒤가 오늘의 한 수다
+#   run.sh year <폴더> <씨앗>     폴더의 days_<묶음>.txt 일곱에서 오늘의 한 수 364 를 골라 Editor/Data/OneShotDays.txt 를 쓴다
 #   run.sh openings               그림마다 가장 좋은 첫 샷 (허브 §7)
 #   run.sh first                  그림마다 첫 샷에 보이는 길과 그것이 되는 비율 (허브 §7)
 #   run.sh lip [판 수]            구멍 턱: 걸쳐 보이다 난간에 튕겨 나온 공, 모서리와 옆 (M1 §7.9). 상대마다, 기본 600
@@ -27,7 +33,7 @@ GAME="$(cd "$HERE/../.." && pwd)"
 SCRIPTS="$GAME/Assets/_Project/Scripts"
 OUT="${OUT:-$GAME/Builds/PoolRunner}"
 DATA="${DATA:-$SCRIPTS/Editor/Data}"
-WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, openings, first, lip, foretold, compare, catch, again, play, time, print, stamp 가운데 하나}"
+WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, bake, sheet, keep, book, year, openings, first, lip, foretold, compare, catch, again, play, time, print, stamp 가운데 하나}"
 shift
 
 # 화면을 쓰는 사람과 다른 일을 위해 코어 둘을 남긴다

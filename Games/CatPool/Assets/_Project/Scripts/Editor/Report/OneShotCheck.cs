@@ -38,17 +38,17 @@ namespace CatGames.CatPool.Editor
         }
 
         /// <summary>답을 아는 손이 떨며 칠 때 되는 %.</summary>
-        public double HandRate()
+        public double HandRate(int draws = Draws)
         {
             var random = new PoolRandom((ulong)_problem.Number);
             Shot answer = _problem.ToAnswer(_tuning);
             int solved = 0;
-            for (int i = 0; i < Draws; i++)
+            for (int i = 0; i < draws; i++)
             {
                 if (Solves(_problem.AnswerSeat, answer.Trembled(random.NextGauss() * NearDegrees * ToRadians, random.NextGauss() * NearPower, _tuning))) solved++;
             }
 
-            return 100.0 * solved / Draws;
+            return 100.0 * solved / draws;
         }
 
         /// <summary>자리, 각도, 세기를 아무렇게나 골라 되는 %.</summary>

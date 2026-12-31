@@ -9,6 +9,10 @@ namespace CatGames.CatPool.Sim
     /// </summary>
     public sealed class OneShot
     {
+        /// <summary>묶음 여섯에 여섯 문제씩.</summary>
+        public const int BookCount = 36;
+        public const int PerKind = 6;
+
         private const int Me = 0;
         private const int Rival = 1;
 
@@ -34,10 +38,16 @@ namespace CatGames.CatPool.Sim
             AnswerPower = answerPower;
         }
 
-        /// <summary>문제의 번호 (1–36). 저장에 적히는 수다.</summary>
+        /// <summary>문제의 번호 (1–36). 저장에 적히는 수다. 오늘의 한 수는 날로 적으므로 저장이 받지 않는 수 (OneShotDays.NumberOf) 다.</summary>
         public int Number { get; }
 
-        /// <summary>이 문제가 수업으로 나오는 판의 시각.</summary>
+        /// <summary>묻는 것. 번호에서 나온다: 서른여섯은 여섯씩, 오늘의 한 수는 요일마다.</summary>
+        public OneShotKind Kind => Number <= BookCount ? (OneShotKind)((Number - 1) / PerKind) : OneShotDays.KindOf(Number - OneShotDays.NumberOf(0));
+
+        /// <summary>묶음의 첫 문제인가. 하룻밤의 수업으로 나온다.</summary>
+        public bool IsLesson => Number <= BookCount && (Number - 1) % PerKind == 0;
+
+        /// <summary>묶음의 첫 문제가 수업으로 나오는 판의 시각. 오늘의 한 수에서는 앉아 있는 상대의 시각이다.</summary>
         public int Hour { get; }
 
         /// <summary>앉아 있는 상대와 그 앞발.</summary>
@@ -56,6 +66,10 @@ namespace CatGames.CatPool.Sim
 
         /// <summary>색 공의 수. 모두 내 것이 되어야 한다.</summary>
         public int ColourCount => _x.Length - 1;
+
+        /// <summary>놓아 둔 공의 자리. 0번이 흰 공이다.</summary>
+        public double X(int ball) => _x[ball];
+        public double Y(int ball) => _y[ball];
 
         /// <summary>답 하나: 앉을 구멍, 방향의 단위 벡터, 가장 센 샷의 몫.</summary>
         public int AnswerSeat { get; }

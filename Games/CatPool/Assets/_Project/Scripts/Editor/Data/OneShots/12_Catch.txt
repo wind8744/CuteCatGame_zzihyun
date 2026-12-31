@@ -1,0 +1,12 @@
+# 받기 6. 쿠션 두 번 뒤에 내 앞에 멎는다 (book_Catch 의 3126)
+number 12
+hour 10
+cat Mochi
+reach 0.2
+table Plain
+seat 5
+asks 1
+rival 2
+cue 0.639 0.398
+ball 0.324 1.008
+answer 1 -0.48786 0.87292 0.786

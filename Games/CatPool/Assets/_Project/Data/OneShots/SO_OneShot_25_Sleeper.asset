@@ -12,7 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3704eb0fcb0b4ec5b2f186faf667229, type: 3}
   m_Name: SO_OneShot_25_Sleeper
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.OneShotAsset
-  _text: "# \uC790\uB294 \uACE0\uC591\uC774, 2\uC2DC \uC55E. \uACF5\uC744 \uD479\uC2E0\uD55C \uBAB8\uC5D0 \uAE30\uB300\uBA74 \uB0B4 \uC55E\uC5D0 \uBA4E\uB294\uB2E4. \uBCF4\uD1B5 \uB300\uC5D0\uC11C\uB294 \uAC19\uC740 \uC0F7\uC774 \uC548 \uB41C\uB2E4\nnumber 25\nhour 2\ncat Nabi\nreach 0.24\ntable Nap\nseat 3\nasks 1\nrival 0\ncue 0.5 0.363\nball 0.369 1.428\nanswer 2 -0.14608 0.98927 0.643\n"
+  _text: 'number 25
+
+    hour 2
+
+    cat Nabi
+
+    reach 0.24
+
+    table Nap
+
+    seat 4
+
+    asks 1
+
+    rival 1
+
+    cue 0.5 0.363
+
+    ball 0.389 1.378
+
+    answer 2 -0.1184 0.99297 0.643'
   _table: {fileID: 11400000, guid: 23c827153d89e4564a9d63e166678d5c, type: 2}
   _hour: 2
   _lineKey: lesson.2

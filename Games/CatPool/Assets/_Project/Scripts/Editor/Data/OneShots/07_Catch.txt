@@ -1,12 +1,12 @@
-# 받기, 10시 앞. 내 고양이 앞에 살살
+# 받기 1. 앞서 쓰던 배치는 고양이 없이도 바로 넣을 수 있어 바꿨다. 여기서는 공이 구멍까지 가지 않고 내 앞에 멎는다 (first_Catch 의 1034)
 number 7
 hour 10
 cat Mochi
-reach 0.20
+reach 0.2
 table Plain
-seat 4
+seat 5
 asks 1
-rival 1
+rival 4
 cue 0.5 0.363
-ball 0.598 1.14
-answer 3 0.06279 0.99803 0.571
+ball 0.59 1.24
+answer 3 0.0349 0.99939 0.571

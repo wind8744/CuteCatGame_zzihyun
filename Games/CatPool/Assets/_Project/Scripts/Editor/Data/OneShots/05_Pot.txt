@@ -1,0 +1,12 @@
+# 넣기 5. 가까운 난간에 튕겨 가장 먼 구석까지 간다 (book_Pot 의 48)
+number 5
+hour 9
+cat Mochi
+reach 0.2
+table Plain
+seat 4
+asks 0
+rival 1
+cue 0.5 0.363
+ball 0.511 0.209
+answer 4 -0.1184 -0.99297 0.929

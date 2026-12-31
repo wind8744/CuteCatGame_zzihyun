@@ -12,7 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3704eb0fcb0b4ec5b2f186faf667229, type: 3}
   m_Name: SO_OneShot_01_Pot
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.OneShotAsset
-  _text: "# \uB123\uAE30, 9\uC2DC \uC55E (\uD5C8\uBE0C \xA79). \uC5F4\uB9B0 \uAD6C\uBA4D\uC5D0 \uBC14\uB85C. \uC790\uB9AC\uB294 \uC774\uBBF8 \uC549\uC544 \uC788\uB2E4\nnumber 1\nhour 9\ncat Mochi\nreach 0.20\ntable Plain\nseat 1\nasks 0\nrival 4\ncue 0.5 0.363\nball 0.704 0.677\nanswer 1 0.62115 0.78369 0.643\n"
+  _text: 'number 1
+
+    hour 9
+
+    cat Mochi
+
+    reach 0.20
+
+    table Plain
+
+    seat 1
+
+    asks 0
+
+    rival 4
+
+    cue 0.5 0.363
+
+    ball 0.704 0.677
+
+    answer 1 0.62115 0.78369 0.643'
   _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
   _hour: 9
   _lineKey: lesson.9

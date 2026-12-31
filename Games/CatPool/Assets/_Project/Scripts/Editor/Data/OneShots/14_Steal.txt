@@ -1,0 +1,12 @@
+# 찜 뺏기 2. 상대의 배에 밀면 난간을 따라 내 앞으로 온다 (book_Steal 의 1125)
+number 14
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 1
+asks 1
+rival 5
+cue 0.5 0.363
+ball 0.83 0.161
+answer 4 0.85173 -0.52399 0.857

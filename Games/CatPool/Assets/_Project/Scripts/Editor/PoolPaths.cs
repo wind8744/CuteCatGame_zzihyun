@@ -23,10 +23,12 @@ namespace CatGames.CatPool.Editor
         public const string DataSources = ScriptsFolder + "/Editor/Data";
         public const string Goals = DataSources + "/PoolGoals.txt";
         public const string Stamps = DataSources + "/PoolStamps.txt";
+        public const string OneShotStamps = DataSources + "/OneShotStamps.txt";
         public const string DataFolder = ProjectRoot + "/Data";
         public const string PoolTuning = DataFolder + "/SO_PoolTuning_Main.asset";
 
         public const string Night = DataFolder + "/SO_Night_Main.asset";
+        public const string OneShotShelf = DataFolder + "/SO_OneShotShelf_Main.asset";
         public const string PoolFeel = DataFolder + "/SO_PoolFeel_Main.asset";
         public const string PoolShapes = DataFolder + "/SO_PoolShapes_Main.asset";
         public const string TableArt = DataFolder + "/SO_TableArt_Main.asset";

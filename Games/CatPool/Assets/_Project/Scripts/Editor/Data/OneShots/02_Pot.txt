@@ -1,0 +1,12 @@
+# 넣기 2. 긴 길로 얇게 자른다 (book_Pot 의 241)
+number 2
+hour 9
+cat Mochi
+reach 0.2
+table Plain
+seat 4
+asks 0
+rival 3
+cue 0.5 0.363
+ball 0.544 0.676
+answer 4 0.34857 0.93728 0.857

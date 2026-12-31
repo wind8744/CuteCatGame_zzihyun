@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CatGames.CatPool.Sim;
 using CatGames.Core.Save;
 
 namespace CatGames.CatPool.Progress
@@ -13,7 +14,7 @@ namespace CatGames.CatPool.Progress
     {
         public const string SectionId = "oneshot";
         public const int Version = 1;
-        public const int ProblemCount = 36;
+        public const int ProblemCount = OneShot.BookCount;
 
         /// <summary>적어 두는 날 수 (달력에 보이는 넉 주의 세 배).</summary>
         public const int MostDays = 84;

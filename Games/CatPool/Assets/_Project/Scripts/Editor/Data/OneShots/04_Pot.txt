@@ -1,0 +1,12 @@
+# 넣기 4. 쿠션 한 번에 건너편 옆 구멍 (book_Pot 의 420)
+number 4
+hour 9
+cat Mochi
+reach 0.2
+table Plain
+seat 5
+asks 0
+rival 1
+cue 0.76 1.132
+ball 0.499 1.121
+answer 5 -0.99939 0.0349 0.786

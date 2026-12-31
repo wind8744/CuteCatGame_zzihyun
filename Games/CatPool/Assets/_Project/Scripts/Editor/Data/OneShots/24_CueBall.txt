@@ -1,0 +1,12 @@
+# 흰 공도 공이다 6. 난간 옆의 공을 건너편에 넣고 흰 공은 먼 구석으로 간다 (book_CueBall 의 1072834)
+number 24
+hour 1
+cat Mochi
+reach 0.2
+table Plain
+seat 3
+asks 1
+rival 1
+cue 0.465 0.731
+ball 0.07 0.925
+answer 2 -0.83292 0.55339 0.929

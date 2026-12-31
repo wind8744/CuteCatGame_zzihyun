@@ -1,0 +1,12 @@
+# 자는 고양이 3. 배에 닿고 되돌아 내려온다 (book_Sleeper 의 16140)
+number 27
+hour 2
+cat Nabi
+reach 0.24
+table Nap
+seat 0
+asks 1
+rival 3
+cue 0.922 1.062
+ball 0.527 1.385
+answer 1 -0.80073 0.59902 0.857

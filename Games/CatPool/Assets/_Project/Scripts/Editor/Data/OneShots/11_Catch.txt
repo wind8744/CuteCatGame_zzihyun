@@ -1,0 +1,12 @@
+# 받기 5. 상대의 배에 튕긴 흰 공이 공을 밀어 준다 (book_Catch 의 4922)
+number 11
+hour 10
+cat Mochi
+reach 0.2
+table Plain
+seat 1
+asks 1
+rival 3
+cue 0.452 1.061
+ball 0.922 1.125
+answer 4 0.70957 0.70463 0.857

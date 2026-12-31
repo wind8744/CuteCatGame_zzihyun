@@ -12,9 +12,10 @@ using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.Tests.Editor
 {
-    /// <summary>판 앞의 수업 여섯 (허브 §9): 정말 풀리고, 떨리는 손으로도 되고, 아무렇게나 쳐서는 안 된다.</summary>
+    /// <summary>한 수 서른여섯과 오늘의 한 수 364 (허브 §9): 정말 풀리고, 도장이 지금의 문제와 수치의 것이고, 비슷한 짝이 가까이 없다.</summary>
     public sealed class OneShotTests
     {
+        private const string Hint = "수치나 규칙, 문제가 바뀌었다. Tools/PoolRunner/run.sh oneshots stamp 로 다시 잰다. 기준을 벗어나면 문제를 다시 굽는다 (허브 §9)";
         private static readonly PoolData s_data = new PoolData(PoolPaths.DataSources);
 
         private static string[] Names => s_data.NamesOf(PoolDataKind.OneShots);
@@ -24,30 +25,117 @@ namespace CatGames.CatPool.Tests.Editor
         {
             var night = AssetDatabase.LoadAssetAtPath<NightAsset>(PoolPaths.Night);
             CollectionAssert.AreEquivalent(new[] { 9, 10, 11, 1, 2, 4 }, night.Lessons.Select(lesson => lesson.Hour));
-            CollectionAssert.AreEquivalent(Names.Select(name => s_data.OneShot(name).Number), night.Lessons.Select(lesson => lesson.ToOneShot().Number));
-            foreach (OneShotAsset lesson in night.Lessons) Assert.That(lesson.ToOneShot().Number, Is.InRange(1, OneShotBook.ProblemCount));
+            CollectionAssert.AreEquivalent(new[] { 1, 7, 13, 19, 25, 31 }, night.Lessons.Select(lesson => lesson.ToOneShot().Number));
             Assert.IsFalse(night.TryGetLesson(12, out _));
         }
 
         [Test]
-        public void Answer_AndItsNeighbours_SolveIt([ValueSource(nameof(Names))] string name)
+        public void Stamp_IsOfTheseProblemsNumbersAndRules()
         {
-            Assert.IsTrue(CheckOf(name).IsAnswerRobust());
+            Assert.AreEqual(OneShotStamp.Read(PoolPaths.OneShotStamps).Print, OneShotStamp.PrintOf(s_data, s_data.AllOneShots()), Hint);
         }
 
         [Test]
-        public void KnownAnswer_WithAnOrdinaryHand_WorksMostOfTheTime([ValueSource(nameof(Names))] string name)
+        public void Stamp_OfEveryProblem_IsWithinTheLimits()
         {
-            // 허브 §9: 답을 아는 보통 손이 70 % 를 넘긴다
-            const double Least = 70.0;
-            Assert.Greater(CheckOf(name).HandRate(), Least);
+            IReadOnlyDictionary<int, OneShotMeasure> measures = OneShotStamp.Read(PoolPaths.OneShotStamps).Measures;
+            List<OneShot> problems = s_data.AllOneShots();
+            CollectionAssert.AreEqual(problems.Select(problem => problem.Number), measures.Keys);
+            CollectionAssert.IsEmpty(problems.SelectMany(problem => OneShotLimits.FindFaults(problem.Kind, problem.IsLesson, measures[problem.Number]).Select(fault => problem.Number + ": " + fault)));
+            for (int first = 1; first <= OneShot.BookCount; first += OneShot.PerKind)
+            {
+                if (!OneShotLimits.AsksSeat(problems[first - 1].Kind)) continue;
+                Assert.GreaterOrEqual(Enumerable.Range(first, OneShot.PerKind).Count(number => measures[number].Seats == 1) * 2, OneShot.PerKind, problems[first - 1].Kind + " 의 절반은 되는 자리가 하나다");
+            }
+
+            foreach (IGrouping<OneShotKind, OneShot> weekday in problems.Skip(OneShot.BookCount).GroupBy(problem => problem.Kind))
+            {
+                Assert.GreaterOrEqual(weekday.Count(problem => measures[problem.Number].Seats == 1) * 2, weekday.Count(), weekday.Key + " 의 요일도 절반은 하나다");
+            }
         }
 
         [Test]
-        public void BlindShot_HardlyEverSolvesIt([ValueSource(nameof(Names))] string name)
+        public void Stamp_OfAChangedProblem_IsAnother()
         {
-            const double Most = 2.0;
-            Assert.Less(CheckOf(name).BlindRate(), Most);
+            // 도장이 늘 맞는 것은 아닌지 본다
+            const string Line = "9 Mochi 0.2 Plain 1 0 4 1 0.62115 0.78369 0.643 0.5 0.363 0.704 0.677";
+            string PrintOf(string line) => OneShotStamp.PrintOf(s_data, new[] { OneShotText.ParseLine(line, 1) });
+            Assert.AreEqual(PrintOf(Line), PrintOf(Line));
+            Assert.AreNotEqual(PrintOf(Line), PrintOf(Line.Replace("0.677", "0.678")));
+            Assert.AreNotEqual(PrintOf(Line), PrintOf(Line.Replace("0.643", "0.644")));
+        }
+
+        /// <summary>앱이 여는 에셋에서 꺼낸 문제마다: 답과 그 이웃 여덟이 앱의 Sim 에서 풀리고, 눈으로 따라갈 수 있다.</summary>
+        [Test]
+        public void EveryProblem_FromTheAssets_IsSolvedByItsAnswer()
+        {
+            PoolTuning tuning = AssetDatabase.LoadAssetAtPath<PoolTuningAsset>(PoolPaths.PoolTuning).ToTuning();
+            var faults = new List<int>();
+            List<OneShot> problems = FromTheShelf(out OneShotShelfAsset shelf);
+            foreach (OneShot problem in problems)
+            {
+                var check = new OneShotCheck(problem, tuning, shelf.ToTable(problem));
+                if (!check.IsAnswerRobust() || !problem.IsSolvedBy(check.PlayAnswer())) faults.Add(problem.Number);
+            }
+
+            CollectionAssert.IsEmpty(faults);
+            CollectionAssert.AreEqual(s_data.AllOneShots().Select(OneShotWriter.ToLine), problems.Select(OneShotWriter.ToLine), "에셋이 글과 다르다. 빌더를 돌린다");
+        }
+
+        [Test]
+        public void NearProblems_AreNotAlike()
+        {
+            List<OneShot> problems = FromTheShelf(out OneShotShelfAsset shelf);
+            int[] hits = problems.Select(problem => new OneShotCheck(problem, s_data.Tuning, shelf.ToTable(problem)).PlayAnswer().FirstHit).ToArray();
+            bool AreAlike(int one, int other) => OneShotLimits.AreAlike(problems[one], hits[one], problems[other], hits[other]);
+            var pairs = new List<string>();
+            for (int i = 0; i < OneShot.BookCount; i++)
+            {
+                for (int j = i + 1; j < OneShot.BookCount && problems[j].Kind == problems[i].Kind; j++) if (AreAlike(i, j)) pairs.Add($"{i + 1}, {j + 1}");
+            }
+
+            // 한 해가 돌아 다시 월요일이 와도 이어서 본다
+            for (int day = 0; day < OneShotDays.Count; day++)
+            {
+                for (int apart = 1; apart <= OneShotLimits.AlikeDays; apart++)
+                {
+                    int later = (day + apart) % OneShotDays.Count;
+                    if (AreAlike(OneShot.BookCount + day, OneShot.BookCount + later)) pairs.Add($"날 {day}, {later}");
+                }
+            }
+
+            CollectionAssert.IsEmpty(pairs);
+            CollectionAssert.AllItemsAreUnique(problems.Select(problem => { string line = OneShotWriter.ToLine(problem); return line.Substring(line.IndexOf(problem.Table, StringComparison.Ordinal)); }));
+        }
+
+        [Test]
+        public void Days_AskWhatTheirWeekdayAsks_ForAHundredYears()
+        {
+            var weekdays = new Dictionary<DayOfWeek, OneShotKind>
+            {
+                [DayOfWeek.Monday] = OneShotKind.Pot,
+                [DayOfWeek.Tuesday] = OneShotKind.Catch,
+                [DayOfWeek.Wednesday] = OneShotKind.CueBall,
+                [DayOfWeek.Thursday] = OneShotKind.Sleeper,
+                [DayOfWeek.Friday] = OneShotKind.Steal,
+                [DayOfWeek.Saturday] = OneShotKind.Two,
+                [DayOfWeek.Sunday] = OneShotKind.MouseHole,
+            };
+            var shelf = AssetDatabase.LoadAssetAtPath<OneShotShelfAsset>(PoolPaths.OneShotShelf);
+            Assert.AreEqual(OneShotDays.Count, shelf.DayCount);
+            var zero = new DateTime(2000, 1, 1);
+            for (int day = -400; day < 36600; day++)
+            {
+                int index = OneShotDays.IndexOf(day);
+                Assert.AreEqual(weekdays[zero.AddDays(day).DayOfWeek], OneShotDays.KindOf(index), day.ToString());
+                Assert.AreEqual(index, OneShotDays.IndexOf(day + OneShotDays.Count));
+            }
+
+            OneShot today = shelf.OfDay(9861);
+            Assert.AreEqual(weekdays[zero.AddDays(9861).DayOfWeek], today.Kind);
+            Assert.AreEqual(OneShotDays.NumberOf(OneShotDays.IndexOf(9861)), today.Number);
+            Assert.Throws<ArgumentOutOfRangeException>(() => OneShotDays.KindOf(OneShotDays.Count));
+            foreach (int day in new[] { int.MinValue, int.MaxValue }) Assert.That(OneShotDays.IndexOf(day), Is.InRange(0, OneShotDays.Count - 1));
         }
 
         [Test]
@@ -107,10 +195,24 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.Throws<FormatException>(() => OneShotText.Parse(Whole.Replace(good, bad)));
         }
 
-        private static OneShotCheck CheckOf(string name)
+        [TestCase("")]
+        [TestCase("9 Mochi 0.2 Plain 1 0 4 1 0.62115 0.78369 0.643 0.5 0.363")]
+        [TestCase("9 Mochi 0.2 Plain 1 0 4 1 0.62115 0.78369 0.643 0.5 0.363 0.704")]
+        [TestCase("9 Mochi 0.2 Plain 1 2 4 1 0.62115 0.78369 0.643 0.5 0.363 0.704 0.677")]
+        [TestCase("9 Mochi 0.2 Plain 4 0 4 1 0.62115 0.78369 0.643 0.5 0.363 0.704 0.677")]
+        public void ParseLine_UnusableText_Throws(string line)
         {
-            OneShot problem = s_data.OneShot(name);
-            return new OneShotCheck(problem, s_data.Tuning, s_data.Table(problem.Table));
+            Assert.Throws<FormatException>(() => OneShotText.ParseLine(line, OneShotDays.NumberOf(0)));
+        }
+
+        // 앱이 꺼내는 길 그대로: 서른여섯은 에셋에서, 오늘의 한 수는 날에서
+        private static List<OneShot> FromTheShelf(out OneShotShelfAsset shelf)
+        {
+            const int FirstMonday = 2;
+            shelf = AssetDatabase.LoadAssetAtPath<OneShotShelfAsset>(PoolPaths.OneShotShelf);
+            List<OneShot> problems = shelf.Problems.Select(asset => asset.ToOneShot()).ToList();
+            for (int day = 0; day < shelf.DayCount; day++) problems.Add(shelf.OfDay(FirstMonday + day));
+            return problems;
         }
 
         private static MatchPlay Posed(OneShot problem)

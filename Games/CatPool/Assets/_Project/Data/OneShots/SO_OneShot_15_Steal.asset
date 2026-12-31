@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3704eb0fcb0b4ec5b2f186faf667229, type: 3}
+  m_Name: SO_OneShot_15_Steal
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.OneShotAsset
+  _text: 'number 15
+
+    hour 11
+
+    cat Nabi
+
+    reach 0.24
+
+    table Plain
+
+    seat 3
+
+    asks 1
+
+    rival 4
+
+    cue 0.793 1.352
+
+    ball 0.887 0.998
+
+    answer 1 0.24192 -0.9703 0.929'
+  _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
+  _hour: 11
+  _lineKey: lesson.11

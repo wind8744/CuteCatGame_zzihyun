@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Sim;
@@ -46,6 +47,19 @@ namespace CatGames.CatPool.Editor
         public Rival Rival(string name) => RivalText.Parse(TextOf(PoolDataKind.Rivals, name));
 
         public OneShot OneShot(string name) => OneShotText.Parse(TextOf(PoolDataKind.OneShots, name));
+
+        /// <summary>오늘의 한 수의 줄들. 월요일부터 하루에 하나다.</summary>
+        public string[] DayLines => DataLines.Read(File.ReadAllText(Path.Combine(_folder, "OneShotDays.txt"))).ToArray();
+
+        /// <summary>서른여섯 (번호 순서) 과 그 뒤에 오늘의 한 수.</summary>
+        public List<OneShot> AllOneShots()
+        {
+            var problems = new List<OneShot>();
+            foreach (string name in NamesOf(PoolDataKind.OneShots)) problems.Add(OneShot(name));
+            string[] days = DayLines;
+            for (int i = 0; i < days.Length; i++) problems.Add(OneShotText.ParseLine(days[i], OneShotDays.NumberOf(i)));
+            return problems;
+        }
 
         /// <summary>진심인 상대의 손의 배율 (허브 §8.3). 열 판이 같은 값을 쓴다.</summary>
         public double HardHandScale
