@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: PumpkinLamp
   _kind: 6
-  _icon: {fileID: 21300000, guid: 9d3b242556e53427eb71d2f9c59135b9, type: 3}
+  _icon: {fileID: 21300000, guid: c425841c5049b46b8813f050bf2f8005, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

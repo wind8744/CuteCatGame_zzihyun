@@ -1255,7 +1255,7 @@ namespace CatGames.CatVillage.Tests
 
             // 잔다: 아침의 정산에 "공방에서 다 됨 3" (선물 하나, 넣은 둘).
             yield return SleepToSummary();
-            StringAssert.Contains(ReadyLinePrefix + "3", SummaryPanel.BodyText);
+            StringAssert.Contains(ReadyLinePrefix + "3", SummaryText);
             yield return DismissSummary();
             Assert.AreEqual(NextDay, Cycle.Day);
 
@@ -1290,16 +1290,16 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.AtelierJson(MaxLevel, Slot(AgingShelfId, PlayModeTestHelpers.AgedCheeseItemId, ThirdDay)), 0, null);
 
             yield return SleepToSummary();
-            StringAssert.DoesNotContain(ReadyLinePrefix, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(ReadyLinePrefix, SummaryText);
             yield return DismissSummary();
 
             yield return SleepToSummary();
-            StringAssert.Contains(ReadyLinePrefix + "1", SummaryPanel.BodyText);
+            StringAssert.Contains(ReadyLinePrefix + "1", SummaryText);
             yield return DismissSummary();
 
             // 할 일을 적는 줄이다 (S18): 꺼내지 않고 하루 더 자면 그 하나가 다음 아침에도 기다린다고 적힌다 (둘로 늘지 않는다).
             yield return SleepToSummary();
-            StringAssert.Contains(ReadyLinePrefix + "1", SummaryPanel.BodyText);
+            StringAssert.Contains(ReadyLinePrefix + "1", SummaryText);
             yield return DismissSummary();
             Assert.AreEqual(1, Atelier.CountReady(AgingShelf), "꺼내지 않은 것이 사라졌다");
         }
@@ -1317,7 +1317,7 @@ namespace CatGames.CatVillage.Tests
             Now += PlayModeTestHelpers.MaxAwayDays * (long)PlayModeTestHelpers.AwayDaySeconds;
             Cycle.Advance(0f);
             yield return WaitForAwaySummary();
-            StringAssert.Contains(ReadyLinePrefix + "3", SummaryPanel.BodyText);
+            StringAssert.Contains(ReadyLinePrefix + "3", SummaryText);
             yield return DismissSummary();
             Assert.AreEqual(StartDay + PlayModeTestHelpers.MaxAwayDays, Cycle.Day);
         }
@@ -1338,7 +1338,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(0, Atelier.Collect(CheeseVat), "없는 공방에서 꺼냈다");
 
             yield return SleepToSummary();
-            StringAssert.DoesNotContain(ReadyLinePrefix, SummaryPanel.BodyText, "없는 공방의 다 됨을 알렸다");
+            StringAssert.DoesNotContain(ReadyLinePrefix, SummaryText, "없는 공방의 다 됨을 알렸다");
             yield return DismissSummary();
             Assert.AreEqual(3, Atelier.FilledCount, "남은 기록이 사라졌다");
 

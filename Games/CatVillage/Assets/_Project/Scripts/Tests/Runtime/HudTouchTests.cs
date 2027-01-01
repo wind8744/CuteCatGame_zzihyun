@@ -48,7 +48,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Touch_OnSummaryOverBlackScreen_ClosesSummary()
+        public IEnumerator Touch_OnSummaryOverNightRoom_ClosesSummary()
         {
             yield return LoadGame();
             ScreenFader screenFader = Object.FindAnyObjectByType<ScreenFader>();
@@ -60,8 +60,8 @@ namespace CatGames.CatVillage.Tests
 
             // 패널이 켜진 프레임에는 아직 그려지지 않아 레이캐스트에 잡히지 않을 수 있다. 한 프레임 넘긴 뒤 누른다.
             yield return null;
-            Assert.AreEqual(1f, fader.alpha, "전제: 정산은 검은 화면 위에 뜬다");
-            Assert.IsTrue(fader.blocksRaycasts, "전제: 페이더가 레이캐스트를 받는 상태다");
+            Assert.AreEqual(0f, fader.alpha, "전제: 검은 막은 걷혔다");
+            Assert.IsTrue(Night.IsShown, "전제: 정산은 밤의 방 위에 뜬다");
 
             Button button = FindButton(SummaryPanel, PrimaryButtonName);
             yield return PlayModeTestHelpers.TouchAt(
@@ -70,7 +70,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy, "정산을 터치해 닫은 뒤 흐름이 끝남");
             Assert.IsFalse(SummaryPanel.IsOpen);
             Assert.IsTrue(Player.enabled, "입력이 잠긴 채다");
-            Assert.AreEqual(0f, fader.alpha, "검은 화면에 갇혔다");
+            AssertNightIsOver();
         }
 
         private static Button FindButton(Component root, string buttonName)

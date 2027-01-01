@@ -25,6 +25,9 @@ namespace CatGames.CatVillage.Editor
         // ---- 글자
         internal Color32 Text { get; private set; }
         internal Color32 TitleText { get; private set; }
+
+        /// <summary>창 위의 곁말 (닫는 법). 본문보다 옅지만 WindowFill 위에서 대비 4.5:1 이상이다 (M10h S8. Line 은 4.3:1 이라 글자로 쓰지 않는다).</summary>
+        internal Color32 HintText { get; private set; }
         internal Color32 Background { get; private set; }
         internal Color32 Blocker { get; private set; }
 
@@ -88,6 +91,7 @@ namespace CatGames.CatVillage.Editor
                 EnglishFontAssetPath = PlaceholderFonts.EnglishAssetPath,
                 Text = new Color32(96, 70, 52, 255),
                 TitleText = new Color32(110, 74, 50, 255),
+                HintText = new Color32(132, 94, 68, 255),
                 Background = new Color32(255, 236, 210, 255),
                 Blocker = new Color32(40, 28, 20, 115),
                 WindowFill = new Color32(255, 246, 228, 255),
@@ -143,6 +147,7 @@ namespace CatGames.CatVillage.Editor
             style.Name = "C";
             style.Text = new Color32(40, 40, 40, 255);
             style.TitleText = black;
+            style.HintText = style.Text;
             style.WindowFill = new Color32(255, 255, 255, 255);
             style.Line = black;
             style.WindowLine = 9;

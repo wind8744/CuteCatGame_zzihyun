@@ -22,15 +22,19 @@ namespace CatGames.CatVillage.Tests
         private const string FromFarmSpawnId = "FromFarm";
 
         private const string CatnipItemId = "Catnip";
+        private const string CatnipSeedsItemId = "CatnipSeeds";
         private const string RugTileName = "TILE_FurnitureRug";
 
         // 안내와 정산의 글자.
         private const string NothingToShipText = "Nothing to ship";
+
+        // 축제의 상점에서만 얻는 가구 하나. 파는 값이 0 이다.
+        private const string FestivalFlagItemId = "FishFlag";
         private const string ShippedTwoText = "Shipped 2";
         private const string ShippedThreeText = "Shipped 3";
         private const string ShippedFiveLine = "Shipped: 5";
-        private const string EarnedChairsAndCatnipLine = "Earned: 225";
-        private const string EarnedPillowsAndTanksLine = "Earned: 238";
+        private const string EarnedChairsAndCatnipCoins = "+225";
+        private const string EarnedPillowsAndTanksCoins = "+238";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2·3 씨앗, 4~10 빈 칸, 11 낚싯대. 심는 것은 칸 4 부터 든다.
         private const int FirstExtraSlot = 4;
@@ -215,7 +219,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UsePiece_WithToolSelected_ReturnsItToBagAndFreesCell()
+        public IEnumerator UsePiece_WithToolSelected_ReturnsItToBagFreesCellAndHoldsIt()
         {
             yield return LoadHomeWith(
                 true, _center, PlayModeTestHelpers.StarterBagJson(), Piece(PlayModeTestHelpers.TableItemId, _rightOfCenter));
@@ -226,13 +230,19 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
-            // 무엇을 골랐든 거둔다. 고른 칸에 낚싯대가 들어 있으므로 선택은 그대로다.
+            // 무엇을 골랐든 거둔다. 집은 가구는 손에 든다 (M10h S8. 그 전에는 낚싯대의 선택이 그대로였다): 다음 누름이 빈 바닥에 그것을 놓는다.
             AssertNoPiece(_rightOfCenter);
             Assert.AreEqual(0, Decor.PieceCount, "조각의 수");
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "거둔 가구가 가방에 들지 않았다");
-            Assert.AreEqual(PlayModeTestHelpers.RodSlot, Bag.SelectedIndex, "거뒀더니 선택이 바뀌었다");
-            Assert.AreEqual(PlayModeTestHelpers.RodItemId, Bag.SelectedItem.Id, "고른 것이 낚싯대가 아니다");
+            Assert.IsNotNull(Bag.SelectedItem, "집은 가구를 들지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.TableItemId, Bag.SelectedItem.Id, "집은 가구가 고른 것이 아니다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.RodItemId), "낚싯대가 가방에서 빠졌다");
             Assert.IsFalse(Notice.IsVisible, "거두기에는 안내가 없다");
+
+            // 집기 -> 놓기: 가방을 펴지 않고 다른 칸에 옮겨 놓는다.
+            Assert.IsTrue(UseCell(_aboveCenter), "집은 가구를 놓는 동작이 거절됐다");
+            AssertPiece(_aboveCenter, PlayModeTestHelpers.TableItemId);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TableItemId), "놓은 가구가 가방에 남았다");
         }
 
         [UnityTest]
@@ -632,8 +642,8 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 가구는 산 값의 절반에 팔린다.
-            StringAssert.Contains(ShippedFiveLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedChairsAndCatnipLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedFiveLine, SummaryText);
+            Assert.AreEqual(EarnedChairsAndCatnipCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
 
             Assert.AreEqual(
@@ -793,7 +803,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator UsePiece_AfterPlacingLastOne_PicksUpAndClearsEmptySelection()
+        public IEnumerator UsePiece_AfterPlacingLastOne_HoldsThePickedPiece_WalkingDoesNotPlaceIt()
         {
             // M11 S6: 앞 네 칸이 찬 가방이다 (도구 두 칸 대신 낚싯대). 고른 칸이 번호가 가장 낮은 빈 칸이라는 전제를 도구 없이 세운다.
             yield return LoadHomeWith(
@@ -815,20 +825,47 @@ namespace CatGames.CatVillage.Tests
 
             Assert.IsTrue(UseCell(_rightOfCenter), "놓인 가구의 동작이 거절됐다");
 
-            // 거둔 가구가 그 빈 칸에 들어온다. 빈 칸의 선택은 풀려서, 거둔 가구가 고른 것이 되지 않는다.
+            // 거둔 가구가 그 빈 칸에 들어와 고른 것이 된다 (M10h S8. 월드를 누르던 때에는 걸으려던 다음 탭이 그것을 놓아 버려 선택을 풀었다).
             AssertNoPiece(_rightOfCenter);
             Assert.AreEqual(PlayModeTestHelpers.TableItemId, Bag.GetItemId(FirstExtraSlot), "거둔 가구가 그 칸에 들지 않았다");
             Assert.AreEqual(1, Bag.GetCount(FirstExtraSlot), "거둔 가구의 수");
-            Assert.AreEqual(Inventory.NoSelection, Bag.SelectedIndex, "빈 칸의 선택이 풀리지 않았다");
-            Assert.IsNull(Bag.SelectedItem, "거둔 가구가 고른 것이 됐다");
+            Assert.AreEqual(FirstExtraSlot, Bag.SelectedIndex, "집은 가구가 든 칸이 고른 칸이 아니다");
+            Assert.AreEqual(PlayModeTestHelpers.TableItemId, Bag.SelectedItem.Id, "집은 가구를 들지 않았다");
 
-            // 걸으려던 다음 길이 거둔 가구를 놓지 않는다.
+            // 걷는 것은 놓지 않는다 (놓는 것은 동작 버튼뿐이다). 걸어간 자리에서 한 번 누르면 놓인다: 집기 -> 걷기 -> 놓기.
             Time.timeScale = FastTimeScale;
             yield return WalkToCell(_aboveCenter);
             Assert.AreEqual(_aboveCenter, PlayerCell, "걸어서 닿지 못했다");
-            Assert.AreEqual(1, Decor.PieceCount, "거둔 가구가 다음 탭에 놓였다");
+            Assert.AreEqual(1, Decor.PieceCount, "걷기만 했는데 거둔 가구가 놓였다");
             AssertNoPiece(_aboveCenter);
             Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.TableItemId), "거둔 가구가 가방에서 빠졌다");
+
+            StandFacing(_aboveCenter, Vector2Int.right);
+            Assert.AreEqual(ActionKind.Place, Player.PickOffer().Kind, "집은 가구를 든 채 빈 바닥을 봤는데 놓기가 아니다");
+            Assert.IsTrue(Act(), "집은 가구를 놓는 동작이 거절됐다");
+            AssertPiece(_diagonalOfCenter, PlayModeTestHelpers.TableItemId);
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.TableItemId), "놓은 가구가 가방에 남았다");
+        }
+
+        [UnityTest]
+        public IEnumerator UsePiece_TheOnlyOneWithNothingSelected_HoldsIt()
+        {
+            // 리뷰가 본 그대로다 (M10h S8): 하나뿐인 가구를 빈손으로 집으면 손이 비어, 옮기려면 가방을 펴서 다시 골라야 했다.
+            yield return LoadHomeWith(
+                true, _center, PlayModeTestHelpers.InventoryJson(Inventory.NoSelection), Piece(PlayModeTestHelpers.RugItemId, _rightOfCenter));
+            Assert.IsNull(Bag.SelectedItem, "전제: 빈손이다");
+
+            using var selections = new EventLog<HotbarSelectionChanged>();
+            Assert.IsTrue(UseCell(_rightOfCenter), "놓인 깔개의 동작이 거절됐다");
+
+            AssertNoPiece(_rightOfCenter);
+            Assert.IsNotNull(Bag.SelectedItem, "집은 가구를 들지 않았다");
+            Assert.AreEqual(PlayModeTestHelpers.RugItemId, Bag.SelectedItem.Id);
+            Assert.AreEqual(Bag.SelectedIndex, selections.Last.SelectedIndex, "가방의 줄이 고른 칸을 모른다");
+
+            // 같은 누름이 이어진다: 다른 칸을 보고 누르면 놓인다.
+            Assert.IsTrue(UseCell(_leftOfCenter), "집은 깔개를 놓는 동작이 거절됐다");
+            AssertPiece(_leftOfCenter, PlayModeTestHelpers.RugItemId);
         }
 
         [UnityTest]
@@ -864,6 +901,95 @@ namespace CatGames.CatVillage.Tests
             AssertBagUnchanged(bag, "옮길 것이 없는데 가방이 바뀌었다");
             Assert.IsTrue(Notice.IsVisible, "옮길 것이 없는데 안내가 뜨지 않았다");
             Assert.AreEqual(NothingToShipText, Notice.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Ship_WorthlessFurnitureSelected_IsNeitherAskedNorShipped(
+            [Values(PlayModeTestHelpers.WelcomeRugItemId, FestivalFlagItemId, PlayModeTestHelpers.TrophyCropsItemId)] string itemId)
+        {
+            // M10h S8: 팔아서 0 인 것 (하나뿐인 집들이 깔개, 축제 가구, 도감의 기념 가구) 을 든 채 상자를 누르면 "팔까요?" 를 묻고 값 없이 가져갔다.
+            yield return LoadBesideBin(PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(itemId, 1)));
+            Assert.AreEqual(0, PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>().GetSellPrice(itemId), "전제: 팔아서 0 이다");
+            SelectItem(itemId);
+            string[] bag = SnapshotBag();
+
+            // 누르기 전: 상자는 지금 할 일이 아니다 (버튼과 꺾쇠가 옅다). 팔기의 그림도 아니다.
+            Assert.IsTrue(Economy.IsBoxIdle(), "값이 없는 가구를 든 손에게 상자가 할 일로 보인다");
+            Assert.AreEqual(ActionDetail.None, Economy.GetShipDetail(out _));
+
+            using var asked = new EventLog<ShipConfirmChanged>();
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(0, asked.Count, "값이 없는 가구를 팔지 물었다");
+            Assert.AreEqual(NothingToShipText, Notice.Text);
+
+            // 물었다면 팔렸을 두 번째 누름.
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(0, asked.Count, "값이 없는 가구를 팔지 물었다");
+            Assert.AreEqual(0, Economy.ShippedCount, "값이 없는 가구가 상자에 들었다");
+            AssertBagUnchanged(bag, "값이 없는 가구가 가방에서 빠졌다");
+            Assert.AreEqual(ActionDetail.None, Economy.GetShipDetail(out _));
+        }
+
+        [UnityTest]
+        public IEnumerator Ship_FullBag_WorthlessFurnitureIsNotAmongTheSellable()
+        {
+            // 가득 찬 가방에서 팔 것을 고르라고 할 때 값이 없는 가구의 칸은 꼽지 않는다. 그것을 고르고 다시 눌러도 묻지 않는다.
+            yield return LoadBesideBin(
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.WelcomeRugItemId, 1),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, 1)));
+            using var choices = new EventLog<ShipChoiceRequested>();
+            using var asked = new EventLog<ShipConfirmChanged>();
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(1, choices.Count, "전제: 가득 찬 가방에서 팔 것을 고르라고 한다");
+            Assert.AreEqual(1 << 1, choices.Last.SlotMask, "팔 수 있는 칸은 의자뿐이다 (값이 없는 깔개와 도구는 아니다)");
+
+            SelectItem(PlayModeTestHelpers.WelcomeRugItemId);
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(0, asked.Count, "값이 없는 가구를 팔지 물었다");
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.WelcomeRugItemId), "값이 없는 깔개가 가방에서 빠졌다");
+            Assert.AreEqual(0, Economy.ShippedCount);
+
+            // 값이 있는 가구는 그대로 묻고 판다.
+            SelectItem(PlayModeTestHelpers.ChairItemId);
+            yield return ShipSelected();
+            Assert.AreEqual(1, Economy.CountShipped(PlayModeTestHelpers.ChairItemId), "값이 있는 가구가 팔리지 않는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Ship_FullBag_SellableAreExactlySeedsAndPricedFurniture()
+        {
+            // 상자가 고른 칸에서 받는 것은 씨앗과 값이 있는 가구뿐이다 (M10h S8d: 칸마다 정의를 한 번 찾아 종류와 값을 함께 본다). 도구와 값이 없는 가구는 아니다.
+            yield return LoadBesideBin(
+                PlayModeTestHelpers.FullBagJson(
+                    Inventory.NoSelection,
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.WelcomeRugItemId, 1),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.ChairItemId, 1),
+                    PlayModeTestHelpers.SlotJson(CatnipSeedsItemId, 3),
+                    PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.TrophyCropsItemId, 1)));
+            ItemCatalog catalog = PlayModeTestHelpers.FindLoadedAsset<ItemCatalog>();
+            Assert.Greater(catalog.GetSellPrice(CatnipSeedsItemId), 0, "전제: 씨앗에 값이 있다");
+            Assert.Greater(catalog.GetSellPrice(PlayModeTestHelpers.ChairItemId), 0, "전제: 의자에 값이 있다");
+            Assert.IsFalse(Economy.IsBoxIdle(), "팔 것이 있는 가득 찬 가방인데 상자가 할 일이 아니다");
+            using var choices = new EventLog<ShipChoiceRequested>();
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(1, choices.Count, "전제: 가득 찬 가방에서 팔 것을 고르라고 한다");
+            Assert.AreEqual((1 << 1) | (1 << 2), choices.Last.SlotMask, "팔 수 있는 칸은 의자와 씨앗이다");
+
+            // 고른 칸으로도 같다: 씨앗은 묻는다.
+            using var asked = new EventLog<ShipConfirmChanged>();
+            SelectItem(CatnipSeedsItemId);
+            yield return WaitForShipConfirmGap();
+            RequestShip();
+            Assert.AreEqual(1, asked.Count, "고른 씨앗을 팔지 묻지 않았다");
         }
 
         [UnityTest]
@@ -906,8 +1032,8 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            StringAssert.Contains(ShippedFiveLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedPillowsAndTanksLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedFiveLine, SummaryText);
+            Assert.AreEqual(EarnedPillowsAndTanksCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
 
             // 만든 가구는 재료의 파는 값의 절반이다. 재료를 그대로 출하한 것보다 언제나 적다.

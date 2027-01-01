@@ -82,7 +82,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus = Services.Get<EventBus>();
             _queue = new GuideLineQueue(_settings.LineGapSeconds);
             _places = new Vector3[_settings.LineCount];
-            _rows = new int[(int)GuideLineKind.Sleep + 1];
+            _rows = new int[(int)GuideLineKind.Rearrange + 1];
             Array.Fill(_rows, GuideLineQueue.NoRow);
             for (int i = 0; i < _settings.LineCount; i++)
             {
@@ -249,15 +249,22 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Fishing:
                     // 다 읽기 전에 입질이 올 만큼만 남았으면 이번에는 말하지 않는다: 글을 읽느라 놓친다. 다음에 드리울 때 말한다.
                     return _fishing.Phase == FishingPhase.Waiting && _fishing.SecondsLeft >= _settings.LineReadSeconds;
+                case GuideLineKind.Rearrange:
+                    // 버튼이 "집기" 일 때만 말한다 (M10h S8d). 깬 자리에서 놓으면 그 방향은 손이 고른 것이 아니라 버튼이 "자기" 인데 줄은 "다시 집을 수 있다" 고 했다.
+                    // 그 가구를 향해 돌아서서 집기가 뜨는 순간에 함께 말한다. 스스로 본 자리에서 놓았으면 놓자마자 집기라 전처럼 바로 뜬다.
+                    // 걷는 동안에는 말하지 않는다: 문으로 가려고 민 첫 걸음에도 앞 칸이 잠깐 그 가구라, 버튼이 곧 바뀐 뒤에 줄만 떠 있고 읽은 것으로 적혔다.
+                    return offer == ActionKind.Take && !_player.IsSteering;
                 default:
                     return true;
             }
         }
 
         // 지금이 아니면 뜻이 없는 줄: 느낌표의 뜻은 첫 입질 전에, 못 자란다는 말은 심기 전에 들어야 한다. 앞의 줄을 읽은 뒤의 틈을 기다리지 않는다.
+        // 다시 집는 법도 그렇다: 버튼이 집기를 보이는 동안에만 맞는데 (CanSayNow) 첫 아침에는 전날 밤 (잠의 줄) 의 틈이 남아 있어, 기다리면 돌아서 문을 나선 뒤다 (M10h 의 자동 주행).
+        // 급해도 말할 수 없는 동안에는 줄에 서 있을 뿐 나가지 않으므로 (FindSayable) 뒤의 줄을 붙들지 않는다. 집을 나서거나 날이 바뀌면 거둔다.
         private static bool IsUrgent(GuideLineKind kind)
         {
-            return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd;
+            return kind == GuideLineKind.Fishing || kind == GuideLineKind.SeasonEnd || kind == GuideLineKind.Rearrange;
         }
 
         // 일어난 그 자리의 이야기인 줄. 나머지는 상태를 따라가거나 (Follow) 그날 내내, 또는 할 때까지 어디서든 맞다 (비, 축제 전날, 산 가구, 일꾼).
@@ -275,6 +282,7 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Kitchen:
                 case GuideLineKind.Craft:
                 case GuideLineKind.Ranch:
+                case GuideLineKind.Rearrange:
                     return true;
                 default:
                     return false;
@@ -384,6 +392,7 @@ namespace CatGames.CatVillage.Gameplay
                 case GuideLineKind.Kitchen:
                     return _cooking.FedDay > NoDay;
                 case GuideLineKind.Furniture:
+                case GuideLineKind.Rearrange:
                     return _decor.PieceCount > 0;
                 case GuideLineKind.Craft:
                     return HasCrafted();
@@ -493,6 +502,13 @@ namespace CatGames.CatVillage.Gameplay
             }
 
             return false;
+        }
+
+        // 줄을 섰거나 안내 판에 맡긴 채다.
+        private bool IsWaiting(GuideLineKind kind)
+        {
+            int row = _rows[(int)kind];
+            return row != GuideLineQueue.NoRow && (_queue.IsWanted(row) || _queue.Given == row);
         }
 
         private bool HasSeen(GuideLineKind kind)
@@ -701,21 +717,25 @@ namespace CatGames.CatVillage.Gameplay
             }
         }
 
-        // 그날의 줄은 그날에만 맞다.
+        // 그날의 줄은 그날에만 맞다 (비, 축제 전날). 그 순간에만 맞는 줄도 밤을 넘기지 않는다 (M10h S8): 일어난 자리의 이야기 (놓은 가구, 닫은 창, 주운 것) 와
+        // 그때의 상태 (드리운 줄, 침대 앞, 가리키던 곳) 는 자고 일어난 침대 옆에서는 어제의 말이다. 집에서 잠들면 지역이 바뀌지 않아 그 줄들이 아침까지 줄을 서 있었다.
+        // 본 것으로 적지 않는다: 같은 일이 다시 일어나거나 같은 상태가 다시 오면 그 자리에서 다시 줄을 선다. 잠, 억지 잠, 자리를 비운 사이의 날마다 온다.
         private void OnDayStarted(DayStarted message)
         {
             _hasWatered = false;
-            Forget(GuideLineKind.Rain);
-            Forget(GuideLineKind.Festival);
+            for (int i = 0; i < _settings.LineCount; i++)
+            {
+                if (!KeepsOvernight(_settings.GetGuideLine(i).Kind))
+                {
+                    Withdraw(_queue.Drop(i));
+                }
+            }
         }
 
-        private void Forget(GuideLineKind kind)
+        // 다음 날에도 그대로 맞는 줄: 산 가구는 놓을 때까지, 맡길 이웃은 맡길 때까지 어디서든 할 말이다.
+        private static bool KeepsOvernight(GuideLineKind kind)
         {
-            int row = _rows[(int)kind];
-            if (row != GuideLineQueue.NoRow)
-            {
-                Withdraw(_queue.Drop(row));
-            }
+            return kind == GuideLineKind.Furniture || kind == GuideLineKind.Worker;
         }
 
         private void OnDayShown(DayShown message)
@@ -788,6 +808,13 @@ namespace CatGames.CatVillage.Gameplay
             if (message.IsPlaced)
             {
                 MarkDone(GuideLineKind.Furniture);
+                Want(GuideLineKind.Rearrange);
+            }
+            else if (!IsWaiting(GuideLineKind.Rearrange))
+            {
+                // 스스로 집어 봤다. 기다리는 중이면 둔다: 줄을 읽기 전에 되집은 사람은 아직 듣지 못했다.
+                // 든 동안에는 버튼이 "놓기" 라 말하지 않고 (CanSayNow), 다시 놓아 버튼이 집기가 되면 말한다. 이미 떠 있던 줄은 끝까지 읽힌다.
+                MarkDone(GuideLineKind.Rearrange);
             }
         }
 

@@ -1495,6 +1495,34 @@ MonoBehaviour:
     m_Key: quest.coinsLast
     m_Metadata:
       m_Items: []
+  - m_Id: 7640312624177152
+    m_Key: name.item.WelcomeRug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7676190344077312
+    m_Key: summary.rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246748401664
+    m_Key: notice.guide.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790272
+    m_Key: notice.guide.pickFurniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790273
+    m_Key: notice.line.rearrange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790274
+    m_Key: summary.line.gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790275
+    m_Key: guide.goal.furnish
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

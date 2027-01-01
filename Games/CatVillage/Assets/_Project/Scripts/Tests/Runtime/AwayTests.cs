@@ -99,8 +99,8 @@ namespace CatGames.CatVillage.Tests
         // 화면의 글자.
         private const string DayOneTitle = "Spring 1, Year 1";
         private const string NextMorningHudText = "Spring 2  06:00";
-        private const string OneDayFieldAndBinBody = "1 day passed.\nCrops grew: 1\nShipped: 2\nEarned: 50";
-        private const string ThreeDaysFieldAndBinBody = "3 days passed.\nCrops grew: 1\nShipped: 2\nEarned: 50";
+        private const string OneDayFieldAndBinBody = "1 day passed.\nCrops grew: 1\nShipped: 2";
+        private const string ThreeDaysFieldAndBinBody = "3 days passed.\nCrops grew: 1\nShipped: 2";
         private const string OneDayGrewBody = "1 day passed.\nCrops grew: 1";
         private const string TwoDaysBody = "2 days passed.";
         private const string ThreeDaysBody = "3 days passed.";
@@ -109,11 +109,11 @@ namespace CatGames.CatVillage.Tests
         // 정산의 줄. 라벨과 값.
         private const string GrewLabel = "Crops grew";
         private const string ShippedLabel = "Shipped";
-        private const string EarnedLabel = "Earned";
         private const string GrewValue = "1";
         private const string ShippedValue = "2";
-        private const string EarnedValue = "50";
-        private const int FieldAndBinLineCount = 3;
+        private const int EarnedCoins = 50;
+        private const string EarnedCoinsText = "+50";
+        private const int FieldAndBinLineCount = 2;
 
         // 테스트가 쓰는 칸. Vector2Int 는 const 가 될 수 없고 테스트는 static 필드를 두지 않으므로 인스턴스의 readonly 필드로 둔다.
         // N: Farm 의 풀밭. S: Farm 의 흙. S2: 그 오른쪽의 흙.
@@ -156,7 +156,8 @@ namespace CatGames.CatVillage.Tests
 
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual(OneDayFieldAndBinBody, SummaryPanel.BodyText);
+            Assert.AreEqual(OneDayFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
+            Assert.AreEqual(EarnedCoinsText, SummaryCoins);
             AssertClock(SeededDay + 1, WakeMinute);
 
             // 날을 넘긴 동기 구간이 ClockChanged 를 냈어야 HUD 가 새 날짜다.
@@ -172,15 +173,17 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CoinsAfterSale, Economy.Coins, "상자의 것이 팔려 재화에 더해지지 않았다");
             Assert.AreEqual(0, Economy.ShippedCount, "팔린 뒤에도 상자가 비지 않았다");
 
-            // 그동안 화면이 떠 있는 동안은 검은 바탕이고 입력이 잠겨 있다.
+            // 그동안 화면이 떠 있는 동안은 밤의 방이고 HUD 가 꺼져 있고 입력이 잠겨 있다.
             Assert.IsTrue(Cycle.IsBusy);
             Assert.IsFalse(Player.enabled);
-            Assert.AreEqual(1f, FaderAlpha, "그동안 화면의 바탕이 다 가려지지 않았다");
+            Assert.AreEqual(0f, FaderAlpha, "검은 막이 정산 판을 가린다");
+            Assert.IsTrue(Night.IsShown, "그동안 화면의 바탕이 밤이 아니다");
+            Assert.AreEqual(0f, Night.HudAlpha, "그동안 화면이 떴는데 HUD 가 보인다");
 
             yield return DismissSummary();
 
             Assert.IsTrue(Player.enabled, "그동안 화면을 닫았는데 입력이 잠긴 채다");
-            Assert.AreEqual(0f, FaderAlpha, "그동안 화면을 닫았는데 화면이 다 밝아지지 않았다");
+            AssertNightIsOver();
         }
 
         [UnityTest]
@@ -196,7 +199,8 @@ namespace CatGames.CatVillage.Tests
             FarmPlot soil = PlotAt(FarmRegionId, _soil);
             Assert.AreEqual(GrownOnce, soil.GrowthDays, "물 준 날 수보다 많이 자랐다");
             Assert.IsFalse(Farm.IsMature(soil), "사흘을 비웠다고 물 한 번 준 작물이 다 자랐다");
-            Assert.AreEqual(ThreeDaysFieldAndBinBody, SummaryPanel.BodyText);
+            Assert.AreEqual(ThreeDaysFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
+            Assert.AreEqual(EarnedCoinsText, SummaryCoins);
             Assert.AreEqual(CoinsAfterSale, Economy.Coins, "상자는 첫날에 한 번만 팔린다");
 
             yield return DismissSummary();
@@ -210,7 +214,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(SeededDay + MaxAwayDays, WakeMinute);
-            StringAssert.StartsWith(ThreeDaysBody, SummaryPanel.BodyText);
+            Assert.AreEqual(ThreeDaysFieldAndBinBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
 
             yield return DismissSummary();
         }
@@ -253,7 +257,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual(TwoDaysBody, SummaryPanel.BodyText);
+            Assert.AreEqual(TwoDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertClock(SeededDay + 2, WakeMinute);
 
             yield return DismissSummary();
@@ -299,7 +303,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 자리를 비우기 전의 수확은 그동안 일어난 일이 아니다. Harvested 줄이 없다.
-            Assert.AreEqual(OneDayGrewBody, SummaryPanel.BodyText);
+            Assert.AreEqual(OneDayGrewBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             Assert.AreEqual(0, Farm.HarvestedToday, "날이 넘어갔는데 오늘의 수확 수가 남아 있다");
 
             yield return DismissSummary();
@@ -319,7 +323,7 @@ namespace CatGames.CatVillage.Tests
             AssertClock(GoldenDay + MaxAwayDays, WakeMinute);
             AssertAtBedSide();
             Assert.AreEqual(0, Economy.Coins, "경제 섹션이 없는 저장인데 재화가 생겼다");
-            Assert.AreEqual(ThreeDaysBody, SummaryPanel.BodyText);
+            Assert.AreEqual(ThreeDaysBody, SummaryText);
 
             yield return DismissSummary();
         }
@@ -592,7 +596,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             AssertClock(FirstDay + MaxAwayDays, WakeMinute);
-            Assert.AreEqual(ThreeDaysBody, SummaryPanel.BodyText);
+            Assert.AreEqual(ThreeDaysBody + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
 
             yield return DismissSummary();
             yield return PlayModeTestHelpers.WaitForRealSeconds(NothingHappensSeconds);
@@ -700,7 +704,7 @@ namespace CatGames.CatVillage.Tests
                 AssertClock(FirstDay + 1, WakeMinute);
                 Assert.AreEqual(PlayModeTestHelpers.ClockJson(FirstDay + 1, WakeMinute, Now), ReadSection(ClockSectionId));
                 Assert.IsTrue(Player.enabled, "입력이 잠긴 채다");
-                Assert.AreEqual(0f, FaderAlpha, "검은 화면에 갇혔다");
+                AssertNightIsOver();
 
                 // 테스트가 연 패널을 버튼으로 닫는다.
                 PlayModeTestHelpers.Click(SummaryPanel, PrimaryButtonName);
@@ -762,10 +766,11 @@ namespace CatGames.CatVillage.Tests
                 Assert.AreEqual(MaxAwayDays, summary.AwayDays);
                 Assert.AreEqual(SeededDay, summary.EndedDay);
                 Assert.AreEqual(SeededMinute, summary.SleptAtMinute);
-                Assert.AreEqual(FieldAndBinLineCount, summary.Lines.Count, "정산 줄은 성장, 출하, 수입 셋이어야 한다");
+                Assert.AreEqual(FieldAndBinLineCount, summary.Lines.Count, "정산 줄은 성장, 출하 둘이어야 한다");
+                Assert.IsTrue(summary.HasGift, "첫 아침의 선물이 제 줄로 실리지 않았다");
                 AssertLine(summary, 0, GrewLabel, GrewValue);
                 AssertLine(summary, 1, ShippedLabel, ShippedValue);
-                AssertLine(summary, 2, EarnedLabel, EarnedValue);
+                Assert.AreEqual(EarnedCoins, summary.CoinsEarned, "번 재화");
                 AssertClock(SeededDay + MaxAwayDays, WakeMinute);
             }
             finally

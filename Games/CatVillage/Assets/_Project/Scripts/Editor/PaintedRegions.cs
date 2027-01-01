@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
@@ -19,6 +21,7 @@ namespace CatGames.CatVillage.Editor
     /// 밭이 있는 지역은 열린 흙의 둥근 테두리 층을 밭의 단계마다 하나씩 더 갖는다 (M10g S3, PaintSoilRims).
     /// 배치 규칙은 Art/Pipeline/make_village.py 의 compose_village 와 같다. 임시 타일은 그림 층에 두지 않는다 (M10g S2): 그림이 없는 모양의 지도면 멈춘다.
     /// 집 안(실내)도 같은 원칙으로 같은 이름의 층 넷을 칠한다 (M10g S4, DressIndoor): 마루와 북쪽 벽면, 벽의 윗면 띠와 문턱, 벽의 꾸밈, 시설 넷과 침대.
+    /// 침대에는 자는 고양이를 그리는 자는 자리를 단다 (M10h, AddBedSleepSpot): 자는 그림과 덮개의 묶음이고 꺼진 채로 저장한다.
     /// 그림은 먼저 Build Painted Art 로 들여와 있어야 한다. 같은 지도면 같은 층이 나온다.
     /// </summary>
     internal static class PaintedRegions
@@ -143,6 +146,30 @@ namespace CatGames.CatVillage.Editor
         private const string HomeDoorSprite = "SPR_Tile_HomeEdge_Door";
         private const string HomeDecorSprite = "SPR_Tile_HomeDecor_";
         private const string HomeBedSprite = "SPR_HomeBed_Default";
+        private const string HomeBedCoverSprite = "SPR_HomeBed_Cover";
+
+        /// <summary>침대의 자는 자리 (M10h): 침대의 자식인 묶음과 그 안의 자는 그림·덮개의 이름. 테스트가 이 이름으로 찾는다.</summary>
+        internal const string BedSleepSpotName = "SleepSpot";
+        internal const string BedSleepCatName = "Cat";
+        internal const string BedSleepCoverName = "Cover";
+
+        /// <summary>
+        /// 자는 자리의 묶음이 침대 그림의 발 (침대 칸의 아랫변) 보다 앞에 서는 거리 (유닛). 앞뒤는 발의 y 로 가리므로 (IndoorFeetDrop) 이만큼 아래에 두면 침대 그림 위에 그려진다.
+        /// 침대 앞 칸에 선 것의 발은 그 칸의 가운데이거나 (애완동물) 몸의 반지름 0.3 칸만큼 변에서 떨어져 있어 (조종하는 고양이) 이 묶음보다 앞이다.
+        /// </summary>
+        internal const float BedSleepSortGap = 0.1f;
+
+        // 자는 그림을 놓는 자리: 침대 캔버스 (100 × 120) 안의 (가로 가운데의 열, 위에서 센 발 줄). Art/Pipeline/make_home.py 의 SLEEP_TUCKED·SLEEP_ON_TOP 과 같은 값이다.
+        // 이불 속인지 이불 위인지는 여기서 고르지 않는다: 덮개의 그림이 정한다 (BedSleepOffset).
+        private const int BedCanvasWidth = 100;
+        private const int BedCanvasHeight = 120;
+        private const int BedSleepColumn = 46;
+        private const int BedSleepTuckedRow = 100;
+        private const int BedSleepOnTopRow = 108;
+
+        // 덮개의 보이는 키가 이보다 크면 이불까지 그린 덮개다 (이불 속). 발치 판만이면 13 px, 이불까지면 57 px 이다.
+        private const int BedQuiltMinPixels = 30;
+        private const byte BedCoverVisibleAlpha = 128;
         private const string HomeStationSprite = "SPR_HomeStation_";
 
         // 널에 옹이가 있는 벽면 (_B) 을 두는 칸: 세 칸에 하나 (x 2, 5, 8, 11. 시설이 가리지 않는 칸이 섞이게 고른 자리다).
@@ -468,6 +495,103 @@ namespace CatGames.CatVillage.Editor
                     throw new InvalidOperationException(
                         spec.Id + " 지역: 벽의 꾸밈 (" + decor.Value + ") 을 걸 열 " + decor.Key + " 이 빈 벽이 아니다");
                 }
+            }
+        }
+
+        /// <summary>
+        /// 침대에 자는 자리를 단다 (M10h §5.1): 침대의 자식 SleepSpot (Sorting Group, 고양이와 같은 순서) 과 그 안의 자는 그림 Cat, 덮개 Cover.
+        /// 묶음의 발은 침대 그림의 발보다 BedSleepSortGap 앞이고, 두 그림은 그만큼 올려 침대 그림과 같은 자리에 포갠다. 묶음 안에서 덮개가 고양이 위다.
+        /// 자는 그림은 플레이어와 같은 배율 (PaintedCats.BodyScale) 이고 비워 둔다: 잠들 때 그 털의 그림을 넣는다 (BedSleepSpot.Show).
+        /// 주민·표지판과 같이 기본 재질이라 방의 조명을 함께 받는다. 꺼진 채로 저장한다. 내려앉기의 수치는 하루의 수치 (DaySettings) 에 있어 그 에셋이 먼저 있어야 한다.
+        /// </summary>
+        internal static BedSleepSpot AddBedSleepSpot(Bed bed)
+        {
+            var spotObject = new GameObject(BedSleepSpotName);
+            spotObject.transform.SetParent(bed.transform, false);
+
+            // 침대는 칸의 가운데에 있고 그림의 발은 칸의 아랫변이다.
+            spotObject.transform.localPosition = new Vector3(0f, IndoorFeetDrop - BedSleepSortGap, 0f);
+            var group = spotObject.AddComponent<SortingGroup>();
+            group.sortingOrder = PaintedArtRules.CharacterSortingOrder;
+            var spot = spotObject.AddComponent<BedSleepSpot>();
+
+            var catObject = new GameObject(BedSleepCatName);
+            catObject.transform.SetParent(spotObject.transform, false);
+            Vector2 offset = BedSleepOffset();
+            catObject.transform.localPosition = new Vector3(offset.x, BedSleepSortGap + offset.y, 0f);
+            catObject.transform.localScale = new Vector3(PaintedCats.BodyScale, PaintedCats.BodyScale, 1f);
+            var catRenderer = catObject.AddComponent<SpriteRenderer>();
+            PaintedArtRules.ApplyCharacterSorting(catRenderer);
+
+            var coverObject = new GameObject(BedSleepCoverName);
+            coverObject.transform.SetParent(spotObject.transform, false);
+            coverObject.transform.localPosition = new Vector3(0f, BedSleepSortGap, 0f);
+            var coverRenderer = coverObject.AddComponent<SpriteRenderer>();
+            coverRenderer.sprite = LoadRequiredAsset<Sprite>(VillageFolder + "/" + HomeBedCoverSprite + ".png");
+            PaintedArtRules.ApplyCharacterSorting(coverRenderer);
+            coverRenderer.sortingOrder = PaintedArtRules.CharacterSortingOrder + 1;
+
+            SetObject(spot, "_cat", catRenderer);
+            SetObject(spot, "_cover", coverRenderer);
+            SetObject(spot, "_settings", LoadRequiredAsset<DaySettings>(PlaceholderWorldBuilder.DaySettingsAssetPath));
+            SetObject(bed, "_sleepSpot", spot);
+            spotObject.SetActive(false);
+            return spot;
+        }
+
+        /// <summary>
+        /// 자는 그림의 발이 침대 그림의 발에서 떨어진 거리 (유닛, 플레이어의 배율로 놓은 그림의 피벗). 덮개의 그림이 이불까지 그렸으면 이불 속의 자리, 발치 판만이면 이불 위의 자리다.
+        /// 어느 쪽인지는 그림을 만드는 쪽 (Art/Pipeline/spec.json 의 village.home.sleep) 이 덮개를 그릴 때 정하고, 게임은 들여온 덮개에서 읽는다: 고르는 값이 한 곳에만 있다.
+        /// </summary>
+        internal static Vector2 BedSleepOffset()
+        {
+            Vector2Int pixel = BedSleepPixel(BedCoverIsQuilt());
+            float pixels = PaintedArtRules.PixelsPerUnit;
+            return new Vector2(
+                (pixel.x - BedCanvasWidth / 2) / pixels,
+                (BedCanvasHeight - PaintedArtRules.FeetMarginPixels - pixel.y) / pixels);
+        }
+
+        /// <summary>자는 그림을 놓는 자리: 침대 캔버스 안의 (가로 가운데의 열, 위에서 센 발 줄). 이불 속과 이불 위의 값이고 make_home.py 의 SLEEP_TUCKED·SLEEP_ON_TOP 과 같다 (테스트가 견준다).</summary>
+        internal static Vector2Int BedSleepPixel(bool isQuilt)
+        {
+            return new Vector2Int(BedSleepColumn, isQuilt ? BedSleepTuckedRow : BedSleepOnTopRow);
+        }
+
+        /// <summary>덮개의 그림이 이불까지 그린 것인가 (이불 속). 발치 판만이면 false (이불 위). 들여온 PNG 의 보이는 키로 가른다. 캔버스가 침대의 것이 아니면 던진다.</summary>
+        internal static bool BedCoverIsQuilt()
+        {
+            string path = VillageFolder + "/" + HomeBedCoverSprite + ".png";
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!File.Exists(path) || !texture.LoadImage(File.ReadAllBytes(path)))
+                {
+                    throw new InvalidOperationException(path + ": 침대의 덮개 그림을 읽을 수 없다. 먼저 Build Painted Art 를 실행한다");
+                }
+
+                if (texture.width != BedCanvasWidth || texture.height != BedCanvasHeight)
+                {
+                    throw new InvalidOperationException(
+                        path + ": 덮개의 캔버스가 침대의 것 (" + BedCanvasWidth + "×" + BedCanvasHeight + ") 이 아니다: " + texture.width + "×" + texture.height);
+                }
+
+                // 픽셀은 아래 줄부터다. 보이는 가장 위 줄까지가 덮개의 키다.
+                Color32[] pixels = texture.GetPixels32();
+                int top = -1;
+                for (int i = pixels.Length - 1; i >= 0 && top < 0; i--)
+                {
+                    if (pixels[i].a >= BedCoverVisibleAlpha)
+                    {
+                        top = i / texture.width;
+                    }
+                }
+
+                return top - PaintedArtRules.FeetMarginPixels + 1 > BedQuiltMinPixels;
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
             }
         }
 

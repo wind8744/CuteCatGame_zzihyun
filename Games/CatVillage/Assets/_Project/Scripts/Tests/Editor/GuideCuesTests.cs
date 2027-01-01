@@ -89,6 +89,18 @@ namespace CatGames.CatVillage.Editor.Tests
             Assert.AreEqual(TextKeys.NoticeGuideGift, GuideCues.HintKey(Pick(GuideGoalKind.Gift, GuideTarget.Neighbor), false));
         }
 
+        [Test]
+        public void HintKey_Furnish_SaysTheNextStep()
+        {
+            // 가리킬 곳이 없는 목표다. 든 것에 따라 고르라고 하거나 놓으라고 한다.
+            GuidePick furnish = Pick(GuideGoalKind.Furnish, GuideTarget.None);
+            Assert.AreEqual(TextKeys.NoticeGuidePlace, GuideCues.HintKey(furnish, false, true));
+            Assert.AreEqual(TextKeys.NoticeGuidePickFurniture, GuideCues.HintKey(furnish, false, false));
+
+            // 다른 목표의 말은 가구를 들었는지에 바뀌지 않는다.
+            Assert.AreEqual(TextKeys.NoticeGuidePlant, GuideCues.HintKey(Pick(GuideGoalKind.Plant, GuideTarget.FreeSoil), false, true));
+        }
+
         [TestCase(GuideTarget.DryCrop, TextKeys.NoticeGuideAway)]
         [TestCase(GuideTarget.RipeCrop, TextKeys.NoticeGuideAway)]
         [TestCase(GuideTarget.Goods, TextKeys.NoticeGuideAway)]

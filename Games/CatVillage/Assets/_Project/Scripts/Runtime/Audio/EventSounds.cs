@@ -27,7 +27,8 @@ namespace CatGames.CatVillage.Audio
         private bool _isIndoor;
         private bool _isTraveling;
 
-        // 하루가 끝나고 아침이 보이기까지. 그 사이의 지역 바뀜은 문이 아니다
+        // 하루가 끝나고 아침이 보이기까지. 그 사이의 지역 바뀜은 문이 아니다.
+        // 아침을 알리지 못하고 끝난 밤 (흐름이 예외로 끝났다) 에도 조작이 풀리면 내린다: 아니면 다음 아침까지 문도 고르는 소리도 종도 없다
         private bool _isDayTurning;
 
         // 아침 징글이 끝나는 실제 시각. 그 전에 온 축제 전날의 종은 기다린다
@@ -86,6 +87,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Subscribe<DayEnded>(OnDayEnded);
             _bus.Subscribe<DaySummaryShown>(OnDaySummaryShown);
             _bus.Subscribe<DayShown>(OnDayShown);
+            _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
         }
 
         private void Update()
@@ -139,6 +141,7 @@ namespace CatGames.CatVillage.Audio
             _bus.Unsubscribe<DayEnded>(OnDayEnded);
             _bus.Unsubscribe<DaySummaryShown>(OnDaySummaryShown);
             _bus.Unsubscribe<DayShown>(OnDayShown);
+            _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
         }
 
         private void OnFieldWorked(FieldWorked message)
@@ -409,7 +412,9 @@ namespace CatGames.CatVillage.Audio
             bool isMoved = _hasSelection && message.SelectedIndex != _selectedIndex;
             _hasSelection = true;
             _selectedIndex = message.SelectedIndex;
-            if (isMoved)
+
+            // 날이 넘어가는 동안의 바뀜은 손이 고른 것이 아니다 (첫 아침의 선물을 골라 둔다). 검은 막 뒤에서 고르는 소리를 내지 않는다
+            if (isMoved && !_isDayTurning)
             {
                 _board.Request(SoundId.UiSelect);
             }
@@ -453,6 +458,18 @@ namespace CatGames.CatVillage.Audio
             if (summary.CoinsEarned > 0 || (summary.IsAway && summary.ItemsBrought > 0))
             {
                 _board.Request(SoundId.JingleSummary);
+            }
+        }
+
+        // 날을 넘기는 흐름은 조작을 잠근 채로 돌고, 끝나면 조작을 푼 바로 다음에 아침을 알린다 (DayCycle.RunFlow 의 끝. 그 사이에 프레임이 없고 문·고른 칸·종에 닿는 알림도 없다).
+        // 그래서 평소의 밤에는 여기서 내리나 아침에 내리나 같고, 정산까지 가지 못한 밤에는 여기가 내리는 한 곳이다.
+        // 정산이 떠 있는 사이 넘길 날이 또 쌓인 때만 다르다: 아침을 내지 않고 다음 Advance 의 DayEnded 가 다시 올린다. 그 사이에 지나는 문도 종도 없다.
+        // 밤사이의 지역 바뀜과 고른 칸의 바뀜은 잠긴 동안에 오므로 여전히 조용하다
+        private void OnControlsLockChanged(ControlsLockChanged message)
+        {
+            if (!message.IsLocked)
+            {
+                _isDayTurning = false;
             }
         }
 

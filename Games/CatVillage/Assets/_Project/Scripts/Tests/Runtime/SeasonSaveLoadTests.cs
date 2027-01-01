@@ -155,7 +155,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 정리는 계절의 첫날에만 한다. 봄 한가운데의 호박은 그대로다.
-            StringAssert.DoesNotContain(OutOfSeasonLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(OutOfSeasonLabel, SummaryText);
             AssertPlot(_secondSoil, PumpkinCropId, PumpkinDays, false, "하루를 넘긴 뒤의 호박");
             AssertPlot(_firstSoil, CatnipCropId, GoldenCatnipGrowthDays + 1, false, "하루를 넘긴 뒤의 Catnip");
             yield return DismissSummary();

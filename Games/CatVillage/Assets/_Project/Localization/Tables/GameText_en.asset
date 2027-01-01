@@ -1498,6 +1498,34 @@ MonoBehaviour:
     m_Localized: Last
     m_Metadata:
       m_Items: []
+  - m_Id: 7640312624177152
+    m_Localized: Welcome Rug
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7676190344077312
+    m_Localized: A restful day.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246748401664
+    m_Localized: Face open floor and press
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790272
+    m_Localized: Pick furniture in your bag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790273
+    m_Localized: Pick it up again to move it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790274
+    m_Localized: A neighbor left you a welcome rug.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7697246756790275
+    m_Localized: Place your furniture
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

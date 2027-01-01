@@ -151,7 +151,7 @@ namespace CatGames.CatVillage.Tests
             AssertClock(3, 360);
             Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id);
             Assert.IsFalse(SleepConfirm.IsOpen, "강제 취침은 묻지 않는다");
-            StringAssert.Contains("neighbor", SummaryPanel.BodyText);
+            StringAssert.Contains("neighbor", SummaryText);
         }
 
         [UnityTest]

@@ -48,10 +48,10 @@ namespace CatGames.CatVillage.Tests
         private const string DeliverText = "Deliver";
         private const string CloseText = "Close";
 
-        // 정산 본문이 가장 길 때의 열 줄: 강제 취침의 첫 줄, 수 줄 여덟, 계절이 바뀐 줄. 완수한 날에는 Collected 대신 Barn restored! 가 온다.
-        private const string LongestBodyHead =
-            "Dozed off. A neighbor carried you home.\nHarvested: 792\nCrops grew: 26\nOut of season: 26\nForaged: 99\nFish caught: 99\n";
-        private const string LongestBodyTail = "\nShipped: 792\nEarned: 999999\nSummer has come.";
+        // 정산이 가장 길 때의 줄들과 번 재화. 완수한 날에는 Collected 대신 Barn restored! 가 온다. 계절이 바뀐 줄은 날짜에서 저절로 붙는다.
+        private const string LongestLinesHead = "Harvested: 792\nCrops grew: 26\nOut of season: 26\nForaged: 99\nFish caught: 99\n";
+        private const string LongestLinesTail = "\nShipped: 792";
+        private const int WidestCoins = 999999;
         private const string CollectedLine = "Collected: 3";
 
         // 버튼이 이보다 작으면 손가락으로 누르기 어렵다 (캔버스 단위. 빌더의 값은 Deliver 440 x 110, Close 240 x 96 이다).
@@ -321,42 +321,27 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Summary_Body_FitsTenLinesBetweenTitleAndHint()
+        public IEnumerator Summary_LongestQuestLines_FitTheWindow()
         {
             yield return LoadGameFrozen();
-            Transform panel = SummaryPanel.transform;
-            TMP_Text title = FindText(panel, TitleName);
-            TMP_Text body = FindText(panel, BodyName);
-            var hint = (RectTransform)FindChild(panel, HintName);
+            yield return AssertSummaryFits(CreateWidestSummary(false, LongestLinesHead + CollectedLine + LongestLinesTail, WidestCoins));
+            yield return AssertSummaryFits(CreateWidestSummary(false, LongestLinesHead + BarnRestoredText + LongestLinesTail, WidestCoins));
+        }
+
+        [UnityTest]
+        public IEnumerator Notice_DeliveryTexts_FitThePlate()
+        {
+            yield return LoadGameFrozen();
             Transform plate = FindChild(FindHudChild(NoticeName), PlateName);
             TMP_Text noticeLabel = FindText(plate, LabelName);
-            Assert.IsFalse(panel.gameObject.activeSelf, "전제: 정산 패널은 꺼진 채로 시작한다");
             Assert.IsFalse(plate.gameObject.activeSelf, "전제: 안내의 판은 꺼진 채로 시작한다");
-            string shownBody = body.text;
             string shownNotice = noticeLabel.text;
 
-            // 꺼져 있는 패널과 안내의 판을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
-            panel.gameObject.SetActive(true);
+            // 꺼져 있는 안내의 판을 잠깐 켜서 보고 다시 끈다. 사이에 프레임을 넘기지 않는다.
             plate.gameObject.SetActive(true);
             try
             {
                 Canvas.ForceUpdateCanvases();
-
-                // 하루 정산의 가장 긴 본문 열 줄. 어느 줄도 접히지 않고 세로로 넘치지 않는다. 완수한 날의 열 줄도 같다.
-                AssertBodyFits(body, LongestBodyHead + CollectedLine + LongestBodyTail);
-                AssertBodyFits(body, LongestBodyHead + BarnRestoredText + LongestBodyTail);
-
-                // 본문은 제목의 아래, 힌트의 위에 놓인다.
-                var titleCorners = new Vector3[CornerCount];
-                var bodyCorners = new Vector3[CornerCount];
-                var hintCorners = new Vector3[CornerCount];
-                title.rectTransform.GetWorldCorners(titleCorners);
-                body.rectTransform.GetWorldCorners(bodyCorners);
-                hint.GetWorldCorners(hintCorners);
-                Assert.LessOrEqual(
-                    bodyCorners[TopLeft].y, titleCorners[BottomLeft].y + LayoutTolerance, BodyName + " 가 " + TitleName + " 과 겹친다");
-                Assert.GreaterOrEqual(
-                    bodyCorners[BottomLeft].y, hintCorners[TopLeft].y - LayoutTolerance, BodyName + " 가 " + HintName + " 와 겹친다");
 
                 // 납품의 안내 가운데 긴 것들이 안내의 판에 들어간다.
                 AssertTextFits(noticeLabel, NothingToDeliverText, NoticeName + "/" + LabelName);
@@ -365,10 +350,8 @@ namespace CatGames.CatVillage.Tests
             }
             finally
             {
-                body.text = shownBody;
                 noticeLabel.text = shownNotice;
                 plate.gameObject.SetActive(false);
-                panel.gameObject.SetActive(false);
             }
         }
 
@@ -423,15 +406,6 @@ namespace CatGames.CatVillage.Tests
             Assert.IsFalse(text.isTextOverflowing, path + " 이 세로로 넘친다: " + shownText);
             Assert.LessOrEqual(
                 text.GetPreferredValues().x, text.rectTransform.rect.width + LayoutTolerance, path + " 이 가로로 넘친다: " + shownText);
-        }
-
-        // 정산 본문의 여러 줄: 줄이 접히지 않고, 줄을 다 쌓은 높이가 상자의 높이 안이다.
-        private static void AssertBodyFits(TMP_Text body, string shownText)
-        {
-            string path = DaySummaryName + "/" + BodyName;
-            AssertTextFits(body, shownText, path);
-            Assert.LessOrEqual(
-                body.preferredHeight, body.rectTransform.rect.height + LayoutTolerance, path + " 의 줄이 상자보다 높다: " + shownText);
         }
 
         // 두 사각형이 오차보다 넓게 겹치면 true (둘 다 돌지 않은 사각형이다).

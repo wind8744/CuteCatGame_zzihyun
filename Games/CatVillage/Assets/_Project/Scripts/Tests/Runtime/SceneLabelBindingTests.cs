@@ -33,7 +33,7 @@ namespace CatGames.CatVillage.Tests
             {
                 @"(^|/)Clock/Label$",
                 @"(^|/)Notice/Plate/Label$",
-                @"(^|/)UI_DaySummary/(Title|Body)$",
+                @"(^|/)UI_DaySummary/Sheet/Window/(Title|Lead|Body|Gift/Label)$",
                 @"(^|/)UI_ExpandConfirm/Window/(Title|Body|PrimaryButton/Label)$",
                 @"(^|/)UI_Dialogue/.+/(Title|Body)$",
                 @"(^|/)UI_Almanac/.+/(Tab\d+/Label|ClaimButton/Label)$",

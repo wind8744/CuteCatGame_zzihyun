@@ -15,17 +15,13 @@ namespace CatGames.CatVillage.Tests
     {
         private const string KoreanFontName = "FNT_Jua_SDF";
         private const string LongestClockText = "Summer 28  24:00";
-        private const string LongestSummaryTitle = "Summer 28, Year 8929";
-        private const string LongestSummaryBody =
-            "Dozed off. A neighbor carried you home.\nShipped: +320\nHarvested: 12\nGifts: 3";
+        private const string SummaryLines = "Shipped: +320\nHarvested: 12\nGifts: 3";
         private const string LongestNewGameLabel = "New Game";
         private const string TitleCanvasName = "UI_TitleScreen";
         private const string ContinueButtonName = "ContinueButton";
         private const string NewGameButtonName = "NewGameButton";
         private const string NewGameConfirmName = "UI_NewGameConfirm";
         private const string LabelName = "Label";
-        private const string SummaryTitleName = "Title";
-        private const string SummaryBodyName = "Body";
         private const float LayoutTolerance = 0.5f;
         private const char FirstPrintableAscii = ' ';
         private const char LastPrintableAscii = '~';
@@ -57,10 +53,9 @@ namespace CatGames.CatVillage.Tests
 
             AssertPanelFits(SleepConfirm);
 
-            // 정산 패널은 가장 긴 제목과 네 줄짜리 본문으로 본다.
-            FindText(SummaryPanel.transform, SummaryTitleName).text = LongestSummaryTitle;
-            FindText(SummaryPanel.transform, SummaryBodyName).text = LongestSummaryBody;
-            AssertPanelFits(SummaryPanel);
+            // 정산 판은 가장 긴 제목과 줄 셋으로 실제로 띄워 본다. 줄이 하나도 없는 날도 본다.
+            yield return AssertSummaryFits(CreateWidestSummary(false, SummaryLines, 0));
+            yield return AssertSummaryFits(CreateWidestSummary(true, string.Empty, 0));
         }
 
         [UnityTest]

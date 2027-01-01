@@ -310,7 +310,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Bag.CountOf(CatnipItemId), "껐다 켠 뒤 수확물이 사라졌다");
 
             yield return SleepToSummary();
-            StringAssert.Contains(HarvestedOneLine, SummaryPanel.BodyText);
+            StringAssert.Contains(HarvestedOneLine, SummaryText);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();

@@ -298,6 +298,7 @@ namespace CatGames.CatVillage.Tests
 
         protected ModalPanel SleepConfirm { get; private set; }
 
+        /// <summary>정산 판의 뜨고 닫힘 (글과 배치의 도우미는 SceneTestBase.Summary.cs).</summary>
         protected ModalPanel SummaryPanel { get; private set; }
 
         /// <summary>밭의 주인.</summary>
@@ -746,7 +747,7 @@ namespace CatGames.CatVillage.Tests
             _faderGroup = fader.GetComponent<CanvasGroup>();
 
             SleepConfirm = PlayModeTestHelpers.FindPanel(HudCanvasName, SleepConfirmName);
-            SummaryPanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DaySummaryName);
+            FindSummary();
             DialoguePanel = PlayModeTestHelpers.FindPanel(HudCanvasName, DialogueName);
             yield return PlayModeTestHelpers.WaitUntil(() => World.CurrentRegion != null, "첫 지역이 뜸");
         }

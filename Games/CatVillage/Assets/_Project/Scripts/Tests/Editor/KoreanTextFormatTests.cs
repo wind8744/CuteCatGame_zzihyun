@@ -16,9 +16,8 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int AwayLeftAtMinute = 600;
         // 봄의 마지막 날 (날은 1 부터 센다). 이날 잠들면 다음 날이 여름이다.
         private const int SpringLastDay = 28;
-        private const int SummaryLineCount = 12;
+        private const int SummaryLineCount = 11;
         private const int SummaryLineOrder = 10;
-        private const int ExpectedBodyLines = 13;
 
         [Test]
         public void FormatDate_InKorean_PutsDayAfterSeason()
@@ -47,53 +46,53 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FormatBody_SleptInKorean_ShowsBedtime()
+        public void FormatLead_SleptInKorean_ShowsBedtime()
         {
-            Assert.AreEqual("22:40에 잠들었어요.", DaySummaryFormatter.FormatBody(Ko(), new DaySummary(3, 1360, false), DisplayStepMinutes));
+            Assert.AreEqual("22:40에 잠들었어요.", DaySummaryFormatter.FormatLead(Ko(), new DaySummary(3, 1360, false), DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_ForcedInKorean_ShowsNeighborLine()
+        public void FormatLead_ForcedInKorean_ShowsNeighborLine()
         {
             Assert.AreEqual(
                 "깜빡 졸았어요. 이웃이 집에 데려다줬어요.",
-                DaySummaryFormatter.FormatBody(Ko(), new DaySummary(3, 1440, true), DisplayStepMinutes));
+                DaySummaryFormatter.FormatLead(Ko(), new DaySummary(3, 1440, true), DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_AwayOneDayInKorean_HasNoCount()
+        public void FormatLead_AwayOneDayInKorean_HasNoCount()
         {
             DaySummary summary = DaySummary.CreateAway(AwayFirstDay, AwayLeftAtMinute, 1);
 
-            Assert.AreEqual("하루가 지났어요.", DaySummaryFormatter.FormatBody(Ko(), summary, DisplayStepMinutes));
+            Assert.AreEqual("하루가 지났어요.", DaySummaryFormatter.FormatLead(Ko(), summary, DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_AwayDaysInKorean_ShowsCount()
+        public void FormatLead_AwayDaysInKorean_ShowsCount()
         {
             DaySummary summary = DaySummary.CreateAway(AwayFirstDay, AwayLeftAtMinute, 3);
 
-            Assert.AreEqual("3일이 지났어요.", DaySummaryFormatter.FormatBody(Ko(), summary, DisplayStepMinutes));
+            Assert.AreEqual("3일이 지났어요.", DaySummaryFormatter.FormatLead(Ko(), summary, DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_SeasonChangeInKorean_AppendsSeasonCome()
+        public void FormatLines_SeasonChangeInKorean_AppendsSeasonCome()
         {
             // 계절 이름이 받침으로 끝나서 "{0}이" 가 맞다.
-            string body = DaySummaryFormatter.FormatBody(Ko(), new DaySummary(SpringLastDay, 1360, false), DisplayStepMinutes, DaysPerSeason);
+            string lines = DaySummaryFormatter.FormatLines(Ko(), new DaySummary(SpringLastDay, 1360, false), DaysPerSeason);
 
-            Assert.AreEqual("22:40에 잠들었어요.\n여름이 왔어요.", body);
+            Assert.AreEqual("푹 쉬었어요.\n여름이 왔어요.", lines);
         }
 
         [Test]
-        public void FormatBody_AllLinesInKorean_HasThirteenLines()
+        public void FormatLines_AllLinesInKorean_HasElevenLines()
         {
             var summary = new DaySummary(3, 1360, false);
             string[] labelKeys =
             {
                 TextKeys.SummaryLineHarvested, TextKeys.SummaryLineGrew, TextKeys.SummaryLineOutOfSeason, TextKeys.SummaryLineQuestCompleted,
                 TextKeys.SummaryLineCollected, TextKeys.SummaryLineBrought, TextKeys.SummaryLineWages, TextKeys.SummaryLineSkipped,
-                TextKeys.SummaryLineCaught, TextKeys.SummaryLineShipped, TextKeys.SummaryLineEarned, TextKeys.SummaryLineForaged,
+                TextKeys.SummaryLineCaught, TextKeys.SummaryLineShipped, TextKeys.SummaryLineForaged,
             };
             Assert.AreEqual(SummaryLineCount, labelKeys.Length);
             for (int i = 0; i < labelKeys.Length; i++)
@@ -101,10 +100,10 @@ namespace CatGames.CatVillage.Editor.Tests
                 summary.AddCount(GameText.Get(Ko(), labelKeys[i]), i + 1, SummaryLineOrder);
             }
 
-            string body = DaySummaryFormatter.FormatBody(Ko(), summary, DisplayStepMinutes);
+            string lines = DaySummaryFormatter.FormatLines(Ko(), summary, DaysPerSeason);
 
-            Assert.AreEqual(ExpectedBodyLines, body.Split('\n').Length);
-            StringAssert.StartsWith("22:40에 잠들었어요.\n", body);
+            Assert.AreEqual(SummaryLineCount, lines.Split('\n').Length);
+            StringAssert.DoesNotContain("푹 쉬었어요.", lines);
         }
 
         [Test]

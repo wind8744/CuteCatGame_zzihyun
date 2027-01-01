@@ -6,8 +6,10 @@ FOODS 는 달걀·우유, 공방의 가공품 셋, 요리 여덟이고, BASICS �
 피라미·송어·버섯·클로버·양배추다 (M11c S19b. 앞의 열은 생성한 그림이었고 뒤의 다섯은 16 px 임시 그림이었다. 한 판에 화풍이 섞여 다시 그렸다,
 CatVillage decisions §9 187). 생성 원본 (Art/Icons/icon_*.png, spec 의 village.items.icon_*) 은 이제 읽지 않는다.
 GATHERED 는 마지막까지 16 px 임시 그림이던 열하나다: 양배추·토마토 씨앗 봉투, 호박, 토마토, 빙어·잉어·메기, 민들레·산딸기·도토리·솔방울
-(같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 열여섯과 트로피 여덟은 아직 16 px).
+(같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 여덟과 트로피 여덟은 아직 16 px. 기본 가구 여덟은 M10h 에서 그렸다).
 WEATHER 는 HUD 의 날씨 그림 셋이다 (M10g: 맑음, 비, 눈. 같은 상자와 겉선).
+가구 아홉 (M10h) 은 여기서 그리지 않는다: make_furniture 의 걸음을 같은 상자에 키워 다시 굽는다 (furniture_icon). EXTRAS 는 노점의 집 넓히기 한 장이다.
+도감 가구 탭의 보상 (TrophyFurniture) 도 같은 길이다: 의자의 걸음에 금색 칠과 받침대 (make_furniture.TROPHY_ICONS).
 땅에 놓이는 달걀·우유와 채집물 여섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
@@ -24,6 +26,8 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 import make_atelier as at
+import make_furniture as mf
+import make_village as mv
 import postprocess as pp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1235,6 +1239,56 @@ def weather_snow():
 WEATHER = {"WeatherClear": weather_clear, "WeatherRain": weather_rain, "WeatherSnow": weather_snow}
 
 
+# ---------- 가구 (M10h): 칸에 놓이는 타일과 같은 걸음 ----------
+
+# 가장자리를 부드럽게 줄일 때 번지는 몫 (px). 없으면 캣닙 쿠션의 왼쪽이 상자를 1 px 넘는다 (게임의 상자 검사가 잡는다).
+ICON_SLACK = 0.5
+
+
+def furniture_icon(steps):
+    """가구의 아이콘 128²: 칸의 타일을 그리는 걸음 (make_furniture, 100² 의 좌표) 을 겉선까지 BOX (112²) 에 들게 키우거나 줄여 가운데에 놓는다.
+    겉선은 놓은 뒤에 다른 아이콘과 같은 굵기로 두른다. 발밑의 그림자는 타일에만 있다. 그림과 아이콘이 한 원본이라 어긋날 수 없다."""
+    x0, y0, x1, y1 = mf.paint(steps, FOOD_OUTLINE).extent
+    zoom = (BOX - ICON_SLACK - 2 * FOOD_OUTLINE) / max(x1 - x0, y1 - y0)
+    view = (zoom, CANVAS / 2 - zoom * (x0 + x1) / 2, CANVAS / 2 - zoom * (y0 + y1) / 2)
+    return mf.paint(steps, FOOD_OUTLINE, view, CANVAS).finish()
+
+
+HOME_DOOR = (112, 76, 62)
+PLUS = (104, 174, 100)
+PLUS_MARK = (255, 252, 240)
+
+
+def home_expansion():
+    """집 넓히기 (가구 노점의 줄에 가구와 함께 선다): 하늘색 지붕의 내 집과 초록 더하기 딱지. 지붕의 색은 농장의 집 (village.home.roof), 딱지는 넓히기 표지판의 것이다."""
+    home = mv.load_spec()["village"]["home"]
+    roof = home["roofs"][home["roof"]]
+    roof_color, roof_line = tuple(roof["roof"]), tuple(roof["line"])
+
+    def wall(p):
+        def door(d):
+            d.rounded_rectangle(at.S(46, 76, 72, 120), radius=12 * at.SS, fill=at.WOOD_DARK, corners=(True, True, False, False))
+            d.rounded_rectangle(at.S(50.5, 80.5, 67.5, 120), radius=8 * at.SS, fill=HOME_DOOR, corners=(True, True, False, False))
+        p.shape(at.rect(24, 58, 96, 108, 4), at.WALL, door)
+
+    def top(p):
+        def rows(d):
+            for y, half in ((40, 22), (53, 36)):
+                at.line(d, curve((59 - half, y), (59, y + 3.5), (59 + half, y)), roof_line, 2.4)
+        p.shape(at.poly((10, 66), (48, 21), (70, 21), (108, 66)), roof_color, rows)
+
+    def plus(p):
+        def mark(d):
+            for x0, y0, x1, y1 in ((85.5, 92, 110.5, 100), (94, 83.5, 102, 108.5)):
+                d.rounded_rectangle(at.S(x0, y0, x1, y1), radius=4 * at.SS, fill=PLUS_MARK)
+        p.shape(at.oval(98, 96, 20, 20), PLUS, mark)
+    return food(wall, top, plus)
+
+
+# 가구의 아이콘: 게임의 가구 id (make_furniture.IDS). 집 넓히기는 아이템이 아니지만 같은 창의 같은 줄에 선다.
+EXTRAS = {"HomeExpansion": home_expansion}
+
+
 # 게임 이름 → 그리는 함수 (전부 코드로 그린다)
 FOODS = {
     "Egg": egg, "Milk": milk, "Cheese": cheese, "PickledEgg": pickled_egg, "AgedCheese": aged_cheese,
@@ -1244,16 +1298,24 @@ FOODS = {
 
 
 def drawing(name):
-    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS, WEATHER 가운데 하나)."""
-    return {**BASICS, **GATHERED, **FOODS, **WEATHER}[name]
+    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS, WEATHER, EXTRAS 가운데 하나)."""
+    return {**BASICS, **GATHERED, **FOODS, **WEATHER, **EXTRAS}[name]
 
 
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     made = {}
-    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()) + list(WEATHER.items()):
+    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()) + list(WEATHER.items()) + list(EXTRAS.items()):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(icon(draw()), p)
+        made[name] = p
+    for name in mf.IDS:                                   # 가구: 타일과 같은 걸음을 상자에 맞춰 다시 굽는다
+        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
+        pp.save_png(furniture_icon(mf.steps_of(name)), p)
+        made[name] = p
+    for name in mf.TROPHY_ICONS:                          # 도감의 보상: 가구의 걸음에 금색 칠과 받침대
+        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
+        pp.save_png(furniture_icon(mf.trophy_steps(name)), p)
         made[name] = p
     return made
 

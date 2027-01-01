@@ -291,7 +291,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 그동안 정산에는 주운 수를 넣지 않는다.
-            StringAssert.DoesNotContain(ForagedLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(ForagedLabel, SummaryText);
 
             yield return DismissSummary();
             Assert.AreEqual(DayAfterThreeAway, Cycle.Day, "전제: 사흘 뒤의 날로 돌아왔다");
@@ -323,11 +323,11 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            string[] lines = SummaryPanel.BodyText.Split(LineBreak);
+            string[] lines = SummaryText.Split(LineBreak);
             int foragedAt = Array.IndexOf(lines, ForagedTwoLine);
-            Assert.Greater(foragedAt, 0, "Foraged 줄은 첫 줄 아래에 있어야 한다: " + SummaryPanel.BodyText);
-            Assert.Less(foragedAt + 1, lines.Length, "Foraged 줄 아래에 줄이 없다: " + SummaryPanel.BodyText);
-            Assert.AreEqual(CaughtTwoLine, lines[foragedAt + 1], "Foraged 줄의 바로 다음이 Fish caught 줄이다: " + SummaryPanel.BodyText);
+            Assert.Greater(foragedAt, 0, "Foraged 줄은 첫 줄 아래에 있어야 한다: " + SummaryText);
+            Assert.Less(foragedAt + 1, lines.Length, "Foraged 줄 아래에 줄이 없다: " + SummaryText);
+            Assert.AreEqual(CaughtTwoLine, lines[foragedAt + 1], "Foraged 줄의 바로 다음이 Fish caught 줄이다: " + SummaryText);
 
             yield return DismissSummary();
             Assert.AreEqual(0, Forage.ForagedToday, "새 날인데 어제 주운 수가 남았다");

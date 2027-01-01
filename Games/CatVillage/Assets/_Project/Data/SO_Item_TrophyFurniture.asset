@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TrophyFurniture
   _kind: 6
-  _icon: {fileID: 21300000, guid: 759ea6bc8d4dd436a9a81f2dbea09895, type: 3}
+  _icon: {fileID: 21300000, guid: 7846e97ae786b431c8e35465ddc82472, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

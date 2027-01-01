@@ -175,6 +175,8 @@ namespace CatGames.CatVillage.Gameplay
                     return facts.HasShipped;
                 case GuideGoalKind.Sleep:
                     return facts.Day > FirstDay;
+                case GuideGoalKind.Furnish:
+                    return facts.PlacedFurniture > 0;
                 case GuideGoalKind.BuySeeds:
                     return facts.HasOpenedShop || facts.IsQuestComplete;
                 case GuideGoalKind.Greet:
@@ -233,6 +235,10 @@ namespace CatGames.CatVillage.Gameplay
                     // 위의 줄에 할 일이 남았으면 여기까지 오지 않는다. "1–4 가 끝났다" 를 따로 보지 않는다: 수확물을 선물해 버려 넣을 것이 없으면 영영 안 끝난다.
                     pick = Plain(goal, row, GuideTarget.Bed);
                     return true;
+                case GuideGoalKind.Furnish:
+                    // 가리킬 곳이 없다: 어디에 놓을지는 플레이어의 것이다. 집 밖에서는 건너뛴다. 놓으러 돌아가게 하지 않는다.
+                    pick = Plain(goal, row, GuideTarget.None);
+                    return facts.IsAtHome && facts.FurnitureInBag > 0;
                 case GuideGoalKind.BuySeeds:
                 case GuideGoalKind.BuyMore:
                     return TryBuy(goal, row, facts, out pick);

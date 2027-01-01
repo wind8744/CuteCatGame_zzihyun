@@ -69,7 +69,7 @@ namespace CatGames.CatVillage.Tests
         private const string FishCaughtLabel = "Fish caught";
         private const string ForagedLabel = "Foraged";
         private const string ShippedLine = "Shipped: 1";
-        private const string EarnedLine = "Earned: 25";
+        private const string EarnedCoins = "+25";
         private const string EightBroughtLine = "Workers brought: 8";
         private const string ThreeBroughtLine = "Workers brought: 3";
         private const string GatherWageLine = "Wages: 40";
@@ -167,7 +167,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.FarmJson(0));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 넣을 자리가 없으면 쉰다. 일당도 기록도 없다.
@@ -190,7 +190,7 @@ namespace CatGames.CatVillage.Tests
                 KkamiGather(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.EggItemId, ThreeShortOfCapacity)));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 앞의 자리부터 들어가는 만큼만 넣는다. 넘친 것은 버려지고 일당은 전액이다.
@@ -234,7 +234,7 @@ namespace CatGames.CatVillage.Tests
 
             // 날 4 의 정산: 일꾼의 것은 플레이어가 잡고 주운 수에 들어가지 않는다.
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             StringAssert.DoesNotContain(FishCaughtLabel, body);
@@ -242,7 +242,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Sleep_Summary_ListsWorkersBroughtAfterEarnedAndBeforeWages()
+        public IEnumerator Sleep_Summary_ListsWorkersBroughtAfterShippedAndBeforeWages()
         {
             yield return LoadGather(
                 ThirdDay,
@@ -250,17 +250,18 @@ namespace CatGames.CatVillage.Tests
                 KkamiGather());
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
+            string coins = SummaryCoins;
             yield return DismissSummary();
 
-            // 출하, 수입, 일꾼이 가져온 것, 일당이 이 순서로 이어진 네 줄이다.
+            // 출하, 일꾼이 가져온 것, 일당이 이 순서로 이어진 세 줄이다. 번 재화는 줄이 아니라 판의 재화 자리에 있다.
             string[] lines = body.Split(LineBreak);
             int shippedLine = Array.IndexOf(lines, ShippedLine);
             Assert.GreaterOrEqual(shippedLine, 0, "정산에 출하의 줄이 없다: " + body);
-            Assert.Less(shippedLine + 3, lines.Length, "출하의 줄 뒤에 세 줄이 없다: " + body);
-            Assert.AreEqual(EarnedLine, lines[shippedLine + 1], "출하의 줄 다음 줄: " + body);
-            Assert.AreEqual(EightBroughtLine, lines[shippedLine + 2], "수입의 줄 다음 줄: " + body);
-            Assert.AreEqual(GatherWageLine, lines[shippedLine + 3], "일꾼이 가져온 것의 줄 다음 줄: " + body);
+            Assert.Less(shippedLine + 2, lines.Length, "출하의 줄 뒤에 두 줄이 없다: " + body);
+            Assert.AreEqual(EarnedCoins, coins, "번 재화");
+            Assert.AreEqual(EightBroughtLine, lines[shippedLine + 1], "출하의 줄 다음 줄: " + body);
+            Assert.AreEqual(GatherWageLine, lines[shippedLine + 2], "일꾼이 가져온 것의 줄 다음 줄: " + body);
         }
 
         [UnityTest]
@@ -283,7 +284,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CatnipCropId, 0, 0)));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 일의 순서대로 받는다. 거꾸로 돌면 뒤의 일(40)이 먼저 받아 재화가 10 이 되고 물은 쉰다.

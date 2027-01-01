@@ -219,7 +219,7 @@ namespace CatGames.CatVillage.Tests
             }
 
             yield return SleepToSummary();
-            string secondBody = SummaryPanel.BodyText;
+            string secondBody = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(EggsPerDayAtFirstLevel, Work.CountInCrate(PlayModeTestHelpers.EggItemId), "받는 상자의 Egg");
@@ -247,7 +247,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
             yield return DismissSummary();
             yield return SleepToSummary();
-            string secondBody = SummaryPanel.BodyText;
+            string secondBody = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(BaseAnimalCount, Work.CrateCount, "받는 상자의 합");

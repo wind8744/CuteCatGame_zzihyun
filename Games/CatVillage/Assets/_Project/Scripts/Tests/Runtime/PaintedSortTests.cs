@@ -38,6 +38,13 @@ namespace CatGames.CatVillage.Tests
 
         private static readonly Color32 CatColor = new Color32(255, 0, 0, 255);
         private static readonly Color32 TreeColor = new Color32(0, 255, 0, 255);
+
+        // 침대의 자는 자리 (M10h): 집 안의 키 큰 타일은 발을 칸의 아랫변에 두고 (0.5 칸 내린다), 자는 자리의 묶음은 그 발보다 0.1 칸 앞에 선다.
+        // 침대 앞 칸에 바짝 선 것의 발은 그 변에서 몸의 반지름 0.3 칸 아래다. 앞 칸에 선 것은 빨강도 초록도 아닌 노랑으로 가른다.
+        private const float IndoorFeetDrop = -0.5f;
+        private const float SleepSpotGap = 0.1f;
+        private const float BodyRadius = 0.3f;
+        private static readonly Color32 FrontColor = new Color32(255, 255, 0, 255);
         private static readonly Color Background = new Color(0f, 0f, 1f, 1f);
         private static readonly Vector2 FeetPivot = new Vector2(0.5f, 0f);
 
@@ -127,6 +134,39 @@ namespace CatGames.CatVillage.Tests
             AssertColor(CatColor, _rig.At(pixels, new Vector2(0.5f, 0.75f)), "아랫줄의 고양이는 윗줄의 키 큰 타일 앞에 선다");
         }
 
+        [UnityTest]
+        public IEnumerator SortingGroup_JustInFrontOfDroppedTileFeet_DrawnOverTileAndUnderFrontCell()
+        {
+            // 침대의 타일: 칸 (0,0) 에서 발을 칸의 아랫변 (0.5, 0) 으로 내렸다. 자는 자리의 묶음은 발이 (0.5, -0.1) 이고,
+            // 그 안의 그림은 침대와 같은 자리 (0.5, 0) 에 놓인다: 그림의 피벗이 아니라 묶음의 발로 앞뒤가 정해져야 침대 위에 그려진다.
+            Tilemap bed = CreateTreeTilemap();
+            bed.SetTransformMatrix(Vector3Int.zero, Matrix4x4.Translate(new Vector3(0f, IndoorFeetDrop, 0f)));
+            var spot = _rig.Own(new GameObject("SleepSpot"));
+            spot.transform.position = new Vector2(0.5f, -SleepSpotGap);
+            var group = spot.AddComponent<SortingGroup>();
+            group.sortingOrder = SortingOrder;
+            var picture = new GameObject("Cat");
+            picture.transform.SetParent(spot.transform, false);
+            picture.transform.localPosition = new Vector3(0f, SleepSpotGap, 0f);
+            var renderer = picture.AddComponent<SpriteRenderer>();
+            renderer.sprite = _rig.SolidSprite(CatWidthPixels, CatHeightPixels, CatColor, FeetPivot, PixelsPerUnit);
+            renderer.sortingOrder = SortingOrder;
+            renderer.spriteSortPoint = SpriteSortPoint.Pivot;
+            _rig.MoveTo(new Vector2(0.5f, 0.5f));
+            yield return null;
+
+            Color32[] pixels = _rig.Render();
+            AssertColor(CatColor, _rig.At(pixels, new Vector2(0.5f, 1f)), "자는 자리의 묶음이 침대의 타일 뒤에 그려졌다");
+
+            // 침대 앞 칸의 윗변에 바짝 선 것 (발이 변에서 몸의 반지름 아래) 은 자는 자리보다 앞이다.
+            CreateSprite("Front", CatWidthPixels, CatHeightPixels, FrontColor, new Vector2(0.5f, -BodyRadius));
+            yield return null;
+
+            pixels = _rig.Render();
+            AssertColor(FrontColor, _rig.At(pixels, new Vector2(0.5f, 0.5f)), "침대 앞 칸에 선 것이 자는 자리 뒤로 갔다");
+            AssertColor(CatColor, _rig.At(pixels, new Vector2(0.5f, 1.35f)), "앞 칸에 선 것의 키 위로는 자는 자리가 보여야 한다");
+        }
+
         private void CreateSprite(string name, int width, int height, Color32 color, Vector2 position)
         {
             var spriteObject = _rig.Own(new GameObject(name));
@@ -138,7 +178,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 나무 하나를 칸 (0,0) 에 둔 Individual 모드 타일맵. 타일의 그림은 칸 가운데에 발을 딛는다.
-        private void CreateTreeTilemap()
+        private Tilemap CreateTreeTilemap()
         {
             var gridObject = _rig.Own(new GameObject("Grid"));
             gridObject.AddComponent<Grid>();
@@ -152,6 +192,7 @@ namespace CatGames.CatVillage.Tests
             var tile = _rig.Own(ScriptableObject.CreateInstance<Tile>());
             tile.sprite = _rig.SolidSprite(TreeWidthPixels, TreeHeightPixels, TreeColor, FeetPivot, PixelsPerUnit);
             tilemap.SetTile(Vector3Int.zero, tile);
+            return tilemap;
         }
 
         private static void AssertColor(Color32 expected, Color32 actual, string message)

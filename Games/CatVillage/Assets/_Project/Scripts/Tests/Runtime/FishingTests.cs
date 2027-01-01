@@ -56,7 +56,7 @@ namespace CatGames.CatVillage.Tests
         // 정산 본문의 줄.
         private const string CaughtOneLine = "Fish caught: 1";
         private const string ShippedOneLine = "Shipped: 1";
-        private const string EarnedLinePrefix = "Earned: ";
+        private const string EarnedPrefix = "+";
         private const string ShippedOneText = "Shipped 1";
 
         // 선물 테스트의 준비 (ResidentGiftTests.Gift_LikedProduce_AddsFortyPoints 와 같다): 첫날 일어나는 시각, Village 의 Start.
@@ -522,14 +522,13 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            string body = SummaryPanel.BodyText;
-            string earnedLine = EarnedLinePrefix + PlayModeTestHelpers.CarpSellPrice.ToString(CultureInfo.InvariantCulture);
+            string body = SummaryText;
+            string earnedCoins = EarnedPrefix + PlayModeTestHelpers.CarpSellPrice.ToString(CultureInfo.InvariantCulture);
             int caughtAt = body.IndexOf(CaughtOneLine, StringComparison.Ordinal);
             int shippedAt = body.IndexOf(ShippedOneLine, StringComparison.Ordinal);
-            int earnedAt = body.IndexOf(earnedLine, StringComparison.Ordinal);
             Assert.GreaterOrEqual(caughtAt, 0, "정산에 잡은 수의 줄이 없다: " + body);
             Assert.Greater(shippedAt, caughtAt, "Fish caught 줄은 Shipped 줄보다 위다: " + body);
-            Assert.Greater(earnedAt, shippedAt, "Earned 줄은 Shipped 줄보다 아래다: " + body);
+            Assert.AreEqual(earnedCoins, SummaryCoins, "번 재화");
 
             yield return DismissSummary();
             Assert.AreEqual(PlayModeTestHelpers.CarpSellPrice, Economy.Coins, "Carp 한 마리의 값");
@@ -675,7 +674,7 @@ namespace CatGames.CatVillage.Tests
             Assert.LessOrEqual(distance, CastRange, "고양이가 물 칸에서 2칸 밖에 섰다: " + cell);
         }
 
-        // 가방에 물고기가 없다: 씨앗 둘과 끝 칸의 낚싯대뿐이다.
+        // 가방에 물고기가 없다: 씨앗 둘과 끝 칸의 낚싯대, 날을 넘겼으면 첫 아침의 선물뿐이다.
         // M11 S6: 빈 칸의 범위(도구 둘과 씨앗 둘의 뒤)를 상수로 두지 않고, 씨앗과 낚싯대가 아닌 칸이 전부 비었는지 본다.
         private void AssertNoFishInBag()
         {
@@ -684,7 +683,7 @@ namespace CatGames.CatVillage.Tests
             for (int i = 0; i < PlayModeTestHelpers.RodSlot; i++)
             {
                 string itemId = Bag.GetItemId(i);
-                if (itemId == CatnipSeedsItemId || itemId == CarrotSeedsItemId)
+                if (itemId == CatnipSeedsItemId || itemId == CarrotSeedsItemId || itemId == PlayModeTestHelpers.WelcomeRugItemId)
                 {
                     continue;
                 }

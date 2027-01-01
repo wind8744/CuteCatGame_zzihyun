@@ -121,9 +121,9 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void DecorController_Source_DoesNotListenToDaysOrSaveByItself()
+        public void DecorController_Source_DoesNotFollowTheClockOrSaveByItself()
         {
-            // 날마다 바뀌는 것이 없고, 저장은 평소의 시점(지역 전환, 잠, 주기)에 실린다.
+            // 날마다 바뀌는 것이 없고, 저장은 평소의 시점(지역 전환, 잠, 주기)에 실린다. 날이 시작된 것 (DayStarted) 은 첫 아침의 선물 하나 때문에 듣는다 (M10h).
             string[] fileNames =
             {
                 "DecorController.cs",
@@ -131,7 +131,6 @@ namespace CatGames.CatVillage.Editor.Tests
             string[] forbiddenWords =
             {
                 "DayEnded",
-                "DayStarted",
                 "ClockChanged",
                 "WhileAway",
                 "_saves.Save",
@@ -139,7 +138,7 @@ namespace CatGames.CatVillage.Editor.Tests
 
             List<string> offenders = FindWords(fileNames, forbiddenWords);
 
-            Assert.IsEmpty(offenders, "꾸미기의 주인이 하루를 듣거나 스스로 저장한다 (주석 포함): " + string.Join(", ", offenders));
+            Assert.IsEmpty(offenders, "꾸미기의 주인이 시계를 따르거나 스스로 저장한다 (주석 포함): " + string.Join(", ", offenders));
         }
 
         [Test]

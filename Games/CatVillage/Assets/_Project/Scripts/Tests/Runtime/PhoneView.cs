@@ -155,6 +155,15 @@ namespace CatGames.CatVillage.Tests
         /// <summary>카메라를 옮기지 않고 지금 그대로의 화면을 PNG 로 남긴다 (카메라가 미끄러지는 중간을 찍을 때).</summary>
         public void SaveAsIs(string path)
         {
+            Texture2D picture = Capture();
+            File.WriteAllBytes(path, picture.EncodeToPNG());
+            Object.Destroy(picture);
+            Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
+        }
+
+        /// <summary>지금 그대로의 화면을 그려 돌려준다 (픽셀을 볼 때). 부른 쪽이 파괴한다.</summary>
+        public Texture2D Capture()
+        {
             Canvas.ForceUpdateCanvases();
             _camera.Render();
             RenderTexture previous = RenderTexture.active;
@@ -162,10 +171,8 @@ namespace CatGames.CatVillage.Tests
             var picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
             picture.Apply();
-            File.WriteAllBytes(path, picture.EncodeToPNG());
             RenderTexture.active = previous;
-            Object.Destroy(picture);
-            Assert.IsTrue(File.Exists(path), "캡처 파일이 없다: " + path);
+            return picture;
         }
 
         /// <summary>조작 뭉치의 자리를 카메라에 바로 알린다 (프레임을 기다리지 않는다).</summary>

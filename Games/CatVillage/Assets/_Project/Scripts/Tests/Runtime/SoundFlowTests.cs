@@ -1,11 +1,14 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using CatGames.CatVillage.Core;
+using CatGames.CatVillage.Gameplay;
 using CatGames.CatVillage.UI;
 using CatGames.Core;
 using CatGames.Core.Audio;
@@ -28,6 +31,7 @@ namespace CatGames.CatVillage.Tests
         private const float VolumeStep = 0.2f;
         private const float Tolerance = 0.001f;
         private const int NoonMinute = 720;
+        private const string FarmEntrance = "FromHome";
 
         [TearDown]
         public void TearDown()
@@ -92,6 +96,32 @@ namespace CatGames.CatVillage.Tests
             CollectionAssert.AreEqual(
                 new[] { "SFX_Jingle_Sleep", "SFX_UI_Open", "SFX_UI_Close", "SFX_Jingle_Morning_Spring" },
                 PlayedClips.Where(clip => clip != HeroYawn));
+        }
+
+        [UnityTest]
+        public IEnumerator Night_ThatNeverReachesTheSummary_LeavesTheDoorAudibleTheNextDay()
+        {
+            // M10h S8d: 날은 넘어갔는데 정산을 띄우다 흐름이 예외로 끝났다. 아침의 알림이 오지 않아 다음 아침까지 문 소리가 꺼져 있었다.
+            yield return LoadNoon();
+            FieldInfo field = typeof(DayCycle).GetField("_daySummary", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "DayCycle._daySummary 가 없다");
+            object panel = field.GetValue(Cycle);
+            field.SetValue(Cycle, null);
+            int day = Cycle.Day;
+            LogAssert.Expect(LogType.Exception, new Regex("NullReferenceException"));
+            RequestSleep(true);
+            yield return PlayModeTestHelpers.WaitUntil(() => Cycle.Day == day + 1, "날이 넘어감");
+            yield return PlayModeTestHelpers.WaitUntil(() => !Cycle.IsBusy && Player.enabled, "예외로 끝난 밤의 흐름이 풀림");
+            field.SetValue(Cycle, panel);
+            Assert.AreEqual(PlayModeTestHelpers.HomeRegionId, World.CurrentRegion.Id, "전제: 집에서 깬다");
+            CollectionAssert.DoesNotContain(PlayedClips, "SFX_Jingle_Morning_Spring", "전제: 아침의 알림이 오지 않았다");
+            yield return Settle();
+            ClearPlayed();
+
+            // 걸어서 문을 나선다.
+            Assert.IsTrue(World.WarpTo(PlayModeTestHelpers.FarmRegionId, FarmEntrance));
+            yield return Settle();
+            Assert.AreEqual(1, PlayedClips.Count(clip => clip.StartsWith("SFX_Door_Close")), "밤이 지난 뒤 문 소리가 없다: " + string.Join(", ", PlayedClips));
         }
 
         [UnityTest]

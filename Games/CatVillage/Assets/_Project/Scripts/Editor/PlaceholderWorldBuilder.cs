@@ -58,6 +58,24 @@ namespace CatGames.CatVillage.Editor
         private const float SecondsPerGameMinute = 0.5f;
         internal const int ClockStepMinutes = 10;
         private const float SleepFadeSeconds = 0.6f;
+
+        // 침대 안에서 자기 (M10h): 스스로 누운 고양이가 침대에 내려앉는 시간·처음 떠 있는 높이 (유닛)·덮개가 한 번 부푸는 몫, 깨어나 통 튀는 높이 (몸의 단위)·시간.
+        // 내려앉기는 어두워지는 0.6 초와 함께 돈다 (잠의 길이를 늘리지 않는다).
+        private const float BedSettleSeconds = 0.18f;
+        private const float BedSettleDrop = 0.12f;
+        private const float BedCoverPuff = 0.08f;
+        private const float WakeHopHeight = 0.25f;
+        private const float WakeHopSeconds = 0.26f;
+
+        // 정산 판의 바탕 (M10h S4): 검은 막이 걷혀 밤의 방이 보이기까지, 판을 닫은 뒤 밤이 걷히기까지의 시간 (초).
+        private const float NightRevealSeconds = 0.3f;
+        private const float MorningSeconds = 0.4f;
+
+        // 정산 때의 밤 (M10h S8c): 방에 곱하는 푸른색 (sRGB) 과 침대 곁의 달빛 (sRGB), 달빛이 다 비치는 반지름과 밤으로 다 번지는 반지름 (침대 칸의 가운데에서, 칸).
+        private static readonly Color32 s_nightColor = new Color32(112, 130, 205, 255);
+        private static readonly Color32 s_moonColor = new Color32(168, 182, 234, 255);
+        private const float MoonInnerCells = 0.5f;
+        private const float MoonOuterCells = 2.9f;
         private const int MinutesPerHour = 60;
 
         // 앱을 꺼 둔 동안 한꺼번에 넘기는 날의 상한. 일꾼의 받는 상자의 검증도 쓴다.
@@ -137,7 +155,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderWilds.BuildArt();
             PlaceholderRanch.BuildArt();
             PlaceholderCooking.BuildArt();
-            PlaceholderDecor.BuildArt();
             PlaceholderPets.BuildArt();
             PlaceholderFestival.BuildArt();
             PlaceholderStickPaw.BuildArt();
@@ -148,6 +165,9 @@ namespace CatGames.CatVillage.Editor
 
             // 바깥 지역의 그림 층이 따르는 표. 임시 타일(계절·축제 포함)과 새 그림의 타일(Build Painted Art)이 모두 있은 뒤, 지역 프리팹보다 먼저 만든다.
             PaintedRegions.BuildTerrain(tiles);
+
+            // 하루의 수치. 집의 침대 (자는 자리) 가 가리키므로 지역 프리팹보다 먼저 만든다. 다른 에셋을 가리키지 않는다.
+            BuildDaySettings();
 
             var definitions = new List<RegionDefinition>();
             for (int i = 0; i < specs.Length; i++)
@@ -174,7 +194,6 @@ namespace CatGames.CatVillage.Editor
             PlaceholderMap.BuildDataAssets(specs, definitions);
 
             BuildWorldDefinition(definitions);
-            BuildDaySettings();
             PlaceholderSeasons.BuildSettings();
             PlaceholderFarming.BuildDataAssets(farmArt);
 
@@ -318,6 +337,17 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_secondsPerGameMinute", SecondsPerGameMinute);
             SetInt(settings, "_clockStepMinutes", ClockStepMinutes);
             SetFloat(settings, "_sleepFadeSeconds", SleepFadeSeconds);
+            SetFloat(settings, "_bedSettleSeconds", BedSettleSeconds);
+            SetFloat(settings, "_bedSettleDrop", BedSettleDrop);
+            SetFloat(settings, "_bedCoverPuff", BedCoverPuff);
+            SetFloat(settings, "_wakeHopHeight", WakeHopHeight);
+            SetFloat(settings, "_wakeHopSeconds", WakeHopSeconds);
+            SetColor(settings, "_nightColor", s_nightColor);
+            SetColor(settings, "_moonColor", s_moonColor);
+            SetFloat(settings, "_moonInnerCells", MoonInnerCells);
+            SetFloat(settings, "_moonOuterCells", MoonOuterCells);
+            SetFloat(settings, "_nightRevealSeconds", NightRevealSeconds);
+            SetFloat(settings, "_morningSeconds", MorningSeconds);
             SetInt(settings, "_awayDaySeconds", AwayDaySeconds);
             SetInt(settings, "_maxAwayDays", MaxAwayDays);
             SetGradient(settings, "_outdoorLight", CreateOutdoorLight());

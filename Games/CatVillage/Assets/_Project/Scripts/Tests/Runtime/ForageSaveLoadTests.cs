@@ -173,7 +173,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Forage.ForagedToday, "전제: 껐다 켠 뒤에도 오늘 주운 수가 남았다");
 
             yield return SleepToSummary();
-            StringAssert.Contains(ForagedOneLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ForagedOneLine, SummaryText);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();
@@ -201,7 +201,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 정산은 끝난 그날의 수만 싣는다. 어제의 수가 오늘 밤에 다시 나오면 안 된다.
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.DoesNotContain(ForagedLabel, body);
             StringAssert.DoesNotContain(CaughtLabel, body);
 

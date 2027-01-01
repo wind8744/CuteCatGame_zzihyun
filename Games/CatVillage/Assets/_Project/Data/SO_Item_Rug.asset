@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Rug
   _kind: 6
-  _icon: {fileID: 21300000, guid: 1abf4bd15396d4747bcc754860be224b, type: 3}
+  _icon: {fileID: 21300000, guid: e5fb31ff3dfbc413cb90927312381487, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

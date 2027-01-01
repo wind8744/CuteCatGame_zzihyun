@@ -96,10 +96,10 @@ namespace CatGames.CatVillage.Tests
             yield return LoadRanchWork(Coins(CoinsForTwoDays), Animals(NeverTended), MochiRanch());
 
             yield return SleepToSummary();
-            string firstBody = SummaryPanel.BodyText;
+            string firstBody = SummaryText;
             yield return DismissSummary();
             yield return SleepToSummary();
-            string secondBody = SummaryPanel.BodyText;
+            string secondBody = SummaryText;
             yield return DismissSummary();
 
             // 첫 아침에는 돌보기만 했고, 둘째 아침에 그 돌봄이 낸 것을 거둬 상자로 옮겼다.
@@ -136,7 +136,7 @@ namespace CatGames.CatVillage.Tests
                 true, PlayModeTestHelpers.HomeRegionId, _boardFront, ThirdDay, null, Coins(SeededCoins), null, MochiRanch());
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(FourthDay, Cycle.Day, "전제: 날이 넘어갔다");
@@ -237,7 +237,7 @@ namespace CatGames.CatVillage.Tests
 
             // 날 4 의 정산: 플레이어가 주운 것이 없다.
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             StringAssert.DoesNotContain(CollectedLabel, body);
@@ -280,7 +280,7 @@ namespace CatGames.CatVillage.Tests
                 PlayModeTestHelpers.FarmJson(0, PlayModeTestHelpers.PlotJson(FarmRegionId, _soil.x, _soil.y, CatnipCropId, 0, 0)));
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 앞의 일이 먼저 받는다. 남은 재화로는 뒤의 일당을 못 낸다. 빚은 없고 배정은 그대로다.

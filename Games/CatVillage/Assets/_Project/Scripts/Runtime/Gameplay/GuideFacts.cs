@@ -91,6 +91,15 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>상자에 넣어 가방을 비울 수 있으면 true (수확물, 씨앗, 가구가 있다).</summary>
         public bool CanEmptyBag { get; set; }
 
+        /// <summary>고양이가 집 안에 있으면 true. 가구는 여기에만 놓인다.</summary>
+        public bool IsAtHome { get; set; }
+
+        /// <summary>가방에 든 가구의 수.</summary>
+        public int FurnitureInBag { get; set; }
+
+        /// <summary>집에 놓인 가구의 수.</summary>
+        public int PlacedFurniture { get; set; }
+
         /// <summary>낚싯대가 가방에 있으면 true.</summary>
         public bool HasRod { get; set; }
 

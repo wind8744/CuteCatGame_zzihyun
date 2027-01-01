@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: PlantPot
   _kind: 6
-  _icon: {fileID: 21300000, guid: 03c255eeb674a43c18974a4d55b6c460, type: 3}
+  _icon: {fileID: 21300000, guid: bbaba42b10ccc49b7a4d46d4ef09d630, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

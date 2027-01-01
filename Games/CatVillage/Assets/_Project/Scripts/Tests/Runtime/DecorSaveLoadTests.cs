@@ -2,6 +2,7 @@ using System.Collections;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using NUnit.Framework;
 
@@ -20,6 +21,18 @@ namespace CatGames.CatVillage.Tests
             "{\"_homeLevel\":0,\"_pieces\":[{\"_itemId\":\"Chair\",\"_cellX\":3,\"_cellY\":3},{\"_itemId\":\"Rug\",\"_cellX\":5,\"_cellY\":2}]}";
         private const string ExpandedGolden =
             "{\"_homeLevel\":1,\"_pieces\":[{\"_itemId\":\"PlantPot\",\"_cellX\":10,\"_cellY\":3}]}";
+
+        // M10g 까지의 게임이 쓴 저장 그대로의 글자 (M10h 가 가구의 그림을 바꾸고 집들이 깔개를 더하기 전). 도우미로 만들지 않는다: 형식이 바뀌면 함께 바뀌어 못 잡는다.
+        private const string LayoutBeforeNewArt =
+            "{\"_homeLevel\":0,\"_pieces\":["
+            + "{\"_itemId\":\"Chair\",\"_cellX\":2,\"_cellY\":3},{\"_itemId\":\"Table\",\"_cellX\":3,\"_cellY\":3},"
+            + "{\"_itemId\":\"Rug\",\"_cellX\":4,\"_cellY\":3},{\"_itemId\":\"PlantPot\",\"_cellX\":6,\"_cellY\":2},"
+            + "{\"_itemId\":\"CatnipPillow\",\"_cellX\":2,\"_cellY\":1},{\"_itemId\":\"FishTank\",\"_cellX\":6,\"_cellY\":4},"
+            + "{\"_itemId\":\"PumpkinLamp\",\"_cellX\":7,\"_cellY\":1},{\"_itemId\":\"PineTree\",\"_cellX\":7,\"_cellY\":5}]}";
+
+        // 화풍 그림과 임시 그림의 1칸의 픽셀.
+        private const float PaintedPixelsPerUnit = 100f;
+        private const string DecorTilemapName = "Decor";
 
         private const string BrokenJson = "{";
         private const string UnknownItemId = "Ghost";
@@ -92,6 +105,55 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CarriedChairs - 1, Bag.CountOf(PlayModeTestHelpers.ChairItemId), "껐다 켜니 가방의 의자의 수가 다르다");
             Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.RugItemId), "놓은 깔개가 가방에 돌아왔다");
             Assert.AreEqual(0, DecorWarningCount, "정상 저장을 읽는데 꾸미기의 경고가 났다");
+        }
+
+        [UnityTest]
+        public IEnumerator Load_LayoutBeforeNewArt_KeepsEveryPieceAndDrawsNewPictures()
+        {
+            yield return LoadHome(true, _entry, null, PlayModeTestHelpers.DecorSectionId, LayoutBeforeNewArt);
+
+            Assert.AreEqual(0, DecorWarningCount, "옛 저장을 읽는데 꾸미기의 경고가 났다");
+            Assert.AreEqual(8, Decor.PieceCount, "옛 저장의 조각의 수");
+            (string Id, Vector2Int Cell)[] expected =
+            {
+                ("Chair", new Vector2Int(2, 3)), ("Table", new Vector2Int(3, 3)), ("Rug", new Vector2Int(4, 3)),
+                ("PlantPot", new Vector2Int(6, 2)), ("CatnipPillow", new Vector2Int(2, 1)), ("FishTank", new Vector2Int(6, 4)),
+                ("PumpkinLamp", new Vector2Int(7, 1)), ("PineTree", new Vector2Int(7, 5)),
+            };
+            foreach ((string id, Vector2Int cell) in expected)
+            {
+                AssertPiece(cell, id);
+                AssertPaintedAt(cell, id);
+            }
+
+            // 다시 저장해도 글자가 그대로다: 새 가구와 새 그림이 저장의 모양을 바꾸지 않았다.
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(
+                LayoutBeforeNewArt, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.DecorSectionId));
+        }
+
+        [UnityTest]
+        public IEnumerator Relaunch_AfterPlacingWelcomeRug_KeepsItWalkableAndPicksItUp()
+        {
+            yield return LoadHome(
+                true,
+                _entry,
+                PlayModeTestHelpers.StarterBagJson(PlayModeTestHelpers.SlotJson(PlayModeTestHelpers.WelcomeRugItemId, 1)));
+            SelectItem(PlayModeTestHelpers.WelcomeRugItemId);
+            Assert.IsTrue(Decor.UseAt(_rugCell), "집들이 깔개가 놓이지 않았다");
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+
+            yield return Relaunch(SceneNames.Game);
+
+            AssertPiece(_rugCell, PlayModeTestHelpers.WelcomeRugItemId);
+            AssertPaintedAt(_rugCell, PlayModeTestHelpers.WelcomeRugItemId);
+            Assert.IsTrue(World.CurrentRegion.WalkGrid.IsWalkable(_rugCell), "집들이 깔개의 칸을 걸을 수 없다");
+            Assert.AreEqual(0, Bag.CountOf(PlayModeTestHelpers.WelcomeRugItemId), "놓은 깔개가 가방에 돌아왔다");
+
+            SelectRod();
+            Assert.IsTrue(Decor.UseAt(_rugCell), "집들이 깔개를 거두지 못했다");
+            AssertNoPiece(_rugCell);
+            Assert.AreEqual(1, Bag.CountOf(PlayModeTestHelpers.WelcomeRugItemId), "거둔 깔개가 가방에 들지 않았다");
         }
 
         [UnityTest]
@@ -317,6 +379,22 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, Decor.PieceCount, "껐다 켜니 조각의 수가 다르다");
             AssertPiece(_newRoomPieceCell, PlayModeTestHelpers.PlantPotItemId);
             Assert.AreEqual(_newRoomCatCell, PlayerCell, "껐다 켜니 고양이의 칸이 다르다");
+        }
+
+        // 그 칸에 그려진 그림이 화풍 그림이다 (임시 그림은 1칸 16 px 이고 타일의 이름이 같아 이름으로는 못 가린다).
+        private void AssertPaintedAt(Vector2Int cell, string itemId)
+        {
+            Sprite sprite = null;
+            foreach (Tilemap tilemap in World.CurrentRegion.GetComponentsInChildren<Tilemap>())
+            {
+                if (tilemap.name == DecorTilemapName)
+                {
+                    sprite = tilemap.GetSprite(new Vector3Int(cell.x, cell.y, 0));
+                }
+            }
+
+            Assert.IsTrue(sprite != null, "놓인 가구에 그림이 없다: " + itemId);
+            Assert.AreEqual(PaintedPixelsPerUnit, sprite.pixelsPerUnit, "화풍 그림이 아니다: " + itemId);
         }
 
         // [정지] 로 집의 문 앞에서 시작해 (3, 3) 에 의자, (5, 2) 에 깔개를 차례로 놓는다. 가방에는 의자 하나가 남는다.

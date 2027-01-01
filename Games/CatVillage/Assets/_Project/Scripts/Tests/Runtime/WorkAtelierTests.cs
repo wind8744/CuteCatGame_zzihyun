@@ -94,7 +94,7 @@ namespace CatGames.CatVillage.Tests
             {
                 string where = "아침 " + Text(morning + 1);
                 yield return SleepToSummary();
-                string body = SummaryPanel.BodyText;
+                string body = SummaryText;
                 yield return DismissSummary();
 
                 Assert.AreEqual(StartDay + morning + 1, Cycle.Day, "전제: 날짜, " + where);
@@ -174,7 +174,7 @@ namespace CatGames.CatVillage.Tests
             Now += PlayModeTestHelpers.MaxAwayDays * (long)PlayModeTestHelpers.AwayDaySeconds;
             Cycle.Advance(0f);
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(StartDay + PlayModeTestHelpers.MaxAwayDays, Cycle.Day, "전제: 사흘이 지났다");
@@ -224,7 +224,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadShift(SeededCoins, EmptyAtelier(), AtelierOnly());
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             Assert.AreEqual(NextDay, Cycle.Day, "전제: 날이 넘어갔다");
@@ -274,7 +274,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadShift(CoinsForRanchOnly, PlayModeTestHelpers.AtelierJson(FirstLevel, Cheese(StartDay)), RanchAndAtelier());
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             // 앞의 일이 먼저 받는다. 목장이 가져온 재료는 상자에 그대로 있고 칸도 그대로다. 배정은 풀리지 않는다.
@@ -367,7 +367,7 @@ namespace CatGames.CatVillage.Tests
             later.enabled = true;
 
             yield return SleepToSummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             yield return DismissSummary();
 
             StringAssert.Contains(ReadyPrefix + "1", body, "일꾼이 꺼내 간 것까지 기다린다고 적었다");
