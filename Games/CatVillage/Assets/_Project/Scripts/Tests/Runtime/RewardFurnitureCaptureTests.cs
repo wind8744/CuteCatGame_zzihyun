@@ -19,7 +19,6 @@ namespace CatGames.CatVillage.Tests
         private const string FilePrefix = "m10i-";
         private const string PngExtension = ".png";
         private const string CookingSectionId = "cooking";
-        private const string HudCanvasName = "UI_Hud";
         private const string KoreanCode = "ko";
         private const string EnglishCode = "en";
         private const int TabletWidth = 2048;

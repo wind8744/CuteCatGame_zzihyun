@@ -184,6 +184,82 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
+        public void TileSheet_EverySlice_HasThePixelsOfItsSourcePng()
+        {
+            // 게임이 그리는 것은 시트의 조각이고 파이프라인이 굽는 것은 낱장이다. 낱장만 다시 굽고 빌더를 돌리지 않으면 (또는 그 반대면) 둘이 어긋난다.
+            var sheets = new Dictionary<string, Color32[]>();
+            var widths = new Dictionary<string, int>();
+            int size = PaintedArtRules.TileCanvas;
+            int tiles = 0;
+            var stale = new List<string>();
+            foreach (PaintedArtBuilder.ResolvedEntry entry in Entries())
+            {
+                if (entry.Kind != PaintedArtKind.Tile)
+                {
+                    continue;
+                }
+
+                string sheetPath = PaintedTileSheet.SheetPath(entry.Atlas);
+                if (!sheets.TryGetValue(sheetPath, out Color32[] sheet))
+                {
+                    Texture2D sheetTexture = ReadPng(sheetPath);
+                    sheet = sheetTexture.GetPixels32();
+                    sheets.Add(sheetPath, sheet);
+                    widths.Add(sheetPath, sheetTexture.width);
+                    Object.DestroyImmediate(sheetTexture);
+                }
+
+                var tile = AssetDatabase.LoadAssetAtPath<Tile>(PaintedArtBuilder.TilePath(entry.Path));
+                Assert.IsNotNull(tile, "타일 에셋이 없다: " + entry.Path);
+                Assert.AreEqual(sheetPath, AssetDatabase.GetAssetPath(tile.sprite), entry.Path + " 의 타일은 시트의 스프라이트를 가리켜야 한다");
+                Rect rect = tile.sprite.rect;
+                Assert.AreEqual(size, (int)rect.width, entry.Path);
+                Assert.AreEqual(size, (int)rect.height, entry.Path);
+
+                Texture2D sourceTexture = ReadPng(entry.Path);
+                Assert.AreEqual(size, sourceTexture.width, entry.Path);
+                Assert.AreEqual(size, sourceTexture.height, entry.Path);
+                Color32[] source = sourceTexture.GetPixels32();
+                Object.DestroyImmediate(sourceTexture);
+
+                int different = CountDifferentPixels(source, sheet, widths[sheetPath], (int)rect.x, (int)rect.y, size);
+                if (different > 0)
+                {
+                    stale.Add(entry.Name + " (" + different + " px)");
+                }
+
+                tiles++;
+            }
+
+            Assert.Greater(tiles, 0, "타일이 없다");
+            Assert.IsEmpty(stale, "시트의 조각이 낱장 PNG 와 다르다. CatGames/Setup/Build Painted Art 를 다시 돌린다: " + string.Join(", ", stale));
+        }
+
+        [Test]
+        public void CountDifferentPixels_OneChannelOfOnePixelChanged_ReturnsOne()
+        {
+            const int size = 2;
+            const int sheetWidth = 5;
+            const int left = 2;
+            const int bottom = 1;
+            var source = new[] { new Color32(1, 2, 3, 4), new Color32(5, 6, 7, 8), new Color32(9, 10, 11, 12), new Color32(13, 14, 15, 0) };
+            var sheet = new Color32[sheetWidth * (bottom + size)];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    sheet[(bottom + y) * sheetWidth + left + x] = source[y * size + x];
+                }
+            }
+
+            Assert.AreEqual(0, CountDifferentPixels(source, sheet, sheetWidth, left, bottom, size));
+
+            // 투명한 px 의 색도 본다: Bilinear 가 가장자리에서 그 색을 섞는다.
+            sheet[(bottom + 1) * sheetWidth + left + 1].b++;
+            Assert.AreEqual(1, CountDifferentPixels(source, sheet, sheetWidth, left, bottom, size));
+        }
+
+        [Test]
         public void TileSheet_Size_FitsMaxAtlas()
         {
             foreach (PaintedArtBuilder.ResolvedEntry entry in Entries())
@@ -254,6 +330,27 @@ namespace CatGames.CatVillage.Editor.Tests
             }
 
             Object.DestroyImmediate(sheet);
+        }
+
+        // 낱장 (size², 아래 줄부터) 과 시트의 (left, bottom) 에서 시작하는 같은 크기의 조각에서 네 채널 가운데 하나라도 다른 px 의 수.
+        private static int CountDifferentPixels(Color32[] source, Color32[] sheet, int sheetWidth, int left, int bottom, int size)
+        {
+            int different = 0;
+            for (int y = 0; y < size; y++)
+            {
+                int row = (bottom + y) * sheetWidth + left;
+                for (int x = 0; x < size; x++)
+                {
+                    Color32 a = source[y * size + x];
+                    Color32 b = sheet[row + x];
+                    if (a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a)
+                    {
+                        different++;
+                    }
+                }
+            }
+
+            return different;
         }
 
         private static Texture2D ReadPng(string assetPath)
