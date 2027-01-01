@@ -72,9 +72,15 @@ namespace CatGames.CatVillage.Gameplay
         /// <summary>
         /// 막힌 사람에게 할 한 줄의 글자 키. 할 말이 없으면 null (가리킴만 다시 보인다).
         /// isElsewhere: 할 일이 다른 지역에 있다. 그때 "심은 칸에서 눌러요" 는 눈앞에 없는 것을 말하므로 곳을 말한다. 이미 곳을 말하는 줄과, 어디서든 맞는 잠의 줄은 그대로다.
+        /// holdsFurniture: 가구를 골라 들고 있다. 가구 놓기만 본다: 가리킬 곳이 없는 목표라 하는 법을 말한다.
         /// </summary>
-        public static string HintKey(GuidePick pick, bool isElsewhere)
+        public static string HintKey(GuidePick pick, bool isElsewhere, bool holdsFurniture = false)
         {
+            if (pick.Goal == GuideGoalKind.Furnish)
+            {
+                return holdsFurniture ? TextKeys.NoticeGuidePlace : TextKeys.NoticeGuidePickFurniture;
+            }
+
             if (isElsewhere && !SaysWhere(pick.Target))
             {
                 return TextKeys.NoticeGuideAway;

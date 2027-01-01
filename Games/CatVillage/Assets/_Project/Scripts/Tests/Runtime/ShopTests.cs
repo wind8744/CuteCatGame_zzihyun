@@ -42,7 +42,7 @@ namespace CatGames.CatVillage.Tests
 
         // 정산 본문에 찍히는 줄.
         private const string ShippedOneLine = "Shipped: 1";
-        private const string EarnedTwentyFiveLine = "Earned: 25";
+        private const string EarnedTwentyFiveCoins = "+25";
 
         // UI_Shop/Content/Window 아래의 이름. 줄마다 Icon, Price, BuyButton 이 있다.
         private const string TitleName = "Title";
@@ -73,7 +73,7 @@ namespace CatGames.CatVillage.Tests
         // 고른 칸이 없는 저장의 값.
         private const int NoSelectedIndex = -1;
 
-        // M10e S3: Catnip 하나를 판 값 (정산의 "Earned: 25" 와 같다).
+        // M10e S3: Catnip 하나를 판 값 (정산의 "+25" 와 같다).
         private const int OneCatnipCoins = 25;
 
         // 4번: 줄 0 의 값과 같고 줄 1 의 값보다 적은 재화.
@@ -669,8 +669,8 @@ namespace CatGames.CatVillage.Tests
 
             // 하루가 끝나면 팔린다.
             yield return SleepToSummary();
-            StringAssert.Contains(ShippedOneLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedTwentyFiveLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedOneLine, SummaryText);
+            Assert.AreEqual(EarnedTwentyFiveCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
             Assert.AreEqual(CoinsForTwoCatnipSeeds, Economy.Coins, "판 값이 재화에 더해지지 않았다");
 

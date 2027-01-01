@@ -81,7 +81,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Spring 28, Year 1", SummaryPanel.TitleText);
-            Assert.AreEqual(ForcedLine + "\nSummer has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nSummer has come.", SummaryText);
             yield return DismissSummary();
             AssertClock(PlayModeTestHelpers.FirstSummerDay, WakeMinute);
             Assert.AreEqual("Summer 1  06:00", ClockDisplay.Text);
@@ -95,7 +95,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Spring 1, Year 1", SummaryPanel.TitleText);
-            Assert.AreEqual(ForcedLine, SummaryPanel.BodyText, "계절이 바뀌지 않았는데 줄이 붙었다");
+            Assert.AreEqual(ForcedLine + PlayModeTestHelpers.WelcomeGiftLine, SummaryText, "계절이 바뀌지 않았는데 줄이 붙었다");
             yield return DismissSummary();
             Assert.AreEqual("Spring 2  06:00", ClockDisplay.Text);
         }
@@ -108,7 +108,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Winter 28, Year 1", SummaryPanel.TitleText);
-            Assert.AreEqual(ForcedLine + "\nSpring has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nSpring has come.", SummaryText);
             yield return DismissSummary();
             AssertClock(PlayModeTestHelpers.FirstDayOfSecondYear, WakeMinute);
             Assert.AreEqual("Spring 1  06:00", ClockDisplay.Text);
@@ -116,7 +116,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Spring 1, Year 2", SummaryPanel.TitleText, "둘째 해의 첫날을 마친 정산");
-            Assert.AreEqual(ForcedLine, SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine, SummaryText);
             yield return DismissSummary();
         }
 
@@ -130,7 +130,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             Assert.AreEqual("Autumn 7, Year 8929", SummaryPanel.TitleText);
-            Assert.AreEqual(ForcedLine, SummaryPanel.BodyText, "날짜가 넘어가지 않았는데 계절의 줄이 붙었다");
+            Assert.AreEqual(ForcedLine, SummaryText, "날짜가 넘어가지 않았는데 계절의 줄이 붙었다");
             yield return DismissSummary();
             AssertClock(MaxDay, WakeMinute);
         }
@@ -143,7 +143,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.SkipAhead(TwoDays, WhileAway), "한가한데 건너뛰지 못했다");
             yield return WaitForAwaySummary();
 
-            Assert.AreEqual("2 days passed.", SummaryPanel.BodyText);
+            Assert.AreEqual("2 days passed." + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertClock(FirstDay + TwoDays, WakeMinute);
             Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id, "건너뛴 뒤에 집에서 깨지 않았다");
             Assert.AreEqual(_bedSide, PlayerCell, "침대 옆에서 깨지 않았다");
@@ -180,7 +180,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 상한 3일은 실제 시각의 틈을 세는 쪽의 것이다. 건너뛰기는 받은 날 수를 다 넘긴다.
-            Assert.AreEqual("7 days passed.", SummaryPanel.BodyText);
+            Assert.AreEqual("7 days passed." + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
             AssertClock(FirstDay + SevenDays, WakeMinute);
             yield return DismissSummary();
         }
@@ -269,7 +269,7 @@ namespace CatGames.CatVillage.Tests
 
                 // 디버그 메뉴의 길이다. 화면과 정산은 그동안의 것이고, 새 날만 깨어서 맞은 날로 알린다 (밭이 계절의 정리를 한다).
                 CollectionAssert.AreEqual(new[] { false, false }, whileAwayInHandler, "깨어서 맞은 날로 넘겼는데 자리를 비운 사이의 날로 나갔다");
-                Assert.AreEqual("2 days passed.", SummaryPanel.BodyText);
+                Assert.AreEqual("2 days passed." + PlayModeTestHelpers.WelcomeGiftLine, SummaryText);
                 AssertClock(FirstDay + TwoDays, WakeMinute);
                 Assert.AreEqual(HomeRegionId, World.CurrentRegion.Id, "건너뛴 뒤에 집에서 깨지 않았다");
                 yield return DismissSummary();

@@ -283,10 +283,15 @@ namespace CatGames.CatVillage.Editor.Tests
             return new[] { "name.item.", "name.pet.", "name.cat.", "almanac.tab.", "work.job.", "dialogue." };
         }
 
-        // 화면 글자가 아닌 서식 상수의 이름. 퀘스트 판의 "낸 수 / 필요 수" 사이의 구분자뿐이다 (글자가 없는 수의 서식). 호출마다 새 배열.
+        // 화면 글자가 아닌 상수의 이름. 호출마다 새 배열.
         private static string[] UiLiteralExemptNames()
         {
-            return new[] { "ProgressSeparator" };
+            // ProgressSeparator: 퀘스트 판의 "낸 수 / 필요 수" 사이의 구분자다 (글자가 없는 수의 서식).
+            // Night…Property·Moon…Property: 밤의 셰이더 (SH_NightBackdrop) 의 값 이름이다 (M10h S8c). 머티리얼에 값을 넣을 때만 쓰고 화면에 닿지 않는다.
+            return new[]
+            {
+                "ProgressSeparator", "NightColorProperty", "MoonColorProperty", "MoonProperty", "MoonRadiiProperty", "MoonLightProperty",
+            };
         }
 
         // 화면 글자가 아닌 상수의 이름: 세이브 섹션의 id 와 확인의 열쇠 (보이지 않는 식별자). 호출마다 새 배열.

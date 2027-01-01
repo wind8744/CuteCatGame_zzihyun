@@ -368,6 +368,27 @@
     { "_file": "Village/Edges/SPR_Tile_SoilRimWinter_007.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
     { "_file": "Icons/SPR_Icon_WeatherClear.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
     { "_file": "Icons/SPR_Icon_WeatherRain.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
-    { "_file": "Icons/SPR_Icon_WeatherSnow.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
+    { "_file": "Icons/SPR_Icon_WeatherSnow.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Village/SPR_Tile_FurnitureChair.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurnitureTable.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurnitureRug.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurniturePlantPot.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurnitureCatnipPillow.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurnitureFishTank.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurniturePumpkinLamp.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurniturePineTree.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_Tile_FurnitureWelcomeRug.png", "_kind": "Tile", "_atlas": "ATL_Tiles" },
+    { "_file": "Village/SPR_HomeBed_Cover.png", "_kind": "TallProp", "_atlas": "ATL_Props" },
+    { "_file": "Icons/SPR_Icon_Chair.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Table.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_Rug.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_PlantPot.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_CatnipPillow.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_FishTank.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_PumpkinLamp.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_PineTree.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_WelcomeRug.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_HomeExpansion.png", "_kind": "Icon", "_atlas": "ATL_Icons" },
+    { "_file": "Icons/SPR_Icon_TrophyFurniture.png", "_kind": "Icon", "_atlas": "ATL_Icons" }
   ]
 }

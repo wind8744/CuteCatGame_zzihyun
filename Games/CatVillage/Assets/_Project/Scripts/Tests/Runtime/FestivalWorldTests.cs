@@ -104,25 +104,35 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator Ship_SelectedFestivalFurniture_PaysNothing()
+        public IEnumerator Ship_SelectedFestivalFurniture_IsKept_AndOneLeftInTheBinPaysNothing()
         {
+            // M10h S8: 팔아서 0 인 축제 가구는 상자가 받지 않는다 (그 전에는 한 번 물은 뒤 값 없이 가져갔다).
+            // 예전 빌드에서 이미 상자에 넣어 둔 것은 전처럼 0 에 팔린다.
             yield return LoadWild(
                 true,
                 PlayModeTestHelpers.FarmRegionId,
                 _besideBin,
                 SeededDay,
                 SeededMinute,
-                FurnitureBag(FishFlagItemId));
+                FurnitureBag(FishFlagItemId),
+                "economy",
+                PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(FishFlagItemId, 1)));
             int coins = Economy.Coins;
             Assert.AreEqual(FirstSlot, Bag.SelectedIndex, "전제: 축제 가구의 칸이 골라져 있다");
             Assert.AreEqual(1, Bag.CountOf(FishFlagItemId), "전제: 가방에 축제 가구가 하나 있다");
+            Assert.AreEqual(1, Economy.CountShipped(FishFlagItemId), "전제: 상자에도 하나 들어 있다");
 
-            yield return ShipSelected();
+            using (var asked = new EventLog<ShipConfirmChanged>())
+            {
+                yield return WaitForShipConfirmGap();
+                RequestShip();
+                yield return WaitForShipConfirmGap();
+                RequestShip();
+                Assert.AreEqual(0, asked.Count, "축제 가구를 팔지 물었다");
+            }
 
-            // 고른 칸의 가구라 상자로 옮겨진다.
-            Assert.AreEqual(0, Bag.CountOf(FishFlagItemId), "출하한 축제 가구가 가방에 남았다");
-            Assert.AreEqual(1, Economy.CountShipped(FishFlagItemId), "출하한 축제 가구가 상자에 들지 않았다");
-            Assert.AreEqual(coins, Economy.Coins, "출하만 했는데 재화가 바뀌었다");
+            Assert.AreEqual(1, Bag.CountOf(FishFlagItemId), "값이 없는 축제 가구가 가방에서 빠졌다");
+            Assert.AreEqual(1, Economy.CountShipped(FishFlagItemId), "값이 없는 축제 가구가 상자에 더 들었다");
 
             yield return Sleep();
 
@@ -130,7 +140,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SeededDay + 1, Cycle.Day, "전제: 날이 넘어갔다");
             Assert.AreEqual(0, Economy.ShippedCount, "정산했는데 상자가 비지 않았다");
             Assert.AreEqual(coins, Economy.Coins, "축제 가구를 팔았는데 재화가 바뀌었다");
-            Assert.AreEqual(0, Bag.CountOf(FishFlagItemId), "판 축제 가구가 가방에 돌아왔다");
+            Assert.AreEqual(1, Bag.CountOf(FishFlagItemId), "가방의 축제 가구가 사라졌다");
         }
 
         [UnityTest]
@@ -185,7 +195,7 @@ namespace CatGames.CatVillage.Tests
                 yield return WaitForAwaySummary();
 
                 // 그동안 화면에 축제의 줄이 없다.
-                string body = SummaryPanel.BodyText;
+                string body = SummaryText;
                 StringAssert.DoesNotContain(FairWord, body, "그동안 화면에 축제의 줄이 있다");
                 StringAssert.DoesNotContain(LowerFairWord, body, "그동안 화면에 축제의 줄이 있다");
                 StringAssert.DoesNotContain(FeastWord, body, "그동안 화면에 축제의 줄이 있다");

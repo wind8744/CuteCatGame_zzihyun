@@ -63,6 +63,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[]
                 {
                     "harvest", "plant", "water", "ship", "sleep", "waterAgain", "buySeeds", "greet", "seeBoard", "visitRanch", "tendAnimal", "gift",
+                    "furnish",
                 });
             Assert.AreEqual("press", GuideGoal.PressedLineId);
             Assert.AreEqual("walk", GuideGoal.WalkedLineId);
@@ -131,7 +132,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 new[]
                 {
                     "fishing", "seasonEnd", "pet", "map", "festival", "rain", "repeat", "offline", "neighbor", "gift", "board", "forage", "ranch",
-                    "almanac", "kitchen", "furniture", "craft", "worker", "sleep",
+                    "almanac", "kitchen", "furniture", "craft", "worker", "sleep", "rearrange",
                 });
         }
 

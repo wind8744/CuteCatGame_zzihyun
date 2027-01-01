@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: Chair
   _kind: 6
-  _icon: {fileID: 21300000, guid: f4483b413578243e886c107337718bf9, type: 3}
+  _icon: {fileID: 21300000, guid: ccedbebe154364b5c92681d04c161349, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

@@ -43,9 +43,8 @@ namespace CatGames.CatVillage.Tests
         private const string HarvestedLabel = "Harvested";
         private const string GrewLabel = "Crops grew";
         private const string ShippedLabel = "Shipped";
-        private const string EarnedLabel = "Earned";
         private const string ShippedTwoLine = "Shipped: 2";
-        private const string EarnedFiftyLine = "Earned: 50";
+        private const string EarnedFiftyCoins = "+50";
 
         // 새 게임의 "economy" 섹션. 저장 형식의 골든 문자열이다.
         private const string NewGameEconomyJson = "{\"_coins\":0,\"_bin\":[]}";
@@ -79,19 +78,19 @@ namespace CatGames.CatVillage.Tests
         private const int SaleEndCoins = 210;
         private const string SaleStartCoinsText = "5";
         private const string SaleItemCountText = "4";
-        private const string SaleEarnedText = "205";
+        private const int SaleEarned = 205;
         private const string SaleEndCoinsText = "210";
 
         // 9~11번: 수확 1, 자란 작물 1, 상자의 Carrot 2 (60 씩) 가 팔려 120.
         private const int FarmWorkCarrotCount = 2;
         private const string OneText = "1";
         private const string TwoText = "2";
-        private const string FarmWorkEarnedText = "120";
-        private const int FarmWorkLineCount = 4;
+        private const int FarmWorkEarned = 120;
+        private const int FarmWorkLineCount = 3;
 
         // 12번: 상한에서 9 모자란 재화에서 Pumpkin 1 (130) 이 팔린다. 실제로 는 것은 9 다.
         private const int NearCapCoins = 999990;
-        private const string CappedEarnedText = "9";
+        private const int CappedEarned = 9;
 
         // 재화가 이미 상한일 때: 상자의 Catnip 3 (SaleCatnipCount) 이 팔리지만 는 재화는 0 이다.
         private const string AtCapShippedText = "3";
@@ -278,7 +277,7 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
-        public IEnumerator DayEnded_BinHasProduce_SellsAllAndAddsShippedThenEarned()
+        public IEnumerator DayEnded_BinHasProduce_SellsAllAndAddsShippedAndCoinsEarned()
         {
             yield return LoadBesideBin(
                 null,
@@ -290,12 +289,12 @@ namespace CatGames.CatVillage.Tests
 
             DaySummary summary = PublishDayEnded();
 
-            // 상자가 전부 팔려 비고, 그 값이 재화에 더해진다. 줄은 출하한 수 다음에 번 재화다.
+            // 상자가 전부 팔려 비고, 그 값이 재화에 더해진다. 줄은 출하한 수 하나고 번 재화는 따로 센다.
             Assert.AreEqual(SaleEndCoins, Economy.Coins, "판 값이 재화에 더해지지 않았다");
             Assert.AreEqual(0, Economy.ShippedCount, "팔았는데 상자가 비지 않았다");
-            Assert.AreEqual(2, summary.Lines.Count, "정산 줄은 출하와 수입 둘이어야 한다");
+            Assert.AreEqual(1, summary.Lines.Count, "정산 줄은 출하 하나여야 한다");
             AssertLine(summary, 0, ShippedLabel, SaleItemCountText);
-            AssertLine(summary, 1, EarnedLabel, SaleEarnedText);
+            Assert.AreEqual(SaleEarned, summary.CoinsEarned, "번 재화");
             Assert.AreEqual(SaleEndCoinsText, CoinsDisplay.Text, "늘어난 재화가 HUD 에 보이지 않는다");
         }
 
@@ -322,12 +321,13 @@ namespace CatGames.CatVillage.Tests
             }
 
             Assert.AreEqual(0, summary.Lines.Count, "팔 것이 없는데 정산 줄이 생겼다");
+            Assert.AreEqual(0, summary.CoinsEarned, "팔 것이 없는데 번 재화가 있다");
             Assert.AreEqual(SaleStartCoins, Economy.Coins, "팔 것이 없는데 재화가 바뀌었다");
             Assert.AreEqual(0, _coinsChangedCount, "재화가 그대로인데 CoinsChanged 가 나왔다");
         }
 
         [UnityTest]
-        public IEnumerator DayEnded_FarmWorkAndBin_ListsHarvestedGrewShippedEarned()
+        public IEnumerator DayEnded_FarmWorkAndBin_ListsHarvestedGrewShipped()
         {
             yield return LoadHarvestedFarmWithFilledBin();
 
@@ -376,11 +376,11 @@ namespace CatGames.CatVillage.Tests
 
             DaySummary summary = PublishDayEnded();
 
-            // 재화는 상한에서 멈추고, 수입 줄에는 값의 합이 아니라 실제로 는 만큼만 적힌다.
+            // 재화는 상한에서 멈추고, 번 재화는 값의 합이 아니라 실제로 는 만큼이다.
             Assert.AreEqual(PlayModeTestHelpers.MaxCoins, Economy.Coins, "재화가 상한에서 멈추지 않았다");
-            Assert.AreEqual(2, summary.Lines.Count, "정산 줄은 출하와 수입 둘이어야 한다");
+            Assert.AreEqual(1, summary.Lines.Count, "정산 줄은 출하 하나여야 한다");
             AssertLine(summary, 0, ShippedLabel, OneText);
-            AssertLine(summary, 1, EarnedLabel, CappedEarnedText);
+            Assert.AreEqual(CappedEarned, summary.CoinsEarned, "번 재화");
         }
 
         [UnityTest]
@@ -408,9 +408,10 @@ namespace CatGames.CatVillage.Tests
                 bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
             }
 
-            // 상자는 팔려 비지만 재화는 하나도 늘지 않는다. 출하 줄만 나오고 수입 줄은 없다.
+            // 상자는 팔려 비지만 재화는 하나도 늘지 않는다. 출하 줄만 나오고 번 재화는 없다.
             Assert.AreEqual(1, summary.Lines.Count, "는 재화가 없으면 정산 줄은 출하 하나여야 한다");
             AssertLine(summary, 0, ShippedLabel, AtCapShippedText);
+            Assert.AreEqual(0, summary.CoinsEarned, "재화가 늘지 않았는데 번 재화가 있다");
             Assert.AreEqual(PlayModeTestHelpers.MaxCoins, Economy.Coins, "재화가 상한에서 벗어났다");
             Assert.AreEqual(0, Economy.ShippedCount, "팔았는데 상자가 비지 않았다");
             Assert.AreEqual(0, _coinsChangedCount, "재화가 그대로인데 CoinsChanged 가 나왔다");
@@ -423,7 +424,7 @@ namespace CatGames.CatVillage.Tests
                 null, PlayModeTestHelpers.EconomyJson(0, PlayModeTestHelpers.SlotJson(CatnipItemId, PairCatnipCount)));
 
             DaySummary first = PublishDayEnded();
-            Assert.AreEqual(2, first.Lines.Count, "전제: 첫 번째 하루의 끝에 상자가 팔렸다");
+            Assert.AreEqual(1, first.Lines.Count, "전제: 첫 번째 하루의 끝에 상자가 팔렸다");
 
             DaySummary second = PublishDayEnded();
 
@@ -452,11 +453,10 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 뜸");
 
             // 정산이 열린 것을 처음 본 프레임이다. 판매와 정산 줄이 하루를 넘기는 그 저장에 실려 이미 디스크에 있어야 한다.
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             int shippedAt = body.IndexOf(ShippedTwoLine, StringComparison.Ordinal);
-            int earnedAt = body.IndexOf(EarnedFiftyLine, StringComparison.Ordinal);
             Assert.GreaterOrEqual(shippedAt, 0, "정산 본문에 출하 줄이 없다: " + body);
-            Assert.Greater(earnedAt, shippedAt, "정산 본문에 수입 줄이 없거나 출하 줄보다 앞에 있다: " + body);
+            Assert.AreEqual(EarnedFiftyCoins, SummaryCoins, "번 재화");
             Assert.AreEqual(PlayModeTestHelpers.EconomyJson(PairEarnedCoins), ReadSection(EconomySectionId));
 
             yield return DismissSummary();
@@ -605,14 +605,14 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(value, summary.Lines[index].Value, "정산 줄의 값");
         }
 
-        // 수확 1, 자란 작물 1, 출하 2, 수입 120 의 네 줄이 이 순서로 있다.
+        // 수확 1, 자란 작물 1, 출하 2 의 세 줄이 이 순서로 있고, 번 재화는 120 이다.
         private static void AssertFarmWorkLines(DaySummary summary)
         {
-            Assert.AreEqual(FarmWorkLineCount, summary.Lines.Count, "정산 줄은 수확, 성장, 출하, 수입 넷이어야 한다");
+            Assert.AreEqual(FarmWorkLineCount, summary.Lines.Count, "정산 줄은 수확, 성장, 출하 셋이어야 한다");
             AssertLine(summary, 0, HarvestedLabel, OneText);
             AssertLine(summary, 1, GrewLabel, OneText);
             AssertLine(summary, 2, ShippedLabel, TwoText);
-            AssertLine(summary, 3, EarnedLabel, FarmWorkEarnedText);
+            Assert.AreEqual(FarmWorkEarned, summary.CoinsEarned, "번 재화");
         }
 
         private void AssertCatAtCenterOf(Vector2Int cell)

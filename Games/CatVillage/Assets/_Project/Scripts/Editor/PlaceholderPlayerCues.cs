@@ -13,7 +13,7 @@ namespace CatGames.CatVillage.Editor
 {
     /// <summary>
     /// 두 엄지 조작의 값싼 반응 (M10d R2, PlayerCues): 밭일 칸마다 튀는 흙·물 조각 그림 둘(SPR_WorkBit_Soil.png, SPR_WorkBit_Water.png)을 코드로 그리고,
-    /// Game 씬의 World 아래에 PlayerCues 와 조각 렌더러 몇 개(풀)를 놓는다. 같은 입력이면 같은 바이트를 쓴다.
+    /// Game 씬의 World 아래에 PlayerCues 와 조각 렌더러 몇 개(풀), 가구 위에서 쉬기(PlayerRest, M10h)를 놓는다. 같은 입력이면 같은 바이트를 쓴다.
     /// </summary>
     internal static class PlaceholderPlayerCues
     {
@@ -22,6 +22,9 @@ namespace CatGames.CatVillage.Editor
 
         // Game 씬의 오브젝트 이름. 시험이 이 이름으로 찾는다.
         internal const string CuesObjectName = "PlayerCues";
+        private const string RestObjectName = "PlayerRest";
+
+        private const string AnyPressActionPath = "Gameplay/AnyPress";
 
         // 조각 렌더러의 수. 빠른 걸음(6 칸/초) × 0.2 초보다 넉넉하다.
         private const int BitCount = 6;
@@ -91,6 +94,23 @@ namespace CatGames.CatVillage.Editor
             SetObject(cues, "_soilBit", LoadRequiredAsset<Sprite>(SoilBitPath));
             SetObject(cues, "_waterBit", LoadRequiredAsset<Sprite>(WaterBitPath));
             return cues;
+        }
+
+        /// <summary>Game 씬의 parent 아래에 가구 위에서 쉬기 (PlayerRest) 를 놓는다.</summary>
+        internal static PlayerRest CreateRest(
+            Transform parent, PlayerController player, WorldController world, DecorController decor, ControlSettings controls)
+        {
+            var restObject = new GameObject(RestObjectName);
+            restObject.transform.SetParent(parent, false);
+            var rest = restObject.AddComponent<PlayerRest>();
+            SetObject(rest, "_player", player);
+            SetObject(rest, "_mover", player.GetComponent<CatMover>());
+            SetObject(rest, "_cat", player.GetComponent<CatStateDriver>());
+            SetObject(rest, "_world", world);
+            SetObject(rest, "_decor", decor);
+            SetObject(rest, "_settings", controls);
+            SetObject(rest, "_anyPressAction", PlaceholderWorldBuilder.LoadActionReference(AnyPressActionPath));
+            return rest;
         }
 
         /// <summary>한 변이 size px 인 그림을 쓰고 스프라이트로 임포트한다 (피벗 가운데, 압축 없음).</summary>

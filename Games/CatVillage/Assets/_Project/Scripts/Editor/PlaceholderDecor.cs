@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Core;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
@@ -10,17 +11,26 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 집 꾸미기의 표와 그 검증, 임시 그림. 가구(아이템 열여섯: 가구 여덟과 도감의 기념 가구 여덟)의 표와 그림, 가구의 레시피의 표와 그 에셋(SO_Recipe_*),
-    /// 꾸미기의 수치(SO_DecorSettings_Main: 가구의 타일·밟는가·가게의 값, 확장의 값, 집의 두 지도의 바닥과 비워 두는 칸), 확장의 그림이다.
+    /// 집 꾸미기의 표와 그 검증. 가구(기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟, 선물로 받는 집들이 깔개)의 표, 가구의 레시피의 표와 그 에셋(SO_Recipe_*),
+    /// 꾸미기의 수치(SO_DecorSettings_Main: 가구의 타일·밟는가·가게의 값, 확장의 값과 그림, 집의 두 지도의 바닥과 비워 두는 칸)다.
+    /// 기본 가구와 집들이 깔개, 확장의 그림은 화풍 그림이고 (M10h, Art/Pipeline 의 make_furniture.py. 먼저 Build Painted Art 로 들여와 있어야 한다),
+    /// 기념 가구와 축제 가구는 여기서 그리는 임시 그림이다.
     /// 아이템 에셋과 아이콘 파일은 PlaceholderFarming 이 만든다. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
     /// </summary>
     internal static class PlaceholderDecor
     {
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_DecorSettings_Main.asset";
-        internal const string ExpansionIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_HomeExpansion.png";
+
+        /// <summary>집 넓히기의 아이콘의 이름. 아이템이 아니다.</summary>
+        internal const string ExpansionIconName = "HomeExpansion";
 
         /// <summary>가구의 타일 이름의 앞머리: TILE_Furniture&lt;Id&gt;, SPR_Tile_Furniture&lt;Id&gt;.png.</summary>
         internal const string TileNamePrefix = "Furniture";
+
+        /// <summary>
+        /// 카탈로그의 축사·요리 뒤에 놓이는 가구의 수 (표의 앞에서부터). 그 뒤에 붙은 가구는 카탈로그의 맨 끝에 놓인다 (앞의 번호가 밀리지 않게).
+        /// </summary>
+        internal const int FirstFurnitureCount = 24;
 
         /// <summary>가구 창의 줄 수 (두 칸씩 세 줄). 가게의 줄(가구와 확장)과 레시피는 이보다 많을 수 없다.</summary>
         internal const int PanelRowCount = 6;
@@ -83,6 +93,27 @@ namespace CatGames.CatVillage.Editor
         private const string IceLanternId = "IceLantern";
         private const string SnowCatId = "SnowCat";
 
+        // 선물로만 받는 가구 (M10h): 첫 아침의 집들이 깔개. 사지도 만들지도 못하고 팔아도 0 이다.
+        private const string WelcomeRugId = "WelcomeRug";
+        private const int GiftPrice = 0;
+        private const int GiftSellPrice = 0;
+
+        /// <summary>선물이 오는 날: 새 게임의 첫 아침. 옮기면 놓기 목표의 날도 따라간다.</summary>
+        internal const int GiftDay = 2;
+
+        // 밟는 가구 위에서 쉬는 고양이의 발의 높이 (칸의 아랫변에서, 칸. M10h S6). 깔개는 앞 가장자리가 꼬리 아래로 보이고, 쿠션은 앞면이 보이며 몸이 윗면에 얹힌다.
+        // 몸의 반지름 (0.3) 보다 커야 아래 칸이 벽이어도 몸이 걸치지 않는다.
+        private const float RugRestFeet = 0.38f;
+        private const float PillowRestFeet = 0.32f;
+
+        // 화풍 타일의 그림 이름: Art/Painted/Village 의 SPR_Tile_Furniture<Id>.png.
+        private const string PaintedTileSpritePrefix = "/SPR_Tile_" + TileNamePrefix;
+
+        // 화풍 그림으로 바뀐 임시 타일과 그 그림.
+        private const string RetiredTilePrefix = PlaceholderArt.TilesFolder + "/TILE_" + TileNamePrefix;
+        private const string RetiredTileSpritePrefix = PlaceholderArt.TileSpritesFolder + "/SPR_Tile_" + TileNamePrefix;
+        private const string PngExtension = ".png";
+
         /// <summary>축제 가구의 가게 값: 가구 진열대에서 팔지 않는다.</summary>
         internal const int FestivalPrice = 0;
 
@@ -99,12 +130,13 @@ namespace CatGames.CatVillage.Editor
         private const string AssetExtension = ".asset";
 
         /// <summary>
-        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값. 이 순서가 꾸미기의 수치의 번호고 카탈로그의 끝 열여섯의 순서다.
+        /// 가구의 표: id, 밟을 수 있는가, 가게의 값 (0 이면 작업대에서 만든다), 출하해서 파는 값, 밟는 가구면 쉴 때의 발의 높이. 이 순서가 꾸미기의 수치의 번호다.
         /// id 는 저장 파일에 들어가므로 바꾸지 않는다. 지우지 않고 끝에만 붙인다 (지우면 저장의 그 조각이 버려진다).
         /// 파는 값은 가게의 가구면 산 값의 절반, 만든 가구면 재료의 파는 값의 합의 절반(내림)이다. 글자로 적어 두고 검증이 식과 견준다
         /// (아이템 표가 이 표를 읽으므로 재료의 값에서 계산해 넣으면 두 표가 서로를 부른다).
         /// 기본 가구 여덟의 뒤 여덟은 도감의 기념 가구다 (도감의 분류의 순서). 가게의 값도 레시피도 파는 값도 없고 도감에서만 받는다.
-        /// 끝의 여덟은 축제 가구다 (계절의 순서로 둘씩). 가게의 값도 레시피도 파는 값도 없고 축제의 가게에서 표로만 얻는다.
+        /// 그 뒤의 여덟은 축제 가구다 (계절의 순서로 둘씩). 가게의 값도 레시피도 파는 값도 없고 축제의 가게에서 표로만 얻는다.
+        /// 끝은 선물로 받는 집들이 깔개다 (M10h). 가게의 값도 레시피도 파는 값도 없고 도감의 칸도 아니다 (받는 것이지 모으는 것이 아니다).
         /// </summary>
         internal static FurnitureSpec[] CreateFurniture()
         {
@@ -112,9 +144,9 @@ namespace CatGames.CatVillage.Editor
             {
                 new FurnitureSpec(ChairId, false, 150, 75),
                 new FurnitureSpec(TableId, false, 300, 150),
-                new FurnitureSpec(RugId, true, 200, 100),
+                new FurnitureSpec(RugId, true, 200, 100, restFeet: RugRestFeet),
                 new FurnitureSpec(PlantPotId, false, 250, 125),
-                new FurnitureSpec(CatnipPillowId, false, 0, 95),
+                new FurnitureSpec(CatnipPillowId, true, 0, 95, restFeet: PillowRestFeet),
                 new FurnitureSpec(FishTankId, false, 0, 16),
                 new FurnitureSpec(PumpkinLampId, false, 0, 148),
                 new FurnitureSpec(PineTreeId, false, 0, 58),
@@ -134,6 +166,7 @@ namespace CatGames.CatVillage.Editor
                 new FurnitureSpec(LeafLampId, false, FestivalPrice, FestivalSellPrice, false, true),
                 new FurnitureSpec(IceLanternId, false, FestivalPrice, FestivalSellPrice, false, true),
                 new FurnitureSpec(SnowCatId, false, FestivalPrice, FestivalSellPrice, false, true),
+                new FurnitureSpec(WelcomeRugId, true, GiftPrice, GiftSellPrice, false, false, true, RugRestFeet),
             };
         }
 
@@ -152,87 +185,76 @@ namespace CatGames.CatVillage.Editor
             };
         }
 
+        /// <summary>
+        /// 가방이 찬 아침에 선물이 놓일 칸, 앞의 것부터. 깨는 자리에서 한눈에 보이는 방 가운데다.
+        /// 깨는 자리의 앞 칸 (1,3) 은 넣지 않는다: 첫 누름이 그것을 다시 집으려 한다.
+        /// </summary>
+        internal static List<Vector2Int> CreateGiftCells()
+        {
+            return new List<Vector2Int>
+            {
+                new Vector2Int(2, 3), new Vector2Int(3, 3), new Vector2Int(3, 2), new Vector2Int(2, 2), new Vector2Int(4, 3),
+                new Vector2Int(4, 2), new Vector2Int(5, 3), new Vector2Int(5, 2), new Vector2Int(6, 3), new Vector2Int(6, 2),
+            };
+        }
+
         /// <summary>그 아이템이 가구면 true. id 가 없거나 모르는 id 면 false.</summary>
         internal static bool IsFurniture(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId))
-            {
-                return false;
-            }
-
-            FurnitureSpec[] furniture = CreateFurniture();
-            for (int i = 0; i < furniture.Length; i++)
-            {
-                if (furniture[i].Id == itemId)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return TryFindFurniture(itemId, out _);
         }
 
         /// <summary>그 아이템이 도감의 기념 가구면 true. id 가 없거나 모르는 id 면 false.</summary>
         internal static bool IsTrophy(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId))
-            {
-                return false;
-            }
-
-            FurnitureSpec[] furniture = CreateFurniture();
-            for (int i = 0; i < furniture.Length; i++)
-            {
-                if (furniture[i].Id == itemId)
-                {
-                    return furniture[i].IsTrophy;
-                }
-            }
-
-            return false;
+            return TryFindFurniture(itemId, out FurnitureSpec spec) && spec.IsTrophy;
         }
 
         /// <summary>그 아이템이 축제 가구면 true. id 가 없거나 모르는 id 면 false.</summary>
         internal static bool IsFestival(string itemId)
         {
-            if (string.IsNullOrEmpty(itemId))
-            {
-                return false;
-            }
+            return TryFindFurniture(itemId, out FurnitureSpec spec) && spec.IsFestival;
+        }
 
-            FurnitureSpec[] furniture = CreateFurniture();
-            for (int i = 0; i < furniture.Length; i++)
+        /// <summary>그 아이템이 사지도 만들지도 팔지도 못하고 받기만 하는 가구면 true (기념 가구, 축제 가구, 선물). id 가 없거나 모르는 id 면 false.</summary>
+        internal static bool IsReward(string itemId)
+        {
+            return TryFindFurniture(itemId, out FurnitureSpec spec) && spec.IsReward;
+        }
+
+        /// <summary>그 아이템이 화풍 그림을 쓰는 가구면 true (기본 가구와 집들이 깔개). 임시 그림을 그리지 않는다. id 가 없거나 모르는 id 면 false.</summary>
+        internal static bool IsPainted(string itemId)
+        {
+            return TryFindFurniture(itemId, out FurnitureSpec spec) && spec.IsPainted;
+        }
+
+        /// <summary>화풍 그림을 쓰는 가구의 타일 (Art/Painted/Village 의 TILE_Furniture&lt;Id&gt;). Build Painted Art 가 만든다.</summary>
+        internal static string PaintedTilePath(string itemId)
+        {
+            return PaintedArtBuilder.TilePath(PaintedRegions.VillageFolder + PaintedTileSpritePrefix + itemId + PngExtension);
+        }
+
+        /// <summary>화풍 그림으로 바뀐 가구의 임시 타일과 그 그림, 집 넓히기의 임시 아이콘 (M10h). 남아 있으면 빌더가 지운다. 가구의 임시 아이콘은 PlaceholderFarming 이 지운다.</summary>
+        internal static string[] CreateRetiredFiles()
+        {
+            var files = new List<string> { PlaceholderFarming.RetiredIconPath(ExpansionIconName) };
+            foreach (FurnitureSpec spec in CreateFurniture())
             {
-                if (furniture[i].Id == itemId)
+                if (spec.IsPainted)
                 {
-                    return furniture[i].IsFestival;
+                    files.Add(RetiredTilePrefix + spec.Id + AssetExtension);
+                    files.Add(RetiredTileSpritePrefix + spec.Id + PngExtension);
                 }
             }
 
-            return false;
+            return files.ToArray();
         }
 
-        /// <summary>그 가구의 그림 (16 × 16). 아이콘과 타일이 함께 쓴다. 모르는 id 면 InvalidOperationException.</summary>
+        /// <summary>기념 가구나 축제 가구의 임시 그림 (16 × 16). 아이콘과 타일이 함께 쓴다. 그 밖의 id 면 InvalidOperationException.</summary>
         internal static Color32[] PaintPicture(string itemId)
         {
             switch (itemId)
             {
-                case ChairId:
-                    return PaintChair();
-                case TableId:
-                    return PaintTable();
-                case RugId:
-                    return PaintRug();
-                case PlantPotId:
-                    return PaintPlantPot();
-                case CatnipPillowId:
-                    return PaintCatnipPillow();
-                case FishTankId:
-                    return PaintFishTank();
-                case PumpkinLampId:
-                    return PaintPumpkinLamp();
-                case PineTreeId:
-                    return PaintPineTree();
                 case TrophyCropsId:
                     return PaintTrophy(CreateLeafEmblem(), new Color32(110, 190, 120, 255));
                 case TrophyFishId:
@@ -266,7 +288,7 @@ namespace CatGames.CatVillage.Editor
                 case SnowCatId:
                     return PaintSnowCat();
                 default:
-                    throw Invalid("가구가 아닌 아이템의 그림을 그릴 수 없다: " + itemId);
+                    throw Invalid("임시 그림이 있는 가구가 아니다: " + itemId);
             }
         }
 
@@ -291,24 +313,25 @@ namespace CatGames.CatVillage.Editor
             ValidateSellPrices(furniture, recipes, items);
         }
 
-        /// <summary>꾸미기의 그림 가운데 아이템 아이콘이 아닌 것(확장의 그림)을 만든다. 가구의 아이콘 열여섯은 PlaceholderFarming.BuildArt 가 다른 아이템과 함께 만든다.</summary>
-        internal static void BuildArt()
-        {
-            PlaceholderArt.CreateSprite(ExpansionIconPath, PaintExpansionIcon());
-        }
-
-        /// <summary>가구의 타일 열여섯, 가구의 레시피 넷(SO_Recipe_*), 꾸미기의 수치(SO_DecorSettings_Main)를 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
+        /// <summary>
+        /// 가구의 타일(화풍 타일은 불러오고 임시 타일은 그린다), 가구의 레시피 넷(SO_Recipe_*), 꾸미기의 수치(SO_DecorSettings_Main)를 표의 값으로 다시 쓰고,
+        /// 쓰지 않게 된 임시 그림을 지운다. 아이템 에셋이 먼저 있어야 한다.
+        /// </summary>
         internal static void BuildDataAssets()
         {
             FurnitureSpec[] furniture = CreateFurniture();
             var furnitureItems = new List<Object>();
             var tiles = new List<Object>();
             var walkable = new bool[furniture.Length];
+            var restFeet = new float[furniture.Length];
             var prices = new int[furniture.Length];
             for (int i = 0; i < furniture.Length; i++)
             {
-                // 타일은 아이콘과 같은 그림이다.
-                tiles.Add(PlaceholderArt.CreateTile(TileNamePrefix + furniture[i].Id, PaintPicture(furniture[i].Id)));
+                // 임시 타일은 아이콘과 같은 그림이다.
+                string id = furniture[i].Id;
+                tiles.Add(furniture[i].IsPainted
+                    ? LoadRequiredAsset<Tile>(PaintedTilePath(id))
+                    : PlaceholderArt.CreateTile(TileNamePrefix + id, PaintPicture(id)));
             }
 
             // 그림을 전부 임포트한 뒤에 아이템을 불러온다.
@@ -316,6 +339,7 @@ namespace CatGames.CatVillage.Editor
             {
                 furnitureItems.Add(LoadItem(furniture[i].Id));
                 walkable[i] = furniture[i].IsWalkable;
+                restFeet[i] = furniture[i].RestFeet;
                 prices[i] = furniture[i].Price;
             }
 
@@ -347,12 +371,16 @@ namespace CatGames.CatVillage.Editor
             SetObjectArray(settings, "_furniture", furnitureItems);
             SetObjectArray(settings, "_tiles", tiles);
             SetBoolArray(settings, "_walkable", walkable);
+            SetFloatArray(settings, "_restFeet", restFeet);
             SetIntArray(settings, "_prices", prices);
             SetObjectArray(settings, "_recipes", recipes);
             SetInt(settings, "_expansionPrice", ExpansionPrice);
             SetFloat(settings, "_expandConfirmSeconds", ExpandConfirmSeconds);
             SetObject(settings, "_coinIcon", PlaceholderFarming.LoadCoinIcon());
-            SetObject(settings, "_expansionIcon", LoadRequiredAsset<Sprite>(ExpansionIconPath));
+            SetObject(settings, "_expansionIcon", PaintedIcons.Load(ExpansionIconName));
+            SetInt(settings, "_giftDay", GiftDay);
+            SetObject(settings, "_gift", LoadItem(WelcomeRugId));
+            SetVector2IntArray(settings, "_giftCells", CreateGiftCells());
             SetInt(settings, "_mapWidth", home.Rows[0].Length);
             SetInt(settings, "_mapHeight", home.Rows.Length);
             SetVector2IntArray(settings, "_floorCells", PlaceholderRegions.FindFloorCells(home));
@@ -362,6 +390,30 @@ namespace CatGames.CatVillage.Editor
             SetVector2IntArray(settings, "_keepClearCells", PlaceholderRegions.FindKeepClearCells(home));
             SetInt(settings, "_doorCellX", door.x);
             SetInt(settings, "_doorCellY", door.y);
+
+            // 수치가 화풍 그림을 가리키게 된 뒤에 임시 그림을 지운다 (M10h).
+            foreach (string retired in CreateRetiredFiles())
+            {
+                PlaceholderFarming.DeleteRetiredAsset(retired);
+            }
+        }
+
+        private static bool TryFindFurniture(string itemId, out FurnitureSpec spec)
+        {
+            if (!string.IsNullOrEmpty(itemId))
+            {
+                foreach (FurnitureSpec candidate in CreateFurniture())
+                {
+                    if (candidate.Id == itemId)
+                    {
+                        spec = candidate;
+                        return true;
+                    }
+                }
+            }
+
+            spec = default;
+            return false;
         }
 
         private static ItemDefinition LoadItem(string itemId)
@@ -397,6 +449,11 @@ namespace CatGames.CatVillage.Editor
                     throw Invalid("아이템 표의 가구가 종류 Furniture, 묶음 99, 시작 수량 0, 사는 값 0, 표의 파는 값이 아니다: " + id);
                 }
 
+                if (furniture[i].IsWalkable != (furniture[i].RestFeet > 0f))
+                {
+                    throw Invalid("밟는 가구에만 쉴 때의 발의 높이가 있다: " + id);
+                }
+
                 if (IsCropProduce(id))
                 {
                     throw Invalid("가구가 작물의 수확물이기도 하다: " + id);
@@ -426,12 +483,13 @@ namespace CatGames.CatVillage.Editor
                 }
             }
 
-            // 기념 가구는 도감에서, 축제 가구는 축제의 가게에서 받는다. 한 줄이 둘 다일 수 없다.
+            // 기념 가구는 도감에서, 축제 가구는 축제의 가게에서, 선물은 첫 아침에 받는다. 한 줄이 둘일 수 없다.
             for (int i = 0; i < furniture.Length; i++)
             {
-                if (furniture[i].IsTrophy && furniture[i].IsFestival)
+                int sources = (furniture[i].IsTrophy ? 1 : 0) + (furniture[i].IsFestival ? 1 : 0) + (furniture[i].IsGift ? 1 : 0);
+                if (sources > 1)
                 {
-                    throw Invalid("가구가 기념 가구이면서 축제 가구다: " + furniture[i].Id);
+                    throw Invalid("가구를 받는 길이 둘이다 (기념 가구, 축제 가구, 선물): " + furniture[i].Id);
                 }
             }
         }
@@ -470,7 +528,7 @@ namespace CatGames.CatVillage.Editor
         }
 
         // 규칙 4: 모든 가구는 사거나 만드는 길이 정확히 하나다. 재료는 요리가 아닌 수확물이고 가구는 재료가 아니다.
-        // 기념 가구는 둘 다 없다 (가게의 값도 레시피도 없다. 도감에서만 받는다).
+        // 받기만 하는 가구 (기념 가구, 축제 가구, 선물) 는 둘 다 없다.
         private static void ValidateRecipes(
             FurnitureSpec[] furniture, PlaceholderCooking.RecipeSpec[] recipes, PlaceholderFarming.ItemSpec[] items)
         {
@@ -495,7 +553,7 @@ namespace CatGames.CatVillage.Editor
                     if (furniture[i].Price != TrophyPrice || recipeCount != 0)
                     {
                         throw Invalid(
-                            "기념·축제 가구에 가게의 값이나 레시피가 있다: " + furniture[i].Id + " = 값 " + furniture[i].Price + ", 레시피 "
+                            "받기만 하는 가구에 가게의 값이나 레시피가 있다: " + furniture[i].Id + " = 값 " + furniture[i].Price + ", 레시피 "
                             + recipeCount);
                     }
 
@@ -637,6 +695,16 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("두 집의 비워 두는 칸이 다르다: " + keepClear.Count + ", " + expandedKeepClear.Count);
             }
 
+            // 선물의 후보 칸은 처음 집의 바닥이고 (넓힌 집이 품는다) 비워 두는 칸이 아니다.
+            List<Vector2Int> giftCells = CreateGiftCells();
+            for (int i = 0; i < giftCells.Count; i++)
+            {
+                if (!floor.Contains(giftCells[i]) || keepClear.Contains(giftCells[i]) || giftCells.IndexOf(giftCells[i]) != i)
+                {
+                    throw Invalid("선물이 놓일 칸이 바닥이 아니거나, 비워 두는 칸이거나, 겹친다: " + CellText(giftCells[i]));
+                }
+            }
+
             Vector2Int door = PlaceholderRegions.FindPortalCell(home, PlaceholderRegions.FarmId);
             Vector2Int expandedDoor = PlaceholderRegions.FindPortalCell(expandedHome, PlaceholderRegions.FarmId);
             if (door != expandedDoor)
@@ -708,14 +776,23 @@ namespace CatGames.CatVillage.Editor
             return DecorLayout.UnknownItem;
         }
 
-        // 규칙 8: 가구 열여섯(기념 가구 포함)의 그림은 서로 다르고 집의 타일과 다르다 (그림을 메모리에만 그려 본다).
+        // 규칙 8: 기념 가구와 축제 가구의 임시 그림은 서로 다르고 집의 타일과 다르다 (그림을 메모리에만 그려 본다).
+        // 화풍 그림은 들여와 있어야 한다 (서로 갈리는지는 Art/Pipeline 의 make_furniture.py 가 본다).
         // 진열대와 작업대의 타일은 그것이 놓이는 벽, 둘레의 다른 대상과 달라야 한다.
         private static void ValidateArt(FurnitureSpec[] furniture)
         {
             var names = new List<string>();
             var paintings = new List<Color32[]>();
+            PaintedIcons.Load(ExpansionIconName);
             for (int i = 0; i < furniture.Length; i++)
             {
+                if (furniture[i].IsPainted)
+                {
+                    LoadRequiredAsset<Tile>(PaintedTilePath(furniture[i].Id));
+                    PaintedIcons.Load(furniture[i].Id);
+                    continue;
+                }
+
                 names.Add(furniture[i].Id);
                 paintings.Add(PaintPicture(furniture[i].Id));
             }
@@ -758,12 +835,6 @@ namespace CatGames.CatVillage.Editor
             RequireDiffers("작업대", table, PlaceholderArt.PaintWorkBoard(), "WorkBoard");
             RequireDiffers("작업대", table, PlaceholderArt.PaintBed(), "Bed");
             RequireDiffers("작업대", table, PlaceholderArt.PaintFloor(), "Floor");
-
-            Color32[] expansion = PaintExpansionIcon();
-            for (int i = 0; i < furnitureCount; i++)
-            {
-                RequireDiffers("확장의 그림", expansion, paintings[i], names[i]);
-            }
         }
 
         private static void RequireDiffers(string label, Color32[] painting, Color32[] other, string otherName)
@@ -811,7 +882,7 @@ namespace CatGames.CatVillage.Editor
                 {
                     if (spec.SellPrice != TrophySellPrice)
                     {
-                        throw Invalid("기념·축제 가구에 파는 값이 있다: " + spec.Id + " = " + spec.SellPrice);
+                        throw Invalid("받기만 하는 가구에 파는 값이 있다: " + spec.Id + " = " + spec.SellPrice);
                     }
 
                     continue;
@@ -954,261 +1025,6 @@ namespace CatGames.CatVillage.Editor
         }
 
         // ------------------------------------------------------------------ 그림
-
-        // 옆에서 본 의자: 왼쪽의 높은 등받이, 분홍 방석, 다리 둘.
-        private static Color32[] PaintChair()
-        {
-            string[] rows =
-            {
-                "................",
-                "...oooo.........",
-                "...owwo.........",
-                "...owwo.........",
-                "...owwo.........",
-                "...owwo.........",
-                "...owwo.........",
-                "...owwoooooooo..",
-                "...owccccccco...",
-                "...owwwwwwwwo...",
-                "...oooooooooo...",
-                "...owo....owo...",
-                "...owo....owo...",
-                "...owo....owo...",
-                "...ooo....ooo...",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + ChairId, rows, "owc",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(226, 186, 136, 255),
-                    new Color32(255, 182, 193, 255),
-                });
-        }
-
-        // 앞에서 본 탁자: 넓은 판과 앞다리 둘, 그 사이로 보이는 어두운 뒷다리 둘.
-        private static Color32[] PaintTable()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "................",
-                ".oooooooooooooo.",
-                ".owwwwwwwwwwwwo.",
-                ".owwwwwwwwwwwwo.",
-                ".oooooooooooooo.",
-                "..owo.dd.dd.owo.",
-                "..owo.dd.dd.owo.",
-                "..owo.dd.dd.owo.",
-                "..owo.......owo.",
-                "..owo.......owo.",
-                "..owo.......owo.",
-                "..ooo.......ooo.",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + TableId, rows, "owd",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(236, 204, 150, 255),
-                    new Color32(176, 132, 90, 255),
-                });
-        }
-
-        // 위에서 본 깔개: 칸을 꽉 채운 줄무늬 사각형. 바닥이 비치지 않게 투명한 픽셀이 없다.
-        private static Color32[] PaintRug()
-        {
-            string[] rows =
-            {
-                "eeeeeeeeeeeeeeee",
-                "errrrrrrrrrrrrre",
-                "errrrrrrrrrrrrre",
-                "ecccccccccccccce",
-                "ecccccccccccccce",
-                "errrrrrrrrrrrrre",
-                "errrrrrrrrrrrrre",
-                "ecccccccccccccce",
-                "ecccccccccccccce",
-                "errrrrrrrrrrrrre",
-                "errrrrrrrrrrrrre",
-                "ecccccccccccccce",
-                "ecccccccccccccce",
-                "errrrrrrrrrrrrre",
-                "errrrrrrrrrrrrre",
-                "eeeeeeeeeeeeeeee",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + RugId, rows, "erc",
-                new[]
-                {
-                    new Color32(214, 120, 140, 255), new Color32(246, 164, 176, 255), new Color32(255, 240, 226, 255),
-                });
-        }
-
-        // 붉은 흙빛 화분과 그 위로 퍼진 잎.
-        private static Color32[] PaintPlantPot()
-        {
-            string[] rows =
-            {
-                "................",
-                "......ll........",
-                ".....llll.ll....",
-                "....lllllllll...",
-                "....llllllllll..",
-                ".....llllllll...",
-                "......llllll....",
-                ".......ss.......",
-                ".......ss.......",
-                "...oooooooooo...",
-                "...oppppppppo...",
-                "....oppppppo....",
-                "....oppppppo....",
-                "....oppppppo....",
-                "....oooooooo....",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + PlantPotId, rows, "olsp",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(110, 190, 120, 255),
-                    new Color32(86, 150, 90, 255), new Color32(230, 150, 120, 255),
-                });
-        }
-
-        // 네 귀가 솟은 보라색 쿠션과 가운데의 단추.
-        private static Color32[] PaintCatnipPillow()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "................",
-                "..oo........oo..",
-                ".ovvoooooooovvo.",
-                ".ovvvvvvvvvvvvo.",
-                "..ovvvvvvvvvvo..",
-                "..ovvvvbbvvvvo..",
-                "..ovvvvbbvvvvo..",
-                "..ovvvvvvvvvvo..",
-                ".ovvvvvvvvvvvvo.",
-                ".ovvoooooooovvo.",
-                "..oo........oo..",
-                "................",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + CatnipPillowId, rows, "ovb",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(196, 160, 230, 255),
-                    new Color32(240, 226, 250, 255),
-                });
-        }
-
-        // 네모난 어항: 파란 물, 주황 물고기 둘, 물풀 한 줄기, 바닥의 모래.
-        private static Color32[] PaintFishTank()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                ".oooooooooooooo.",
-                ".o............o.",
-                ".obbbbbbbbbbbbo.",
-                ".obbbbbbbffbbbo.",
-                ".obbbbbbffffbbo.",
-                ".obbffbbbffbbbo.",
-                ".obffffbbbbgbbo.",
-                ".obbffbbbbbgbbo.",
-                ".obbbbbbbbbgbbo.",
-                ".obbbbbbbbbgbbo.",
-                ".osssssssssssso.",
-                ".oooooooooooooo.",
-                "..oo........oo..",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + FishTankId, rows, "obfgs",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(150, 206, 240, 255),
-                    new Color32(250, 170, 90, 255), new Color32(110, 190, 120, 255), new Color32(240, 224, 180, 255),
-                });
-        }
-
-        // 호박등: 주황 호박에 불빛이 새는 눈 둘과 입, 위의 초록 꼭지.
-        private static Color32[] PaintPumpkinLamp()
-        {
-            string[] rows =
-            {
-                "................",
-                ".......gg.......",
-                ".......gg.......",
-                "....oooooooo....",
-                "..oouuuuuuuuoo..",
-                ".ouuuuuuuuuuuuo.",
-                ".ouuyyuuuuyyuuo.",
-                ".ouuyyuuuuyyuuo.",
-                ".ouuuuuuuuuuuuo.",
-                ".ouuuuuyyuuuuuo.",
-                ".ouuyuuuuuuyuuo.",
-                ".ouuuyyyyyyuuuo.",
-                "..oouuuuuuuuoo..",
-                "....oooooooo....",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + PumpkinLampId, rows, "ouyg",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(246, 170, 90, 255),
-                    new Color32(255, 240, 150, 255), new Color32(96, 174, 104, 255),
-                });
-        }
-
-        // 솔방울 나무: 층층이 넓어지는 초록 나무에 갈색 솔방울이 달려 있고, 줄기 아래에 작은 화분이 있다.
-        private static Color32[] PaintPineTree()
-        {
-            string[] rows =
-            {
-                ".......gg.......",
-                "......gggg......",
-                "......gcgg......",
-                ".....gggggg.....",
-                ".....ggggcg.....",
-                "....gggggggg....",
-                "....gcgggggg....",
-                "...gggggggggg...",
-                "...ggggcggcgg...",
-                "..gggggggggggg..",
-                ".......tt.......",
-                ".......tt.......",
-                ".....oooooo.....",
-                ".....oppppo.....",
-                ".....oooooo.....",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Furniture_" + PineTreeId, rows, "gctop",
-                new[]
-                {
-                    new Color32(104, 170, 130, 255), new Color32(170, 120, 80, 255), new Color32(140, 100, 70, 255),
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(230, 150, 120, 255),
-                });
-        }
 
         // 기념 가구: 갈색 받침(아래 다섯 줄) 위에 분류의 문양(8 × 8)이 놓인다. 문양의 a 는 분류의 색, w 는 밝은 색, o 는 테두리다.
         // 문양의 줄 수나 길이가 틀리면 PaintRows 가 멈춘다.
@@ -1594,43 +1410,12 @@ namespace CatGames.CatVillage.Editor
                 });
         }
 
-        // 집 확장의 그림: 지붕이 있는 집과 오른쪽을 가리키는 화살표 (넓어진다).
-        private static Color32[] PaintExpansionIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "....rr..........",
-                "...rrrr.........",
-                "..rrrrrr....a...",
-                ".rrrrrrrr...aa..",
-                "rrrrrrrrrraaaaa.",
-                ".owwwwwwo.aaaaaa",
-                ".owwwwwwo.aaaaa.",
-                ".owwddwwo...aa..",
-                ".owwddwwo...a...",
-                ".owwddwwo.......",
-                ".oooooooo.......",
-                "................",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_HomeExpansion", rows, "rowda",
-                new[]
-                {
-                    new Color32(240, 150, 150, 255), PlaceholderFarming.CreateOutlineColor(),
-                    new Color32(255, 244, 226, 255), new Color32(176, 124, 84, 255), new Color32(120, 200, 140, 255),
-                });
-        }
-
         /// <summary>가구의 표의 한 줄.</summary>
         internal readonly struct FurnitureSpec
         {
             internal FurnitureSpec(
-                string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false, bool isFestival = false)
+                string id, bool isWalkable, int price, int sellPrice, bool isTrophy = false, bool isFestival = false, bool isGift = false,
+                float restFeet = 0f)
             {
                 Id = id;
                 IsWalkable = isWalkable;
@@ -1638,6 +1423,8 @@ namespace CatGames.CatVillage.Editor
                 SellPrice = sellPrice;
                 IsTrophy = isTrophy;
                 IsFestival = isFestival;
+                IsGift = isGift;
+                RestFeet = restFeet;
             }
 
             internal string Id { get; }
@@ -1657,8 +1444,17 @@ namespace CatGames.CatVillage.Editor
             /// <summary>축제 가구면 true. 가게의 값도 레시피도 파는 값도 없다 (축제의 가게에서 표로만 얻는다).</summary>
             internal bool IsFestival { get; }
 
-            /// <summary>사지도 만들지도 팔지도 못하고 받기만 하는 가구 (기념 가구나 축제 가구).</summary>
-            internal bool IsReward => IsTrophy || IsFestival;
+            /// <summary>선물로 받는 가구면 true (집들이 깔개). 가게의 값도 레시피도 파는 값도 없다.</summary>
+            internal bool IsGift { get; }
+
+            /// <summary>그 위에서 쉬는 고양이의 발의 높이 (칸의 아랫변에서, 칸). 밟지 못하는 가구는 0 이다.</summary>
+            internal float RestFeet { get; }
+
+            /// <summary>사지도 만들지도 팔지도 못하고 받기만 하는 가구 (기념 가구, 축제 가구, 선물).</summary>
+            internal bool IsReward => IsTrophy || IsFestival || IsGift;
+
+            /// <summary>화풍 그림을 쓰는가. 기념 가구와 축제 가구는 아직 임시 그림이다 (M10h).</summary>
+            internal bool IsPainted => !IsTrophy && !IsFestival;
         }
     }
 }

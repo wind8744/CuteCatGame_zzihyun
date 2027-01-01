@@ -19,6 +19,17 @@ MonoBehaviour:
   _sleepFadeSeconds: 0.6
   _awayDaySeconds: 1800
   _maxAwayDays: 3
+  _bedSettleSeconds: 0.18
+  _bedSettleDrop: 0.12
+  _bedCoverPuff: 0.08
+  _wakeHopHeight: 0.25
+  _wakeHopSeconds: 0.26
+  _nightColor: {r: 0.4392157, g: 0.50980395, b: 0.8039216, a: 1}
+  _moonColor: {r: 0.65882355, g: 0.7137255, b: 0.91764706, a: 1}
+  _moonInnerCells: 0.5
+  _moonOuterCells: 2.9
+  _nightRevealSeconds: 0.3
+  _morningSeconds: 0.4
   _outdoorLight:
     serializedVersion: 2
     key0: {r: 0.8, g: 0.82, b: 0.96, a: 1}

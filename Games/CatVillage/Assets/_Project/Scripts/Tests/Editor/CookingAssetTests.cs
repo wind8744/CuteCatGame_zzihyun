@@ -30,12 +30,15 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string PngExtension = ".png";
 
         // 카탈로그의 아이템 수와 요리가 놓인 자리 (가구 스물넷의 바로 앞 여섯과, 가공품을 쓰는 맨 끝 둘. 가구는 기본 여덟, 도감의 기념 가구 여덟, 축제 가구 여덟이다).
-        private const int ItemCount = 61;
+        private const int ItemCount = 62;
+
+        // 요리 둘의 뒤에 놓인 것: 선물로만 받는 집들이 깔개 (M10h).
+        private const int TrailingGiftCount = 1;
         private const int FirstDishIndex = 26;
         private const int DishCount = 8;
         private const int FirstDishCount = 6;
         private const int GoodsCount = 3;
-        private const int FurnitureCount = 24;
+        private const int FurnitureCount = 25;
         private const int DishMaxStack = 99;
 
         private const string FishSkewerId = "FishSkewer";
@@ -565,10 +568,10 @@ namespace CatGames.CatVillage.Editor.Tests
             return new[] { FishSkewerId, SaladId, HotPotId, PuddingId, CatnipCookieId, CarrotCakeId, CheeseOmeletId, EggSaladId };
         }
 
-        // 그 요리의 카탈로그의 자리: 앞의 여섯은 가구의 앞, 뒤의 둘은 가공품 뒤의 맨 끝이다 (S14).
+        // 그 요리의 카탈로그의 자리: 앞의 여섯은 가구의 앞, 뒤의 둘은 가공품 뒤, 맨 끝의 집들이 깔개 앞이다 (S14, M10h).
         private static int DishIndex(int dish)
         {
-            return dish < FirstDishCount ? FirstDishIndex + dish : ItemCount - DishCount + dish;
+            return dish < FirstDishCount ? FirstDishIndex + dish : ItemCount - TrailingGiftCount - DishCount + dish;
         }
 
         // 요리가 생기기 전부터 그 주민이 아주 좋아하던 수확물.

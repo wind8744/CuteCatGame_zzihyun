@@ -267,8 +267,8 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.AreEqual(RimTilePrefix + season + "_" + piece, tile != null ? tile.name : null, where + ": 바깥 줄의 칸 " + cell);
             }
 
+            // 프리팹 에셋의 층일 수 있어 상자를 줄이지 않는다 (CompressBounds 는 에셋을 고친다). 넓은 상자를 그대로 돈다.
             int placed = 0;
-            layer.CompressBounds();
             foreach (Vector3Int cell in layer.cellBounds.allPositionsWithin)
             {
                 placed += layer.HasTile(cell) ? 1 : 0;

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using CatGames.CatVillage.Data;
 using CatGames.CatVillage.Gameplay;
 using NUnit.Framework;
@@ -76,16 +77,18 @@ namespace CatGames.CatVillage.Editor.Tests
 
         // 기념 가구 (S4). 카탈로그와 가구의 표에서 끝의 축제 가구 여덟(M9d)의 바로 앞 여덟이다. 값도 레시피도 없다.
         private const string CookingSettingsAssetPath = DataFolder + "/SO_CookingSettings_Main.asset";
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
         private const string IconSpriteNamePrefix = "SPR_Icon_";
         private const string TileNamePrefix = "TILE_";
-        private const int ItemCount = 61;
+        private const int ItemCount = 62;
 
-        // 카탈로그의 끝 다섯은 공방의 가공품 셋과 그것을 쓰는 요리 둘이다 (M11b). 가구는 그 앞에서 끝난다.
-        private const int TailCount = 5;
+        // 카탈로그의 끝 여섯은 공방의 가공품 셋, 그것을 쓰는 요리 둘 (M11b), 집들이 깔개 (M10h) 다. 다른 가구 스물넷은 그 앞에서 끝난다.
+        private const int TailCount = 6;
         private const int TrophyCount = 8;
         private const int FestivalCount = 8;
-        private const int FurnitureCount = 24;
+        private const int FurnitureCount = 25;
+
+        // 선물로만 받는 가구: 집들이 깔개 하나. 가구의 번호로도 카탈로그의 자리로도 맨 끝이다 (M10h).
+        private const int GiftCount = 1;
         private const int FurnitureMaxStack = 99;
         private const int ShopRowCount = 4;
         private const int CraftRecipeCount = 4;
@@ -451,17 +454,17 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             // 책장이 집의 다른 타일이나 놓인 가구로 보이지 않는다. 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다.
             string[] homeTiles = { "Floor", "InnerWall", "Bed", "Stove", "WorkBoard", "CraftTable" };
-            var others = new List<string>(homeTiles);
-            foreach (string id in BaseFurnitureIds())
-            {
-                others.Add(FurnitureTilePrefix + id);
-            }
-
             string bookshelf = Convert.ToBase64String(ReadTileFile(BookshelfTileName));
-            foreach (string name in others)
+            foreach (string name in homeTiles)
             {
                 Assert.AreNotEqual(
                     bookshelf, Convert.ToBase64String(ReadTileFile(name)), "책장의 그림이 다른 타일과 같다: " + name);
+            }
+
+            foreach (string id in BaseFurnitureIds())
+            {
+                Assert.AreNotEqual(
+                    bookshelf, Convert.ToBase64String(ReadFurnitureTileFile(id)), "책장의 그림이 가구와 같다: " + id);
             }
         }
 
@@ -736,24 +739,24 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             var furnitureIds = new List<string>(BaseFurnitureIds());
             furnitureIds.AddRange(TrophyIds());
-            Assert.AreEqual(FurnitureCount - FestivalCount, furnitureIds.Count, "전제: 기본 가구와 기념 가구의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount - GiftCount, furnitureIds.Count, "전제: 기본 가구와 기념 가구의 수");
 
             // 같은 픽셀과 같은 임포트 설정이면 PNG 의 바이트가 같다. 같은 그림이 둘이면 가방과 집에서 구분할 수 없다.
             var icons = new Dictionary<string, string>(StringComparer.Ordinal);
             var tiles = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (string id in furnitureIds)
             {
-                string icon = Convert.ToBase64String(ReadIconFile(id));
+                string icon = Convert.ToBase64String(ReadFurnitureIconFile(id));
                 Assert.IsFalse(icons.TryGetValue(icon, out string sameIcon), "아이콘 둘이 같다: " + sameIcon + ", " + id);
                 icons.Add(icon, id);
 
-                string tile = Convert.ToBase64String(ReadTileFile(FurnitureTilePrefix + id));
+                string tile = Convert.ToBase64String(ReadFurnitureTileFile(id));
                 Assert.IsFalse(tiles.TryGetValue(tile, out string sameTile), "타일 둘이 같다: " + sameTile + ", " + id);
                 tiles.Add(tile, id);
             }
 
-            Assert.AreEqual(FurnitureCount - FestivalCount, icons.Count, "서로 다른 아이콘의 수");
-            Assert.AreEqual(FurnitureCount - FestivalCount, tiles.Count, "서로 다른 타일의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount - GiftCount, icons.Count, "서로 다른 아이콘의 수");
+            Assert.AreEqual(FurnitureCount - FestivalCount - GiftCount, tiles.Count, "서로 다른 타일의 수");
 
             // 놓인 기념 가구가 책장으로 보이지 않는다.
             string bookshelf = Convert.ToBase64String(ReadTileFile(BookshelfTileName));
@@ -765,7 +768,7 @@ namespace CatGames.CatVillage.Editor.Tests
         {
             DecorSettings decor = LoadDecorSettings();
 
-            // 가구가 스물넷이 돼도 가게의 줄(값이 있는 것)과 작업대의 줄(레시피)은 그대로다. 기념 가구는 어느 줄에도 없다.
+            // 가구가 스물다섯이 돼도 가게의 줄(값이 있는 것)과 작업대의 줄(레시피)은 그대로다. 기념 가구는 어느 줄에도 없다.
             Assert.AreEqual(FurnitureCount, decor.FurnitureCount, "가구의 수");
             Assert.AreEqual(ShopRowCount, decor.ShopCount, "가게의 줄");
             Assert.AreEqual(CraftRecipeCount, decor.RecipeCount, "작업대의 줄");
@@ -803,7 +806,7 @@ namespace CatGames.CatVillage.Editor.Tests
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 끝 여덟의 앞에 있다: " + catalog.GetItem(i).Id);
             }
 
-            // 그 뒤의 여덟(축제 가구)과 끝의 가공품·요리 다섯에도 기념 가구가 없다.
+            // 그 뒤의 여덟(축제 가구)과 끝의 여섯(가공품, 요리, 집들이 깔개)에도 기념 가구가 없다.
             for (int i = firstTrophy + TrophyCount; i < ItemCount; i++)
             {
                 Assert.IsFalse(trophies.Contains(catalog.GetItem(i).Id), "기념 가구가 축제 가구의 자리에 있다: " + catalog.GetItem(i).Id);
@@ -831,11 +834,25 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        private static byte[] ReadIconFile(string itemId)
+        // 가구의 그림의 자리는 에셋이 안다: 기본 가구는 화풍 그림, 기념 가구와 축제 가구는 임시 그림이다 (M10h).
+        private static byte[] ReadFurnitureIconFile(string itemId)
         {
-            string path = Path.Combine(
-                Application.dataPath, ItemIconFilesFolder, IconSpriteNamePrefix + itemId + PngExtension);
-            Assert.IsTrue(File.Exists(path), "그림 파일이 없다: " + path);
+            Assert.IsTrue(LoadCatalog().TryGetItem(itemId, out ItemDefinition item), "카탈로그에 없다: " + itemId);
+            return ReadSpriteFile(item.Icon, itemId + " 의 아이콘");
+        }
+
+        private static byte[] ReadFurnitureTileFile(string itemId)
+        {
+            DecorSettings decor = LoadDecorSettings();
+            var tile = decor.GetTile(decor.IndexOf(itemId)) as Tile;
+            Assert.IsTrue(tile != null, itemId + " 에 타일이 없다");
+            return File.ReadAllBytes(FurnitureArtAssetTests.TilePicturePath(tile.sprite));
+        }
+
+        private static byte[] ReadSpriteFile(Sprite sprite, string label)
+        {
+            string path = AssetDatabase.GetAssetPath(sprite);
+            Assert.IsTrue(File.Exists(path), label + " 의 그림 파일이 없다: " + path);
             return File.ReadAllBytes(path);
         }
 

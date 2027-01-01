@@ -14,7 +14,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FirstAwayDay = 4;
         private const int LeftAtMinute = 600;
 
-        // 농사의 수 줄이 쓰는 순서, 출하와 수입의 줄이 쓰는 순서.
+        // 농사의 수 줄이 쓰는 순서, 출하와 일당의 줄이 쓰는 순서.
         private const int FarmOrder = 0;
         private const int EconomyOrder = 10;
 
@@ -30,41 +30,41 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FormatBody_AwayOneDay_UsesSingular()
+        public void FormatLead_AwayOneDay_UsesSingular()
         {
             DaySummary summary = CreateAway(1);
 
-            Assert.AreEqual("1 day passed.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
+            Assert.AreEqual("1 day passed.", DaySummaryFormatter.FormatLead(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_AwayThreeDays_UsesPlural()
+        public void FormatLead_AwayThreeDays_UsesPlural()
         {
             DaySummary summary = CreateAway(3);
 
-            Assert.AreEqual("3 days passed.", DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
+            Assert.AreEqual("3 days passed.", DaySummaryFormatter.FormatLead(TestStrings.English(), summary, DisplayStepMinutes));
         }
 
         [Test]
-        public void FormatBody_AwayWithCounts_AppendsLinesInOrder()
+        public void FormatLines_AwayWithCounts_ListsThemInOrder()
         {
             DaySummary summary = CreateAway(2);
             summary.AddCount("Crops grew", 3, FarmOrder);
             summary.AddCount("Shipped", 5, EconomyOrder);
-            summary.AddCount("Earned", 205, EconomyOrder);
+            summary.AddCount("Wages", 205, EconomyOrder);
 
             Assert.AreEqual(
-                "2 days passed.\nCrops grew: 3\nShipped: 5\nEarned: 205",
-                DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
+                "Crops grew: 3\nShipped: 5\nWages: 205",
+                DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
         }
 
         [Test]
-        public void FormatBody_AwayForcedFlag_DoesNotShowNeighborLine()
+        public void FormatLead_AwayForcedFlag_DoesNotShowNeighborLine()
         {
             DaySummary summary = CreateAway(2);
             Assert.IsTrue(summary.WasForced, "준비: 그동안 정산은 강제 취침으로 표시된다");
 
-            string body = DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes);
+            string body = DaySummaryFormatter.FormatLead(TestStrings.English(), summary, DisplayStepMinutes);
 
             // 강제 취침의 문구도 잠든 시각도 그동안 화면에는 나오지 않는다.
             StringAssert.DoesNotContain("neighbor", body);
@@ -72,17 +72,17 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void FormatBody_OrdinaryDayWithFourCounts_ListsThemBelowBedtime()
+        public void FormatLines_OrdinaryDayWithFourCounts_ListsThemInOrder()
         {
             var summary = new DaySummary(1, 1320, false);
             summary.AddCount("Harvested", 1, FarmOrder);
             summary.AddCount("Crops grew", 2, FarmOrder);
             summary.AddCount("Shipped", 3, EconomyOrder);
-            summary.AddCount("Earned", 75, EconomyOrder);
+            summary.AddCount("Wages", 75, EconomyOrder);
 
             Assert.AreEqual(
-                "Fell asleep at 22:00.\nHarvested: 1\nCrops grew: 2\nShipped: 3\nEarned: 75",
-                DaySummaryFormatter.FormatBody(TestStrings.English(), summary, DisplayStepMinutes));
+                "Harvested: 1\nCrops grew: 2\nShipped: 3\nWages: 75",
+                DaySummaryFormatter.FormatLines(TestStrings.English(), summary, DaysPerSeason));
         }
 
         private static DaySummary CreateAway(int awayDays)

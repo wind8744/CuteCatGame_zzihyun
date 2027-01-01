@@ -66,6 +66,16 @@ namespace CatGames.CatVillage.Data
         [Tooltip("A finger that leaves the stick zone sooner than this without pushing the stick was a tap on the world.")]
         [SerializeField, Min(0.05f)] private float _stickTapSeconds = 0.3f;
 
+        [Header("Rest on walkable furniture (M10h)")]
+        [Tooltip("Seconds of standing still, with no finger or key down, before the cat curls up on a rug or pillow.")]
+        [SerializeField, Min(0.5f)] private float _restDelaySeconds = 2.5f;
+        [Tooltip("Seconds the cat takes to hop to the middle of the furniture as it curls up.")]
+        [SerializeField, Min(0.05f)] private float _restSettleSeconds = 0.25f;
+        [Tooltip("Hop on waking. Drawn over the walk or the action, never before it.")]
+        [SerializeField, Min(0.05f)] private float _restWakeSeconds = 0.16f;
+        [Tooltip("Height of both hops (cat body units, like the work bump).")]
+        [SerializeField, Range(0f, 0.5f)] private float _restHopHeight = 0.12f;
+
         [Header("Stick over the cat (M10d R3)")]
         [SerializeField, Range(0f, 1f)] private float _stickCoverAlpha = 0.3f;
         [SerializeField, Range(0f, 1.5f)] private float _stickCoverHeight = 0.6f;
@@ -216,6 +226,21 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>흙·물 조각이 그동안 떠오르는 높이 (칸).</summary>
         public float WorkBitRise => _workBitRise;
+
+        /// <summary>
+        /// 밟는 가구 (깔개, 캣닙 쿠션) 위에 아무것도 누르지 않고 이만큼 (초, 게임 시간) 서 있으면 고양이가 웅크려 쉰다 (M10h).
+        /// 알림이 떠 있는 1.5초보다 길고 늦은 힌트의 20초보다 짧다. 어떤 입력이든 그 프레임에 깨므로 일찍 눕는 값이 싸다.
+        /// </summary>
+        public float RestDelaySeconds => _restDelaySeconds;
+
+        /// <summary>웅크리면서 가구의 가운데로 옮겨 앉는 시간 (초).</summary>
+        public float RestSettleSeconds => _restSettleSeconds;
+
+        /// <summary>쉬다 깰 때 통 튀는 시간 (초). 걷기와 동작 위에 겹쳐 그릴 뿐 기다리게 하지 않는다.</summary>
+        public float RestWakeSeconds => _restWakeSeconds;
+
+        /// <summary>웅크릴 때와 깰 때 통 튀는 높이 (고양이 몸의 단위).</summary>
+        public float RestHopHeight => _restHopHeight;
 
         /// <summary>처음 걷기 전에 조이스틱의 쉬는 자리에 보이는 흐린 원판의 비침.</summary>
         public float StickHintAlpha => _stickHintAlpha;

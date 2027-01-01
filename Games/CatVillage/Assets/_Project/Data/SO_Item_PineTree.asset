@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: PineTree
   _kind: 6
-  _icon: {fileID: 21300000, guid: 9787ebe79c8de4a1c99d89c8c5fe386c, type: 3}
+  _icon: {fileID: 21300000, guid: 12597495ab51e4193a199fac830497c2, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

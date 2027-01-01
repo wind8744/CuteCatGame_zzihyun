@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Tests
         private const int ForagedToday = 2;
         private const int CaughtToday = 2;
         private const int BinnedCarrotCount = 4;
-        private const int SummaryLineCount = 9;
+        private const int SummaryLineCount = 8;
         private const char LineBreak = '\n';
 
         // 당근이 다 자라는 데 걸리는 물 준 날의 수와 저장의 물 표시.
@@ -141,7 +141,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
             yield return null;
             Assert.AreEqual(
-                SummaryLineCount, SummaryPanel.BodyText.Split(LineBreak).Length, "찍을 정산이 아홉 줄이 아니다: " + SummaryPanel.BodyText);
+                SummaryLineCount, SummaryText.Split(LineBreak).Length, "찍을 정산이 여덟 줄이 아니다: " + SummaryText);
             SaveShot(directory, NineLineSummaryFileName);
 
             // 테스트가 연 패널은 버튼으로 닫는다.

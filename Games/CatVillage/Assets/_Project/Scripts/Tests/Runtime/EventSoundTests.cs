@@ -268,6 +268,69 @@ namespace CatGames.CatVillage.Tests
         }
 
         [UnityTest]
+        public IEnumerator Hotbar_SelectionMovedWhileTheDayTurns_IsSilent_AndTheMorningSelectionSoundsAgain()
+        {
+            // M10h S8: 첫 밤에 선물을 골라 두는 것은 손이 고른 것이 아니다. 검은 막 뒤에서 고르는 소리가 났다.
+            yield return OpenAudioOnly();
+            _bus.Publish(new HotbarSelectionChanged(5));
+            yield return Settle();
+            _bus.Publish(new DayEnded(Earned(0)));
+            yield return Settle();
+            ClearPlayed();
+
+            _bus.Publish(new HotbarSelectionChanged(0));
+            yield return Settle();
+            CollectionAssert.DoesNotContain(PlayedClips, "SFX_UI_Select", "날이 넘어가는 동안 고르는 소리가 났다");
+
+            // 아침이 보인 뒤 손이 옮기면 다시 난다. 밤사이 옮겨진 칸을 기억하고 있어, 같은 칸을 다시 알리는 것에는 나지 않는다.
+            _bus.Publish(new DayShown(DayShownKind.Slept, DayIn(Season.Spring), Dawn));
+            yield return Settle();
+            ClearPlayed();
+            _bus.Publish(new HotbarSelectionChanged(0));
+            yield return Settle();
+            CollectionAssert.DoesNotContain(PlayedClips, "SFX_UI_Select", "밤사이 옮겨진 칸을 다시 알렸을 뿐인데 소리가 났다");
+            _bus.Publish(new HotbarSelectionChanged(3));
+            yield return Settle();
+            AssertPlayed("SFX_UI_Select");
+        }
+
+        [UnityTest]
+        public IEnumerator DayTurn_EndedWithoutAMorning_SoundsAgainOnceControlsUnlock()
+        {
+            // M10h S8d: 정산까지 가지 못한 밤 (흐름이 예외로 끝났다) 에는 아침의 알림이 오지 않는다. 다음 아침까지 문도 고르는 소리도 없었다.
+            yield return OpenAudioOnly();
+            _bus.Publish(new HotbarSelectionChanged(5));
+            yield return Enter("Home", true, "SFX_Door_Open");
+
+            // 평소의 밤과 같은 순서다: 조작이 잠기고, 하루가 끝난다. 잠긴 동안의 지역 바뀜과 고른 칸의 바뀜은 여전히 조용하다.
+            _bus.Publish(new ControlsLockChanged(true));
+            _bus.Publish(new DayEnded(Earned(0)));
+            yield return Settle();
+            ClearPlayed();
+            yield return Enter("Farm", false, null);
+            yield return Enter("Home", true, null);
+            _bus.Publish(new HotbarSelectionChanged(0));
+            yield return Settle();
+            Assert.IsEmpty(PlayedClips, "날이 넘어가는 동안 문이나 고르는 소리가 났다");
+
+            // 아침의 알림 없이 조작만 풀렸다. 그 뒤의 문과 고르기는 손이 한 일이다.
+            _bus.Publish(new ControlsLockChanged(false));
+            yield return Settle();
+            Assert.IsEmpty(PlayedClips, "조작이 풀린 것만으로 소리가 났다");
+            yield return Enter("Farm", false, "SFX_Door_Close");
+            ClearPlayed();
+            _bus.Publish(new HotbarSelectionChanged(3));
+            yield return Settle();
+            AssertPlayed("SFX_UI_Select");
+
+            // 축제 전날의 종도 돌아온다 (씬에 들어올 때의 아침 징글이 아직 나고 있으면 그 끝에 이어 난다).
+            ClearPlayed();
+            _bus.Publish(new FestivalNotice(FestivalNoticeKind.Eve, Season.Spring, 1));
+            yield return PlayModeTestHelpers.WaitUntil(() => PlayedClips.Count > 0, "축제 전날의 종");
+            AssertPlayed("SFX_Festival_Chime");
+        }
+
+        [UnityTest]
         public IEnumerator Chain_WithinASecond_ClimbsThenSwaysNearTheTop()
         {
             yield return OpenAudioOnly();

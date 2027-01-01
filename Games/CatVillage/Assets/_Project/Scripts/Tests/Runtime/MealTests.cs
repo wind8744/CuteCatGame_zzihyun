@@ -321,7 +321,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepInBedToSummary();
 
             // 요리의 정산 줄은 없다.
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.DoesNotContain(YumWord, body, "정산 본문에 먹기의 줄이 있다");
             StringAssert.DoesNotContain(CookedWord, body, "정산 본문에 조리의 줄이 있다");
             StringAssert.DoesNotContain(AteWord, body, "정산 본문에 먹기의 줄이 있다");

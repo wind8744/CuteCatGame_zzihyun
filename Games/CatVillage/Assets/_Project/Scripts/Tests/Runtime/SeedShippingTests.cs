@@ -35,7 +35,7 @@ namespace CatGames.CatVillage.Tests
 
         // 정산 본문에 찍히는 줄: 당근 씨앗 여섯이 파는 값 10 (사는 값 20 의 절반)에 팔린다.
         private const string ShippedSixLine = "Shipped: 6";
-        private const string EarnedSixtyLine = "Earned: 60";
+        private const string EarnedSixtyCoins = "+60";
 
         // 새 게임의 가방: 칸 0 호미, 1 물뿌리개, 2 Catnip 씨앗, 3 Carrot 씨앗, 4~10 빈 칸, 11 낚싯대. 도구는 하나씩, 씨앗은 여섯 개씩이다.
         private const int CarrotSeedsSlot = 3;
@@ -112,8 +112,8 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 정산의 출하와 수입은 씨앗을 포함해 센다. 씨앗 하나는 사는 값의 절반이다.
-            StringAssert.Contains(ShippedSixLine, SummaryPanel.BodyText);
-            StringAssert.Contains(EarnedSixtyLine, SummaryPanel.BodyText);
+            StringAssert.Contains(ShippedSixLine, SummaryText);
+            Assert.AreEqual(EarnedSixtyCoins, SummaryCoins, "번 재화");
             yield return DismissSummary();
 
             Assert.AreEqual(SeedCount * CarrotSeedsSellPrice, Economy.Coins, "씨앗이 반값 x 수에 팔리지 않았다");

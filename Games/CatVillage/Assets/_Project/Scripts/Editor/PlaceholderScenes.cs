@@ -43,6 +43,10 @@ namespace CatGames.CatVillage.Editor
         /// 이보다 작은 방은 CameraFollow 가 가운데에 고정한다.
         /// </summary>
         internal const float CameraOrthographicSize = 3.75f;
+
+        /// <summary>정산 때의 밤을 곱하는 셰이더 (손으로 쓴 파일) 와, 빌더가 만드는 그 머티리얼 (M10h S8c).</summary>
+        internal const string NightShaderPath = PlaceholderWorldBuilder.ProjectRoot + "/Art/Materials/SH_NightBackdrop.shader";
+        internal const string NightMaterialPath = PlaceholderWorldBuilder.ProjectRoot + "/Art/Materials/MAT_NightBackdrop.mat";
         private const int FaderSortingOrder = 100;
 
         // 접는 핫바 (캔버스 단위, M10c S5). 화면 오른쪽 아래(Safe Area 안)에 지금 든 것 한 칸(Toggle)과 그 위의 꺾쇠만 있고,
@@ -660,15 +664,42 @@ namespace CatGames.CatVillage.Editor
         private const float FedGap = 16f;
         private const float FedIconSize = 56f;
 
-        // 하루 정산 본문의 글자 크기. 열네 줄이 제목과 힌트 사이의 상자(1400 × 610)에 들어가는 크기다
-        // (M11b S11: 공방의 줄이 더해져 열세 줄이 열네 줄이 됐다. 40 에서는 637.6 으로 상자를 넘어 38 로 줄였다: 605.7 / 610).
-        private const float SummaryBodyFontSize = 38f;
+        // 하루의 정산과 "그동안" 의 크림 판 (M10h S4). Safe Area 의 오른변에서 SummaryMargin 만큼 안쪽, 세로는 Safe Area 의 가운데다.
+        // 방은 조작 뭉치의 반대쪽으로 붙어 침대가 어느 손에서도 판의 왼쪽에 남으므로 좌우를 바꾸지 않는다 (틈은 SummaryPanelTests 가 잰다).
+        // 높이는 내용에 맞춰 DaySummaryPanel 이 정한다. 여기 있는 것은 폭과 고정된 줄의 높이, 글자 크기다.
+        private const string SummarySheetName = "Sheet";
+        private const string SummaryCoinsName = "Coins";
+        private const float SummaryWidth = 860f;
+        private const float SummaryMargin = 40f;
+        private const float SummaryContentWidth = 764f;
+        private const float SummarySampleHeight = 420f;
+        private const float SummaryTitleFontSize = 60f;
+        private const float SummaryTitleHeight = 72f;
+        private const float SummaryLeadFontSize = 36f;
+        private const float SummaryCoinSize = 68f;
+        private const float SummaryCoinGap = 16f;
+        private const float SummaryCoinsFontSize = 64f;
+        private const float SummaryCoinsHeight = 76f;
+        private const float SummaryDividerHeight = 3f;
+        private const float SummaryLinesFontSize = 36f;
+        private const float SummaryLinesMinFontSize = 28f;
 
-        // 하루 정산의 세로 자리 (패널의 가운데가 원점). 본문의 윗변 280 은 제목의 아랫변 285 아래고, 아랫변 -330 은 힌트의 윗변 -345 위다.
-        private const float SummaryTitleY = 355f;
-        private const float SummaryBodyY = -25f;
-        private const float SummaryBodyHeight = 610f;
-        private const float SummaryHintY = -385f;
+        // 받은 선물의 줄 (M10h S8): 그림과 한 문장. 글자는 줄들과 같은 크기로 띄울 때 정해진다.
+        private const string SummaryGiftName = "Gift";
+        private const float SummaryGiftIconSize = 64f;
+        private const float SummaryGiftGap = 16f;
+
+        // 닫는 법은 가장 작은 폰에서도 읽혀야 한다 (M10h S8): 본문과 같은 36 단위 (SE 에서 12.5 pt), 색은 판 위에서 대비 4.5:1 이상인 UiStyle.HintText.
+        private const float SummaryHintFontSize = 36f;
+        private const float SummaryHintHeight = 44f;
+        private const float SummaryScreenMargin = 24f;
+        private const float SummaryTopPadding = 44f;
+        private const float SummaryBottomPadding = 40f;
+        private const float SummaryRowGap = 24f;
+
+        // 줄들의 글자를 다 줄이고도 넘치는 날 (줄이 전부 있고 선물도 받은 날의 19.5:9) 에 틈이 좁아지는 끝 (M10h S8).
+        private const float SummaryMinRowGap = 12f;
+
         // 새 게임의 털 고르기 (M10b S5). 창은 화면 가운데의 1500 × 860, 카드 셋이 가운데 줄에, 버튼 둘이 아래 줄에 있다.
         private const string FurPickerName = "UI_FurPicker";
         private const string FurCardNamePrefix = "Card";
@@ -1089,6 +1120,8 @@ namespace CatGames.CatVillage.Editor
             AddWindowTapGuard(FindContent(mapPanel), gameSettings);
             AddWindowTapGuard(dialogue.gameObject, gameSettings);
 
+            // 정산 판의 바탕. 여기까지 만든 HUD 전부를 끈다: 위에 더 만드는 것은 막과 확인 창과 정산 판뿐이다.
+            NightBackdrop night = CreateNightBackdrop(hud.transform, settings, notice.GetComponent<CanvasGroup>(), camera);
             Image faderImage = CreateImage(hud.transform, "ScreenFader", Color.black);
             Stretch(faderImage.rectTransform);
             var faderGroup = faderImage.gameObject.AddComponent<CanvasGroup>();
@@ -1104,7 +1137,7 @@ namespace CatGames.CatVillage.Editor
             // 밭일을 박자에 맞춰 누르다 줄 끝의 표지판에서 창이 떴을 때 다음 박자가 "넓히기"가 되지 않는다.
             ModalPanel expandConfirm = CreateExpandPanel(hud.transform, ExpandConfirmName, coinSprite);
             WindowTapGuard expandGuard = AddWindowTapGuard(expandConfirm.gameObject, gameSettings);
-            SetBool(expandGuard, "_guardsSpending", true);
+            SetEnumIndex(expandGuard, "_kind", (int)WindowGuardKind.Spending);
 
             // 설정 창의 타이틀로 확인 (M10d R4). 설정 창보다 뒤의 자식이라 그 위에 뜨고, 그 Blocker 가 설정 창의 버튼을 가린다.
             // 창을 타이틀로 버튼의 누르는 영역 위로 올리고 막 뜬 동안 누름을 막는다 (M10d R5): 타이틀로를 두 번 누른 둘째 누름이 예·아니오가 되지 않는다.
@@ -1113,8 +1146,12 @@ namespace CatGames.CatVillage.Editor
             AddWindowTapGuard(titleConfirm.gameObject, gameSettings);
             SetObject(settingsPanel, "_titleConfirm", titleConfirm);
 
-            ModalPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary");
+            // 막 뜬 동안 누름도 키도 받지 않는다 (M10h): 화면 전체가 버튼이라 잠 확인을 누르던 손의 연타가 읽기 전에 넘긴다.
+            DaySummaryPanel daySummary = CreateSummaryPanel(hud.transform, "UI_DaySummary", coinSprite);
+            WindowTapGuard summaryGuard = AddWindowTapGuard(daySummary.gameObject, gameSettings);
+            SetEnumIndex(summaryGuard, "_kind", (int)WindowGuardKind.Summary);
             AddSafeAreaFitter(hud);
+            SetObject(daySummary, "_safeArea", hud.GetComponent<SafeAreaFitter>());
             SetObject(settingsPanel, "_fitter", hud.GetComponent<SafeAreaFitter>());
 
             // 창의 키보드·게임패드 단축 (M10d S6b). 그리는 순서대로: 가운데 창들, 대사 창, 잠 확인, 정산.
@@ -1173,6 +1210,9 @@ namespace CatGames.CatVillage.Editor
 
             // 빈 누름·거절의 갸웃, 밭일 칸마다의 통 튐과 흙·물 조각 (M10d R2).
             PlaceholderPlayerCues.CreateCues(worldObject.transform, controller, controls);
+
+            // 밟는 가구 위에서 멈추면 웅크려 쉬기 (M10h S6).
+            PlaceholderPlayerCues.CreateRest(worldObject.transform, controller, worldController, decor, controls);
 
             // 넓어지는 순간의 연출 (M11 S8): 걷히는 덮개, 먼지, 반짝임, 새 동물의 등장. 밭의 모습을 입히는 쪽과 목장의 주인이 부른다.
             ExpansionCues expansionCues = PlaceholderExpansion.CreateCues(
@@ -1236,6 +1276,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(dayCycle, "_player", controller);
             SetObject(dayCycle, "_playerCat", player.GetComponent<CatStateDriver>());
             SetObject(dayCycle, "_fader", fader);
+            SetObject(dayCycle, "_night", night);
             SetObject(dayCycle, "_sleepConfirm", sleepConfirm);
             SetObject(dayCycle, "_daySummary", daySummary);
             SetObject(dayCycle, "_shop", shop);
@@ -1284,6 +1325,7 @@ namespace CatGames.CatVillage.Editor
             SetObject(guide, "_residents", residentController);
             SetObject(guide, "_ranch", ranchController);
             SetObject(guide, "_forage", forage);
+            SetObject(guide, "_decor", decor);
             SetObject(guide, "_player", controller);
             SetObject(guide, "_playerMover", player.GetComponent<CatMover>());
 
@@ -3584,16 +3626,73 @@ namespace CatGames.CatVillage.Editor
             return panel;
         }
 
-        // 하루 정산과 "그동안" 화면. 어두워진 화면 위에 글자만 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.
-        // 본문에는 열네 줄이 들어간다 (첫 줄, Harvested, Crops grew, Out of season, Foraged, Fish caught, Collected 나 Barn restored!, Shipped, Earned, Workers brought, Wages, Skipped (no coins), Workshop ready, 계절이 바뀐 줄). 제목의 아랫변과 힌트의 윗변 사이에 놓는다.
-        private static ModalPanel CreateSummaryPanel(Transform parent, string name)
+        // 정산 판의 바탕 (M10h S4): 방에 곱하는 밤의 색과 HUD 끄기. 검은 막의 바로 앞 형제라 그 아래에 그려지고, 꺼진 채로 저장한다. 색은 켜질 때 DaySettings 에서 온다.
+        // 달빛을 침대에 겨눌 때 쓰는 월드의 카메라를 함께 받는다.
+        // 앞서 만든 형제마다 묶음을 하나씩 달아 끈다. 제 묶음이 이미 있는 셋 가운데 안내는 함께 끄고, 가리킴과 동작 버튼은 조작이 잠긴 동안 스스로 숨으므로 건드리지 않는다.
+        private static NightBackdrop CreateNightBackdrop(Transform parent, DaySettings settings, CanvasGroup noticeGroup, Camera camera)
         {
+            var hudGroups = new List<Object> { noticeGroup };
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                GameObject element = parent.GetChild(i).gameObject;
+                if (!element.TryGetComponent(out CanvasGroup _))
+                {
+                    hudGroups.Add(element.AddComponent<CanvasGroup>());
+                }
+            }
+
+            // 그림은 흰색이고 색은 머티리얼이 곱한다 (M10h S8c). 씬이 그 머티리얼을 가리키므로 셰이더가 빌드에 실린다.
+            Material material = BuildNightMaterial(settings);
+            Image tint = CreateImage(parent, "NightBackdrop", Color.white);
+            tint.material = material;
+            Stretch(tint.rectTransform);
+            var group = tint.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            var night = tint.gameObject.AddComponent<NightBackdrop>();
+            SetObject(night, "_settings", settings);
+            SetObject(night, "_group", group);
+            SetObject(night, "_tint", tint);
+            SetObject(night, "_material", material);
+            SetObject(night, "_camera", camera);
+            SetObjectArray(night, "_hud", hudGroups);
+            tint.gameObject.SetActive(false);
+            return night;
+        }
+
+        // 밤을 곱하는 머티리얼 (M10h S8c). 색과 반지름은 DaySettings 의 것을 옮겨 둔다 (에디터에서 보이는 모습일 뿐이고, 실행 중에는 NightBackdrop 이 제 복사본에 다시 넣는다).
+        // 달빛의 자리는 실행 중에만 안다: 에셋에는 달빛이 꺼져 있다. 있으면 고쳐 쓴다 (GUID 가 그대로라 씬의 참조가 남는다).
+        private static Material BuildNightMaterial(DaySettings settings)
+        {
+            Shader shader = LoadRequiredAsset<Shader>(NightShaderPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(NightMaterialPath);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, NightMaterialPath);
+            }
+
+            material.shader = shader;
+            material.SetColor("_NightColor", settings.NightColor);
+            material.SetColor("_MoonColor", settings.MoonColor);
+            material.SetVector("_Moon", new Vector4(0.5f, 0.5f, 1f, 1f));
+            material.SetVector("_MoonRadii", new Vector4(settings.MoonInnerCells, settings.MoonOuterCells, 0f, 0f));
+            material.SetFloat("_MoonLight", 0f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // 하루의 정산과 "그동안" 의 크림 판 (M10h S4): 제목, 첫 줄, 번 재화(동전 그림과 수), 가름줄, 줄들, 받은 선물(그림과 문장), 닫는 법. 어두운 방의 오른쪽에 뜨고 아무 데나 누르면 닫힌다. 씬에는 꺼진 채로 저장한다.
+        // 글자는 닫는 법만 표에 묶여 있고 나머지는 DaySummaryPanel 이 쓴다. 세로 자리와 판의 높이도 띄울 때 그 컴포넌트가 정한다.
+        // Sheet 는 자리만 갖는 빈 틀이다: SafeAreaFitter 는 자기 대상의 크기를 씬의 값으로 되돌리므로, 높이가 바뀌는 판은 그 아래에 둔다.
+        private static DaySummaryPanel CreateSummaryPanel(Transform parent, string name, Sprite coinSprite)
+        {
+            UiStyle style = UiStyle.Current;
             var panelObject = new GameObject(name, typeof(RectTransform));
             panelObject.transform.SetParent(parent, false);
             Stretch((RectTransform)panelObject.transform);
-            var panel = panelObject.AddComponent<ModalPanel>();
+            var modal = panelObject.AddComponent<ModalPanel>();
 
-            // 화면 전체가 버튼이다. 첫 자식으로 두어 글자가 그 위에 그려지게 한다.
+            // 화면 전체가 버튼이다. 첫 자식으로 두어 판이 그 위에 그려지게 한다.
             Image buttonImage = CreateImage(panelObject.transform, "PrimaryButton", new Color(1f, 1f, 1f, 0f));
             Stretch(buttonImage.rectTransform);
             buttonImage.raycastTarget = true;
@@ -3601,21 +3700,108 @@ namespace CatGames.CatVillage.Editor
             primaryButton.transition = Selectable.Transition.None;
             primaryButton.targetGraphic = buttonImage;
 
-            TextMeshProUGUI title = CreateText(panelObject.transform, "Title", "Spring 1, Year 1", 96f, Color.white,
-                new Vector2(0f, SummaryTitleY), new Vector2(1400f, 140f));
-            TextMeshProUGUI body = CreateText(
-                panelObject.transform, "Body", "Fell asleep at 22:00.", SummaryBodyFontSize, Color.white,
-                new Vector2(0f, SummaryBodyY), new Vector2(1400f, SummaryBodyHeight));
-            body.textWrappingMode = TextWrappingModes.Normal;
-            CreateLocalizedText(panelObject.transform, "Hint", TextKeys.SummaryHint, 44f, Color.white,
-                new Vector2(0f, SummaryHintY), new Vector2(1000f, 80f));
+            var sheet = new GameObject(SummarySheetName, typeof(RectTransform));
+            sheet.transform.SetParent(panelObject.transform, false);
+            PlaceAt(
+                (RectTransform)sheet.transform, new Vector2(1f, 0.5f), new Vector2(-SummaryMargin, 0f), new Vector2(SummaryWidth, SummarySampleHeight));
 
-            SetObject(panel, "_title", title);
-            SetObject(panel, "_body", body);
-            SetObject(panel, "_primaryButton", primaryButton);
+            // 판은 누름을 받지 않고, 그 뒤의 화면 전체 버튼이 받는다.
+            Image window = CreateImage(sheet.transform, "Window", Color.white);
+            window.raycastTarget = false;
+            Place(window.rectTransform, Vector2.zero, new Vector2(SummaryWidth, SummarySampleHeight));
+            StyleWindow(window);
+
+            TextMeshProUGUI title = CreateText(window.transform, "Title", "Spring 1, Year 1", SummaryTitleFontSize, style.TitleText,
+                Vector2.zero, Vector2.zero);
+            HangSummaryRow(title.rectTransform, SummaryContentWidth, SummaryTitleHeight);
+
+            TextMeshProUGUI lead = CreateText(window.transform, "Lead", "Fell asleep at 22:00.", SummaryLeadFontSize, style.Text,
+                Vector2.zero, Vector2.zero);
+            lead.textWrappingMode = TextWrappingModes.Normal;
+            lead.alignment = TextAlignmentOptions.Top;
+            HangSummaryRow(lead.rectTransform, SummaryContentWidth, SummaryHintHeight);
+
+            var coins = new GameObject(SummaryCoinsName, typeof(RectTransform));
+            coins.transform.SetParent(window.transform, false);
+            HangSummaryRow((RectTransform)coins.transform, SummaryContentWidth, SummaryCoinsHeight);
+            var middleLeft = new Vector2(0f, 0.5f);
+            Image coin = CreateImage(coins.transform, "Icon", Color.white);
+            coin.sprite = coinSprite;
+            coin.preserveAspect = true;
+            coin.raycastTarget = false;
+            PlaceAt(coin.rectTransform, middleLeft, Vector2.zero, new Vector2(SummaryCoinSize, SummaryCoinSize));
+            TextMeshProUGUI coinsLabel = CreateText(coins.transform, "Label", "+100", SummaryCoinsFontSize, style.TitleText,
+                Vector2.zero, Vector2.zero);
+            PlaceAt(
+                coinsLabel.rectTransform, middleLeft, new Vector2(SummaryCoinSize + SummaryCoinGap, 0f),
+                new Vector2(SummaryContentWidth - SummaryCoinSize - SummaryCoinGap, SummaryCoinsHeight));
+            coinsLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+            Image divider = CreateImage(window.transform, "Divider", style.PlateLine);
+            divider.raycastTarget = false;
+            HangSummaryRow(divider.rectTransform, SummaryContentWidth, SummaryDividerHeight);
+
+            TextMeshProUGUI lines = CreateText(window.transform, "Body", "Harvested: 1", SummaryLinesFontSize, style.Text,
+                Vector2.zero, Vector2.zero);
+            lines.textWrappingMode = TextWrappingModes.Normal;
+            lines.alignment = TextAlignmentOptions.TopLeft;
+            HangSummaryRow(lines.rectTransform, SummaryContentWidth, SummaryHintHeight);
+
+            // 받은 선물의 줄: 그림과 문장. 폭과 높이는 문장에 맞춰 띄울 때 정해지고, 받지 않은 밤에는 꺼진다.
+            var gift = new GameObject(SummaryGiftName, typeof(RectTransform));
+            gift.transform.SetParent(window.transform, false);
+            HangSummaryRow((RectTransform)gift.transform, SummaryContentWidth, SummaryGiftIconSize);
+            Image giftIcon = CreateImage(gift.transform, "Icon", Color.white);
+            giftIcon.preserveAspect = true;
+            giftIcon.raycastTarget = false;
+            PlaceAt(giftIcon.rectTransform, middleLeft, Vector2.zero, new Vector2(SummaryGiftIconSize, SummaryGiftIconSize));
+            TextMeshProUGUI giftLabel = CreateText(gift.transform, "Label", "A neighbor left you a welcome rug.", SummaryLinesFontSize, style.Text,
+                Vector2.zero, Vector2.zero);
+            PlaceAt(
+                giftLabel.rectTransform, middleLeft, new Vector2(SummaryGiftIconSize + SummaryGiftGap, 0f),
+                new Vector2(SummaryContentWidth - SummaryGiftIconSize - SummaryGiftGap, SummaryGiftIconSize));
+            giftLabel.textWrappingMode = TextWrappingModes.Normal;
+            giftLabel.alignment = TextAlignmentOptions.MidlineLeft;
+
+            TextMeshProUGUI hint = CreateLocalizedText(window.transform, "Hint", TextKeys.SummaryHint, SummaryHintFontSize, style.HintText,
+                Vector2.zero, Vector2.zero);
+            HangSummaryRow(hint.rectTransform, SummaryContentWidth, SummaryHintHeight);
+
+            SetObject(modal, "_title", title);
+            SetObject(modal, "_body", lines);
+            SetObject(modal, "_primaryButton", primaryButton);
+
+            var panel = panelObject.AddComponent<DaySummaryPanel>();
+            SetObject(panel, "_panel", modal);
+            SetObject(panel, "_window", window.rectTransform);
+            SetObject(panel, "_shadow", (RectTransform)sheet.transform.Find("WindowShadow"));
+            SetObject(panel, "_title", title.rectTransform);
+            SetObject(panel, "_lead", lead);
+            SetObject(panel, "_coins", (RectTransform)coins.transform);
+            SetObject(panel, "_coinsLabel", coinsLabel);
+            SetObject(panel, "_divider", divider.rectTransform);
+            SetObject(panel, "_lines", lines);
+            SetObject(panel, "_gift", (RectTransform)gift.transform);
+            SetObject(panel, "_giftIcon", giftIcon);
+            SetObject(panel, "_giftLabel", giftLabel);
+            SetObject(panel, "_hint", hint.rectTransform);
+            SetFloat(panel, "_screenMargin", SummaryScreenMargin);
+            SetFloat(panel, "_topPadding", SummaryTopPadding);
+            SetFloat(panel, "_bottomPadding", SummaryBottomPadding);
+            SetFloat(panel, "_gap", SummaryRowGap);
+            SetFloat(panel, "_minGap", SummaryMinRowGap);
+            SetFloat(panel, "_linesMaxFontSize", SummaryLinesFontSize);
+            SetFloat(panel, "_linesMinFontSize", SummaryLinesMinFontSize);
 
             panelObject.SetActive(false);
             return panel;
+        }
+
+        // 정산 판의 한 줄: 판의 윗변 가운데에 매단다. 세로 자리는 DaySummaryPanel 이 띄울 때 정한다.
+        private static void HangSummaryRow(RectTransform row, float width, float height)
+        {
+            var topCenter = new Vector2(0.5f, 1f);
+            PlaceAt(row, topCenter, Vector2.zero, new Vector2(width, height));
         }
 
         // 대사 창. 화면 아래의 판에 주민의 이름과 대사, 호감도를 띄우고 아무 데나 탭하면 닫힌다. 씬에는 꺼진 채로 저장한다.

@@ -74,7 +74,7 @@ namespace CatGames.CatVillage.Tests
         private const string ThreeWagesLine = "Wages: 90";
         private const string OneWageLine = "Wages: 30";
         private const string TwoSkippedLine = "Skipped (no coins): 2";
-        private const string CarrotsEarnedLine = "Earned: 120";
+        private const string CarrotsEarnedCoins = "+120";
 
         // 일꾼 셋을 다 둔 저장. 재화 400 에서 목장·채집의 사흘치 (60 + 40) × 3 과 물의 이틀치 30 × 2 를 뺀 나머지 (날 6 에는 마른 칸이 빈 흙뿐이라 물이 쉰다).
         private const int AllWorkersCoins = 400;
@@ -125,7 +125,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CoinsAfterThreeWages, Economy.Coins, "사흘치 일당이 나가야 한다");
 
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.Contains(ThreeGrewLine, body);
             StringAssert.Contains(ThreeWagesLine, body);
             yield return DismissSummary();
@@ -176,7 +176,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SeededCoins, Economy.Coins, "일꾼이 없는데 재화가 줄었다");
 
             yield return WaitForAwaySummary();
-            StringAssert.DoesNotContain(WagesLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(WagesLabel, SummaryText);
             yield return DismissSummary();
         }
 
@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SixthDay, saved.UnpaidDay, "저장된 돈이 모자랐던 날");
 
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.Contains(OneWageLine, body);
             StringAssert.Contains(TwoSkippedLine, body);
             yield return DismissSummary();
@@ -220,8 +220,8 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(CoinsAfterSaleAndThreeWages, Economy.Coins);
 
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
-            StringAssert.Contains(CarrotsEarnedLine, body);
+            string body = SummaryText;
+            Assert.AreEqual(CarrotsEarnedCoins, SummaryCoins, "번 재화");
             StringAssert.Contains(ThreeWagesLine, body);
             yield return DismissSummary();
         }
@@ -331,7 +331,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(AllWorkersCoinsAfter, Economy.Coins, "목장·채집의 사흘치와 물의 이틀치 일당이 나가야 한다");
 
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.Contains(AllBroughtLine, body);
             StringAssert.Contains(AllWagesLine, body);
             Assert.AreEqual(CrateTotal, summaries.Last.Summary.ItemsBrought, "정산에 실린 가져온 것 (정산 징글이 본다)");
@@ -369,7 +369,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(SixthDay, gather.UnpaidDay, "낚시와 채집의 돈이 모자랐던 날");
 
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.Contains(SomeWagesLine, body);
             StringAssert.Contains(ThreeSkippedLine, body);
             yield return DismissSummary();
@@ -404,7 +404,7 @@ namespace CatGames.CatVillage.Tests
             FarmPlot plot = PlotAt(FarmRegionId, _soil);
             Assert.IsFalse(plot.IsWatered, "호감도가 문턱보다 낮은 주민이 물을 줬다");
             Assert.AreEqual(0, plot.GrowthDays, "마른 밭이 자랐다");
-            StringAssert.DoesNotContain(WagesLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(WagesLabel, SummaryText);
             Assert.AreEqual(string.Empty, Work.GetWorkerId(WaterJob), "호감도가 문턱보다 낮은 주민의 배정이 남았다");
 
             yield return DismissSummary();

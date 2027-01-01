@@ -105,6 +105,9 @@ namespace CatGames.CatVillage.UI
         private string _gainItemId;
         private int _gainTotal;
         private float _gainRemaining;
+
+        // 정산 판이 떠 있어 HUD 가 통째로 꺼져 있다. "+N" 의 시간을 흘리지 않는다.
+        private bool _isHudHidden;
         private float _bounceRemaining;
 
         // 핫바를 보는 누름 액션. 플레이어의 액션과 같은 바인딩의 사본이라 서로의 켜고 끄기에 끼어들지 않는다.
@@ -197,6 +200,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Subscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Subscribe<ActionOfferChanged>(OnActionOfferChanged);
+            _bus.Subscribe<HudShownChanged>(OnHudShownChanged);
         }
 
         private void OnDisable()
@@ -221,6 +225,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Unsubscribe<ControlsLockChanged>(OnControlsLockChanged);
             _bus.Unsubscribe<ActionOfferChanged>(OnActionOfferChanged);
+            _bus.Unsubscribe<HudShownChanged>(OnHudShownChanged);
             HideGain();
         }
 
@@ -233,7 +238,7 @@ namespace CatGames.CatVillage.UI
                 DropStaleChoice();
             }
 
-            if (_gainRemaining <= 0f && _bounceRemaining <= 0f)
+            if (_isHudHidden || (_gainRemaining <= 0f && _bounceRemaining <= 0f))
             {
                 return;
             }
@@ -598,6 +603,16 @@ namespace CatGames.CatVillage.UI
             _gain.SetActive(true);
             _gainRemaining = _settings.GainShowSeconds;
             _bounceRemaining = _settings.GainBounceSeconds;
+        }
+
+        // 정산 판이 뜨면 (HUD 가 꺼지면) 떠 있던 것은 내린다. 그 뒤 밤사이 가방에 든 것은 기다렸다가 HUD 가 돌아온 뒤에 튀어 오른다.
+        private void OnHudShownChanged(HudShownChanged message)
+        {
+            _isHudHidden = !message.IsShown;
+            if (_isHudHidden)
+            {
+                HideGain();
+            }
         }
 
         private void OnSeedChoiceRequested(SeedChoiceRequested message)

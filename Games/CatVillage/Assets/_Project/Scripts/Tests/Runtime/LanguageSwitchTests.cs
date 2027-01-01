@@ -307,7 +307,7 @@ namespace CatGames.CatVillage.Tests
             yield return null;
 
             Assert.AreEqual(KoreanSummaryTitle, SummaryPanel.TitleText);
-            StringAssert.StartsWith(KoreanForcedSummary, SummaryPanel.BodyText);
+            StringAssert.StartsWith(KoreanForcedSummary, SummaryText);
             PlayModeTestHelpers.AssertNoLatinLetters("Summary");
             yield return DismissSummary();
         }

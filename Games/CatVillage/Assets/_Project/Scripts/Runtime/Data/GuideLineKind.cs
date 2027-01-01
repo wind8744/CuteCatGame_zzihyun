@@ -61,5 +61,8 @@ namespace CatGames.CatVillage.Data
 
         /// <summary>침대에서 자라는 첫 목표가 떠 있다. 첫날의 흐름 가운데 하는 말은 이것 하나다.</summary>
         Sleep = 19,
+
+        /// <summary>집에 가구를 놓았다 (M10h).</summary>
+        Rearrange = 20,
     }
 }

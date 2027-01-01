@@ -61,6 +61,9 @@ namespace CatGames.CatVillage.Tests
         private const int BaseLevel = 0;
         private const int ExpandedLevel = 1;
         private const int SecondDay = 2;
+
+        // 이날 자면 선물이 없는 아침이다 (선물은 2일째 하루뿐이다).
+        private const int GiftlessDay = 5;
         private const int FriendBond = 6;
         private const int FirstDay = 1;
         private const int MorningMinute = 600;
@@ -1115,9 +1118,10 @@ namespace CatGames.CatVillage.Tests
 
         [UnityTest]
         public IEnumerator GoalPlate_WakingByTheBed_ShowsItsWordsForTheWholeTime(
-            [ValueSource(nameof(Phones))] Vector3Int screen, [Values(false, true)] bool isMirrored)
+            [ValueSource(nameof(Phones))] Vector3Int screen, [Values(false, true)] bool isMirrored, [Values(ActionKind.Sleep, ActionKind.Place)] ActionKind offered)
         {
             // 고양이는 늘 침대의 이웃 칸에서 깬다: 동작 버튼이 잠자기를 내고 침대에 꺾쇠가 뜬다. 그래도 아침의 글은 제 시간만큼 보인다.
+            // 첫 아침 (2일째) 만 선물로 받은 깔개가 골라져 있어 앞 칸에 놓기가 뜬다.
             yield return LoadFramedHome(screen, isMirrored, BaseLevel, false);
             Time.captureDeltaTime = FrameSeconds;
             GuideSettings guide = PlayModeTestHelpers.FindLoadedAsset<GuideSettings>();
@@ -1129,9 +1133,10 @@ namespace CatGames.CatVillage.Tests
             PassPlate(plate, guide.RoomGoalSeconds + guide.GoalFoldSeconds + PlateStep);
             Assert.IsTrue(plate.IsFolded, where + ": 전제: 자기 전에 글을 보일 시간이 다해 접혀 있다");
 
+            Cycle.SetTime(offered == ActionKind.Place ? FirstDay : GiftlessDay, MorningMinute);
             yield return Sleep();
             Assert.IsFalse(plate.IsFolded, where + ": 아침에 판이 접힌 채다");
-            yield return WatchPlateStayOpen(plate, mark, guide, ActionKind.Sleep, words, where);
+            yield return WatchPlateStayOpen(plate, mark, guide, offered, words, where);
         }
 
         [UnityTest]

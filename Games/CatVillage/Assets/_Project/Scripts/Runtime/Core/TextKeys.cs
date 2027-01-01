@@ -127,6 +127,8 @@ namespace CatGames.CatVillage.Core
         public const string NoticeGuideCrop = "notice.guide.crop";
         public const string NoticeGuideForage = "notice.guide.forage";
         public const string NoticeGuideFish = "notice.guide.fish";
+        public const string NoticeGuidePlace = "notice.guide.place";
+        public const string NoticeGuidePickFurniture = "notice.guide.pickFurniture";
 
         public const string NoticePetHungry = "notice.pet.hungry";
         public const string NoticePetBefriended = "notice.pet.befriended";
@@ -166,6 +168,7 @@ namespace CatGames.CatVillage.Core
         public const string SummaryAwayOne = "summary.awayOne";
         public const string SummaryAwayDays = "summary.awayDays";
         public const string SummarySeasonCome = "summary.seasonCome";
+        public const string SummaryRest = "summary.rest";
         public const string SummaryLine = "summary.line";
         public const string SummaryLineHarvested = "summary.line.harvested";
         public const string SummaryLineGrew = "summary.line.grew";
@@ -177,8 +180,8 @@ namespace CatGames.CatVillage.Core
         public const string SummaryLineSkipped = "summary.line.skipped";
         public const string SummaryLineCaught = "summary.line.caught";
         public const string SummaryLineShipped = "summary.line.shipped";
-        public const string SummaryLineEarned = "summary.line.earned";
         public const string SummaryLineForaged = "summary.line.foraged";
+        public const string SummaryLineGift = "summary.line.gift";
 
         // 글자는 "공방에서 기다리는 것" 이다 (S18). 키의 글자는 처음의 "다 됨" 그대로 둔다 (표의 키를 지우고 다시 만들지 않는다).
         public const string SummaryLineAtelierWaiting = "summary.line.atelierReady";
@@ -223,6 +226,7 @@ namespace CatGames.CatVillage.Core
         public const string GuideGoalBuySeeds = "guide.goal.buySeeds";
         public const string GuideGoalGreet = "guide.goal.greet";
         public const string GuideGoalGift = "guide.goal.gift";
+        public const string GuideGoalFurnish = "guide.goal.furnish";
         public const string GuideGoalSeeBoard = "guide.goal.seeBoard";
         public const string GuideGoalDeliver = "guide.goal.deliver";
         public const string GuideGoalPickCrops = "guide.goal.pickCrops";
@@ -344,6 +348,8 @@ namespace CatGames.CatVillage.Core
                     return GuideGoalGreet;
                 case GuideGoalKind.Gift:
                     return GuideGoalGift;
+                case GuideGoalKind.Furnish:
+                    return GuideGoalFurnish;
                 case GuideGoalKind.SeeBoard:
                     return GuideGoalSeeBoard;
                 case GuideGoalKind.Deliver:

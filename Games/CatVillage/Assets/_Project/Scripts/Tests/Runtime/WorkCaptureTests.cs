@@ -180,7 +180,7 @@ namespace CatGames.CatVillage.Tests
 
             // 패널의 글자는 그동안 화면으로 열린 것을 확인한 뒤에만 믿는다.
             yield return WaitForAwaySummary();
-            string body = SummaryPanel.BodyText;
+            string body = SummaryText;
             StringAssert.Contains(BroughtLine, body, "찍을 그동안 화면에 일꾼이 가져온 수의 줄이 없다");
             StringAssert.Contains(WagesLine, body, "찍을 그동안 화면에 일당의 줄이 없다");
             yield return null;

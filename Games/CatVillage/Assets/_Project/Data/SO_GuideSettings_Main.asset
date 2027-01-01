@@ -53,6 +53,14 @@ MonoBehaviour:
     _picture: 3
     _fromDay: 0
     _toDay: 0
+  - _id: furnish
+    _kind: 27
+    _count: 0
+    _isOneTime: 1
+    _isOpening: 0
+    _picture: 17
+    _fromDay: 2
+    _toDay: 7
   - _id: waterAgain
     _kind: 6
     _count: 0
@@ -218,6 +226,8 @@ MonoBehaviour:
     _kind: 18
   - _id: pet
     _kind: 9
+  - _id: rearrange
+    _kind: 20
   - _id: map
     _kind: 2
   - _id: festival

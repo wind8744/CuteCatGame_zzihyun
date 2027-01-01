@@ -277,9 +277,16 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(1, _goals.FindAll(goal => goal == GuideGoalKind.Gift).Count, total + "\n" + Diary());
             Assert.AreEqual(1, _gifts, total + "\n" + Diary());
 
+            // 가구 놓기도 한 번이고, 첫 아침의 선물이 그대로 방에 있다 (M10h).
+            Assert.AreEqual(1, _goals.FindAll(goal => goal == GuideGoalKind.Furnish).Count, total + "\n" + Diary());
+            Assert.AreEqual(1, Decor.PieceCount, total + "\n" + Diary());
+
             // 낚시의 한 줄은 스스로 낚으면 말하지 않고 본 것으로 적는다.
             Assert.IsTrue(_guide.HasSeenLine("fishing"), total);
             CollectionAssert.IsSubsetOf(new[] { "sleep", "map", "repeat", "offline", "neighbor", "board", "forage", "ranch" }, _lines, "길에서 만난 것의 한 줄이 빠졌다. " + total);
+
+            // 다시 집는 법의 한 줄은 이 길에서 만나지 않는다 (M10h S8d): 깬 자리에서 깔개를 놓으면 버튼이 "집기" 가 아니라 그 줄을 말하지 않고,
+            // 안내만 따르는 사람은 그 깔개를 향해 돌아서지 않고 문으로 간다. 버튼과 어긋난 채 뜨는 것보다 낫다고 봤다. 돌아서면 뜨는 것은 WelcomeGiftTests 가 본다.
         }
 
         [UnityTest]
@@ -534,9 +541,11 @@ namespace CatGames.CatVillage.Tests
         }
 
         // 버튼의 일이 안내가 시킨 일인지 (지나가는 이웃에게 말을 걸지 않는다), 줄을 드리웠으면 느낌표를 기다린다.
+        // 아무 데도 가리키지 않는 목표는 (가구 놓기) 판의 그림이 버튼에 뜨면 누른다.
         private bool IsWorthPressing()
         {
-            return !_isLongRun || (_button.ShownKind != ActionKind.Reel && !(_hasTalked && _button.ShownKind == ActionKind.Talk) && (Pointed().IsMuted || _button.ShownKind == ActionKind.ReelBite));
+            bool isAsked = Pointed().IsMuted || (!Pointed().HasTarget && _button.ShownIcon == _plate.Picture);
+            return !_isLongRun || (_button.ShownKind != ActionKind.Reel && !(_hasTalked && _button.ShownKind == ActionKind.Talk) && (isAsked || _button.ShownKind == ActionKind.ReelBite));
         }
 
         // "낚싯대를 들고 물 앞에 서요" 를 읽은 뒤로는 물 앞에서 낚싯대를 고른다.

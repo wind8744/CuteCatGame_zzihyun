@@ -46,6 +46,7 @@ namespace CatGames.CatVillage.Gameplay
         [SerializeField] private ResidentController _residents;
         [SerializeField] private RanchController _ranch;
         [SerializeField] private ForageController _forage;
+        [SerializeField] private DecorController _decor;
         [SerializeField] private PlayerController _player;
         [SerializeField] private CatMover _playerMover;
 
@@ -205,6 +206,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Subscribe<CoinsChanged>(OnCoinsChanged);
             _bus.Subscribe<QuestDelivered>(OnQuestDelivered);
             _bus.Subscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Subscribe<DecorMoved>(OnDecorMoved);
             _bus.Subscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
             _bus.Subscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Subscribe<WorldTapped>(OnWorldTapped);
@@ -268,6 +270,7 @@ namespace CatGames.CatVillage.Gameplay
             _bus.Unsubscribe<CoinsChanged>(OnCoinsChanged);
             _bus.Unsubscribe<QuestDelivered>(OnQuestDelivered);
             _bus.Unsubscribe<AnimalTouched>(OnAnimalTouched);
+            _bus.Unsubscribe<DecorMoved>(OnDecorMoved);
             _bus.Unsubscribe<SeedChoiceRequested>(OnSeedChoiceRequested);
             _bus.Unsubscribe<ShipChoiceRequested>(OnShipChoiceRequested);
             _bus.Unsubscribe<WorldTapped>(OnWorldTapped);
@@ -487,7 +490,13 @@ namespace CatGames.CatVillage.Gameplay
         // 버튼이 이미 그 일을 하겠다는데 막혔으면 누르는 법, 한 번도 걷지 않았으면 걷는 법, 그 밖에는 목표의 "어떻게" 다.
         private string HintKey()
         {
-            return _pointer.HasTarget && !_pointer.IsMuted && !_ledger.HasLine(GuideGoal.WalkedLineId) ? TextKeys.NoticeGuideWalk : GuideCues.HintKey(_shown, _pointer.IsExit);
+            if (_pointer.HasTarget && !_pointer.IsMuted && !_ledger.HasLine(GuideGoal.WalkedLineId))
+            {
+                return TextKeys.NoticeGuideWalk;
+            }
+
+            ItemDefinition held = _inventory.SelectedItem;
+            return GuideCues.HintKey(_shown, _pointer.IsExit, held != null && held.Kind == ItemKind.Furniture);
         }
 
         // 첫 누름과 첫 걸음을 하기 전에만: 할 일이 버튼에 떠 있으면 버튼이, 걸어가야 하면 스틱이 한 번씩 튄다.
@@ -690,6 +699,11 @@ namespace CatGames.CatVillage.Gameplay
             _isDirty = true;
         }
 
+        private void OnDecorMoved(DecorMoved message)
+        {
+            _isDirty = true;
+        }
+
         private void OnSeedChoiceRequested(SeedChoiceRequested message)
         {
             _newChoices++;
@@ -819,6 +833,8 @@ namespace CatGames.CatVillage.Gameplay
             ReadField();
             ReadSoil();
             ReadForage();
+            _facts.IsAtHome = HereId() == _worldDefinition.HomeRegion.Id;
+            _facts.PlacedFurniture = _decor.PieceCount;
             _facts.IsQuestComplete = _quests.IsComplete;
             _facts.AnimalCount = _ranch.AnimalCount;
             _facts.HasTendedAnimal = _ranch.HasEverTended();
@@ -873,6 +889,7 @@ namespace CatGames.CatVillage.Gameplay
             _facts.ProduceInBag = 0;
             _facts.EmptySlots = 0;
             _facts.CanEmptyBag = false;
+            _facts.FurnitureInBag = 0;
             _facts.HasRod = false;
             _facts.GoodsCoins = _economy.ShippedCoins;
             for (int i = 0; i < _inventory.SlotCount; i++)
@@ -901,6 +918,7 @@ namespace CatGames.CatVillage.Gameplay
                         _facts.CanEmptyBag = true;
                         break;
                     case ItemKind.Furniture:
+                        _facts.FurnitureInBag += count;
                         _facts.CanEmptyBag = true;
                         break;
                     case ItemKind.FishingRod:

@@ -103,7 +103,7 @@ namespace CatGames.CatVillage.Tests
 
             yield return SleepToSummary();
 
-            Assert.AreEqual(ForcedLine + "\nOut of season: 2\nSummer has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nOut of season: 2\nSummer has come.", SummaryText);
             Assert.AreEqual(4, Farm.PlotCount, "정리가 칸의 기록을 지웠다");
             AssertEmptySoil(FarmRegionId, _firstSoil, "여름에 못 자라는 덜 자란 당근");
             AssertCrop(_secondSoil, CatnipCropId, 1, "여름에도 자라는 Catnip");
@@ -129,7 +129,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "마지막 날 밤에 다 자라지 않았다");
             AssertEmptySoil(FarmRegionId, _secondSoil, "자라고도 덜 자란 당근");
             Assert.AreEqual(
-                ForcedLine + "\nCrops grew: 2\nOut of season: 1\nSummer has come.", SummaryPanel.BodyText);
+                ForcedLine + "\nCrops grew: 2\nOut of season: 1\nSummer has come.", SummaryText);
             yield return DismissSummary();
         }
 
@@ -142,7 +142,7 @@ namespace CatGames.CatVillage.Tests
 
             // 정리는 계절의 첫날에만 한다. 옛 저장에 든 봄의 호박은 그대로 자란다.
             AssertCrop(_firstSoil, PumpkinCropId, 2, "봄의 호박");
-            Assert.AreEqual(ForcedLine + "\nCrops grew: 1", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nCrops grew: 1", SummaryText);
             yield return DismissSummary();
         }
 
@@ -169,7 +169,7 @@ namespace CatGames.CatVillage.Tests
 
             // 날 27 의 끝에 둘 다 자라고, 비 오는 날 28 의 끝에 한 번 더 자란다.
             // 자리를 비운 사이에 넘어간 여름의 첫날에는 밭을 정리하지 않는다. 덜 자란 당근이 그대로 남고 정산에 정리의 줄이 없다.
-            Assert.AreEqual("3 days passed.\nCrops grew: 4\nSummer has come.", SummaryPanel.BodyText);
+            Assert.AreEqual("3 days passed.\nCrops grew: 4\nSummer has come.", SummaryText);
             AssertClock(SecondSummerDay, WakeMinute);
             AssertCrop(_firstSoil, CarrotCropId, CarrotDays - 1, "여름에 못 자라는 덜 자란 당근");
             Assert.IsFalse(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "전제: 당근은 덜 자란 채다");
@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 비 오는 날 55 의 끝에 한 번 자란다. 자리를 비운 사이에 가을이 됐으므로 가을에 못 자라는 덜 자란 토마토가 남는다.
-            Assert.AreEqual("3 days passed.\nCrops grew: 1\nAutumn has come.", SummaryPanel.BodyText);
+            Assert.AreEqual("3 days passed.\nCrops grew: 1\nAutumn has come.", SummaryText);
             AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
             AssertCrop(_firstSoil, TomatoCropId, 1, "자리를 비운 사이에 철이 지난 토마토");
             yield return DismissSummary();
@@ -212,7 +212,7 @@ namespace CatGames.CatVillage.Tests
             yield return SleepToSummary();
 
             // 깨어서 맞는 계절의 첫날에는 규칙대로 정리된다.
-            Assert.AreEqual(ForcedLine + "\nOut of season: 1\nWinter has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nOut of season: 1\nWinter has come.", SummaryText);
             AssertEmptySoil(FarmRegionId, _firstSoil, "깨어서 맞은 겨울의 첫날의 토마토");
             yield return DismissSummary();
             AssertClock(PlayModeTestHelpers.FirstWinterDay, WakeMinute);
@@ -262,7 +262,7 @@ namespace CatGames.CatVillage.Tests
 
             // 가을에는 당근이 자랄 수 있지만 여름의 첫날에 이미 사라졌다. 돌아오지 않는다.
             Assert.AreEqual(
-                "31 days passed.\nCrops grew: 1\nOut of season: 1\nAutumn has come.", SummaryPanel.BodyText);
+                "31 days passed.\nCrops grew: 1\nOut of season: 1\nAutumn has come.", SummaryText);
             AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
             AssertEmptySoil(FarmRegionId, _firstSoil, "여름의 첫날에 사라진 당근");
             yield return DismissSummary();
@@ -281,8 +281,8 @@ namespace CatGames.CatVillage.Tests
             yield return WaitForAwaySummary();
 
             // 당근은 여름에도 남아 비 오는 날(28, 33, 36)마다 자라 다 자란다. 정산에 정리의 줄이 없다.
-            Assert.AreEqual("31 days passed.\nCrops grew: 3\nAutumn has come.", SummaryPanel.BodyText);
-            StringAssert.DoesNotContain(OutOfSeasonLabel, SummaryPanel.BodyText);
+            Assert.AreEqual("31 days passed.\nCrops grew: 3\nAutumn has come.", SummaryText);
+            StringAssert.DoesNotContain(OutOfSeasonLabel, SummaryText);
             AssertClock(PlayModeTestHelpers.FirstAutumnDay, WakeMinute);
             AssertCrop(_firstSoil, CarrotCropId, CarrotDays, "여름을 지나며 다 자란 당근");
             Assert.IsTrue(Farm.IsMature(PlotAt(FarmRegionId, _firstSoil)), "철 지난 작물이 자라지 않았다");
@@ -310,7 +310,7 @@ namespace CatGames.CatVillage.Tests
             yield return LoadFarmOnDay(LastSpringDay, Plot(_firstSoil, CarrotCropId, CarrotDays, Dry));
 
             yield return SleepToSummary();
-            Assert.AreEqual(ForcedLine + "\nSummer has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nSummer has come.", SummaryText);
             yield return DismissSummary();
 
             // 강제 취침 뒤에는 집에서 깬다. Farm 으로 옮겨 S1 에 닿는 풀밭에 선다.
@@ -346,7 +346,7 @@ namespace CatGames.CatVillage.Tests
 
             AssertEmptySoil(FarmRegionId, _firstSoil, "Farm 의 당근");
             AssertEmptySoil(VillageRegionId, _villageSoil, "Village 의 당근");
-            Assert.AreEqual(ForcedLine + "\nOut of season: 2\nSummer has come.", SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedLine + "\nOut of season: 2\nSummer has come.", SummaryText);
             yield return DismissSummary();
         }
 
@@ -365,7 +365,7 @@ namespace CatGames.CatVillage.Tests
 
             // 날 449 의 정리가 날 449 의 비로 자란 것보다 먼저 줄을 더한다. 그래도 Crops grew 가 위다 (줄의 자리는 순서 값이 정한다).
             Assert.AreEqual(
-                "2 days passed.\nCrops grew: 1\nOut of season: 1\nSpring has come.", SummaryPanel.BodyText);
+                "2 days passed.\nCrops grew: 1\nOut of season: 1\nSpring has come.", SummaryText);
             AssertEmptySoil(FarmRegionId, _firstSoil, "봄에 못 자라는 덜 자란 무");
             AssertCrop(_secondSoil, CatnipCropId, 1, "비로 하루 자란 Catnip");
             AssertClock(DayAfterRainySeasonStart, WakeMinute);

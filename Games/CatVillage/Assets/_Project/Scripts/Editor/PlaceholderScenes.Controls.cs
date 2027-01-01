@@ -120,6 +120,14 @@ namespace CatGames.CatVillage.Editor
         private const float WorkBitSeconds = 0.2f;
         private const float WorkBitRise = 0.25f;
 
+        // 밟는 가구 위에서 쉬기 (M10h S6). 알림은 1.5초 떠 있고 늦은 힌트는 20초다 (PlaceholderGuide, PlaceholderFarming).
+        // 4초에서 줄였다 (S8): 어떤 입력이든 그 프레임에 깨므로 일찍 눕는 것은 잃는 것이 없고, 4초는 깔개 위에 서 본 사람이 눕기 전에 떠날 만큼 길었다.
+        // 안내의 한 줄 (3초) 을 읽는 끝자락에 눕는 것은 받아들인다.
+        private const float RestDelaySeconds = 2.5f;
+        private const float RestSettleSeconds = 0.25f;
+        private const float RestWakeSeconds = 0.16f;
+        private const float RestHopHeight = 0.12f;
+
         // 첫 만남의 쉬는 자리 원판 (M10d R2): 비침, 빈 월드를 누를 때 튀는 높이·시간, 구역 모서리에서의 거리 (캔버스 단위).
         private const float StickHintAlpha = 0.5f;
         private const float StickHintBounceDistance = 36f;
@@ -226,6 +234,10 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_workBumpSeconds", WorkBumpSeconds);
             SetFloat(settings, "_workBitSeconds", WorkBitSeconds);
             SetFloat(settings, "_workBitRise", WorkBitRise);
+            SetFloat(settings, "_restDelaySeconds", RestDelaySeconds);
+            SetFloat(settings, "_restSettleSeconds", RestSettleSeconds);
+            SetFloat(settings, "_restWakeSeconds", RestWakeSeconds);
+            SetFloat(settings, "_restHopHeight", RestHopHeight);
             SetFloat(settings, "_stickHintAlpha", StickHintAlpha);
             SetFloat(settings, "_stickHintBounceDistance", StickHintBounceDistance);
             SetFloat(settings, "_stickHintBounceSeconds", StickHintBounceSeconds);

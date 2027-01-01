@@ -168,7 +168,7 @@ namespace CatGames.CatVillage.Tests
             yield return PlayModeTestHelpers.WaitUntil(() => SummaryPanel.IsOpen, "정산 패널이 뜸");
 
             // 정산이 열린 것을 처음 본 프레임이다. 성장과 정산 줄이 하루를 넘기는 그 저장에 실려 이미 디스크에 있어야 한다.
-            StringAssert.Contains(GrewOneLine, SummaryPanel.BodyText);
+            StringAssert.Contains(GrewOneLine, SummaryText);
             string farm = PlayModeTestHelpers.ReadSection(SaveDirectory, FarmSectionId);
             Assert.IsNotNull(farm, "정산이 떴는데 디스크에 farm 섹션이 없다");
             StringAssert.Contains(GrownAndDriedJson, farm);
@@ -200,7 +200,7 @@ namespace CatGames.CatVillage.Tests
             // 모든 지역의 기록이 한 모델에 있다. 고양이가 어디 있든 똑같이 자란다.
             AssertPlot(PlotAt(FarmRegionId, _soil), CatnipCropId, 1, false);
             AssertPlot(PlotAt(VillageRegionId, _villageSoil), CarrotCropId, 1, false);
-            StringAssert.Contains(GrewTwoLine, SummaryPanel.BodyText);
+            StringAssert.Contains(GrewTwoLine, SummaryText);
 
             yield return DismissSummary();
 
@@ -218,7 +218,7 @@ namespace CatGames.CatVillage.Tests
 
             // 갈린 흙은 남고 물만 마른다. 작물이 없으므로 자란 것으로 세지 않는다.
             AssertPlot(PlotAt(FarmRegionId, _soil), NoCrop, 0, false);
-            StringAssert.DoesNotContain(GrewLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(GrewLabel, SummaryText);
 
             yield return DismissSummary();
         }
@@ -257,7 +257,7 @@ namespace CatGames.CatVillage.Tests
             Assert.AreEqual(StarterSeedCount - 1, Bag.CountOf(CatnipSeedsItemId), "씨앗은 심을 때 하나만 줄어야 한다");
 
             yield return SleepToSummary();
-            StringAssert.Contains(HarvestedOneLine, SummaryPanel.BodyText);
+            StringAssert.Contains(HarvestedOneLine, SummaryText);
             yield return DismissSummary();
 
             AssertClock(DayAfterThreeNights, WakeMinute);

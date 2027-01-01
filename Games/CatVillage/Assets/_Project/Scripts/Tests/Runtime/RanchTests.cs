@@ -388,12 +388,12 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Ranch.Collect(SecondChicken), "1번의 산출물을 줍지 못했다");
 
             yield return SleepToSummary();
-            Assert.AreEqual(ForcedSleepWithTwoCollected, SummaryPanel.BodyText);
+            Assert.AreEqual(ForcedSleepWithTwoCollected, SummaryText);
             yield return DismissSummary();
 
             // 주운 날짜는 지워지지 않고 남는다. 다음 날의 정산에 다시 나오면 안 된다.
             yield return SleepToSummary();
-            StringAssert.DoesNotContain(CollectedLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(CollectedLabel, SummaryText);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();
@@ -525,7 +525,7 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Cycle.SkipAhead(TwoAwayDays, true), "한가한데 날을 넘기지 못했다");
             yield return WaitForAwaySummary();
 
-            StringAssert.DoesNotContain(CollectedLabel, SummaryPanel.BodyText);
+            StringAssert.DoesNotContain(CollectedLabel, SummaryText);
 
             // 테스트가 연 패널은 버튼으로 닫고 끝낸다.
             yield return DismissSummary();

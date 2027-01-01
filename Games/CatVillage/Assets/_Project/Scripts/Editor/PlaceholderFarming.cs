@@ -66,6 +66,10 @@ namespace CatGames.CatVillage.Editor
         // 창의 글자 세 줄을 읽는 시간보다 짧아 일부러 사는 사람은 기다리지 않는다.
         internal const float SpendGuardSeconds = 0.5f;
 
+        // 정산 판이 누름도 키도 받지 않는 시간 (SO_GameSettings_Main, 실제 시간, 초, M10h). 화면 어디를 눌러도 닫히는 판이라 보통의 창보다 길다:
+        // 잠 확인의 "네"에서 판까지 0.9초인데, 그동안 두드리던 손의 다음 박자 (0.2–0.35초) 하나를 넘긴다. 제목을 읽는 시간보다 짧다.
+        internal const float SummaryGuardSeconds = 0.35f;
+
         // 밭 가까이의 카메라 (SO_GameSettings_Main). 흙의 사각형에서 3칸 안이면 흙 전체가 보이게 치우친다 (큰길에서 밭으로 들어서는 거리).
         // 위 띠는 시계 줄(캔버스 1080 중 아래 여백까지 108, 가장 낮은 19.5:9 캔버스에서 약 11 %)에 여유를 둔 값, 아래 띠는 안내의 아랫단 여백이다.
         internal const float FarmCameraRange = 3f;
@@ -146,9 +150,10 @@ namespace CatGames.CatVillage.Editor
         /// 낚싯대 뒤의 열하나는 물고기와 채집물이다. 그 표(PlaceholderWilds.CreateSpecs)의 순서대로 붙는다.
         /// 그 뒤의 둘은 축사의 산출물이다. 그 표(PlaceholderRanch.CreateProducts)의 순서대로 붙는다.
         /// 그 뒤의 여섯은 요리다. 그 표(PlaceholderCooking.CreateDishes)의 앞의 FirstDishCount 개가 순서대로 붙는다.
-        /// 그 뒤의 열여섯은 가구다 (가구 여덟과 도감의 기념 가구 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 순서대로 붙는다.
+        /// 그 뒤의 스물넷은 가구다 (기본 여덟, 도감의 기념 여덟, 축제 여덟). 그 표(PlaceholderDecor.CreateFurniture)의 앞의 FirstFurnitureCount 개가 순서대로 붙는다.
         /// 그 뒤의 셋은 공방의 가공품이다 (M11b). 그 표(PlaceholderAtelier.CreateGoods)의 순서대로 붙는다.
-        /// 끝의 둘은 가공품을 쓰는 요리다 (M11b S14, 요리의 표의 나머지). 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
+        /// 그 뒤의 둘은 가공품을 쓰는 요리다 (M11b S14, 요리의 표의 나머지).
+        /// 끝은 집들이 깔개다 (M10h, 가구의 표의 나머지). 새 아이템은 늘 끝에 붙인다 (앞의 번호가 밀리지 않게).
         /// </summary>
         internal static ItemSpec[] CreateItemSpecs()
         {
@@ -196,11 +201,9 @@ namespace CatGames.CatVillage.Editor
 
             // 가구는 새 종류다 (선물도 밭일도 아니다). 가게의 값은 꾸미기의 수치가 갖고 여기의 사는 값은 없다. 파는 값은 가구 표의 것이다.
             PlaceholderDecor.FurnitureSpec[] furniture = PlaceholderDecor.CreateFurniture();
-            for (int i = 0; i < furniture.Length; i++)
+            for (int i = 0; i < PlaceholderDecor.FirstFurnitureCount; i++)
             {
-                items.Add(new ItemSpec(
-                    furniture[i].Id, ItemKind.Furniture, FurnitureMaxStack, FurnitureStartingCount, NoCrop, NoPrice,
-                    furniture[i].SellPrice));
+                items.Add(CreateFurnitureItem(furniture[i]));
             }
 
             // 공방의 가공품도 수확물과 같은 종류다 (출하하고 선물한다). 묶음과 시작 수량은 축사의 산출물과 같다.
@@ -216,6 +219,12 @@ namespace CatGames.CatVillage.Editor
             {
                 items.Add(new ItemSpec(
                     dishes[i].Id, ItemKind.Produce, WildMaxStack, WildStartingCount, NoCrop, NoPrice, dishes[i].SellPrice));
+            }
+
+            // 나머지 가구 (M10h).
+            for (int i = PlaceholderDecor.FirstFurnitureCount; i < furniture.Length; i++)
+            {
+                items.Add(CreateFurnitureItem(furniture[i]));
             }
 
             return items.ToArray();
@@ -267,11 +276,12 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
+        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16), 기본 가구와 집들이 깔개 (M10h). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
         /// </summary>
         internal static bool IsPaintedOnly(string itemId)
         {
-            return PlaceholderRanch.IsProduct(itemId) || PlaceholderCooking.IsDish(itemId) || PlaceholderAtelier.IsGood(itemId);
+            return PlaceholderRanch.IsProduct(itemId) || PlaceholderCooking.IsDish(itemId) || PlaceholderAtelier.IsGood(itemId)
+                || PlaceholderDecor.IsPainted(itemId);
         }
 
         /// <summary>
@@ -443,6 +453,7 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_cellWaitSeconds", CellWaitSeconds);
             SetFloat(settings, "_windowTapGuardSeconds", WindowTapGuardSeconds);
             SetFloat(settings, "_spendGuardSeconds", SpendGuardSeconds);
+            SetFloat(settings, "_summaryGuardSeconds", SummaryGuardSeconds);
             SetFloat(settings, "_farmCameraRange", FarmCameraRange);
             SetFloat(settings, "_farmCameraBlend", FarmCameraBlend);
             SetFloat(settings, "_farmCameraSideRange", FarmCameraSideRange);
@@ -461,6 +472,12 @@ namespace CatGames.CatVillage.Editor
             SetFloat(settings, "_shipConfirmMinGapSeconds", ShipConfirmMinGapSeconds);
         }
 
+        private static ItemSpec CreateFurnitureItem(PlaceholderDecor.FurnitureSpec furniture)
+        {
+            return new ItemSpec(
+                furniture.Id, ItemKind.Furniture, FurnitureMaxStack, FurnitureStartingCount, NoCrop, NoPrice, furniture.SellPrice);
+        }
+
         private static void DeleteRetiredItemAssets()
         {
             string[] retired = CreateRetiredItemIds();
@@ -470,7 +487,7 @@ namespace CatGames.CatVillage.Editor
                 DeleteRetiredAsset(RetiredIconPath(retired[i]));
             }
 
-            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16).
+            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16, M10h).
             ItemSpec[] items = CreateItemSpecs();
             for (int i = 0; i < items.Length; i++)
             {
@@ -490,7 +507,8 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        private static void DeleteRetiredAsset(string path)
+        /// <summary>쓰지 않게 된 에셋을 .meta 와 함께 지운다. 이미 없으면 아무 일도 없다. 그것을 가리키던 에셋을 다시 쓴 뒤에 부른다.</summary>
+        internal static void DeleteRetiredAsset(string path)
         {
             if (AssetDatabase.LoadMainAssetAtPath(path) == null)
             {
@@ -681,7 +699,7 @@ namespace CatGames.CatVillage.Editor
                 throw Invalid("씨앗에 파는 값이 없다: " + item.Id);
             }
 
-            bool isReward = isFurniture && (PlaceholderDecor.IsTrophy(item.Id) || PlaceholderDecor.IsFestival(item.Id));
+            bool isReward = isFurniture && PlaceholderDecor.IsReward(item.Id);
             if (isFurniture && !isReward && item.SellPrice == 0)
             {
                 throw Invalid("가구에 파는 값이 없다: " + item.Id);
@@ -689,7 +707,7 @@ namespace CatGames.CatVillage.Editor
 
             if (isReward && item.SellPrice != 0)
             {
-                throw Invalid("기념·축제 가구에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
+                throw Invalid("받기만 하는 가구에 파는 값이 있다: " + item.Id + " = " + item.SellPrice);
             }
 
             if (isSeed && item.SellPrice >= item.BuyPrice)

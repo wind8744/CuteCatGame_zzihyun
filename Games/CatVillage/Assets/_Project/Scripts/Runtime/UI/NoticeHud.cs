@@ -43,6 +43,9 @@ namespace CatGames.CatVillage.UI
         private EventBus _bus;
         private float _remainingSeconds;
 
+        // 정산 판이 떠 있어 HUD 가 통째로 꺼져 있다. 시간을 흘리지 않는다.
+        private bool _isHudHidden;
+
         // 판이 비기를 기다리는 안내들. 저장하지 않는다. 글자가 아니라 종류로 기다리므로 언어가 바뀌어도 띄울 때의 언어로 뜬다.
         private Waiting _waiting;
 
@@ -132,6 +135,7 @@ namespace CatGames.CatVillage.UI
             _bus.Subscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Subscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Subscribe<DayStarted>(OnDayStarted);
+            _bus.Subscribe<HudShownChanged>(OnHudShownChanged);
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
         }
 
@@ -176,6 +180,7 @@ namespace CatGames.CatVillage.UI
             _bus.Unsubscribe<AlmanacRewardClaimed>(OnAlmanacRewardClaimed);
             _bus.Unsubscribe<FestivalNotice>(OnFestivalNotice);
             _bus.Unsubscribe<DayStarted>(OnDayStarted);
+            _bus.Unsubscribe<HudShownChanged>(OnHudShownChanged);
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
         }
 
@@ -186,8 +191,8 @@ namespace CatGames.CatVillage.UI
         /// </summary>
         public void Advance(float realSeconds)
         {
-            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다.
-            if (!(realSeconds > 0f))
+            // NaN 은 어떤 비교에도 false 라서 이 모양이어야 함께 걸러진다. HUD 가 꺼져 있는 동안에는 뜬 것도 기다리는 것도 그대로 둔다.
+            if (!(realSeconds > 0f) || _isHudHidden)
             {
                 return;
             }
@@ -635,6 +640,18 @@ namespace CatGames.CatVillage.UI
             HidePlate();
         }
 
+        // 정산 판이 뜨면 (HUD 가 꺼지면) 떠 있던 안내는 내린다: 어두워지는 동안 보였고, 아침까지 남기면 어제의 말이 된다. 한 번 일러 주는 안내는 읽을 시간을 못 채웠으면 다시 줄을 선다.
+        // 그 뒤에 온 안내는 시간이 흐르지 않은 채 기다렸다가 HUD 가 돌아온 뒤에 제 시간만큼 뜬다.
+        private void OnHudShownChanged(HudShownChanged message)
+        {
+            _isHudHidden = !message.IsShown;
+            if (_isHudHidden)
+            {
+                RequeueCoveredHint();
+                HidePlate();
+            }
+        }
+
         private void HidePlate()
         {
             _plate.SetActive(false);
@@ -643,10 +660,13 @@ namespace CatGames.CatVillage.UI
         }
 
         // 날이 넘어가면 기다리던 전날 안내를 버린다. 축제의 날이나 그 뒤에 "내일" 이라고 뜨지 않는다. 이미 뜬 안내는 그대로 둔다.
+        // 막힌 사람에게 주던 말도 버린다 (M10h S8): 밤이 HUD 를 끄며 다시 줄을 세운 어제의 "어떻게" 는 아침의 목표와 맞지 않는다. 아침에도 막혀 있으면 안내의 주인이 다시 준다.
+        // 첫 만남의 한 줄은 그 주인 (GuideLines) 이 같은 때에 거둔다. 일꾼의 한 번뿐인 말은 다음 날에도 맞아 그대로 기다린다.
         // 잠, 강제 취침, 자리를 비운 사이의 날마다 온다.
         private void OnDayStarted(DayStarted message)
         {
             _waiting &= ~Waiting.FestivalEve;
+            _waiting &= ~Waiting.GuideHint;
         }
 
         // 전날 안내는 떠 있는 안내를 덮지 않는다. 계절만 적어 두고 Advance 가 판이 비었을 때 띄운다.
