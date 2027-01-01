@@ -20,6 +20,9 @@
 
 깔개 둘은 M10h 리뷰 뒤에 다시 그렸다 (시안은 RUGS, WELCOME 에 남아 있다). 집들이 깔개는 가방의 물고기 아이콘과 갈리는지를 check 가 본다 (check_against_fish).
 도감의 보상 아이콘 (TROPHY_ICONS) 도 여기의 걸음으로 그린다: 타일은 없고 make_icons 가 아이콘만 굽는다.
+
+축제 가구와 트로피의 초안 (M10i S1, DRAFTS): 조개 풍경, 물고기 깃발, 꽃 아치, 트로피 셋의 걸음이 있다. 아직 IDS 에 없어 이 파일도 make_icons 도
+굽지 않는다 (게임 폴더의 그림은 그대로다). 시안의 합성 (compose_room) 이 steps_of(이름) 과 tile(이름) 으로 불러 쓴다. M10i S2 가 이어 그린다.
 """
 import argparse
 import collections
@@ -690,6 +693,316 @@ def trophy_steps(name):
     return TROPHY_ICONS[name](f["colors"], f["materials"][f["material"]])
 
 
+# ---------- 축제 가구와 트로피의 초안 (M10i S1) ----------
+# 시안에 쓰는 다섯 (조개 풍경, 물고기 깃발, 꽃 아치, 트로피 둘) 과 금의자의 타일이다. 아직 IDS 에 없어 타일도 아이콘도 굽지 않는다:
+# M10i S2 가 열여섯을 채우고 색을 spec 으로 옮긴 뒤 IDS 에 넣는다. 걸음은 그때 그대로 쓴다 (steps_of(이름) 이 이미 이 표를 본다).
+# 위가 넓은 것 (깃발의 꼭지, 풍경의 걸이, 아치의 어깨) 은 윗칸의 꺾쇠가 들어오는 두 모서리 (CORNER) 때문에 y 14 위로 올라가지 못한다:
+# 칸 안에서는 보이는 키가 74 px 까지다. 가운데 28 px 안에 드는 것 (아치의 꼭대기 꽃) 만 y 4 까지 오른다.
+# tall 은 R3 의 시안 (칸보다 키 큰 그림) 에만 쓴다: 발을 그만큼 (px) 내려 그린다 (캔버스가 아래로 그만큼 길어야 한다). 0 이면 칸 안의 그림이다.
+
+CORAL = (246, 136, 118)          # 여름과 봄의 산호 (분홍은 쓰지 않는다: 침대 이불과 문 앞 깔개의 색이다)
+CORAL_LINE = (222, 104, 92)
+APRICOT = (252, 196, 164)
+APRICOT_LINE = (230, 156, 120)
+STRING = 2.0                     # 줄의 굵기 (겉선 없는 선 하나). 가장 작은 폰에서 2 px 다
+POLE = 7.0                       # 장대의 굵기 (겉선 앞). 의자의 다리와 같다
+
+
+def bezier(p0, p1, p2, p3, n=20):
+    return [tuple((1 - t) ** 3 * a + 3 * t * (1 - t) ** 2 * b + 3 * t * t * (1 - t) * c + t ** 3 * d for a, b, c, d in zip(p0, p1, p2, p3))
+            for t in np.linspace(0, 1, n)]
+
+
+def ribbon(path, halves):
+    """가운데 선 path 를 따라가는 띠의 두 변 (가는 쪽의 왼쪽 변, 오른쪽 변). halves 는 점마다의 반 폭이다."""
+    n = len(path)
+    left, right = [], []
+    for i, (x, y) in enumerate(path):
+        (ax, ay), (bx, by) = path[max(i - 1, 0)], path[min(i + 1, n - 1)]
+        length = math.hypot(bx - ax, by - ay) or 1.0
+        nx, ny = (by - ay) / length, -(bx - ax) / length
+        left.append((x + nx * halves[i], y + ny * halves[i]))
+        right.append((x - nx * halves[i], y - ny * halves[i]))
+    return left, right
+
+
+def string(p, pts):
+    """매단 줄: 겉선 없는 가는 선 (낚싯줄과 같다). 매달린 것보다 먼저 그려 끝이 그 아래로 들어가게 한다."""
+    def mask(d):
+        d.line([(x * at.SS, y * at.SS) for x, y in pts], fill=255, width=int(round(STRING * at.SS)), joint="curve")
+    p.shape(mask, EYE, outline=False)
+
+
+def _windsock(p, x0, yc, length, height, color, dark, cream, sag):
+    """장대에 단 물고기 깃발 하나 (잉어 깃발의 꼴): 입이 (x0, yc) 에서 장대에 붙고 오른쪽으로 분다. 열린 입의 크림 테, 눈, 크림 배, 갈라진 꼬리.
+    몸은 가운데가 조금 처졌다가 꼬리에서 들린다 (sag): 바람에 부푼 자루다."""
+    n, body = 22, length * 0.74
+    ts = np.linspace(0, 1, n)
+    path = [(x0 + body * t, yc + sag * math.sin(t * math.pi * 1.2)) for t in ts]
+    halves = [height / 2 * (1 - 0.54 * t ** 1.4) for t in ts]
+    up, down = ribbon(path, halves)
+    (tx, ty), end, flare = path[-1], x0 + length, height * 0.5
+    tail = [(end, ty - flare), (end - length * 0.10, ty - 0.5), (end, ty + flare * 0.92)]
+
+    def marks(d):
+        fill_poly(d, [(x, y + h * 0.16) for (x, y), h in zip(path, halves)] + down[::-1], cream)   # 배
+        fill_poly(d, up[:3] + down[2::-1], cream)                                                    # 입의 테
+        at.line(d, [up[2], down[2]], dark, 1.7)
+        ex, ey = path[5][0], path[5][1] - halves[5] * 0.30
+        at.dot(d, ex, ey, height * 0.150, cream)
+        at.dot(d, ex, ey, height * 0.082, EYE)
+        for i in (10, 14):                                                                           # 비늘 두 줄
+            (ax, ay), (bx, by) = up[i], path[i]
+            at.line(d, curve((ax - 1.0, ay + 1.2), (ax + 3.2, (ay + by) / 2), (bx - 1.0, by + halves[i] * 0.10), 8), dark, 1.6)
+        at.line(d, [(tx + 1.5, ty - 0.5), (end - length * 0.13, ty - 0.5)], dark, 1.6)               # 꼬리의 가운데 금
+    p.shape(at.poly(*(up + tail + down[::-1])), color, marks)
+
+
+def fish_flag(c, m, tall=0.0):
+    """물고기 깃발 (여름): 왼쪽에 선 크림 장대와 둥근 꼭지, 오른쪽으로 부는 물고기 둘 (위는 크고 하늘색, 아래는 작고 산호색).
+    집들이 깔개·어항·물고기 트로피의 물고기와는 장대와 옆으로 부는 바람, 열린 입의 테로 갈린다."""
+    b = _base() + tall
+    body, line = _c(m["body"]), _c(m["line"])
+    cream = _c(c["cream"])
+    x, knob = 24.5, 23.5
+
+    def steps(p):
+        _windsock(p, x + 2.5, 37.0, 54.5, 22.0, _c(c["sky"]), _c(c["sky_line"]), cream, 2.6)
+        _windsock(p, x + 2.5, 64.5 + tall * 0.25, 42.0, 15.0, CORAL, CORAL_LINE, cream, 2.0)
+        p.shape(at.rect(x - POLE / 2, knob, x + POLE / 2, b - 3.0, 2), body, lambda d: at.line(d, [(x - 1.4, knob + 9), (x - 1.4, b - 9.5)], line))
+        p.shape(at.rect(17.5, b - 6.0, x + 7.5, b, 3), body, lambda d: at.line(d, [(21.0, b - 2.6), (x + 4.0, b - 2.6)], line))   # 받침은 장대의 앞이다
+        p.shape(at.oval(x, knob, 5.5, 5.5), _c(c["butter"]))
+    return (steps,)
+
+
+def _shell(p, cx, top, r, color, dark):
+    """매달린 조개 하나: 줄이 닿는 꼭지 (cx, top) 에서 아래로 펼쳐진 부채. 끝이 다섯 번 볼록하고 꼭지에서 골 넷이 퍼진다."""
+    angles = np.radians((-58, -29, 0, 29, 58))
+    rim = [(cx + r * math.sin(a), top + r * math.cos(a)) for a in angles]
+
+    def fan(d):
+        d.polygon([(x * at.SS, y * at.SS) for x, y in [(cx - 2.4, top), (cx + 2.4, top)] + rim[::-1]], fill=255)
+        for x, y in rim:
+            d.ellipse(at.S(x - r * 0.27, y - r * 0.27, x + r * 0.27, y + r * 0.27), fill=255)
+
+    def ribs(d):
+        for a in np.radians((-43.5, -14.5, 14.5, 43.5)):
+            at.line(d, [(cx + r * 0.30 * math.sin(a), top + r * 0.30 * math.cos(a)), (cx + r * 1.02 * math.sin(a), top + r * 1.02 * math.cos(a))], dark, 1.5)
+    p.shape(fan, color, ribs)
+
+
+def shell_chime(c, m, tall=0.0):
+    """조개 풍경 (여름): 작은 받침에서 올라와 위에서 오른쪽으로 굽은 크림 걸이. 거기서 조개 셋이 길이를 달리해 늘어지고 가운데 줄 끝에 하늘색 유리 방울.
+    깃발과는 굽은 걸이와 아래로 늘어진 작은 것들로 갈린다. 줄은 겉선 없는 선이다."""
+    b = _base() + tall
+    body, line = _c(m["body"]), _c(m["line"])
+    x, top, width = 25.0, 20.5, 6.0
+    arm = ([(x, b - 3.0), (x, 45.0 + tall * 0.3)]
+           + bezier((x, 45.0 + tall * 0.3), (x, top + 9.0), (x + 7.0, top), (x + 21.0, top), 18)[1:]
+           + bezier((x + 21.0, top), (59.0, top), (68.0, top), (74.5, top + 5.5), 14)[1:])
+
+    def hanger(d):
+        d.line([(u * at.SS, v * at.SS) for u, v in arm], fill=255, width=int(round(width * at.SS)), joint="curve")
+        u, v = arm[-1]
+        d.ellipse(at.S(u - width / 2, v - width / 2, u + width / 2, v + width / 2), fill=255)
+
+    r = 7.3
+    hang = ((45.0, top, 34.5 + tall * 0.25, _c(c["cream"]), line),                         # 줄의 x, 걸이의 y, 조개의 꼭지 y, 색, 골의 색
+            (59.3, top, 55.5 + tall * 0.75, APRICOT, APRICOT_LINE),
+            (73.7, top + 5.0, 40.5 + tall * 0.45, _c(c["lavender"]), _c(c["lavender_dark"])))
+    bead = (59.3, b - 4.6)
+
+    def steps(p):
+        for sx, y0, y1, _, _ in hang:
+            string(p, [(sx, y0), (sx, y1 + 2)])
+        string(p, [(bead[0], hang[1][2] + 6), bead])
+        p.shape(hanger, body)
+        p.shape(at.rect(17.5, b - 6.5, x + 12.5, b, 3), body, lambda d: at.line(d, [(22.0, b - 2.8), (x + 8.0, b - 2.8)], line))     # 받침은 걸이의 앞이다
+        for sx, _, y1, color, dark in hang:
+            _shell(p, sx, y1, r, color, dark)
+        p.shape(at.oval(bead[0], bead[1], 3.3, 3.9), _c(c["sky"]), lambda d: at.dot(d, bead[0] - 0.9, bead[1] - 1.2, 1.0, _c(c["water_line"])))
+    return (steps,)
+
+
+def _bloom(p, cx, cy, r, color, heart):
+    """꽃 한 송이: 꽃잎 다섯이 한 덩어리 (겉선 하나) 이고 가운데에 다른 색의 점."""
+    def petals(d):
+        for i in range(5):
+            a = math.radians(-90 + i * 72)
+            x, y = cx + r * 0.50 * math.cos(a), cy + r * 0.50 * math.sin(a)
+            d.ellipse(at.S(x - r * 0.56, y - r * 0.56, x + r * 0.56, y + r * 0.56), fill=255)
+    p.shape(petals, color, lambda d: at.dot(d, cx, cy, r * 0.34, heart))
+
+
+ARCH = (50.0, 50.0, 29.0, 10.0)  # 꽃 아치: 가로 가운데, 둥근 윗부분의 가운데 y, 바깥 반지름, 띠의 폭
+
+
+def flower_arch(c, m, tall=0.0):
+    """꽃 아치 (봄): 크림 칠의 ∩ 꼴 띠에 연두 덩굴이 감기고 꽃 다섯이 핀다. 가운데가 바닥까지 뚫려 마루가 보인다 (그런 가구는 이것뿐이다).
+    꼭대기의 큰 산호 꽃만 칸의 위까지 오르고 어깨는 y 14 아래다. 그림자는 두 발밑에 따로 깐다 (shadows_of)."""
+    b = _base() + tall
+    body = _c(m["body"])
+    cream, butter = _c(c["cream"]), _c(c["butter"])
+    cx, cy, R, band = ARCH
+    r, mid = R - band, R - band / 2
+
+    def arch(d):
+        d.ellipse(at.S(cx - R, cy - R, cx + R, cy + R), fill=255)
+        d.rectangle(at.S(cx - R, cy, cx + R, b), fill=255)
+        d.ellipse(at.S(cx - r, cy - r, cx + r, cy + r), fill=0)
+        d.rectangle(at.S(cx - r, cy, cx + r, b + 10), fill=0)
+
+    def vine(d):
+        pts = [(cx - mid + 1.8 * math.sin(i * 1.5), y) for i, y in enumerate(np.linspace(b - 2, cy, 9 + int(tall / 8)))]   # 왼쪽 다리를 오른다
+        for i, a in enumerate(np.linspace(math.pi, 2 * math.pi, 22)[1:-1]):                                                  # 둥근 윗부분
+            k = mid + 1.8 * math.sin(i * 1.5 + 2.0)
+            pts.append((cx + k * math.cos(a), cy + k * math.sin(a)))
+        pts += [(cx + mid + 1.8 * math.sin(i * 1.5 + 0.8), y) for i, y in enumerate(np.linspace(cy, b - 2, 9 + int(tall / 8)))]
+        at.line(d, pts, LEAF_DARK, 2.2)
+
+    def on_arc(deg, k):
+        a = math.radians(deg)
+        return cx + k * math.cos(a), cy + k * math.sin(a)
+
+    def leaf(p, at_xy, to_xy, width=6.6):
+        p.shape(at.poly(*mhleaf(*at_xy, *to_xy, width)), LEAF)
+
+    def steps(p):
+        p.shape(arch, body, vine)
+        for deg, turn, out in ((243, 9, 1), (297, -9, 1), (196, -10, -1), (344, 10, -1)):   # 둥근 윗부분의 잎: 꼭대기 꽃의 양옆은 바깥으로, 어깨 아래는 안으로
+            leaf(p, on_arc(deg, mid - out * 1.5), on_arc(deg + turn, mid + out * 8.0))
+        for x, y, s in ((cx - mid, 60.0 + tall * 0.4, 1), (cx + mid, 79.0 + tall, -1)):      # 다리의 잎: 안쪽으로
+            leaf(p, (x, y), (x + s * 8.5, y - 6.5))
+        _bloom(p, cx - mid, 72.5 + tall * 0.8, 5.5, butter, CORAL)
+        _bloom(p, cx + mid, 63.0 + tall * 0.4, 5.5, CORAL, butter)
+        _bloom(p, *on_arc(217, mid + 0.5), 6.0, cream, butter)
+        _bloom(p, *on_arc(323, mid + 0.5), 6.0, butter, CORAL)
+        _bloom(p, cx, cy - R + 0.5, 7.6, CORAL, butter)
+    return (steps,)
+
+
+# 트로피 (도감의 보상 여덟): 호두색 나무의 두 단 받침 위에 분류의 문양. 좌표는 금의자 아이콘 (trophy_chair) 의 것 그대로다: 받침이 x 13–87 이라
+# 칸의 상자를 넘으므로 타일은 TROPHY_ZOOM 으로 줄여 굽고 (tile_view. 겉선은 줄지 않는다), 아이콘은 다른 가구처럼 걸음의 범위를 112² 에 맞춘다.
+# 틀 (Q2 의 시안): plaque 금빛 문양과 받침 윗단의 분류색 명판, plain 금빛 문양뿐 (M10h 의 금의자 아이콘 그대로), color 제 색의 문양과 금빛 윗단.
+TROPHY_LIFT = 15.0
+TROPHY_FRAMES = ("plaque", "plain", "color")
+TROPHY_FRAME = "plaque"
+PLATES = {"TrophyFish": "sky", "TrophyPets": "lavender", "TrophyFurniture": "mint"}   # 분류의 색 (spec 의 colors)
+PLATE = (32.0, 68.0, 1.3, 8.7)   # 명판: x0, x1, 받침 윗단의 윗변에서 y0, y1
+
+
+def _plinth(frame, plate):
+    wood = furniture_spec()["materials"]["walnut"]
+    plinth, grain = _c(wood["body"]), _c(wood["line"])
+    top = _base() - TROPHY_LIFT + 1.0
+
+    def name_plate(d):
+        if frame == "plaque":
+            x0, x1, y0, y1 = PLATE
+            d.rounded_rectangle(at.S(x0, top + y0, x1, top + y1), radius=2.4 * at.SS, fill=grain)
+            d.rounded_rectangle(at.S(x0 + 1.3, top + y0 + 1.3, x1 - 1.3, top + y1 - 1.3), radius=1.5 * at.SS, fill=plate)
+
+    def steps(p):
+        p.shape(at.rect(13, top + 8.5, 87, top + 20, 3), plinth, lambda d: at.line(d, [(20, top + 14.6), (80, top + 14.6)], grain))
+        if frame == "color":
+            p.shape(at.rect(22, top, 78, top + 10, 3), GOLD, lambda d: at.line(d, [(28, top + 4.6), (72, top + 4.6)], GOLD_LINE))
+        else:
+            p.shape(at.rect(22, top, 78, top + 10, 3), plinth, name_plate)
+    return steps
+
+
+def _leaping_fish(body, line, belly=None):
+    """뛰어오른 물고기: 머리를 왼쪽 위로 든 U 꼴의 몸이 배로 받침에 닿고, 오른쪽에서 꼬리가 위로 서서 둘로 갈라진다.
+    등지느러미는 두지 않는다: U 의 안쪽에 솟은 세모는 벌린 부리로 읽혔다 (S1)."""
+    n = 30
+    path = bezier((28.5, 36.0), (27.0, 69.5), (67.5, 67.0), (65.5, 33.0), n)
+
+    def half(t):
+        if t < 0.28:
+            return 10.8 * min(1.0, (t / 0.12) ** 0.5)
+        return 10.8 - 6.2 * ((t - 0.28) / 0.72) ** 1.15
+    halves = [half(i / (n - 1)) for i in range(n)]
+    back, under = ribbon(path, halves)                                                  # 등 (U 의 안쪽), 배 (바깥쪽)
+    tx, ty = path[-1]
+    tail = [(tx + 4.4, ty - 1.0), (tx + 15.0, 12.5), (tx + 1.2, 22.5), (tx - 13.0, 9.5), (tx - 4.4, ty - 0.5)]
+
+    def marks(d):
+        if belly:
+            fill_poly(d, [(x + (ux - x) * 0.30, y + (uy - y) * 0.30) for (x, y), (ux, uy) in zip(path[:26], under[:26])] + under[25::-1], belly)
+        ex, ey = path[4]
+        at.dot(d, ex + 2.6, ey - 1.0, 2.0, EYE)
+        at.line(d, curve(back[8], (path[8][0] - 2.5, path[8][1] + 2.0), (under[8][0] + 3.0, under[8][1] - 3.0), 10), line, 1.9)   # 아가미
+        at.line(d, [(tx + 0.4, ty + 2.0), (tx + 1.0, 26.0)], line, 1.7)
+        fx, fy = path[13]
+        fill_poly(d, mhleaf(fx - 1.0, fy + 1.0, fx + 8.5, fy + 5.5, 5.6), line)                    # 가슴지느러미
+    return lambda p: p.shape(at.poly(*(back + tail[::-1] + under[::-1])), body, marks)
+
+
+def _paw_print(body, line):
+    """발바닥: 넓은 볼록살 위에 둥근 돌기 넷. 여덟 가운데 가장 넓고 위의 윤곽이 네 번 볼록하다."""
+    foot = _base() - TROPHY_LIFT
+    toes = ((27.0, 38.5, 7.4), (41.0, 24.0, 8.0), (59.0, 24.0, 8.0), (73.0, 38.5, 7.4))
+
+    def pad(d):
+        d.ellipse(at.S(31.0, foot - 33.5, 69.0, foot), fill=255)
+        d.ellipse(at.S(29.0, foot - 22.5, 52.0, foot), fill=255)
+        d.ellipse(at.S(48.0, foot - 22.5, 71.0, foot), fill=255)
+
+    def steps(p):
+        for x, y, r in toes:
+            p.shape(at.oval(x, y, r, r * 1.12), body)
+        p.shape(pad, body, lambda d: at.line(d, curve((41.0, foot - 8.0), (50.0, foot - 4.0), (59.0, foot - 8.0), 10), line, 1.9))
+    return steps
+
+
+def trophy(name, c, m, frame=None):
+    """트로피 하나의 걸음 (받침과 문양). frame 을 주지 않으면 TROPHY_FRAME 이다."""
+    frame = frame or TROPHY_FRAME
+    gold = {"body": GOLD, "line": GOLD_LINE}
+    plinth = _plinth(frame, _c(c[PLATES[name]]))
+    if name == "TrophyFurniture":
+        return (plinth,) + chair(c, m if frame == "color" else gold, TROPHY_LIFT)
+    if name == "TrophyFish":
+        fish = _leaping_fish(_c(c["sky"]), _c(c["sky_line"]), _c(c["cream"])) if frame == "color" else _leaping_fish(GOLD, GOLD_LINE)
+        return (plinth, fish)
+    if name == "TrophyPets":
+        return (plinth, _paw_print(_c(c["lavender"]), _c(c["lavender_dark"])) if frame == "color" else _paw_print(GOLD, GOLD_LINE))
+    raise KeyError(name)
+
+
+def trophy_view(zoom):
+    """트로피의 걸음 (받침 x 13–87) 을 zoom 배로 줄여 칸에 놓는 view: 가로 가운데를 맞추고 받침의 아랫변을 다른 가구의 발 (y 88 의 겉선) 에 둔다."""
+    return zoom, CELL / 2 - zoom * 50, _base() - zoom * (_base() - TROPHY_LIFT + 21.0)
+
+
+# 금의자의 등받이 어깨가 위쪽 모서리 (CORNER) 에 걸리지 않는 가장 큰 값이다 (0.01 씩 올려 쟀다): 0.84 부터 모서리를 넘고 0.86 부터 상자의 폭도 넘는다.
+# 이 값에서 셋은 70 × 70–79 px 다 (설계가 어림한 72 × 83 은 모서리의 규칙에 걸린다).
+TROPHY_ZOOM = 0.83
+
+DRAFTS = {"ShellChime": shell_chime, "FishFlag": fish_flag, "FlowerArch": flower_arch,
+          "TrophyFish": lambda c, m, **k: trophy("TrophyFish", c, m, **k), "TrophyPets": lambda c, m, **k: trophy("TrophyPets", c, m, **k),
+          "TrophyFurniture": lambda c, m, **k: trophy("TrophyFurniture", c, m, **k)}
+
+
+def tile_view(name):
+    """그 가구의 걸음을 타일에 놓는 view (없으면 None: 걸음의 좌표가 곧 타일의 좌표다)."""
+    return trophy_view(TROPHY_ZOOM) if name.startswith("Trophy") else None
+
+
+def shadows_of(name, tall=0.0):
+    """그림자의 자리를 따로 적은 가구의 그림자들 (shadow_of 의 꼴). 없으면 None: 걸음이 차지한 폭의 발밑에 하나를 깐다."""
+    ow, b = mv.load_spec()["village"].get("outline_px", 3.5), _base() + tall
+    foot = lambda x0, x1: shadow_of((x0, 0, x1, b), ow)[:3] + (shadow_of((x0, 0, x1, _base()), ow)[3],)
+    if name == "FlowerArch":                                                 # 두 발밑에 따로
+        cx, _, R, band = ARCH
+        return [foot(cx - R, cx - R + band), foot(cx + R - band, cx + R)]
+    if name == "ShellChime":                                                 # 받침 밑에만 (조개는 공중에 있다)
+        return [foot(17.5, 37.5)]
+    if name == "FishFlag":
+        return [foot(17.5, 32.0)]
+    return None
+
+
 WELCOME = {"fish": welcome_fish, "fish_stitch": welcome_fish_stitch, "fish_hem": welcome_fish_hem, "fish_fringe": welcome_fish_fringe,
            "yarn": welcome_yarn, "flower": welcome_flower}
 
@@ -709,7 +1022,7 @@ def steps_of(name, material=None, welcome=None, rug=None):
         return WELCOME[welcome or f["welcome"]](c, m)
     if name == "Rug":
         return RUGS[rug or f["rug"]](c, m)
-    return STANDING[name](c, m)
+    return (STANDING.get(name) or DRAFTS[name])(c, m)
 
 
 def paint(steps, outline=None, view=None, size=CELL):
@@ -719,25 +1032,48 @@ def paint(steps, outline=None, view=None, size=CELL):
     return p
 
 
-def tile(name, material=None, welcome=None, shadow=True, rug=None):
-    """칸에 놓이는 타일 100² (RGBA). 선 가구는 발밑에 옅은 그림자 타원 하나를 깐다 (겉선 없음, 반투명)."""
-    p = paint(steps_of(name, material, welcome, rug))
-    arr = p.finish()
-    if name in FLAT or not shadow:
-        return arr
-    x0, _, x1, y1 = p.extent
-    half = (x1 - x0) / 2 + p.ow - 1.5
-    cx, cy, ry = (x0 + x1) / 2, y1 + p.ow - 2.0, SHADOW_ROW - (y1 + p.ow) + 1.5
+def shadow_of(extent, ow):
+    """걸음이 차지한 범위 (Painter.extent) 의 발밑에 깔 그림자 하나 (가로 가운데, 세로 가운데, 가로 반지름, 세로 반지름: 게임 px)."""
+    x0, _, x1, y1 = extent
+    return (x0 + x1) / 2, y1 + ow - 2.0, (x1 - x0) / 2 + ow - 1.5, SHADOW_ROW - (y1 + ow) + 1.5
+
+
+def shadowed(arr, shadows, line, density=1):
+    """그림 arr (RGBA) 아래에 옅은 그림자 타원들 (shadow_of 의 꼴) 을 깐다 (겉선 없음, 반투명). density 는 arr 의 1 게임 px 가 몇 px 인가다 (시안의 2배 굽기)."""
     k = at.SS
-    im = Image.new("L", (CELL * k, CELL * k), 0)
-    ImageDraw.Draw(im).ellipse([(cx - half) * k, (cy - ry) * k, (cx + half) * k, (cy + ry) * k], fill=255)
-    sa = np.asarray(im, np.float32).reshape(CELL, k, CELL, k).mean((1, 3)) / 255 * SHADOW_ALPHA
+    h, w = arr.shape[:2]
+    im = Image.new("L", (w * k, h * k), 0)
+    d = ImageDraw.Draw(im)
+    s = k * density
+    for cx, cy, half, ry in shadows:
+        d.ellipse([(cx - half) * s, (cy - ry) * s, (cx + half) * s, (cy + ry) * s], fill=255)
+    sa = np.asarray(im, np.float32).reshape(h, k, w, k).mean((1, 3)) / 255 * SHADOW_ALPHA
     a = arr[..., 3:].astype(np.float32) / 255
     out_a = a + sa[..., None] * (1 - a)
     rgb = (arr[..., :3] * a + np.array(SHADOW, np.float32) * sa[..., None] * (1 - a)) / np.maximum(out_a, 1e-6)
     out = np.clip(np.rint(np.dstack([rgb, out_a * 255])), 0, 255).astype(np.uint8)
-    out[out[..., 3] == 0, :3] = p.line
+    out[out[..., 3] == 0, :3] = line
     return out
+
+
+def tile(name, material=None, welcome=None, shadow=True, rug=None):
+    """칸에 놓이는 타일 100² (RGBA). 선 가구는 발밑에 옅은 그림자 타원 하나를 깐다 (겉선 없음, 반투명).
+    발이 둘로 갈린 것과 한쪽으로 뻗은 것은 그림자의 자리를 따로 적는다 (shadows_of). 받침이 상자보다 넓은 트로피는 줄여 놓는다 (tile_view)."""
+    view = tile_view(name)
+    p = paint(steps_of(name, material, welcome, rug), view=view)
+    arr = p.finish()
+    if name in FLAT or not shadow:
+        return arr
+    return shadowed(arr, shadows_of(name) or [shadow_of(placed(p.extent, view), p.ow)], p.line)
+
+
+def placed(extent, view):
+    """걸음이 차지한 범위를 view 로 옮긴 것 (타일의 좌표)."""
+    if not view:
+        return extent
+    zoom, dx, dy = view
+    x0, y0, x1, y1 = extent
+    return x0 * zoom + dx, y0 * zoom + dy, x1 * zoom + dx, y1 * zoom + dy
 
 
 # ---------- 검사 ----------
