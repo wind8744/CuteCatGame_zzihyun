@@ -32,7 +32,6 @@ namespace CatGames.CatPool.View
         private const float JawLine = 3.6f;
         private const float JawInk = 0.02f;
 
-        private readonly MatchSetup _setup;
         private readonly TablePlan _plan;
         private readonly PrintView _prints;
         private readonly CatLooksAsset.Look _look;
@@ -51,11 +50,10 @@ namespace CatGames.CatPool.View
         private CueStance _found;
         private Vector2 _foundCue;
         private Vector2 _foundWay;
-        private int _foundSeat = PoolMatch.NoSeat;
+        private Rect _foundOther;
 
-        public CueCat(SpritePen pen, MatchSetup setup, TablePlan plan, PrintView prints, CatLooksAsset.Look look, CatLooksAsset.Look other, int side)
+        public CueCat(SpritePen pen, TablePlan plan, PrintView prints, CatLooksAsset.Look look, CatLooksAsset.Look other, int side)
         {
-            _setup = setup;
             _plan = plan;
             _prints = prints;
             _look = look;
@@ -87,46 +85,67 @@ namespace CatGames.CatPool.View
         /// <summary>방금 쳤다. 공이 제 구멍에 닿기 전에 돌아가야 한다. 당기지 않고 친 샷(말로 치는 창구)이면 그 자리에 서 있던 셈이다.</summary>
         public void Strike(MatchPlay play, Vector2 cue)
         {
+            float back = RunSeconds;
+            int seat = play.Match.SeatOf(_side);
+            for (int i = 0; i < play.Record.EventCount; i++)
+            {
+                ref readonly ShotEvent happened = ref play.Record.EventAt(i);
+                if (happened.Time >= back) break;
+                if (happened.Kind != ShotEventKind.Cat || happened.Other != seat) continue;
+                back = (float)happened.Time;
+                break;
+            }
+
+            Strike(HoleOf(play), OtherOf(play), cue, WayOf(play), back);
+        }
+
+        /// <summary>그 자리의 고양이가 그쪽으로 방금 쳤다. 두 당구대가 같이 쓴다.</summary>
+        /// <param name="home">돌아갈 자리.</param>
+        /// <param name="other">기다리는 고양이가 차지한 네모. 비켜 선다.</param>
+        /// <param name="back">돌아가 있어야 하는 초.</param>
+        public void Strike(Vector2 home, Rect other, Vector2 cue, Vector2 way, float back = RunSeconds)
+        {
             const float Quick = 0.5f;
-            if (_out <= 0f) SetOut(play);
+            if (_out <= 0f) SetOut(home);
             if (_out < 1f)
             {
-                Stand(play, cue, Quick);
+                Stand(other, cue, way, Quick);
                 Walk(Stance.Body);
             }
 
             _out = 1f;
             _isReturning = true;
-            _back = RunSeconds;
-            int seat = play.Match.SeatOf(_side);
-            for (int i = 0; i < play.Record.EventCount; i++)
-            {
-                ref readonly ShotEvent happened = ref play.Record.EventAt(i);
-                if (happened.Time >= _back) break;
-                if (happened.Kind != ShotEventKind.Cat || happened.Other != seat) continue;
-                _back = (float)happened.Time;
-                break;
-            }
+            _back = back;
         }
 
         /// <param name="power">당긴 세기 0–1.</param>
         public void Draw(MatchPlay play, float power, bool isPulling, float seconds)
         {
             const float RivalPower = 0.5f;
-            _clock += seconds;
             bool isRival = _side == MatchPlay.Rival && !play.IsDuo;
             bool isWanted = isRival ? play.Stage == PlayStage.RivalAim : play.Stage == PlayStage.Aim && isPulling && play.Turn == _side;
+            BallSet balls = play.Match.Balls;
+            var cue = new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue));
+            float rolled = play.Stage == PlayStage.Roll ? (float)play.StageTime : float.PositiveInfinity;
+            Draw(isWanted, HoleOf(play), OtherOf(play), cue, WayOf(play), isRival ? RivalPower : power, rolled, seconds);
+        }
+
+        /// <summary>한 프레임. 두 당구대가 같이 쓴다.</summary>
+        /// <param name="isWanted">지금 공 뒤에 서 있어야 하나.</param>
+        /// <param name="rolled">친 공이 구른 초. 구르는 때가 아니면 무한대다.</param>
+        public void Draw(bool isWanted, Vector2 home, Rect other, Vector2 cue, Vector2 way, float power, float rolled, float seconds)
+        {
+            _clock += seconds;
             if (isWanted)
             {
-                if (_out <= 0f) SetOut(play);
+                if (_out <= 0f) SetOut(home);
                 _isReturning = false;
-                BallSet balls = play.Match.Balls;
-                Stand(play, new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue)), isRival ? RivalPower : power);
+                Stand(other, cue, way, power);
                 _out = Mathf.Min(1f, _out + seconds / RunSeconds);
             }
             else if (_isReturning)
             {
-                float share = _back > 0f && play.Stage == PlayStage.Roll ? (float)play.StageTime / _back : 1f;
+                float share = _back > 0f ? rolled / _back : 1f;
                 _out = Mathf.Clamp01(1f - (share - ShoveShare) / (1f - ShoveShare));
                 if (_out <= 0f) _isReturning = false;
             }
@@ -138,32 +157,29 @@ namespace CatGames.CatPool.View
             SpritePen.Show(_body, IsOut);
             ShowReach(_out >= 1f && Stance.Pose == CuePose.Front);
             if (!IsOut) return;
-            Vector2 hole = HoleOf(play);
-            Vector2 place = Vector2.Lerp(hole, Stance.Body, _out);
-            if (_out >= 1f) DrawAtBall(isWanted, isRival ? RivalPower : power);
-            else DrawRun(place, isWanted ? Stance.Body - hole : hole - Stance.Body);
+            Vector2 place = Vector2.Lerp(home, Stance.Body, _out);
+            if (_out >= 1f) DrawAtBall(isWanted, power);
+            else DrawRun(place, isWanted ? Stance.Body - home : home - Stance.Body);
 
             // 돌아가는 길에는 남기지 않는다: 길마다 두 줄이 되면 겨눔선 밑이 어지럽다
             if (isWanted) Walk(place);
         }
 
-        private void SetOut(MatchPlay play)
+        private void SetOut(Vector2 home)
         {
-            _stepped = HoleOf(play);
+            _stepped = home;
             _prints.Begin(_side);
         }
 
         // 자리는 겨눔이 바뀔 때만 다시 찾는다. 당기는 동안에는 그 자리에서 물러나기만 한다.
-        private void Stand(MatchPlay play, Vector2 cue, float power)
+        private void Stand(Rect other, Vector2 cue, Vector2 way, float power)
         {
-            int seat = play.Match.SeatOf(1 - _side);
-            var way = new Vector2((float)play.AimX, (float)play.AimY);
-            if (cue != _foundCue || way != _foundWay || seat != _foundSeat)
+            if (cue != _foundCue || way != _foundWay || other != _foundOther)
             {
-                _found = CueStance.Find(_plan, cue, way, SeatSpot.Body(_setup.Table, seat, _otherHeight));
+                _found = CueStance.Find(_plan, cue, way, other);
                 _foundCue = cue;
                 _foundWay = way;
-                _foundSeat = seat;
+                _foundOther = other;
             }
 
             Stance = _found.PulledTo(cue, power);
@@ -251,11 +267,11 @@ namespace CatGames.CatPool.View
             }
         }
 
-        private Vector2 HoleOf(MatchPlay play)
-        {
-            ref readonly Pocket hole = ref _setup.Table.PocketAt(play.Match.SeatOf(_side));
-            return new Vector2((float)hole.X, (float)hole.Y);
-        }
+        private Vector2 HoleOf(MatchPlay play) => _plan.SeatAt(play.Match.SeatOf(_side));
+
+        private Rect OtherOf(MatchPlay play) => SeatSpot.Body(play.Setup.Table, play.Match.SeatOf(1 - _side), _otherHeight);
+
+        private static Vector2 WayOf(MatchPlay play) => new Vector2((float)play.AimX, (float)play.AimY);
 
         private static bool IsBack(Vector2 way) => way.y > Mathf.Abs(way.x);
     }

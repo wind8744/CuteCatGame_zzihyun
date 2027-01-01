@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a19bb3a483cd444ef8f46be2ef371e4a, type: 3}
+  m_Name: SO_CaromFeel_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromFeelAsset
+  _opening: 0.9
+  _hush: 0.25
+  _rivalSeat: 0.6
+  _paws: 0.45
+  _pawLag: 0.15
+  _rivalAim: 0.9
+  _decidedFast: 2
+  _tipButton: 56
+  _tipRoom: 64
+  _bigBall: 72
+  _tipTravel: 40
+  _leastTipTravel: 26
+  _tipSnap: 0.12
+  _tipTap: 0.3

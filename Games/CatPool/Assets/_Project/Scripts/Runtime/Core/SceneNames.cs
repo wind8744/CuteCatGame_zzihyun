@@ -6,5 +6,8 @@ namespace CatGames.CatPool.Core
         public const string Boot = "Boot";
         public const string Title = "Title";
         public const string Game = "Game";
+
+        /// <summary>옆 당구대 (사구와 삼구).</summary>
+        public const string Carom = "Carom";
     }
 }

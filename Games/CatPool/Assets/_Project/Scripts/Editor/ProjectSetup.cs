@@ -31,7 +31,7 @@ namespace CatGames.CatPool.Editor
         /// <summary>플레이어에 들어가는 씬. Boot 가 0번이다.</summary>
         internal static string[] GameScenes()
         {
-            return new[] { PoolPaths.BootScene, PoolPaths.TitleScene, PoolPaths.GameScene };
+            return new[] { PoolPaths.BootScene, PoolPaths.TitleScene, PoolPaths.GameScene, PoolPaths.CaromScene };
         }
 
         [MenuItem("CatGames/Setup/Apply Project Setup")]

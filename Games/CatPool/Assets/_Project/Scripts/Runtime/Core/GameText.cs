@@ -200,6 +200,24 @@ namespace CatGames.CatPool.Core
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
 
+        // 옆 당구대 (M2 §5.9). 샷 뒤의 한 줄은 왜 점수가 아니었는지를 꼭 말한다.
+        public const string CaromPrefix = "carom.";
+        public const string CaromMochi = CaromPrefix + "mochi";
+        public const string CaromPoint = CaromPrefix + "point";
+        public const string CaromNoBall = CaromPrefix + "no-ball";
+        public const string CaromOneBall = CaromPrefix + "one-ball";
+        public const string CaromRivalBall = CaromPrefix + "rival-ball";
+        public const string CaromHeldBall = CaromPrefix + "held-ball";
+        public const string CaromSeat = CaromPrefix + "seat";
+        public const string CaromLeave = CaromPrefix + "leave";
+
+        // 당점의 한 낱말
+        public const string TipCentre = CaromPrefix + "tip-centre";
+        public const string TipFollow = CaromPrefix + "tip-follow";
+        public const string TipDraw = CaromPrefix + "tip-draw";
+        public const string TipLeft = CaromPrefix + "tip-left";
+        public const string TipRight = CaromPrefix + "tip-right";
+
         /// <summary>둘이서 (허브 §10.3). 사람을 "나" 와 "저쪽" 으로 부르지 않고 편의 표시 (주황 점, 파란 세모) 로 부른다. 편마다 다른 글은 아래의 셋으로 찾는다.</summary>
         public const string DuoPrefix = "duo.";
         public const string DuoTitle = DuoPrefix + "title";

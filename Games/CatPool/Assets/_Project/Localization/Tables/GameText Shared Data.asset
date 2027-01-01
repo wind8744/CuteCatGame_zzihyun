@@ -683,6 +683,58 @@ MonoBehaviour:
     m_Key: tip.hard-ball
     m_Metadata:
       m_Items: []
+  - m_Id: 649583616057344
+    m_Key: carom.mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445952
+    m_Key: carom.point
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445953
+    m_Key: carom.no-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445954
+    m_Key: carom.one-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445955
+    m_Key: carom.rival-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445956
+    m_Key: carom.held-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445957
+    m_Key: carom.seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445958
+    m_Key: carom.leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445959
+    m_Key: carom.tip-centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445960
+    m_Key: carom.tip-follow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445961
+    m_Key: carom.tip-draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445962
+    m_Key: carom.tip-left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445963
+    m_Key: carom.tip-right
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

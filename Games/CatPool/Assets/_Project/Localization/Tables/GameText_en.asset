@@ -713,6 +713,60 @@ MonoBehaviour:
     m_Localized: My cat bounces hard balls, too. Go soft.
     m_Metadata:
       m_Items: []
+  - m_Id: 649583616057344
+    m_Localized: Mochi never changes seats.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445952
+    m_Localized: Hit both! Shoot again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445953
+    m_Localized: Hit nothing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445954
+    m_Localized: Hit only one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445955
+    m_Localized: Touched the other cue ball. No point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445956
+    m_Localized: The held ball must be hit first. No point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445957
+    m_Localized: 'Tap a pillow to sit. Hold to just look.
+
+      Tap your cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445958
+    m_Localized: Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445959
+    m_Localized: Centre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445960
+    m_Localized: Follow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445961
+    m_Localized: Draw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445962
+    m_Localized: Left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 649583624445963
+    m_Localized: Right
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

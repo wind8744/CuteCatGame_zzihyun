@@ -67,6 +67,9 @@ namespace CatGames.CatPool.View
         public const int DropRing = 260;
         public const int Ball = 270;
 
+        /// <summary>옆 당구대의 공에 붙어 도는 무늬.</summary>
+        public const int BallDot = 272;
+
         /// <summary>흰 공이 가서 닿을 자리. 흰 공 바로 곁이면 공에 겹치므로 공보다 앞이다.</summary>
         public const int Ghost = 280;
 
@@ -79,12 +82,18 @@ namespace CatGames.CatPool.View
         /// <summary>뻗은 앞다리. 편마다 한 차례다: 저마다의 가리개가 제 앞다리만 가린다.</summary>
         public const int Arm = 310;
 
+        /// <summary>먼저와 둘째로 맞힐 공의 초크 숫자 (옆 당구대). 앞발에 가리지 않는다.</summary>
+        public const int Digit = 330;
+
         /// <summary>흰 공과 함께 한 번 더를 잃는다는 가위표.</summary>
         public const int Loss = 340;
         public const int Spark = 360;
 
         /// <summary>칠판과 띠.</summary>
         public const int Panel = 500;
+
+        /// <summary>당점을 고르는 공 (옆 당구대). 점은 그 위의 차례에 있다.</summary>
+        public const int TipBall = 505;
         public const int PanelFill = 510;
         public const int PanelTick = 520;
         public const int PanelMark = 530;

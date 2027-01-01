@@ -8,6 +8,9 @@ namespace CatGames.CatPool.Editor
         public const string Table = DataFolder + "/SO_CaromTable_Main.asset";
         public const string Hall = DataFolder + "/SO_CaromHall_Main.asset";
 
+        public const string Feel = DataFolder + "/SO_CaromFeel_Main.asset";
+        public const string Art = DataFolder + "/SO_CaromArt_Main.asset";
+
         public static string HandAsset(string name) => DataFolder + "/" + CaromData.Hands + "/SO_CaromHand_" + name + ".asset";
 
         public static string RivalAsset(string name) => DataFolder + "/" + CaromData.Rivals + "/SO_CaromRival_" + name + ".asset";

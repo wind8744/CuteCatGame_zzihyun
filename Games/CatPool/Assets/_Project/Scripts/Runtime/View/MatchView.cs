@@ -67,7 +67,7 @@ namespace CatGames.CatPool.View
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _cats[side] = new SeatedCat(pen, shapes, setup.Table, both[side], side);
-                _cueCats[side] = new CueCat(pen, setup, plan, _prints, both[side], both[1 - side], side);
+                _cueCats[side] = new CueCat(pen, plan, _prints, both[side], both[1 - side], side);
                 _arcs[side] = new PawArc(pen.Root, shapes.Material, plan, "Arc" + side);
             }
 

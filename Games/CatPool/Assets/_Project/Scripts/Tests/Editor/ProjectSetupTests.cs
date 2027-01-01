@@ -12,9 +12,9 @@ namespace CatGames.CatPool.Tests.Editor
     public sealed class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_AreBootTitleAndGame()
+        public void BuildScenes_AreBootTitleGameAndCarom()
         {
-            CollectionAssert.AreEqual(new[] { PoolPaths.BootScene, PoolPaths.TitleScene, PoolPaths.GameScene }, EditorBuildSettings.scenes.Select(scene => scene.path));
+            CollectionAssert.AreEqual(new[] { PoolPaths.BootScene, PoolPaths.TitleScene, PoolPaths.GameScene, PoolPaths.CaromScene }, EditorBuildSettings.scenes.Select(scene => scene.path));
             Assert.IsTrue(EditorBuildSettings.scenes.All(scene => scene.enabled && File.Exists(scene.path)));
         }
 

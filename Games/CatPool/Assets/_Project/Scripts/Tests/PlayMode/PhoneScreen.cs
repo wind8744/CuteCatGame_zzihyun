@@ -96,6 +96,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
 
             foreach (GameTable table in Object.FindObjectsByType<GameTable>()) table.PointOverride = PixelsPerPoint;
+            foreach (CaromScene table in Object.FindObjectsByType<CaromScene>()) table.PointOverride = PixelsPerPoint;
 
             // 글자는 바뀐 배율로 다시 그려야 또렷하다
             foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>(FindObjectsInactive.Include)) text.SetAllDirty();

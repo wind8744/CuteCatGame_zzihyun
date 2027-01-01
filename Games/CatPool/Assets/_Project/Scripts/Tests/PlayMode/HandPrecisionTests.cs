@@ -32,7 +32,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 double wanted = (i * 37 % 90 - 45) * Mathf.Deg2Rad;
                 double x = Math.Sin(wanted);
                 double y = Math.Cos(wanted);
-                yield return Settle(x, y, arm);
+                yield return Settle(x, y, arm, Tremble);
                 errors.Add(Math.Abs(DegreesTo(x, y)));
             }
 
@@ -130,42 +130,6 @@ namespace CatGames.CatPool.Tests.PlayMode
             double typical = Math.Sqrt(errors.Average(error => error * error));
             TestContext.WriteLine($"세기 0.2–0.9, {errors.Count}샷: 오차 제곱평균 {100.0 * typical:F2} %, 가장 큰 것 {100.0 * worst:F2} %");
             Assert.Less(typical, 0.05);
-        }
-
-        // 선을 그쪽에 놓고, 보이는 차이만큼 손가락을 조금씩 옮기다가 멈춘 뒤 뗀다. 옮기는 동안에도, 멈춘 동안에도 떤다.
-        private IEnumerator Settle(double x, double y, float arm)
-        {
-            const int Looks = 24;
-            const float MostTurn = 60f;
-            Vector2 cue = CuePixel();
-            float far = arm * Layout.PixelsPerPoint;
-            float angle = 90f - (float)DegreesTo(x, y);
-            Vector2 At() => cue + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * far;
-            float perLine = FingerPerLine(arm);
-            Shake = Tremble;
-            Vector2 start = At();
-            yield return Touch(TouchPhase.Began, start + (start - cue).normalized * (14f * Layout.PixelsPerPoint));
-            yield return Touch(TouchPhase.Moved, At());
-            for (int i = 0; i < Looks; i++)
-            {
-                // 손가락은 한 프레임에 흰 공을 반 바퀴 돌지 못한다
-                angle += Mathf.Clamp((float)DegreesTo(x, y) * perLine * 0.5f, -MostTurn, MostTurn);
-                yield return Touch(TouchPhase.Moved, At());
-            }
-
-            // 떨림을 걷어 낸 선이 맞을 때까지 눈으로 고른 자리: 마지막 몇 번의 평균을 본다
-            double mean = 0.0;
-            const int Glances = 12;
-            for (int i = 0; i < Glances; i++)
-            {
-                yield return Touch(TouchPhase.Moved, At());
-                mean += DegreesTo(x, y) / Glances;
-            }
-
-            angle += (float)mean * perLine;
-            yield return Hold(At());
-            yield return Touch(TouchPhase.Ended, At());
-            Shake = 0f;
         }
     }
 }

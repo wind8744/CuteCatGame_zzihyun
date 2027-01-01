@@ -1,0 +1,48 @@
+using UnityEngine;
+using CatGames.CatPool.Play;
+
+namespace CatGames.CatPool.View
+{
+    /// <summary>구멍 없는 당구대와, 자리를 고르는 동안 빈 자리마다 놓이는 방석. 누를 수 있는 데에는 내 발자국이 숨 쉰다.</summary>
+    internal sealed class CaromTableView
+    {
+        private const float PrintSize = 0.07f;
+        private const float PillowAlpha = 0.8f;
+
+        private readonly RailSpot _spot;
+        private readonly SpriteRenderer[] _pillows;
+        private readonly SpriteRenderer[] _prints;
+
+        public CaromTableView(SpritePen pen, PoolShapesAsset shapes, CaromArtAsset art, TablePlan plan, RailSpot spot)
+        {
+            _spot = spot;
+            pen.Add("CaromTable", art.Table, ViewOrder.Table, Color.white);
+            _pillows = pen.AddMany("SeatPillow", art.Pillow, ViewOrder.SeatHint, new Color(1f, 1f, 1f, PillowAlpha), plan.SeatCount);
+            _prints = pen.AddMany("SeatPrint", shapes.PawPrint, ViewOrder.SeatFace, PoolPalette.Of(CaromPlay.Me), plan.SeatCount);
+            Place();
+        }
+
+        /// <summary>방석을 지금 크기로 제자리에 놓는다.</summary>
+        public void Place()
+        {
+            for (int seat = 0; seat < _pillows.Length; seat++)
+            {
+                Vector2 pillow = _spot.Pillow(seat);
+                SpritePen.Put(_pillows[seat], pillow, _spot.Scale);
+                SpritePen.Put(_prints[seat], pillow, PrintSize * _spot.Scale);
+            }
+        }
+
+        public void Draw(CaromPlay play, float pulse)
+        {
+            const float Swell = 0.18f;
+            for (int seat = 0; seat < _pillows.Length; seat++)
+            {
+                bool isChoice = play.Stage == CaromStage.Seat && seat != play.SeatOf(CaromPlay.Me) && play.Match.CanSit(seat);
+                SpritePen.Show(_pillows[seat], isChoice);
+                SpritePen.Show(_prints[seat], isChoice);
+                if (isChoice) _prints[seat].transform.localScale = Vector3.one * (PrintSize * _spot.Scale * (1f + Swell * pulse));
+            }
+        }
+    }
+}

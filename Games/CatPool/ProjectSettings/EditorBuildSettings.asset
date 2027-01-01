@@ -14,6 +14,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Game.unity
     guid: 4e0645bdf4d49494c968078789abd524
+  - enabled: 1
+    path: Assets/_Project/Scenes/Carom.unity
+    guid: a8ca281a2b1e649ee8115b0e481b68be
   m_configObjects:
     com.unity.addressableassets: {fileID: 11400000, guid: 7ccb26250b81741b9a2da79be666ea6e, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

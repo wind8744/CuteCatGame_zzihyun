@@ -34,7 +34,15 @@ namespace CatGames.CatPool.Tests.PlayMode
         internal GameTable Table { get; private set; }
         internal NightScreen Night { get; private set; }
         internal MatchPlay Play => Table.Play;
-        internal TableLayout Layout => Table.Layout;
+
+        // 옆 당구대의 시험은 같은 손가락으로 다른 씬을 만진다. 그쪽이 바꿔 끼우는 것은 이 셋과 CuePixel 이다.
+        internal virtual TableLayout Layout => Table.Layout;
+
+        /// <summary>지금 겨눈 쪽.</summary>
+        protected virtual (double X, double Y) Line => (Play.AimX, Play.AimY);
+
+        /// <summary>내 공에서 그만큼 (pt) 떨어진 손가락이 돈 각도 가운데 선이 도는 몫.</summary>
+        protected virtual double ShareAt(float arm) => Table.Hand.ShareAt(arm);
 
         /// <summary>손가락의 떨림 (pt, 표준편차). 0 이면 곧은 손이다.</summary>
         protected float Shake { get; set; }
@@ -62,7 +70,10 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         /// <summary>그 화면에서 Game 씬만 연다. 하던 판이 저장돼 있으면 게임이 스스로 잇는다.</summary>
-        protected IEnumerator OpenGame(int width = 1170, int height = 2532)
+        protected IEnumerator OpenGame(int width = 1170, int height = 2532) => OpenOnPhone(SceneNames.Game, width, height);
+
+        /// <summary>그 화면에서 그 씬을 연다.</summary>
+        protected IEnumerator OpenOnPhone(string scene, int width, int height)
         {
             // 한 프레임이 늘 1/60 초라 배치 모드에서도 진짜 기기처럼 흐른다
             Time.captureFramerate = FramesPerSecond;
@@ -70,7 +81,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             // Boot 를 거친 시험이 60 을 남겼으면 실시간으로 흘러 전체가 몇 배로 길어진다
             if (_frameRateBefore == 0) _frameRateBefore = Application.targetFrameRate;
             Application.targetFrameRate = -1;
-            yield return OpenScene(SceneNames.Game);
+            yield return OpenScene(scene);
             yield return TakePhone(width, height);
         }
 
@@ -123,13 +134,14 @@ namespace CatGames.CatPool.Tests.PlayMode
         /// <summary>지금 선에서 그쪽까지 돌려야 할 각도 (도, 반시계가 양수).</summary>
         protected double DegreesTo(double x, double y)
         {
-            double cross = Play.AimX * y - Play.AimY * x;
-            double dot = Play.AimX * x + Play.AimY * y;
+            (double aimX, double aimY) = Line;
+            double cross = aimX * y - aimY * x;
+            double dot = aimX * x + aimY * y;
             return Math.Atan2(cross, dot) * Mathf.Rad2Deg;
         }
 
         /// <summary>흰 공에서 그만큼 (pt) 떨어진 손가락이 선을 1도 돌리려면 돌아야 하는 각도.</summary>
-        protected float FingerPerLine(float arm) => (float)(1.0 / Table.Hand.ShareAt(arm));
+        protected float FingerPerLine(float arm) => (float)(1.0 / ShareAt(arm));
 
         /// <summary>선이 그만큼 돌도록 손가락을 돌린다.</summary>
         protected IEnumerator TurnBy(double degrees, int steps = 8)
@@ -150,6 +162,42 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 1; i <= steps; i++) yield return Touch(TouchPhase.Moved, At(start + turn * i / steps));
             yield return Hold(At(start + turn));
             yield return Touch(TouchPhase.Ended, At(start + turn));
+        }
+
+        /// <summary>선을 그쪽에 놓고, 보이는 차이만큼 손가락을 조금씩 옮기다가 멈춘 뒤 뗀다. 옮기는 동안에도, 멈춘 동안에도 떤다.</summary>
+        protected IEnumerator Settle(double x, double y, float arm, float shake)
+        {
+            const int Looks = 24;
+            const float MostTurn = 60f;
+            Vector2 cue = CuePixel();
+            float far = arm * Layout.PixelsPerPoint;
+            float angle = 90f - (float)DegreesTo(x, y);
+            Vector2 At() => cue + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * far;
+            float perLine = FingerPerLine(arm);
+            Shake = shake;
+            Vector2 start = At();
+            yield return Touch(TouchPhase.Began, start + (start - cue).normalized * (14f * Layout.PixelsPerPoint));
+            yield return Touch(TouchPhase.Moved, At());
+            for (int i = 0; i < Looks; i++)
+            {
+                // 손가락은 한 프레임에 흰 공을 반 바퀴 돌지 못한다
+                angle += Mathf.Clamp((float)DegreesTo(x, y) * perLine * 0.5f, -MostTurn, MostTurn);
+                yield return Touch(TouchPhase.Moved, At());
+            }
+
+            // 떨림을 걷어 낸 선이 맞을 때까지 눈으로 고른 자리: 마지막 몇 번의 평균을 본다
+            double mean = 0.0;
+            const int Glances = 12;
+            for (int i = 0; i < Glances; i++)
+            {
+                yield return Touch(TouchPhase.Moved, At());
+                mean += DegreesTo(x, y) / Glances;
+            }
+
+            angle += (float)mean * perLine;
+            yield return Hold(At());
+            yield return Touch(TouchPhase.Ended, At());
+            Shake = 0f;
         }
 
         /// <summary>띠를 그 세기까지 당긴다. 떼지 않는다.</summary>
@@ -222,7 +270,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             return Play.Setup.Table.PocketAt(Play.SeatOf(side)).IsWithin(x, y, Play.Setup.ReachOf(side));
         }
 
-        protected Vector2 CuePixel()
+        protected virtual Vector2 CuePixel()
         {
             BallSet balls = Play.Match.Balls;
             return Layout.ToPixel(balls.X(BallSet.Cue), balls.Y(BallSet.Cue));

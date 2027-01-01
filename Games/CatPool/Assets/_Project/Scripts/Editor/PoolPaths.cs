@@ -15,6 +15,7 @@ namespace CatGames.CatPool.Editor
         public const string BootScene = ScenesFolder + "/Boot.unity";
         public const string TitleScene = ScenesFolder + "/Title.unity";
         public const string GameScene = ScenesFolder + "/Game.unity";
+        public const string CaromScene = ScenesFolder + "/Carom.unity";
 
         // 화면의 손가락만 듣는 액션 (키보드 없음)
         public const string UiActions = SettingsFolder + "/IA_UI.inputactions";

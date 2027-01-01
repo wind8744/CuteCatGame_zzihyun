@@ -33,6 +33,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         public int Frames { get; private set; }
         public int Count { get; private set; }
 
+        /// <summary>처음 할당이 난 프레임. 없으면 0 이다.</summary>
+        public int FirstFrame { get; private set; }
+
         /// <summary>치거나 앉아서 저장한 프레임의 할당.</summary>
         public int SaveCount { get; private set; }
 
@@ -87,6 +90,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 return;
             }
 
+            if (Count == 0) FirstFrame = Frames;
             Count += count;
             if (_worst.Length < 200) _worst += "프레임 " + Frames + ": " + count + " (" + LastMoment + " 뒤 " + (Frames - _momentFrame) + "번째, " + where + "). ";
         }

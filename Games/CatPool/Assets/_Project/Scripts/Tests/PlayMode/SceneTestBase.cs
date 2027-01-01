@@ -165,7 +165,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         private static bool IsGameScene(string name)
         {
-            return name == SceneNames.Boot || name == SceneNames.Title || name == SceneNames.Game;
+            return name == SceneNames.Boot || name == SceneNames.Title || name == SceneNames.Game || name == SceneNames.Carom;
         }
     }
 }

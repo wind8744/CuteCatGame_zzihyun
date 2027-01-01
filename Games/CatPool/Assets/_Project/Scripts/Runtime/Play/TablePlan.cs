@@ -50,6 +50,19 @@ namespace CatGames.CatPool.Play
             return plan;
         }
 
+        /// <summary>구멍 없는 당구대의 평면. 자리는 쿠션 위의 점이고, 덮지 말아야 할 넓이는 그 앞에 멎은 공만큼이다. 자는 고양이는 없다.</summary>
+        public static TablePlan Of(CaromTable table, double ballRadius)
+        {
+            var plan = new TablePlan(table.Width, table.Length, table.SeatCount, 0);
+            for (int i = 0; i < table.SeatCount; i++)
+            {
+                plan._seats[i] = new Vector2((float)table.SeatX(i), (float)table.SeatY(i));
+                plan._seatRadii[i] = (float)ballRadius;
+            }
+
+            return plan;
+        }
+
         /// <summary>자리의 한가운데. 왼아래부터 시계 방향으로 센다.</summary>
         public Vector2 SeatAt(int seat) => _seats[seat];
 
