@@ -1,0 +1,51 @@
+# 옆 당구대의 공, 고양이, 여는 배치, 미리보기의 수치 (M2 §3, §5.5). 길이는 당구대 안쪽 폭이 1, 시간은 초, 세기는 가장 센 것이 1 이다.
+# SO_CaromTuning_Main 의 원본이고, Unity 밖의 실행기와 테스트도 이 글을 읽는다.
+# 바꾸면 표를 모두 다시 잰다: Tools/PoolRunner/run.sh carom stamp
+
+# 공과 천
+BallRadius = 0.04
+TopSpeed = 3.6
+LeastPower = 0.03
+Gravity = 9.8
+SlideFriction = 0.16
+RollFriction = 0.036
+SideFade = 9
+StopSpeed = 0.008
+TipReach = 0.5
+
+# 부딪힘
+BallBounce = 0.95
+BallFriction = 0.05
+DeadSpeed = 0.01
+CushionBounce = 0.82
+CushionFriction = 0.2
+CushionRollKept = 0.35
+TicksPerSecond = 240
+
+# 고양이
+PawReach = 0.46
+PawHold = 0.17
+PawLeast = 0.01
+PawGap = 0.006
+FrontReach = 0.25
+FrontWorth = 2
+
+# 여는 배치
+OpenGrid = 0.04
+OpenApart = 0.22
+OpenAside = 0.36
+FourCueLeast = 0.3
+FourCueMost = 0.7
+FourRedAside = 0.32
+FourRedAlong = 0.6
+ThreeCueLeast = 0.2
+ThreeCueMost = 0.7
+ThreeRestLeast = 0.3
+ThreeRestMost = 1.6
+
+# 미리보기
+PreviewCushions = 3
+PreviewAfter = 0.7
+PreviewBounce = 0.25
+PreviewArrow = 0.2
+PreviewStep = 0.01

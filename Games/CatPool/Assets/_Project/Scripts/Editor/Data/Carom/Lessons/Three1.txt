@@ -1,0 +1,11 @@
+# 쿠션 둘을 거쳐 둘째 공에 (M2 §5.8). 겨눔은 -5.3도로 잠근다
+game Three
+cushions 2
+ball 0.36 0.48
+ball 0.66 0.14
+ball 0.78 0.5
+seats -1 -1
+control Power
+start 0.995725 -0.092371
+answer 0.995725 -0.092371
+power 0.5 0.8

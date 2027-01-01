@@ -1,0 +1,12 @@
+# 공 옆을 치면 쿠션에서 꺾인다 (M2 §5.8). 겨눔은 -6.9도로 잠근다
+game Three
+cushions 2
+ball 0.46 0.58
+ball 0.56 0.24
+ball 0.82 0.6
+seats -1 -1
+control Tip
+start 0.992757 -0.120137
+answer 0.992757 -0.120137
+power 0.45 0.8
+tip 1 0

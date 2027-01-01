@@ -16,6 +16,7 @@ namespace CatGames.CatPool.Editor
             ProjectSetup.Apply();
             TmpEssentials.BreakHangulAtSpaces();
             PoolDataBuilder.Build();
+            CaromDataBuilder.Build();
             PoolArtBuilder.Build();
             PoolLooksBuilder.Build();
             PoolAudioBuilder.Build();

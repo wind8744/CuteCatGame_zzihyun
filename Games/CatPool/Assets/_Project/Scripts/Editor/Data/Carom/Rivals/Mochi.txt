@@ -1,0 +1,9 @@
+# 쉬움 (M2 §4). four 와 three 는 이 상대의 목표 점수와 내 목표의 세 칸 (한 점 받고, 똑같이, 한 점 접어 주고) 이다.
+cat Mochi
+hand 2.6
+tip no
+cushions 2
+fourSeat Stay
+threeSeat Stay
+four 3 2 3 4
+three 3 2 3 4

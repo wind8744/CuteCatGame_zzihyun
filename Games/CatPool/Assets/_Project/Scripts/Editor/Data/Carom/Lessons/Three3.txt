@@ -1,0 +1,12 @@
+# 고양이 앞 쿠션은 둘로 센다 (M2 §5.8). 겨눔은 185.6도로 잠근다
+game Three
+cushions 2
+ball 0.5 0.56
+ball 0.14 0.2
+ball 0.16 0.58
+seats 3 -1
+control Seat
+start -0.995227 -0.097583
+answer -0.995227 -0.097583
+power 0.45 0.8
+sit 0

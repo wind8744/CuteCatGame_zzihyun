@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95ba72e5e797f41258b25bf9c8ab206c, type: 3}
+  m_Name: SO_CaromHall_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromHallAsset
+  _tuning: {fileID: 11400000, guid: 8b288d5914af64732860be17c89cfb9d, type: 2}
+  _table: {fileID: 11400000, guid: 505d2ac27644b46599755658989a4ddd, type: 2}
+  _normalHand: {fileID: 11400000, guid: 6f5349d12895641099284e4f31b49e8f, type: 2}
+  _rivals:
+  - {fileID: 11400000, guid: 60d793aed74e14fb6b457b036127592b, type: 2}
+  - {fileID: 11400000, guid: a69cdc157753e4051ad9b03daacd37a0, type: 2}
+  - {fileID: 11400000, guid: 7bc0af4f1b1dc40c683b825ea3210eb4, type: 2}
+  _lessons:
+  - {fileID: 11400000, guid: d784af723a1b043b597a8d77f022563a, type: 2}
+  - {fileID: 11400000, guid: 5f4507695071847b3b894de4ce120547, type: 2}
+  - {fileID: 11400000, guid: 8e38d68e5bc6648649475d08cb33f81f, type: 2}
+  - {fileID: 11400000, guid: 74db706a7f4a74b78b5bf8667f9a5392, type: 2}
+  - {fileID: 11400000, guid: bcac0a89d18604765ac6aeb5584f543a, type: 2}
+  - {fileID: 11400000, guid: bc8062de6eddc41739645d7f49691b15, type: 2}

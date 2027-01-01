@@ -26,6 +26,14 @@
 #   run.sh time                   샷, 미리보기, 생각에 드는 때
 #   run.sh print                  규칙과 봇의 지문. EditMode 의 PoolStampTests 와 같은 수여야 한다
 #   run.sh stamp                  위의 표에서 기준이 있는 것을 모두 재어 도장(Editor/Data/PoolStamps.txt)을 쓴다
+#   run.sh carom <일> [값 …]      옆 당구대의 일 (M2 §8 S1). 일은 아래 가운데 하나다
+#     seats [판 수] [짝]          자리의 힘과 먼저 친 쪽 (M2 §3.6). 짝마다, 기본 1000. 몇 분 걸린다. 짝은 Four.Normal 처럼 준다
+#     levels [판 수] [짝]         열여덟 칸의 승률, 상대 차례의 길이, 보기만 하는 몫 (M2 §4, §5.7). 칸마다, 기본 600. 모두 재면 십몇 분이고,
+#                                 짝을 주면 (Four.Kkami, Three.Mochi.First) 이름이 그렇게 시작하는 것만 잰다
+#     lessons                     연습 여섯을 가르친 대로와 아닌 대로 (M2 §5.8)
+#     cost                        샷과 자리 고르기, 미리보기에 드는 때
+#     proto [샷 수]               시험판(Tools/CaromProto)과 같은 샷을 굴려 판정을 견준다. node 가 있어야 한다. 기본 20000
+#     print | stamp               지문 | 기준이 있는 것을 모두 재어 도장(Editor/Data/Carom/CaromStamps.txt)을 쓴다
 # DATA 를 주면 다른 폴더의 수치와 그림을 읽는다.
 set -euo pipefail
 
@@ -34,7 +42,7 @@ GAME="$(cd "$HERE/../.." && pwd)"
 SCRIPTS="$GAME/Assets/_Project/Scripts"
 OUT="${OUT:-$GAME/Builds/PoolRunner}"
 DATA="${DATA:-$SCRIPTS/Editor/Data}"
-WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, bake, sheet, keep, book, year, openings, first, lip, foretold, lines, compare, catch, again, play, time, print, stamp 가운데 하나}"
+WORK="${1:?human, plan, habits, nights, hard, evening, oneshots, bake, sheet, keep, book, year, openings, first, lip, foretold, lines, compare, catch, again, play, time, print, stamp, carom 가운데 하나}"
 shift
 
 # 화면을 쓰는 사람과 다른 일을 위해 코어 둘을 남긴다
@@ -61,4 +69,11 @@ cat > "$OUT/PoolRunner.csproj" <<XML
 </Project>
 XML
 dotnet build "$OUT/PoolRunner.csproj" -c Release -o "$OUT/bin" -v quiet --nologo >&2
+if [ "$WORK" = carom ] && [ "${1:-}" = proto ]; then
+  for mode in 4:Four 3:Three; do
+    node "$HERE/../CaromProto/shots.js" "${mode%%:*}" "${2:-20000}" > "$OUT/proto.txt"
+    dotnet "$OUT/bin/PoolRunner.dll" carom "$DATA" proto "${mode#*:}" "$OUT/proto.txt"
+  done
+  exit
+fi
 nice -n 5 dotnet "$OUT/bin/PoolRunner.dll" "$WORK" "$DATA" "$@"

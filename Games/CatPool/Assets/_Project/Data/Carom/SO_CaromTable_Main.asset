@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8ff4c522a4654097a0e403816b7f85c, type: 3}
+  m_Name: SO_CaromTable_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromTableAsset
+  _text: "# \uAD6C\uBA4D \uC5C6\uB294 \uB2F9\uAD6C\uB300 (M2 \xA73.1). \uC790\uB9AC\uB294 \uB09C\uAC04\uC758 \uAC00\uC6B4\uB370\uB4E4\uC774\uACE0 \uC67C\uC544\uB798\uBD80\uD130 \uC2DC\uACC4 \uBC29\uD5A5\uC774\uB2E4: \uC67C\uCABD \uB458, \uC704, \uC624\uB978\uCABD \uB458, \uC544\uB798.\nsize 1 1.8\nseats 0 3\nseat 0 0.486\nseat 0 1.314\nseat 0.5 1.8\nseat 1 1.314\nseat 1 0.486\nseat 0.5 0\n"

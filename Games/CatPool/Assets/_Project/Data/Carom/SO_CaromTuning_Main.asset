@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1790d94d010945b7b4e5853eac5c99c, type: 3}
+  m_Name: SO_CaromTuning_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromTuningAsset
+  _ballRadius: 0.04
+  _topSpeed: 3.6
+  _leastPower: 0.03
+  _gravity: 9.8
+  _slideFriction: 0.16
+  _rollFriction: 0.036
+  _sideFade: 9
+  _stopSpeed: 0.008
+  _tipReach: 0.5
+  _ballBounce: 0.95
+  _ballFriction: 0.05
+  _deadSpeed: 0.01
+  _cushionBounce: 0.82
+  _cushionFriction: 0.2
+  _cushionRollKept: 0.35
+  _ticksPerSecond: 240
+  _pawReach: 0.46
+  _pawHold: 0.17
+  _pawLeast: 0.01
+  _pawGap: 0.006
+  _frontReach: 0.25
+  _frontWorth: 2
+  _openGrid: 0.04
+  _openApart: 0.22
+  _openAside: 0.36
+  _fourCueLeast: 0.3
+  _fourCueMost: 0.7
+  _fourRedAside: 0.32
+  _fourRedAlong: 0.6
+  _threeCueLeast: 0.2
+  _threeCueMost: 0.7
+  _threeRestLeast: 0.3
+  _threeRestMost: 1.6
+  _previewCushions: 3
+  _previewAfter: 0.7
+  _previewBounce: 0.25
+  _previewArrow: 0.2
+  _previewStep: 0.01

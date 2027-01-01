@@ -1,0 +1,12 @@
+# 공 아래를 치면 돌아온다 (M2 §5.8). 겨눔은 -2.8도로 잠근다
+game Four
+ball 0.26 0.56
+ball 0.06 1.74
+ball 0.58 0.56
+ball 0.44 0.46
+seats -1 -1
+control Tip
+start 0.998806 -0.048850
+answer 0.998806 -0.048850
+power 0.45 0.8
+tip 0 -1

@@ -98,6 +98,8 @@ namespace CatGames.CatPool.PoolRunner
                     return 0;
                 case "stamp":
                     return Stamp(data, args[1]);
+                case "carom":
+                    return CaromTables.Run(new CaromData(data, args[1]), args);
                 default:
                     Console.Error.WriteLine("모르는 일: " + args[0]);
                     return 1;

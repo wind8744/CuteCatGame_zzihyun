@@ -1,0 +1,9 @@
+# 어려움 (M2 §4). four 와 three 는 이 상대의 목표 점수와 내 목표의 세 칸 (한 점 받고, 똑같이, 한 점 접어 주고) 이다.
+cat Kkami
+hand 1
+tip yes
+cushions 3
+fourSeat Claim
+threeSeat Best
+four 5 4 5 6
+three 4 3 4 5

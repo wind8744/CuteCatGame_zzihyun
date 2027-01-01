@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce75cefa141ee49a79939c8099817e17, type: 3}
+  m_Name: SO_CaromLesson_Four2
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromLessonAsset
+  _text: "# \uACF5 \uC544\uB798\uB97C \uCE58\uBA74 \uB3CC\uC544\uC628\uB2E4 (M2 \xA75.8). \uACA8\uB214\uC740 -2.8\uB3C4\uB85C \uC7A0\uADFC\uB2E4\ngame Four\nball 0.26 0.56\nball 0.06 1.74\nball 0.58 0.56\nball 0.44 0.46\nseats -1 -1\ncontrol Tip\nstart 0.998806 -0.048850\nanswer 0.998806 -0.048850\npower 0.45 0.8\ntip 0 -1\n"

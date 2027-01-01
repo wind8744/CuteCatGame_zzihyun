@@ -1,0 +1,12 @@
+# 빨간 공 둘을 다 맞히기 (M2 §5.8). 답의 겨눔은 53.5도
+game Four
+ball 0.22 0.38
+ball 0.78 1.42
+ball 0.54 0.78
+ball 0.46 1.02
+seats -1 -1
+control Aim
+control Power
+start 0 1
+answer 0.594823 0.803857
+power 0.45 0.8

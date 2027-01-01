@@ -1,0 +1,9 @@
+# 보통 (M2 §4). four 와 three 는 이 상대의 목표 점수와 내 목표의 세 칸 (한 점 받고, 똑같이, 한 점 접어 주고) 이다.
+cat Nabi
+hand 1.4
+tip yes
+cushions 3
+fourSeat Clockwise
+threeSeat Clockwise
+four 4 3 4 5
+three 3 2 3 4

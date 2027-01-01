@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce75cefa141ee49a79939c8099817e17, type: 3}
+  m_Name: SO_CaromLesson_Three3
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromLessonAsset
+  _text: "# \uACE0\uC591\uC774 \uC55E \uCFE0\uC158\uC740 \uB458\uB85C \uC13C\uB2E4 (M2 \xA75.8). \uACA8\uB214\uC740 185.6\uB3C4\uB85C \uC7A0\uADFC\uB2E4\ngame Three\ncushions 2\nball 0.5 0.56\nball 0.14 0.2\nball 0.16 0.58\nseats 3 -1\ncontrol Seat\nstart -0.995227 -0.097583\nanswer -0.995227 -0.097583\npower 0.45 0.8\nsit 0\n"

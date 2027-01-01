@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec74fb1a9518249b3b929f1719f9ecef, type: 3}
+  m_Name: SO_CaromHand_Expert
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromHandAsset
+  _text: "# \uC804\uBB38\uC758 \uB2F9\uC810\uC758 \uB5A8\uB9BC (\uC6D0\uD310 \uBC18\uC9C0\uB984\uC758 \uBAAB). \uACA8\uB214\uACFC \uC138\uAE30\uB294 Hands/Expert.txt \uC758 \uAC83\uC774\uB2E4.\ntip 0.05\n"
+  _hand: {fileID: 11400000, guid: 5fd12b30d3058409fb1c7b9f75e404d1, type: 2}
