@@ -5,7 +5,7 @@
 ## 이름
 
 ```text
-Cat Pool
+Pocat Ball
 ```
 
 ## 부제
@@ -64,7 +64,7 @@ MADE TO BE EASY
 ## 키워드
 
 ```text
-billiards,pocket,puzzle,physics,offline,casual,cute,kitten,cozy,two player,trickshot,funny,night
+pool,cat,billiards,pocket,puzzle,physics,offline,casual,cute,kitten,cozy,two player,trickshot
 ```
 
 ## 새로운 기능

@@ -209,7 +209,7 @@ python make_creatures.py Cow --out DIR --marks-out DIR2
 ## 당구장 (고양이 당구 M1 S4, `pool/`)
 ```bash
 python pool/pool_build.py    # → Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 pool/PoolArt.json. pillow, numpy, scipy 를 쓴다, 35초
-python pool/pool_logo.py     # 로고 시안 셋 × 이름 둘 × 언어 둘 → pool/logo/
+python pool/pool_logo.py     # 로고 시안 셋 × 언어 둘 → pool/logo/
 python pool/pool_icon.py     # 아이콘 시안 셋 → pool/icon/
 python pool/pool_hand.py OUT.png   # 손 시안 셋의 시트
 ```
