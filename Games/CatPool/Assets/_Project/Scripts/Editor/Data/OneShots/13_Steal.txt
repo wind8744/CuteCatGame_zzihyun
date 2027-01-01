@@ -1,0 +1,12 @@
+# 찜 뺏기 1. 앞서 쓰던 배치는 어느 자리에 앉아도, 고양이가 없어도 되어 바꿨다. 여기서는 답의 자리가 하나다 (first_Steal 의 176)
+number 13
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 4
+asks 1
+rival 1
+cue 0.662 0.261
+ball 0.178 0.787
+answer 2 -0.73373 0.67944 0.643

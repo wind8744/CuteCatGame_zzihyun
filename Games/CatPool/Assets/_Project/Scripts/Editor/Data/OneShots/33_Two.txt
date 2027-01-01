@@ -1,0 +1,13 @@
+# 둘을 한 번에 3. 가운데로 쳐서 양쪽으로 가른다 (book_Two 의 1505)
+number 33
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 3
+asks 1
+rival 1
+cue 0.5 0.363
+ball 0.611 0.843
+ball 0.438 0.922
+answer 4 -0.0349 0.99939 0.857

@@ -1,0 +1,12 @@
+# 찜 뺏기 4. 옆 구멍에서 구석으로 빼낸다 (book_Steal 의 232)
+number 16
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 3
+asks 1
+rival 1
+cue 0.666 0.819
+ball 0.136 0.765
+answer 5 -0.9999 -0.01396 0.714

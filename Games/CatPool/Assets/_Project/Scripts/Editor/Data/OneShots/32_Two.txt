@@ -1,0 +1,13 @@
+# 둘을 한 번에 2. 하나는 벌써 내 앞발 안이다 (book_Two 의 4990)
+number 32
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 4
+asks 1
+rival 3
+cue 0.475 0.122
+ball 0.418 0.421
+ball 0.133 0.098
+answer 0 -0.13917 0.99027 0.643

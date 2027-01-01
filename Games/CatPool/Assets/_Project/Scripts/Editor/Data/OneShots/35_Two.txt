@@ -1,0 +1,13 @@
+# 둘을 한 번에 5. 공이 공을 스쳐 둘 다 간다 (book_Two 의 5064)
+number 35
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 0
+asks 1
+rival 1
+cue 0.429 1.437
+ball 0.538 1.3
+ball 0.711 1.306
+answer 3 0.26892 -0.96316 0.786

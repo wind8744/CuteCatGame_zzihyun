@@ -17,6 +17,7 @@
 `new SaveSystem(폴더)` 를 `Services` 에 등록해 씁니다. 만들어질 때 파일을 읽습니다.
 
 - 저장할 상태의 주인이 `ISaveable` 을 구현하고 `Awake` 에서 `Register(this)`, `OnDestroy` 에서 `Unregister(this)` 합니다. 저장된 섹션이 있으면 `Register` 안에서 바로 `RestoreState` 가 불립니다.
+- 섹션의 참거짓은 `SaveFlag` 로 0 과 1 만 씁니다. 필드의 처음 값을 `SaveFlag.Missing` 으로 두면 빠진 키를 읽을 때 던집니다.
 - `Save()` 는 동기입니다. 임시 파일에 쓰고 이름을 바꿔 넣으며 직전 파일은 `.bak` 으로 남깁니다.
 - 읽을 수 없는 파일과 더 새 버전의 파일은 지우지 않고 다른 이름으로 남깁니다. 주 파일이 깨졌거나 읽히지 않으면 백업으로 물러납니다 (더 새 버전일 때는 물러나지 않습니다).
 - `RestoreState` 는 자기가 스스로는 쓰지 않는 값을 만나면 조용히 고치지 말고 던집니다. 그러면 원본 파일이 보존되고 릴리스 빌드에도 로그가 남습니다.
@@ -24,6 +25,15 @@
 - `IsFailing` 은 마지막 쓰기가 실패한 채라는 뜻입니다 (디스크가 찼을 때). `Save()` 를 다시 불러 보고 그래도 참이면 알립니다.
 - DTO 의 필드 이름이 곧 파일 형식입니다. 필드를 바꾸면 `SaveVersion` 을 올립니다.
 - 테스트는 임시 폴더를 줍니다. 이 패키지는 `Application.persistentDataPath` 를 읽지 않습니다.
+
+## 오늘 (`CatGames.Core.Calendar`)
+
+`new DayClock(utcNow)` 를 `Services` 에 등록해 씁니다. `Today` 는 기기의 시계와 시간대로 본 날짜이고 2000-01-01 이 0 인 번호입니다.
+
+- `Today` 는 매 프레임 물어도 됩니다. 시간대는 드물게만 다시 읽습니다.
+- 날짜를 보이는 화면을 열 때와 앱이 앞으로 돌아왔을 때 `Refresh()` 를 부릅니다 (시간대가 바뀌었을 수 있습니다).
+- 시계를 돌리면 돌린 날입니다. 적어 둔 날을 어떻게 할지는 게임이 정합니다.
+- iOS 에서는 `Plugins/iOS/CatGamesDeviceZone.mm` 이 시스템에 묻습니다 (.NET 의 `TimeZoneInfo` 는 한 번 읽는 데 수백 ms 가 걸립니다).
 
 ## 기기 설정 (`CatGames.Core.Settings`)
 

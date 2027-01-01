@@ -1,0 +1,12 @@
+# 찜 뺏기 5. 상대의 구석에서 대각선으로 빼낸다 (book_Steal 의 985)
+number 17
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 0
+asks 1
+rival 3
+cue 0.828 1.137
+ball 0.816 1.577
+answer 1 0.1184 0.99297 0.786

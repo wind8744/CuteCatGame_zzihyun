@@ -1,0 +1,12 @@
+# 흰 공도 공이다 4. 공 바로 옆의 구멍이 흰 공을 부른다 (book_CueBall 의 1154793)
+number 22
+hour 1
+cat Mochi
+reach 0.2
+table Plain
+seat 2
+asks 1
+rival 1
+cue 0.273 1.089
+ball 0.758 0.686
+answer 4 0.82511 -0.56497 0.857

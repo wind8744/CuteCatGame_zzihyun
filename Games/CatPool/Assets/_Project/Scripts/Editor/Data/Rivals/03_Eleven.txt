@@ -1,0 +1,9 @@
+# 11시 (허브 §8.2)
+cat Nabi
+reach 0.24
+hand 1.1
+mind Sight
+seat Clockwise
+slowest 0.5
+table Plain
+rack Fish

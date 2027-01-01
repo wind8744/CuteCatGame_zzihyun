@@ -1,0 +1,16 @@
+{
+  "name": "CatGames.CatPool.Bots",
+  "rootNamespace": "CatGames.CatPool.Bots",
+  "references": [
+    "CatGames.CatPool.Sim"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

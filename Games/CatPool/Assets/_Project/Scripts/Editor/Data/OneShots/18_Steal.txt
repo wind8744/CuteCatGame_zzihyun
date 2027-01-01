@@ -1,0 +1,12 @@
+# 찜 뺏기 6. 가까운 난간을 따라 반대쪽 구석까지 (book_Steal 의 460)
+number 18
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 2
+asks 1
+rival 5
+cue 0.5 0.363
+ball 0.933 0.144
+answer 0 0.91914 -0.39394 0.929

@@ -7,7 +7,7 @@ description: CatGames 게임을 iOS 시뮬레이터 빌드로 만들어 직접 �
 
 사용자는 실제 아이폰이 없다. 기기 확인은 이것으로 한다.
 
-명령의 `<Game>` 은 게임 폴더다: `CatVillage`, `CatMakja`, `CatGolf`.
+명령의 `<Game>` 은 게임 폴더다: `CatVillage`, `CatMakja`, `CatGolf`, `CatPool`.
 
 1. **시뮬레이터 패널을 먼저 연다.** iOS 시뮬레이터 도구의 `attach` 를 부른다 (빌드하는 동안 사용자가 볼 수 있게).
 2. **디스크를 본다.** 빌드 하나가 DerivedData 로 약 4 GB 를 쓴다. 여유가 5 GB 아래면 사용자에게 묻는다 (CLAUDE.md §10).

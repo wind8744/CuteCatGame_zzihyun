@@ -1,0 +1,12 @@
+# 넣기 6. 쿠션 두 번 (book_Pot 의 155)
+number 6
+hour 9
+cat Mochi
+reach 0.2
+table Plain
+seat 0
+asks 0
+rival 3
+cue 0.616 0.71
+ball 0.732 0.919
+answer 0 0.39394 0.91914 0.857

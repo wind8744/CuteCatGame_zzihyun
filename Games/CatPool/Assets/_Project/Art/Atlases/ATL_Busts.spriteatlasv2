@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!612988286 &1
+SpriteAtlasAsset:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 2
+  m_MasterAtlas: {fileID: 0}
+  m_ImporterData:
+    packables:
+    - {fileID: 21300000, guid: 99d1c0bfc43694ff4a6f189a177d4035, type: 3}
+    - {fileID: 21300000, guid: eef9466f1fe264ca191c4be6b9347bd4, type: 3}
+    - {fileID: 21300000, guid: 16bcbedf83bdc4e45921f1f5164f7dc0, type: 3}
+    - {fileID: 21300000, guid: 3b0830f6b43634a2d8c89868f5b33f00, type: 3}
+    - {fileID: 21300000, guid: 0b031795afb0242a7914a68f7a5cefda, type: 3}
+    - {fileID: 21300000, guid: 9e1416abaef2f447899d45eaec5555c4, type: 3}
+    - {fileID: 21300000, guid: 240de349db71a4b169dc17fb8de02074, type: 3}
+    - {fileID: 21300000, guid: 90a0f93b69e4a437382f1debaa27c68d, type: 3}
+    - {fileID: 21300000, guid: b15e4df20806e45ec9bff342e1ff9f00, type: 3}
+    - {fileID: 21300000, guid: e51e80c48e2c14d33a90e2c6284b52ac, type: 3}
+    - {fileID: 21300000, guid: c8bcd300d90ae41fe89bc3d8222cb690, type: 3}
+    - {fileID: 21300000, guid: 73f3b85d8778846c190805311d024a5c, type: 3}
+  m_IsVariant: 0
+  m_ScriptablePacker: {fileID: 0}

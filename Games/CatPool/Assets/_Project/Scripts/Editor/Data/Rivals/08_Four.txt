@@ -1,0 +1,10 @@
+# 4시 (허브 §8.2)
+cat Nabi
+reach 0.24
+hand 1.4
+mind Sight
+seat ReachOrBlock
+slowest 0.5
+direct 1.6
+table Plain
+rack Bone

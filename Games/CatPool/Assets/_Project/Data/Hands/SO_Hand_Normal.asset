@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e975900d5f1f54127af75ce0965e2c89, type: 3}
+  m_Name: SO_Hand_Normal
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.HandAsset
+  _text: "# \uBCF4\uD1B5 \uC190. \uC0C1\uB300\uB4E4\uC758 \uBC30\uC728\uC740 \uC774\uAC83\uC5D0 \uACF1\uD55C\uB2E4 (\uD5C8\uBE0C \xA76.5). \uACA8\uB214\uC758 \uBC14\uD0D5\uACFC \uACF5\uB9C8\uB2E4\uC758 \uC624\uCC28\uB294 \uB3C4, \uC138\uAE30\uB294 \uBE44\uC728\uC774\uB2E4. S3 \uC5D0\uC11C \uC0AC\uB78C\uC758 \uC190\uC744 \uC7AC\uC5B4 \uBC14\uAFBC\uB2E4.\naim 0.3\nball 3\npower 0.08\n"
