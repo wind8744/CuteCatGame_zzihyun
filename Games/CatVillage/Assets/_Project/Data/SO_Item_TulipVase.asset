@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TulipVase
   _kind: 6
-  _icon: {fileID: 21300000, guid: e8a296ef9c9bb411db9f56722f71d505, type: 3}
+  _icon: {fileID: 21300000, guid: 2530ce89aeeaa4861911bba5032e65ff, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

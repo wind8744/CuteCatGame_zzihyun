@@ -838,14 +838,14 @@ namespace CatGames.CatVillage.Editor
             List<Object> weedTiles = PlaceholderExpansion.LoadWeedTiles();
             Sprite heartSprite = LoadRequiredAsset<Sprite>(PaintedCreatures.HeartMarkPath);
             CookingSettings cookingSettings = LoadRequiredAsset<CookingSettings>(PlaceholderCooking.SettingsAssetPath);
-            Sprite fedSprite = LoadRequiredAsset<Sprite>(PlaceholderCooking.FedIconPath);
+            Sprite fedSprite = PaintedIcons.Load(PaintedIcons.FedName);
             WorkSettings workSettings = LoadRequiredAsset<WorkSettings>(PlaceholderWork.SettingsAssetPath);
             DecorSettings decorSettings = LoadRequiredAsset<DecorSettings>(PlaceholderDecor.SettingsAssetPath);
             PetSettings petSettings = LoadRequiredAsset<PetSettings>(PlaceholderPets.SettingsAssetPath);
             AlmanacSettings almanacSettings = LoadRequiredAsset<AlmanacSettings>(PlaceholderAlmanac.SettingsAssetPath);
             FestivalSettings festivalSettings = LoadRequiredAsset<FestivalSettings>(PlaceholderFestival.SettingsPath);
-            Sprite ticketSprite = LoadRequiredAsset<Sprite>(PlaceholderFestival.TicketIconPath);
-            Sprite festivalSprite = LoadRequiredAsset<Sprite>(PlaceholderFestival.FestivalIconPath);
+            Sprite ticketSprite = PaintedIcons.Load(PaintedIcons.TicketName);
+            Sprite festivalSprite = PaintedIcons.Load(PaintedIcons.FestivalName);
             Sprite gearSprite = PlaceholderArt.BuildGearIcon();
 
             // 계절의 타일은 봄, 여름, 가을, 겨울 순이다 (Season 의 번호가 배열의 자리다).

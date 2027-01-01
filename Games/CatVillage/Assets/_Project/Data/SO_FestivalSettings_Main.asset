@@ -78,6 +78,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 0da1a04434f914589b93cbf559e627c2, type: 2}
     - {fileID: 11400000, guid: f8a324f0ef24843da979f35a484a12d9, type: 2}
     _prizeCosts: 0800000010000000i
-  _ticketIcon: {fileID: 21300000, guid: 33152943667ed4f99bada5fbae11fd72, type: 3}
+  _ticketIcon: {fileID: 21300000, guid: 57d84106b9cba45e68bce34cfec569ec, type: 3}
   _closedTile: {fileID: 11400000, guid: 5235845291ddb451fb785dd356fd2345, type: 2}
   _openTile: {fileID: 11400000, guid: 4e7c9e5eeea0a4f62a56d875ea7410f2, type: 2}

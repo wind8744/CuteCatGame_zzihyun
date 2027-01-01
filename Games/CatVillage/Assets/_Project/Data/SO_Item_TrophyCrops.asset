@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TrophyCrops
   _kind: 6
-  _icon: {fileID: 21300000, guid: c431b37db7a424ca9aefb9b9a5ddfee3, type: 3}
+  _icon: {fileID: 21300000, guid: cae45b40e0463459faa472b3ade04fb7, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: SnowCat
   _kind: 6
-  _icon: {fileID: 21300000, guid: 3ccb36d25c434493994ab0badc02fd1c, type: 3}
+  _icon: {fileID: 21300000, guid: 887e9f197645f40a4bc518b52664a1f1, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

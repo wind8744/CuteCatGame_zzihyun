@@ -276,12 +276,12 @@ namespace CatGames.CatVillage.Editor
         }
 
         /// <summary>
-        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16), 기본 가구와 집들이 깔개 (M10h). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
+        /// 화풍 그림만 있는 아이템이면 true: 축사의 산출물, 요리, 공방의 가공품 (M11b S16), 가구 (M10h, M10i). 임시 그림을 그리지 않고, 남아 있던 임시 그림 파일은 빌더가 지운다.
         /// </summary>
         internal static bool IsPaintedOnly(string itemId)
         {
             return PlaceholderRanch.IsProduct(itemId) || PlaceholderCooking.IsDish(itemId) || PlaceholderAtelier.IsGood(itemId)
-                || PlaceholderDecor.IsPainted(itemId);
+                || PlaceholderDecor.IsFurniture(itemId);
         }
 
         /// <summary>
@@ -487,7 +487,7 @@ namespace CatGames.CatVillage.Editor
                 DeleteRetiredAsset(RetiredIconPath(retired[i]));
             }
 
-            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16, M10h).
+            // 화풍 그림만 쓰게 된 아이템의 임시 그림 (S16, M10h, M10i).
             ItemSpec[] items = CreateItemSpecs();
             for (int i = 0; i < items.Length; i++)
             {
@@ -982,9 +982,6 @@ namespace CatGames.CatVillage.Editor
 
                 case ItemKind.FishingRod:
                     return PaintFishingRodIcon();
-
-                case ItemKind.Furniture:
-                    return PlaceholderDecor.PaintPicture(item.Id);
 
                 default:
                     throw Invalid("아이콘을 그릴 수 없는 종류다: " + item.Id + " (" + item.Kind + ")");

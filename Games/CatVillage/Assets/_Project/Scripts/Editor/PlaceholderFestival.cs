@@ -11,8 +11,8 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 축제의 표(원본), 검증, 그림, 설정 SO. 계절마다 축제 하나: 이름, 출품 목록(점수는 그 아이템의 파는 값), 경쟁자(주민)의 점수 범위, 가게의 가구 둘과 값.
-    /// 에셋은 SO_FestivalSettings_Main 하나와 그림 둘(표, 깃발)이다. 축제 가구의 아이템·타일은 PlaceholderDecor 의 가구 표가,
+    /// 축제의 표(원본), 검증, 설정 SO. 계절마다 축제 하나: 이름, 출품 목록(점수는 그 아이템의 파는 값), 경쟁자(주민)의 점수 범위, 가게의 가구 둘과 값.
+    /// 에셋은 SO_FestivalSettings_Main 하나다. 표와 깃발의 그림은 화풍 아이콘이다 (M10i, PaintedIcons). 축제 가구의 아이템·타일은 PlaceholderDecor 의 가구 표가,
     /// 부스의 타일과 마을의 부스는 PlaceholderArt 와 PlaceholderRegions 가 만든다. 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
     /// </summary>
     internal static class PlaceholderFestival
@@ -39,8 +39,6 @@ namespace CatGames.CatVillage.Editor
         internal const int MinBestFirstPercent = 60;
 
         internal const string SettingsPath = PlaceholderWorldBuilder.DataFolder + "/SO_FestivalSettings_Main.asset";
-        internal const string TicketIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Ticket.png";
-        internal const string FestivalIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Festival.png";
 
         private const int PercentScale = 100;
         private const string ItemAssetPrefix = "/SO_Item_";
@@ -114,13 +112,6 @@ namespace CatGames.CatVillage.Editor
             ValidateBooth(specs);
         }
 
-        /// <summary>축제의 그림 가운데 타일도 아이템 아이콘도 아닌 것(표, 깃발)을 만든다.</summary>
-        internal static void BuildArt()
-        {
-            PlaceholderArt.CreateSprite(TicketIconPath, PaintTicketIcon());
-            PlaceholderArt.CreateSprite(FestivalIconPath, PaintFestivalIcon());
-        }
-
         /// <summary>축제의 설정(SO_FestivalSettings_Main)을 표의 값으로 다시 쓴다. 아이템 에셋과 부스의 타일, 표의 그림이 먼저 있어야 한다.</summary>
         internal static void BuildDataAssets()
         {
@@ -138,7 +129,7 @@ namespace CatGames.CatVillage.Editor
             SetInt(settings, "_closeMinute", CloseMinute);
             SetInt(settings, "_seed", Seed);
             SetInt(settings, "_maxTickets", MaxTickets);
-            SetObject(settings, "_ticketIcon", LoadRequiredAsset<Sprite>(TicketIconPath));
+            SetObject(settings, "_ticketIcon", PaintedIcons.Load(PaintedIcons.TicketName));
             SetObject(settings, "_closedTile", LoadRequiredAsset<TileBase>(PlaceholderArt.FestivalBoothClosedTilePath));
             SetObject(settings, "_openTile", LoadRequiredAsset<TileBase>(PlaceholderArt.FestivalBoothOpenTilePath));
 
@@ -176,70 +167,6 @@ namespace CatGames.CatVillage.Editor
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>표의 그림 (16 × 16): 양옆이 파인 주황 표. 창의 머리와 가게의 값 옆에 놓인다.</summary>
-        internal static Color32[] PaintTicketIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                "................",
-                "................",
-                ".oooooooooooooo.",
-                ".oaaaaaaaaaaaao.",
-                ".oawwwwwwwwwwao.",
-                "ooawaaaaaaaawaoo",
-                "o.awaawwwwaawa.o",
-                "o.awaawwwwaawa.o",
-                "ooawaaaaaaaawaoo",
-                ".oawwwwwwwwwwao.",
-                ".oaaaaaaaaaaaao.",
-                ".oooooooooooooo.",
-                "................",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_Ticket", rows, "oaw",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(246, 170, 90, 255),
-                    new Color32(255, 250, 240, 255),
-                });
-        }
-
-        /// <summary>축제 날 HUD 에 뜨는 깃발의 그림 (16 × 16): 장대에 걸린 세모 깃발 줄과 꽃 하나.</summary>
-        internal static Color32[] PaintFestivalIcon()
-        {
-            string[] rows =
-            {
-                ".o..............",
-                ".oo.............",
-                ".odoooooooooooo.",
-                ".odoawoawoawoao.",
-                ".odoaaoaaoaaoao.",
-                ".odo.aoo.aoo.ao.",
-                ".odo..o...o...o.",
-                ".odo............",
-                ".odo...oooo.....",
-                ".odo..oaaaao....",
-                ".odo.oawaawao...",
-                ".odo.oaawwaao...",
-                ".odo.oawaawao...",
-                ".odo..oaaaao....",
-                ".odo...oooo.....",
-                "oooo............",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_Festival", rows, "odaw",
-                new[]
-                {
-                    PlaceholderFarming.CreateOutlineColor(), new Color32(170, 120, 80, 255),
-                    new Color32(255, 150, 170, 255), new Color32(255, 250, 240, 255),
-                });
         }
 
         // ------------------------------------------------------------------ 검증
@@ -511,13 +438,11 @@ namespace CatGames.CatVillage.Editor
             }
         }
 
-        // V10. 표와 깃발의 그림이 서로 다르다. 부스의 닫힌 그림과 열린 그림이 서로 다르고, 마을의 벽과 다른 시설의 그림과 다르다.
+        // V10. 표와 깃발의 그림은 들여와 있어야 한다. 부스의 닫힌 그림과 열린 그림이 서로 다르고, 마을의 벽과 다른 시설의 그림과 다르다.
         private static void ValidateArt()
         {
-            if (PlaceholderFarming.AreSamePixels(PaintTicketIcon(), PaintFestivalIcon()))
-            {
-                throw Invalid("표의 그림과 깃발의 그림이 같다: SPR_Icon_Ticket, SPR_Icon_Festival");
-            }
+            PaintedIcons.Load(PaintedIcons.TicketName);
+            PaintedIcons.Load(PaintedIcons.FestivalName);
 
             Color32[] closed = PlaceholderArt.PaintFestivalBoothClosed();
             Color32[] open = PlaceholderArt.PaintFestivalBoothOpen();

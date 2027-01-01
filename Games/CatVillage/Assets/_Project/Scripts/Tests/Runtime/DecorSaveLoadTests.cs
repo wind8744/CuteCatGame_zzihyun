@@ -30,7 +30,19 @@ namespace CatGames.CatVillage.Tests
             + "{\"_itemId\":\"CatnipPillow\",\"_cellX\":2,\"_cellY\":1},{\"_itemId\":\"FishTank\",\"_cellX\":6,\"_cellY\":4},"
             + "{\"_itemId\":\"PumpkinLamp\",\"_cellX\":7,\"_cellY\":1},{\"_itemId\":\"PineTree\",\"_cellX\":7,\"_cellY\":5}]}";
 
-        // 화풍 그림과 임시 그림의 1칸의 픽셀.
+        // M10h 까지의 게임이 쓴 저장 그대로의 글자: 넓힌 집에 기념 가구 여덟과 축제 가구 여덟 (M10i 가 그림을 바꾸기 전). 위와 같은 까닭으로 도우미로 만들지 않는다.
+        private const string RewardLayoutBeforeNewArt =
+            "{\"_homeLevel\":1,\"_pieces\":["
+            + "{\"_itemId\":\"TrophyCrops\",\"_cellX\":7,\"_cellY\":5},{\"_itemId\":\"TrophyFish\",\"_cellX\":8,\"_cellY\":5},"
+            + "{\"_itemId\":\"TrophyForage\",\"_cellX\":9,\"_cellY\":5},{\"_itemId\":\"TrophyRanch\",\"_cellX\":10,\"_cellY\":5},"
+            + "{\"_itemId\":\"TrophyDishes\",\"_cellX\":7,\"_cellY\":4},{\"_itemId\":\"TrophyFurniture\",\"_cellX\":8,\"_cellY\":4},"
+            + "{\"_itemId\":\"TrophyPets\",\"_cellX\":9,\"_cellY\":4},{\"_itemId\":\"TrophyResidents\",\"_cellX\":10,\"_cellY\":4},"
+            + "{\"_itemId\":\"TulipVase\",\"_cellX\":7,\"_cellY\":3},{\"_itemId\":\"FlowerArch\",\"_cellX\":8,\"_cellY\":3},"
+            + "{\"_itemId\":\"ShellChime\",\"_cellX\":9,\"_cellY\":3},{\"_itemId\":\"FishFlag\",\"_cellX\":10,\"_cellY\":3},"
+            + "{\"_itemId\":\"AcornBasket\",\"_cellX\":7,\"_cellY\":2},{\"_itemId\":\"LeafLamp\",\"_cellX\":8,\"_cellY\":2},"
+            + "{\"_itemId\":\"IceLantern\",\"_cellX\":9,\"_cellY\":2},{\"_itemId\":\"SnowCat\",\"_cellX\":10,\"_cellY\":2}]}";
+
+        // 화풍 그림의 1칸의 픽셀.
         private const float PaintedPixelsPerUnit = 100f;
         private const string DecorTilemapName = "Decor";
 
@@ -130,6 +142,31 @@ namespace CatGames.CatVillage.Tests
             Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
             Assert.AreEqual(
                 LayoutBeforeNewArt, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.DecorSectionId));
+        }
+
+        [UnityTest]
+        public IEnumerator Load_RewardLayoutBeforeNewArt_KeepsEveryPieceAndDrawsNewPictures()
+        {
+            yield return LoadHome(true, _entry, null, PlayModeTestHelpers.DecorSectionId, RewardLayoutBeforeNewArt);
+
+            string[] ids =
+            {
+                "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch", "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+                "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
+            };
+            Assert.AreEqual(0, DecorWarningCount, "옛 저장을 읽는데 꾸미기의 경고가 났다");
+            Assert.AreEqual(ids.Length, Decor.PieceCount, "옛 저장의 조각의 수");
+            for (int i = 0; i < ids.Length; i++)
+            {
+                // 네 칸씩 네 줄, 위 줄부터.
+                var cell = new Vector2Int(7 + i % 4, 5 - i / 4);
+                AssertPiece(cell, ids[i]);
+                AssertPaintedAt(cell, ids[i]);
+            }
+
+            Assert.IsTrue(Saver.SaveNow(), "저장하지 못했다");
+            Assert.AreEqual(
+                RewardLayoutBeforeNewArt, PlayModeTestHelpers.ReadSection(SaveDirectory, PlayModeTestHelpers.DecorSectionId));
         }
 
         [UnityTest]

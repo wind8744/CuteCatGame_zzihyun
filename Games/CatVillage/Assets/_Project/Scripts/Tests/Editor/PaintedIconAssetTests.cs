@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.U2D;
@@ -12,23 +13,27 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 첫날 아이콘(M10b S5b)이 새 그림으로 바뀌었는지 본다: 아이템의 아이콘, 재화의 동전, 설정 톱니가 ATL_Icons 의 128² 그림을 가리키고,
-    /// 나머지 아이템은 임시 아이콘(Point, 16 px)을 그대로 쓴다. 축사의 산출물과 요리와 가공품은 임시 그림이 아예 없고,
-    /// M11b 가 더한 그림 (가공품, 공방의 건물과 설비와 칸의 점) 에는 16 × 16 이 없다 (S16). 섞여 쓰여도 두 들여오기 규칙이 서로를 바꾸지 않는다.
+    /// 아이콘이 새 그림으로 바뀌었는지 본다: 아이템 전부의 아이콘, 재화의 동전, 설정 톱니, 축제의 표와 깃발, 먹은 표시가 ATL_Icons 의 128² 그림을 가리키고 (M10b S5b – M10i),
+    /// 임시 아이콘 폴더를 가리키는 씬·프리팹·데이터가 없다. 가구와 축사의 산출물과 요리와 가공품은 임시 그림이 아예 없고,
+    /// M11b 가 더한 그림 (가공품, 공방의 건물과 설비와 칸의 점) 에는 16 × 16 이 없다 (S16).
     /// 여기가 깨지면 Build Painted Art 와 Rebuild Placeholder World 를 차례로 다시 돌린다.
     /// </summary>
     public sealed class PaintedIconAssetTests
     {
         private const string CatalogAssetPath = "Assets/_Project/Data/SO_ItemCatalog_Main.asset";
         private const string DecorSettingsPath = "Assets/_Project/Data/SO_DecorSettings_Main.asset";
+        private const string FestivalSettingsPath = "Assets/_Project/Data/SO_FestivalSettings_Main.asset";
+        private const string ProjectFolder = "Assets/_Project";
         private const string PlaceholderIconsFolder = "Assets/_Project/Art/Sprites/Items/";
         private const string TitleScenePath = "Assets/_Project/Scenes/Title.unity";
         private const string GameScenePath = "Assets/_Project/Scenes/Game.unity";
         private const string AtelierSettingsPath = "Assets/_Project/Data/SO_AtelierSettings_Main.asset";
+
+        // 임시 그림의 한 변.
         private const int PlaceholderPixelsPerUnit = 16;
 
-        // 산출물 둘, 가공품 셋, 요리 여덟, 기본 가구 여덟과 집들이 깔개 (M10h).
-        private const int PaintedOnlyItemCount = 22;
+        // 산출물 둘, 가공품 셋, 요리 여덟, 가구 스물다섯 (M10h, M10i).
+        private const int PaintedOnlyItemCount = 38;
 
         // 점의 모양을 재는 자리 (가운데에서 위아래로, px. 고리의 구멍 안이다) 와 체크가 바탕보다 밝은 정도, 체크의 픽셀의 하한.
         private const int DotProbe = 3;
@@ -43,12 +48,11 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int CheckContrast = 60;
         private const int MinCheckPixels = 20;
 
-        // 새 아이콘을 쓰는 아이템: 첫날의 여덟 (씨앗 넷, 무, 당근, 캣닢, 낚싯대) 과 산출물 둘, 가공품 셋, 요리 여덟 (M11b S16),
-        // 부엌의 재료 줄에 서는 다섯 (피라미, 송어, 버섯, 클로버, 양배추. M11c S20, §9 187),
-        // 마지막까지 16 px 이던 열하나 (씨앗 봉투 둘, 호박, 토마토, 빙어, 잉어, 메기, 민들레, 산딸기, 도토리, 솔방울. M11c 병합 뒤), 기본 가구 여덟과 집들이 깔개 (M10h),
-        // 도감 보상의 금의자 (M10h S8c. 아이콘만 새 그림이다). 동전, 톱니, 집 넓히기는 아이템이 아니다.
-        // M11 S7: 괭이와 물뿌리개는 아이템이 없어져 열에서 여덟이 됐다. 그 두 그림도 지웠다 (R2, §9 178).
-        private const int PaintedItemCount = 47;
+        // 아이템 예순둘이 모두 새 아이콘을 쓴다 (M10i 에서 기념 가구와 축제 가구까지 바뀌었다).
+        private const int ItemCount = 62;
+
+        // 그림을 가리킬 수 있는 파일.
+        private static readonly string[] s_referencingExtensions = { ".asset", ".prefab", ".unity", ".spriteatlasv2" };
 
         [Test]
         public void PaintedIcons_EveryName_IsIconInIconAtlas()
@@ -72,34 +76,73 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void Catalog_FirstDayItems_UsePaintedIcons()
+        public void Catalog_EveryItem_UsesPaintedIcon()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ItemCatalog>(CatalogAssetPath);
             Assert.IsTrue(catalog != null, "에셋이 없다: " + CatalogAssetPath);
             var atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(PaintedArtBuilder.AtlasPath(PaintedIcons.AtlasName));
 
-            int painted = 0;
+            Assert.AreEqual(ItemCount, catalog.ItemCount, "아이템의 수");
             for (int i = 0; i < catalog.ItemCount; i++)
             {
                 ItemDefinition item = catalog.GetItem(i);
-                string path = AssetDatabase.GetAssetPath(item.Icon);
-                if (PaintedIcons.IsPainted(item.Id))
+                Assert.AreEqual(PaintedIcons.SpritePath(item.Id), AssetDatabase.GetAssetPath(item.Icon), item.Id + " 의 아이콘");
+                AssertPainted(item.Icon, item.Id, atlas);
+            }
+        }
+
+        [Test]
+        public void PlaceholderIconFolder_IsReferencedByNoSceneOrPrefabOrAsset()
+        {
+            // 임시 아이콘 폴더의 그림을 가리키는 씬·프리팹·데이터가 하나도 없다 (M10i). 파일의 글자에서 guid 를 찾는다: 씬을 메모리에 올리지 않는다.
+            var placeholders = new Dictionary<string, string>();
+            foreach (string file in Directory.GetFiles(PlaceholderIconsFolder, "*.png"))
+            {
+                placeholders.Add(AssetDatabase.AssetPathToGUID(file), file);
+            }
+
+            string ticketGuid = AssetDatabase.AssetPathToGUID(PaintedIcons.SpritePath(PaintedIcons.TicketName));
+            var users = new List<string>();
+            int ticketUsers = 0;
+            foreach (string file in Directory.GetFiles(ProjectFolder, "*", SearchOption.AllDirectories))
+            {
+                if (Array.IndexOf(s_referencingExtensions, Path.GetExtension(file)) < 0)
                 {
-                    Assert.AreEqual(PaintedIcons.SpritePath(item.Id), path, item.Id + " 의 아이콘");
-                    AssertPainted(item.Icon, item.Id, atlas);
-                    painted++;
+                    continue;
                 }
-                else
+
+                foreach (Match match in Regex.Matches(File.ReadAllText(file), "guid: ([0-9a-f]{32})"))
                 {
-                    // 나머지는 임시 아이콘이다. 새 규칙(Bilinear, 100 px)이 섞여 들지 않아야 한다.
-                    StringAssert.StartsWith(PlaceholderIconsFolder, path, item.Id + " 의 아이콘");
-                    var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                    Assert.AreEqual(FilterMode.Point, importer.filterMode, path);
-                    Assert.AreEqual(PlaceholderPixelsPerUnit, importer.spritePixelsPerUnit, path);
+                    string guid = match.Groups[1].Value;
+                    ticketUsers += guid == ticketGuid ? 1 : 0;
+                    if (placeholders.TryGetValue(guid, out string picture))
+                    {
+                        users.Add(file + " → " + picture);
+                    }
                 }
             }
 
-            Assert.AreEqual(PaintedItemCount, painted, "새 아이콘을 쓰는 아이템의 수");
+            // 찾는 방법이 맞는지도 본다: 화풍 표는 씬과 축제의 설정이 가리킨다. 폴더가 비었으면 (§3.5) 이 시험을 지운다.
+            Assert.Greater(placeholders.Count, 0, "임시 아이콘 폴더가 비었다");
+            Assert.Greater(ticketUsers, 0, "화풍 표를 가리키는 곳을 찾지 못했다");
+            CollectionAssert.IsEmpty(users, "임시 아이콘을 가리키는 곳");
+        }
+
+        [Test]
+        public void TicketFlagAndFedMark_UsePaintedIcons_AndPlaceholdersAreGone()
+        {
+            string[] dependencies = AssetDatabase.GetDependencies(GameScenePath, false);
+            foreach (string name in new[] { PaintedIcons.TicketName, PaintedIcons.FestivalName, PaintedIcons.FedName })
+            {
+                CollectionAssert.Contains(dependencies, PaintedIcons.SpritePath(name), "Game 씬이 새 그림을 쓰지 않는다");
+                string placeholder = PlaceholderIconsFolder + "SPR_Icon_" + name + ".png";
+                Assert.IsFalse(File.Exists(placeholder), "안 쓰는 임시 그림이 남았다: " + placeholder);
+                Assert.IsFalse(File.Exists(placeholder + ".meta"), "안 쓰는 임시 그림의 .meta 가 남았다: " + placeholder);
+            }
+
+            var festival = AssetDatabase.LoadAssetAtPath<FestivalSettings>(FestivalSettingsPath);
+            Assert.IsTrue(festival != null, "에셋이 없다: " + FestivalSettingsPath);
+            Assert.AreEqual(PaintedIcons.SpritePath(PaintedIcons.TicketName), AssetDatabase.GetAssetPath(festival.TicketIcon), "축제 설정의 표");
         }
 
         [Test]

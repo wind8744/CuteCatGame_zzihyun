@@ -184,6 +184,37 @@ namespace CatGames.CatVillage.Tests
             TestContext.WriteLine(report.ToString());
         }
 
+        /// <summary>넓힌 집에 가구 스물다섯을 전부 놓은 방과, 거기서 기념 가구와 축제 가구가 든 핫바를 펼친 화면의 드로우콜과 텍스처를 남긴다 (M10i 그림 교체의 전후).</summary>
+        [UnityTest]
+        public IEnumerator FullyFurnishedHome_WritesDrawCallsAndTexturesWhenRequested()
+        {
+            string directory = Environment.GetEnvironmentVariable(PlayModeTestHelpers.CaptureDirectoryVariable);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.Ignore(PlayModeTestHelpers.CaptureDirectoryVariable + " 환경 변수가 없어 기준선 측정을 건너뛴다");
+            }
+
+            Directory.CreateDirectory(directory);
+            string[] pieces = RewardFurnitureCaptureTests.EveryPieceJson();
+            string[] carried = RewardFurnitureCaptureTests.RewardIds();
+            Array.Resize(ref carried, PlayModeTestHelpers.BagSlotCount);
+            var report = new StringBuilder();
+#if UNITY_EDITOR
+            yield return LoadHome(
+                true, new Vector2Int(6, 3), PlayModeTestHelpers.InventoryJson(0, RewardFurnitureCaptureTests.Slots(carried)),
+                PlayModeTestHelpers.DecorSectionId, PlayModeTestHelpers.DecorJson(1, pieces));
+            Assert.AreEqual(pieces.Length, Decor.PieceCount, "잴 방에 가구가 다 놓이지 않았다");
+            yield return Measure(report, "large home, every piece", false);
+            yield return Measure(report, "large home, every piece + HUD", true);
+            ExpandHotbar();
+            yield return Measure(report, "large home, every piece + HUD, bag open", true);
+            AppendTextures(report);
+            Hotbar.Collapse();
+#endif
+            File.WriteAllText(Path.Combine(directory, "render_rewards.txt"), report.ToString());
+            TestContext.WriteLine(report.ToString());
+        }
+
 #if UNITY_EDITOR
         // Capture 와 같은 길로 몇 번 그린 뒤 마지막 한 번의 통계를 적는다. 배치 모드에는 게임 뷰가 없어 카메라를 직접 그린다.
         private static IEnumerator Measure(StringBuilder report, string label, bool includeUi)

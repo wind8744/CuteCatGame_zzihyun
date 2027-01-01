@@ -801,7 +801,7 @@ namespace CatGames.CatVillage.Editor.Tests
             DecorSettings settings = LoadSettings();
             foreach (string id in ids)
             {
-                // 타일의 그림의 자리는 에셋이 안다: 기본 가구와 집들이 깔개는 화풍 그림이다 (M10h).
+                // 타일의 그림의 자리는 에셋이 안다 (화풍 타일은 시트의 조각이다).
                 var tile = settings.GetTile(settings.IndexOf(id)) as Tile;
                 Assert.IsTrue(tile != null && tile.sprite != null, id + " 의 타일에 그림이 없다");
                 tileFiles.Add(FurnitureArtAssetTests.TilePicturePath(tile.sprite).Substring(AssetsPrefix.Length));

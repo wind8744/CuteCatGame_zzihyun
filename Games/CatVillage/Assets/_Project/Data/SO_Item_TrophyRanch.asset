@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TrophyRanch
   _kind: 6
-  _icon: {fileID: 21300000, guid: 4033306e4d4704c4e8926f068991b715, type: 3}
+  _icon: {fileID: 21300000, guid: 70c908d9b59584ebb9684cce477c471f, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

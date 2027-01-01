@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: FlowerArch
   _kind: 6
-  _icon: {fileID: 21300000, guid: 2fc0b2963e77540f899dae9c5ca63e1b, type: 3}
+  _icon: {fileID: 21300000, guid: b7b33f85ee329447fb86a2abf762d3bc, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

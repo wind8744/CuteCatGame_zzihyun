@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: FishFlag
   _kind: 6
-  _icon: {fileID: 21300000, guid: 84a6af45b60fb425aaa7b84a9ff4259d, type: 3}
+  _icon: {fileID: 21300000, guid: 1ba1b48399fde4a4d93b83e262fa363d, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

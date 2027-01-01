@@ -108,7 +108,7 @@ namespace CatGames.CatVillage.Editor.Tests
         public void PaintedRegions_VisibleLayers_DrawOnlyPaintedArt([ValueSource(nameof(s_paintedPrefabs))] string prefabName)
         {
             // M10g §2 의 1: 16 px 임시 타일은 칸의 뜻으로만 남고 보이는 층에는 없다. 계절과 밭의 상태로 바뀔 그림은 그림 표가 갖는다.
-            // 집 안도 같다 (S4). 가구의 층만 예외다: 보이는 채로 비어 있고, 플레이 중에 임시 그림의 가구가 칠해진다.
+            // 집 안도 같다 (S4). 가구의 층만 예외다: 보이는 채로 비어 있고, 플레이 중에 가구가 칠해진다.
             Region region = LoadPrefab(prefabName);
             int drawn = 0;
             foreach (TilemapRenderer renderer in region.GetComponentsInChildren<TilemapRenderer>(true))

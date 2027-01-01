@@ -32,10 +32,10 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string AssetExtension = ".asset";
         private const string RegionPrefabPrefix = "Assets/_Project/Prefabs/Environment/P_Region_";
         private const string PrefabExtension = ".prefab";
-        private const string ItemIconsFolder = "Assets/_Project/Art/Sprites/Items";
+        private const string IconsFolder = "Assets/_Project/Art/Painted/Icons";
 
         // Application.dataPath 아래의 그림 파일.
-        private const string ItemIconFilesFolder = "_Project/Art/Sprites/Items";
+        private const string IconFilesFolder = "_Project/Art/Painted/Icons";
         private const string TileSpriteFilesFolder = "_Project/Art/Sprites/Tiles";
         private const string PngExtension = ".png";
         private const string IconNamePrefix = "SPR_Icon_";
@@ -91,7 +91,7 @@ namespace CatGames.CatVillage.Editor.Tests
         private const int FirstFestivalFurnitureIndex = 16;
         private const int ShopCount = 4;
         private const int BaseFurnitureCellCount = 8;
-        private const int IconSize = 16;
+        private const int IconSize = 128;
 
         // 마을의 걷는 칸의 수. 빈 풀밭을 소품으로 채운 뒤(M10b S4h)에 잰 값이다. 부스는 원래 벽이던 칸이라 이 수가 부스와 상관없다.
         private const int VillageWalkableCount = 631;
@@ -617,7 +617,7 @@ namespace CatGames.CatVillage.Editor.Tests
             for (int i = 0; i < decor.FurnitureCount; i++)
             {
                 string id = decor.GetFurniture(i).Id;
-                // 그림의 자리는 에셋이 안다: 기본 가구는 화풍 그림, 기념 가구와 축제 가구는 임시 그림이다 (M10h).
+                // 그림의 자리는 에셋이 안다 (화풍 타일은 시트의 조각이다).
                 var tileAsset = decor.GetTile(i) as Tile;
                 Assert.IsTrue(tileAsset != null, id + " 에 타일이 없다");
                 string tile = Convert.ToBase64String(File.ReadAllBytes(FurnitureArtAssetTests.TilePicturePath(tileAsset.sprite)));
@@ -659,11 +659,11 @@ namespace CatGames.CatVillage.Editor.Tests
             var contents = new List<string>();
             foreach (string name in names)
             {
-                var sprite = LoadAsset<Sprite>(ItemIconsFolder + "/" + name + PngExtension);
+                var sprite = LoadAsset<Sprite>(IconsFolder + "/" + name + PngExtension);
                 Assert.AreEqual(name, sprite.name, "그림의 이름");
                 Assert.AreEqual(IconSize, Mathf.RoundToInt(sprite.rect.width), name + " 의 너비");
                 Assert.AreEqual(IconSize, Mathf.RoundToInt(sprite.rect.height), name + " 의 높이");
-                contents.Add(ReadFile(ItemIconFilesFolder + "/" + name + PngExtension));
+                contents.Add(ReadFile(IconFilesFolder + "/" + name + PngExtension));
             }
 
             Assert.AreNotEqual(contents[0], contents[1], "표의 그림과 깃발의 그림이 같다");

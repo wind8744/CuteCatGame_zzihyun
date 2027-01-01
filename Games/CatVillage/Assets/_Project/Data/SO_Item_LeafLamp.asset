@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: LeafLamp
   _kind: 6
-  _icon: {fileID: 21300000, guid: 22e2f5829f9bd4fbea49f86c70a29689, type: 3}
+  _icon: {fileID: 21300000, guid: 37ab19a357aa64210995efb612257d8d, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

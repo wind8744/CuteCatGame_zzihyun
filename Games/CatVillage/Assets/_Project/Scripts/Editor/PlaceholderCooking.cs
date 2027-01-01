@@ -9,14 +9,13 @@ using Object = UnityEngine.Object;
 namespace CatGames.CatVillage.Editor
 {
     /// <summary>
-    /// 요리의 표와 그 검증, 임시 그림. 요리(아이템 여덟)의 표, 레시피의 표와 그 에셋(SO_Recipe_*),
-    /// 요리의 수치(SO_CookingSettings_Main), 먹은 표시의 그림이다. 아이템 에셋은 PlaceholderFarming 이 만들고 아이콘은 화풍 그림이다 (PaintedIcons).
+    /// 요리의 표와 그 검증. 요리(아이템 여덟)의 표, 레시피의 표와 그 에셋(SO_Recipe_*),
+    /// 요리의 수치(SO_CookingSettings_Main)다. 아이템 에셋은 PlaceholderFarming 이 만들고 아이콘과 먹은 표시는 화풍 그림이다 (PaintedIcons).
     /// 표가 SO 에셋 값의 원본이다 (빌더는 실행할 때마다 모든 필드를 다시 쓴다).
     /// </summary>
     internal static class PlaceholderCooking
     {
         internal const string SettingsAssetPath = PlaceholderWorldBuilder.DataFolder + "/SO_CookingSettings_Main.asset";
-        internal const string FedIconPath = PlaceholderFarming.ItemIconsFolder + "/SPR_Icon_Fed.png";
 
         /// <summary>요리 창의 줄 수. 레시피는 이보다 많을 수 없다.</summary>
         internal const int KitchenRowCount = 8;
@@ -146,12 +145,6 @@ namespace CatGames.CatVillage.Editor
             ValidateSeasons(recipes);
             ValidateResidents(dishes, items);
             ValidateArt();
-        }
-
-        /// <summary>요리의 그림 가운데 아이템 아이콘이 아닌 것을 만든다. 아이콘 여덟은 화풍 그림이다 (PaintedIcons).</summary>
-        internal static void BuildArt()
-        {
-            PlaceholderArt.CreateSprite(FedIconPath, PaintFedIcon());
         }
 
         /// <summary>레시피(SO_Recipe_*)와 요리의 수치(SO_CookingSettings_Main)의 에셋을 표의 값으로 다시 쓴다. 아이템 에셋이 먼저 있어야 한다.</summary>
@@ -415,7 +408,7 @@ namespace CatGames.CatVillage.Editor
 
         // 그림을 메모리에만 그려 본다. 요리의 아이콘은 화풍 그림이라 여기서 보지 않는다 (PaintedIconAssetTests).
         // 화덕은 그것이 놓이는 벽, 같은 방의 침대와 바닥, 그리고 같은 모양의 다른 대상(게시판, 좌판, 출하 상자)과 달라야 한다.
-        // 먹은 표시는 목장의 하트와 달라야 한다.
+        // 먹은 표시의 그림은 들여와 있어야 한다.
         private static void ValidateArt()
         {
             Color32[] stove = PlaceholderArt.PaintStove();
@@ -426,10 +419,7 @@ namespace CatGames.CatVillage.Editor
             RequireStoveDiffers(stove, PlaceholderArt.PaintShopStall(), "ShopStall");
             RequireStoveDiffers(stove, PlaceholderArt.PaintShippingBin(), "ShippingBin");
 
-            if (PlaceholderFarming.AreSamePixels(PaintFedIcon(), PlaceholderRanch.PaintHeart()))
-            {
-                throw Invalid("먹은 표시의 그림이 목장의 하트와 같다");
-            }
+            PaintedIcons.Load(PaintedIcons.FedName);
         }
 
         private static void RequireStoveDiffers(Color32[] stove, Color32[] other, string otherName)
@@ -524,39 +514,6 @@ namespace CatGames.CatVillage.Editor
         private static InvalidOperationException Invalid(string problem)
         {
             return new InvalidOperationException("[PlaceholderCooking] " + problem);
-        }
-
-        // ------------------------------------------------------------------ 그림
-
-        /// <summary>먹은 날에 시계 줄에 뜨는 표시: 얕은 그릇과 그 위의 번개.</summary>
-        internal static Color32[] PaintFedIcon()
-        {
-            string[] rows =
-            {
-                "................",
-                ".........zz.....",
-                "........zz......",
-                ".......zz.......",
-                "......zzzzz.....",
-                ".........zz.....",
-                "........zz......",
-                ".......zz.......",
-                "......zz........",
-                "................",
-                "..bbbbbbbbbbbb..",
-                "..bbbbbbbbbbbb..",
-                "...bbbbbbbbbb...",
-                "....bbbbbbbb....",
-                "................",
-                "................",
-            };
-
-            return PlaceholderFarming.PaintRows(
-                "Icon_Fed", rows, "bz",
-                new[]
-                {
-                    new Color32(245, 245, 240, 255), new Color32(250, 215, 70, 255),
-                });
         }
 
         /// <summary>요리의 표의 한 줄.</summary>

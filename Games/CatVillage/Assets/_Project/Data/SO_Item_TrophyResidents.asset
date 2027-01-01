@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TrophyResidents
   _kind: 6
-  _icon: {fileID: 21300000, guid: 4a010e4d50562470f8acf8bd3b48b029, type: 3}
+  _icon: {fileID: 21300000, guid: 09f4471b137294c33b2d2a5094bd690b, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

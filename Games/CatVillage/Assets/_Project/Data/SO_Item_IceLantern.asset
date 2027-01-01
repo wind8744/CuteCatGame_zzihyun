@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: IceLantern
   _kind: 6
-  _icon: {fileID: 21300000, guid: a700b95ddd43c440d9899e37b597a7c3, type: 3}
+  _icon: {fileID: 21300000, guid: 6687f1d8e58604c2ea620df3587502d5, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

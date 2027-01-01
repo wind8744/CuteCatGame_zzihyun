@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: TrophyFish
   _kind: 6
-  _icon: {fileID: 21300000, guid: 271efced84fd849ba820d8d699767548, type: 3}
+  _icon: {fileID: 21300000, guid: 507807de1f2a844fb90a28770981fb07, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

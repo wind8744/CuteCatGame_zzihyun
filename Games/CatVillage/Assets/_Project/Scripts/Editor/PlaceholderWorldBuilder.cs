@@ -154,9 +154,7 @@ namespace CatGames.CatVillage.Editor
             PlaceholderSeasons.BuildArt();
             PlaceholderWilds.BuildArt();
             PlaceholderRanch.BuildArt();
-            PlaceholderCooking.BuildArt();
             PlaceholderPets.BuildArt();
-            PlaceholderFestival.BuildArt();
             PlaceholderStickPaw.BuildArt();
             PlaceholderTargetMark.BuildArt();
             PlaceholderPlayerCues.BuildArt();
@@ -265,6 +263,12 @@ namespace CatGames.CatVillage.Editor
             PlaceholderScenes.BuildBootScene();
             PlaceholderScenes.BuildTitleScene();
             PlaceholderScenes.BuildGameScene();
+
+            // 씬이 화풍 그림을 가리키게 된 뒤에 표·깃발·먹은 표시의 임시 그림을 지운다 (M10i).
+            foreach (string retired in PaintedIcons.CreateRetiredFiles())
+            {
+                PlaceholderFarming.DeleteRetiredAsset(retired);
+            }
 
             ProjectSetup.SyncGitKeepFiles();
             AssetDatabase.SaveAssets();

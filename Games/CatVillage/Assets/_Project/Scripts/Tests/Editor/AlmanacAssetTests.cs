@@ -834,7 +834,7 @@ namespace CatGames.CatVillage.Editor.Tests
             }
         }
 
-        // 가구의 그림의 자리는 에셋이 안다: 기본 가구는 화풍 그림, 기념 가구와 축제 가구는 임시 그림이다 (M10h).
+        // 가구의 그림의 자리는 에셋이 안다 (화풍 타일은 시트의 조각이다).
         private static byte[] ReadFurnitureIconFile(string itemId)
         {
             Assert.IsTrue(LoadCatalog().TryGetItem(itemId, out ItemDefinition item), "카탈로그에 없다: " + itemId);

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatVillage::CatGames.CatVillage.Data.ItemDefinition
   _id: AcornBasket
   _kind: 6
-  _icon: {fileID: 21300000, guid: 80146c62e5eb54adbb01ead00fec6dab, type: 3}
+  _icon: {fileID: 21300000, guid: 1fabe41d48e514af2b74c00111d79660, type: 3}
   _maxStack: 99
   _startingCount: 0
   _crop: {fileID: 0}

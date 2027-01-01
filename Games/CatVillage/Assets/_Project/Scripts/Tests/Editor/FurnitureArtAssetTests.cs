@@ -10,8 +10,8 @@ using NUnit.Framework;
 namespace CatGames.CatVillage.Editor.Tests
 {
     /// <summary>
-    /// 기본 가구 여덟과 집들이 깔개의 그림 (M10h) 을 지킨다: 화풍 그림을 쓰고, 물러난 임시 그림은 남지 않고,
-    /// 기념 가구와 축제 가구의 임시 그림은 그대로다 (도감 보상의 금의자만 아이콘이 화풍 그림이다, S8c). 집들이 깔개는 아직 어느 길로도 얻지 못한다.
+    /// 놓는 가구 스물다섯의 그림 (M10h 의 아홉, M10i 의 기념 가구 여덟과 축제 가구 여덟) 을 지킨다: 타일도 아이콘도 화풍 그림이고,
+    /// 물러난 임시 그림은 남지 않는다. 집들이 깔개는 아직 어느 길로도 얻지 못한다.
     /// </summary>
     public sealed class FurnitureArtAssetTests
     {
@@ -30,26 +30,26 @@ namespace CatGames.CatVillage.Editor.Tests
         private const string MetaExtension = ".meta";
 
         private const int PaintedPixelsPerUnit = 100;
-        private const int PlaceholderPixelsPerUnit = 16;
         private const int IconSize = 128;
-        private const int PlaceholderCount = 16;
 
-        private static readonly string[] s_paintedIds =
+        // 가구 표의 전부. 순서도 표와 같다: 번호가 꾸미기의 수치의 자리다.
+        private static readonly string[] s_furnitureIds =
         {
-            "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree", "WelcomeRug",
+            "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree",
+            "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch", "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+            "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
+            "WelcomeRug",
         };
 
-        // 놓인 타일은 임시 그림 그대로이고 아이콘만 화풍 그림으로 바꾼 가구 (M10h S8c): 도감 보상의 금의자.
-        private static readonly string[] s_paintedIconOnlyIds = { "TrophyFurniture" };
-
         [Test]
-        public void PaintedFurniture_UseOneCellPaintedTileAndIcon()
+        public void EveryFurniture_UsesOneCellPaintedTileAndIcon()
         {
             DecorSettings settings = Load<DecorSettings>(SettingsAssetPath);
-            foreach (string id in s_paintedIds)
+            Assert.AreEqual(s_furnitureIds.Length, settings.FurnitureCount, "가구의 수");
+            for (int index = 0; index < s_furnitureIds.Length; index++)
             {
-                int index = settings.IndexOf(id);
-                Assert.GreaterOrEqual(index, 0, "꾸미기의 수치에 없다: " + id);
+                string id = s_furnitureIds[index];
+                Assert.AreEqual(id, settings.GetFurniture(index).Id, index + "번째 가구");
 
                 Sprite tile = RequireTile(settings, index).sprite;
                 Assert.AreEqual(PaintedTilesFolder + "TILE_Furniture" + id + ".asset", AssetDatabase.GetAssetPath(settings.GetTile(index)), id);
@@ -71,45 +71,10 @@ namespace CatGames.CatVillage.Editor.Tests
         }
 
         [Test]
-        public void TrophyAndFestivalFurniture_KeepPlaceholderPictures()
-        {
-            // 열여섯의 놓인 그림은 이번에 바꾸지 않는다 (M10h §9). 임시 그림을 지우는 빌더가 이것까지 지우면 놓인 가구가 보이지 않는다.
-            DecorSettings settings = Load<DecorSettings>(SettingsAssetPath);
-            int seen = 0;
-            int paintedIcons = 0;
-            for (int i = 0; i < settings.FurnitureCount; i++)
-            {
-                string id = settings.GetFurniture(i).Id;
-                if (Array.IndexOf(s_paintedIds, id) >= 0)
-                {
-                    continue;
-                }
-
-                seen++;
-                Sprite tile = RequireTile(settings, i).sprite;
-                Assert.IsTrue(tile != null, id + " 의 타일에 그림이 없다");
-                Assert.AreEqual(PlaceholderTileSpritesFolder + "SPR_Tile_Furniture" + id + ".png", AssetDatabase.GetAssetPath(tile), id);
-                Assert.AreEqual(PlaceholderPixelsPerUnit, tile.pixelsPerUnit, id + " 의 타일의 1칸");
-
-                // 아이콘은 금의자만 화풍 그림이다. 그 임시 아이콘도 남아 있다 (임시 그림끼리 겹치지 않는지 보는 검증이 전부를 견준다).
-                Sprite icon = settings.GetFurniture(i).Icon;
-                bool hasPaintedIcon = Array.IndexOf(s_paintedIconOnlyIds, id) >= 0;
-                paintedIcons += hasPaintedIcon ? 1 : 0;
-                string iconFolder = hasPaintedIcon ? PaintedIconsFolder : PlaceholderIconsFolder;
-                Assert.AreEqual(iconFolder + "SPR_Icon_" + id + ".png", AssetDatabase.GetAssetPath(icon), id + " 의 아이콘");
-                Assert.AreEqual(hasPaintedIcon ? IconSize : PlaceholderPixelsPerUnit, Mathf.RoundToInt(icon.rect.width), id + " 의 아이콘의 너비");
-                Assert.IsTrue(File.Exists(PlaceholderIconsFolder + "SPR_Icon_" + id + ".png"), id + " 의 임시 아이콘이 없다");
-            }
-
-            Assert.AreEqual(PlaceholderCount, seen, "임시 그림을 쓰는 가구의 수");
-            Assert.AreEqual(s_paintedIconOnlyIds.Length, paintedIcons, "아이콘만 화풍 그림인 가구의 수");
-        }
-
-        [Test]
         public void RetiredPlaceholderPictures_AreGoneWithTheirMeta()
         {
             var retired = new List<string> { PlaceholderIconsFolder + ExpansionIconFile };
-            foreach (string id in s_paintedIds)
+            foreach (string id in s_furnitureIds)
             {
                 retired.Add(PlaceholderTilesFolder + "TILE_Furniture" + id + ".asset");
                 retired.Add(PlaceholderTileSpritesFolder + "SPR_Tile_Furniture" + id + ".png");

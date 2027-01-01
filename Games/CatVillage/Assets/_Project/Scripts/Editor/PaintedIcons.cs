@@ -7,7 +7,7 @@ namespace CatGames.CatVillage.Editor
     /// <summary>
     /// 새 아이콘(Art/Painted/Icons, M10b S5b)을 임시 아이콘 위에 덮는 곳. 새 그림이 있는 이름은 새 그림을, 없는 이름은 임시 그림을 쓴다.
     /// 새 그림은 임시 그림과 이름(SPR_Icon_&lt;이름&gt;)이 같고 폴더만 다르다. 그림은 먼저 Build Painted Art 로 들여와 있어야 한다.
-    /// 나머지 아이템 (축제 가구와 트로피) 은 임시 아이콘(Point, 16 px)을 쓴다. 두 규칙은 파일마다 따로 들여와 섞여도 서로를 바꾸지 않는다.
+    /// 아이템은 모두 새 그림을 쓴다 (M10i).
     /// </summary>
     internal static class PaintedIcons
     {
@@ -23,18 +23,27 @@ namespace CatGames.CatVillage.Editor
         /// <summary>설정 톱니. 아이템이 아니다.</summary>
         internal const string GearName = "Gear";
 
+        /// <summary>축제의 표. 아이템이 아니다.</summary>
+        internal const string TicketName = "Ticket";
+
+        /// <summary>HUD 의 "오늘 축제" 깃발. 아이템이 아니다.</summary>
+        internal const string FestivalName = "Festival";
+
+        /// <summary>HUD 의 먹은 표시. 아이템이 아니다.</summary>
+        internal const string FedName = "Fed";
+
         private const string SpritePrefix = "/SPR_Icon_";
         private const string PngExtension = ".png";
 
         /// <summary>
-        /// 새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니, 날씨). 앞의 열은 첫날에 보이는 것들이고 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c),
+        /// 새 그림이 있는 아이콘의 이름 (아이템 id, 동전, 톱니, 날씨, 표, 깃발, 먹은 표시). 앞의 열은 첫날에 보이는 것들이고 (봄 가게의 캣닢·호박 씨앗과 캣닢은 S5c),
         /// 그 뒤의 열셋은 축사의 산출물, 공방의 가공품, 요리다 (M11b S16. 이것들은 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
         /// 그 뒤의 다섯은 부엌의 재료 줄에 서는 물고기 둘과 채집물 둘과 양배추다 (M11c S20, §9 187. 임시 그림은 남아 있고 여기서 새 그림으로 바뀐다).
         /// 그 뒤의 열하나는 마지막까지 16 px 이던 씨앗 봉투 둘, 작물 둘, 물고기 셋, 채집물 넷이다 (M11c 병합 뒤. 임시 그림은 위와 같이 남아 있다).
         /// 그 뒤의 셋은 HUD 의 날씨 그림이다 (M10g S2, PlaceholderSeasons.LoadWeatherIcon. 임시 그림은 남아 있다).
-        /// 그 뒤의 열은 기본 가구 여덟과 집들이 깔개와 집 넓히기다 (M10h. 임시 그림이 없다. PlaceholderDecor.IsPainted).
-        /// 끝의 하나는 도감 보상의 금의자다 (M10h S8c. 아이콘만 새 그림이고 놓인 타일은 임시 그림 그대로라, 임시 아이콘도 남아 있다).
-        /// 쉰세 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
+        /// 그 뒤의 열은 기본 가구 여덟과 집들이 깔개와 집 넓히기다 (M10h. 임시 그림이 없다. PlaceholderFarming.IsPaintedOnly).
+        /// 그 뒤의 열여섯은 기념 가구 여덟과 축제 가구 여덟이고 (M10i. 임시 그림이 없다), 끝의 셋은 축제의 표, HUD 의 깃발과 먹은 표시다 (M10i. 임시 그림이 없다. CreateRetiredFiles).
+        /// 일흔한 장 모두 Art/Pipeline 의 make_icons.py 가 코드로 그린다 (앞의 열도 M11c S20 에 생성 그림에서 코드 그림으로 바꿨다).
         /// Hoe 와 WateringCan 은 M11 에서 아이템이 없어졌고 그림도 지웠다 (§9 178, PaintedArtBuilder.CreateRetiredFiles).
         /// </summary>
         internal static string[] Names()
@@ -49,7 +58,18 @@ namespace CatGames.CatVillage.Editor
                 "WeatherClear", "WeatherRain", "WeatherSnow",
                 "Chair", "Table", "Rug", "PlantPot", "CatnipPillow", "FishTank", "PumpkinLamp", "PineTree", "WelcomeRug",
                 PlaceholderDecor.ExpansionIconName,
-                "TrophyFurniture",
+                "TrophyCrops", "TrophyFish", "TrophyForage", "TrophyRanch", "TrophyDishes", "TrophyFurniture", "TrophyPets", "TrophyResidents",
+                "TulipVase", "FlowerArch", "ShellChime", "FishFlag", "AcornBasket", "LeafLamp", "IceLantern", "SnowCat",
+                TicketName, FestivalName, FedName,
+            };
+        }
+
+        /// <summary>화풍 그림으로 바뀐 표, 깃발, 먹은 표시의 임시 그림 (M10i). 남아 있으면 빌더가 지운다. 아이템의 임시 아이콘은 PlaceholderFarming 이 지운다.</summary>
+        internal static string[] CreateRetiredFiles()
+        {
+            return new[]
+            {
+                PlaceholderFarming.RetiredIconPath(TicketName), PlaceholderFarming.RetiredIconPath(FestivalName), PlaceholderFarming.RetiredIconPath(FedName),
             };
         }
 
