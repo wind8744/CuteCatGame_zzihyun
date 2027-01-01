@@ -317,7 +317,7 @@ def tile_of(steps, view=None, flat=False, shadows=None, density=1):
 
 
 def _bake(job):
-    """한 장을 굽는다. job = (종류, 이름, 겉선, 밀도). 종류: furniture (make_furniture 의 id 나 초안의 이름), station, bed, cover,
+    """한 장을 굽는다. job = (종류, 이름, 겉선, 밀도). 종류: furniture (make_furniture 의 id), station, bed, cover,
     또는 "모듈:함수" (시안의 판이 제 그림을 굽게 한다: 함수(이름, 밀도) 가 baked_as 안에서 불려 RGBA 를 돌려준다)."""
     kind, name, outline, density = job
     with baked_as(outline, density):

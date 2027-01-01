@@ -6,10 +6,10 @@ FOODS 는 달걀·우유, 공방의 가공품 셋, 요리 여덟이고, BASICS �
 피라미·송어·버섯·클로버·양배추다 (M11c S19b. 앞의 열은 생성한 그림이었고 뒤의 다섯은 16 px 임시 그림이었다. 한 판에 화풍이 섞여 다시 그렸다,
 CatVillage decisions §9 187). 생성 원본 (Art/Icons/icon_*.png, spec 의 village.items.icon_*) 은 이제 읽지 않는다.
 GATHERED 는 마지막까지 16 px 임시 그림이던 열하나다: 양배추·토마토 씨앗 봉투, 호박, 토마토, 빙어·잉어·메기, 민들레·산딸기·도토리·솔방울
-(같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다 (가구 여덟과 트로피 여덟은 아직 16 px. 기본 가구 여덟은 M10h 에서 그렸다).
-WEATHER 는 HUD 의 날씨 그림 셋이다 (M10g: 맑음, 비, 눈. 같은 상자와 겉선).
-가구 아홉 (M10h) 은 여기서 그리지 않는다: make_furniture 의 걸음을 같은 상자에 키워 다시 굽는다 (furniture_icon). EXTRAS 는 노점의 집 넓히기 한 장이다.
-도감 가구 탭의 보상 (TrophyFurniture) 도 같은 길이다: 의자의 걸음에 금색 칠과 받침대 (make_furniture.TROPHY_ICONS).
+(같은 대상의 말풍선 먹이 BITES 와 실루엣·색을 맞춘다). 이로써 기르고 낚고 줍고 요리하는 아이템은 모두 코드 그림이다.
+WEATHER 는 HUD 의 날씨 그림 셋이다 (M10g: 맑음, 비, 눈. 같은 상자와 겉선). MARKS 는 축제의 표와 깃발, 먹은 표시 셋이다 (M10i).
+가구 스물다섯 (기본 여덟과 집들이 깔개 M10h, 트로피 여덟과 축제 가구 여덟 M10i) 은 여기서 그리지 않는다: make_furniture 의 걸음을 같은 상자에 키워
+다시 굽는다 (furniture_icon). EXTRAS 는 노점의 집 넓히기 한 장이다. 이로써 아이템의 아이콘은 모두 코드 그림이다.
 땅에 놓이는 달걀·우유와 채집물 여섯은 같은 그림을 작은 캔버스에 가는 겉선으로 다시 그린다 (GROUND → Painted/Village/SPR_Produce_<이름>.png).
 아이콘을 월드에서 0.2 배로 줄이면 3.6 px 겉선이 0.7 px 가 되어 끊긴다. 땅의 그림은 게임이 1 배로 놓는다.
 펫의 말풍선에 담기는 먹이 열두 종은 아이콘을 줄이지 않고 따로 그린다 (BITES → Painted/Village/SPR_Food_<이름>.png, M11c S22b):
@@ -1239,6 +1239,90 @@ def weather_snow():
 WEATHER = {"WeatherClear": weather_clear, "WeatherRain": weather_rain, "WeatherSnow": weather_snow}
 
 
+# ---------- 축제의 표와 깃발, 먹은 표시 (M10i) ----------
+# 화면의 작은 자리 (가장 작게 39 px) 에 서는 셋이다: 속 그림은 하나씩만 둔다. 색은 축제 가구와 같은 것을 쓴다 (분홍은 쓰지 않는다).
+
+TICKET = (255, 236, 160)
+TICKET_LINE = (240, 204, 110)
+STAMP = (246, 136, 118)
+FLAG_SKY = (142, 196, 232)
+LANTERN = (250, 168, 84)
+LANTERN_LINE = (226, 132, 52)
+LANTERN_CAP = (134, 90, 64)
+STRING = (120, 84, 62)
+
+
+def ticket():
+    """축제의 표: 양옆에 반원 홈이 난 가로로 긴 표 한 장, 가운데에 발바닥 도장. 조금 기울어 있다 (동전의 곧은 원과 갈린다)."""
+    cx, cy, w, h, r, notch, deg = 64.0, 64.0, 106.0, 64.0, 9.0, 10.5, -13
+    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+
+    def arc(ox, oy, radius, a0, a1, n=10):
+        return [(ox + radius * math.cos(a), oy + radius * math.sin(a)) for a in np.linspace(math.radians(a0), math.radians(a1), n)]
+    edge = (arc(x0 + r, y0 + r, r, 180, 270) + arc(x1 - r, y0 + r, r, 270, 360) + arc(x1, cy, notch, 270, 90, 14)
+            + arc(x1 - r, y1 - r, r, 0, 90) + arc(x0 + r, y1 - r, r, 90, 180) + arc(x0, cy, notch, 90, -90, 14))
+    place = lambda pts: turned(pts, cx, cy, deg)
+
+    def stamp(d):
+        for x in (x0 + 22.5, x1 - 22.5):                                     # 뜯는 자리의 점선
+            for y in np.arange(y0 + 9.0, y1 - 6.0, 11.0):
+                at.line(d, place([(x, y), (x, y + 5.5)]), TICKET_LINE, 2.6)
+        fill_poly(d, place(ring(cx, cy + 9.5, [13.5, 13, 11.8, 11.8, 13, 13.5, 11.4, 11])), STAMP)
+        for x, y, rad in ((-18.0, -1.5, 5.8), (-7.0, -13.5, 6.4), (7.0, -13.5, 6.4), (18.0, -1.5, 5.8)):
+            px, py = place([(cx + x, cy + y)])[0]
+            at.dot(d, px, py, rad, STAMP)
+    return food(lambda p: p.shape(at.poly(*place(edge)), TICKET, stamp))
+
+
+def festival():
+    """축제의 깃발: 늘어진 줄에 삼각 깃발 셋 (산호·버터·하늘) 과 가운데에 매단 종이 등 하나."""
+    sag = lambda x: 20.0 + 15.0 * (1 - ((x - 64.0) / 56.0) ** 2)               # 줄의 높이
+
+    def rope(p):
+        pts = [(x, sag(x)) for x in np.linspace(8, 120, 24)]
+        p.shape(lambda d: d.line([(a * at.SS, b * at.SS) for a, b in pts], fill=255, width=int(3.2 * at.SS), joint="curve"), STRING, outline=False)
+        p.shape(at.stick(64, sag(64), 64, 70, 3.2), STRING, outline=False)
+
+    def flags(p):
+        for x, color in ((24.0, STAMP), (64.0, TICKET), (104.0, FLAG_SKY)):
+            half = 16.5
+            p.shape(at.poly((x - half, sag(x - half) - 1.5), (x + half, sag(x + half) - 1.5), (x + (64 - x) * 0.06, sag(x) + 36.0)), color)
+
+    def lamp(p):
+        def ribs(d):
+            for k in (-0.55, 0.0, 0.55):
+                at.line(d, curve((64 + k * 12, 75.5), (64 + k * 34, 93.0), (64 + k * 12, 110.5)), LANTERN_LINE, 2.6)
+        p.shape(at.oval(64, 93, 23, 19), LANTERN, ribs)
+        for y in (72.5, 108.5):
+            p.shape(at.rect(54, y, 74, y + 7, 2.5), LANTERN_CAP)
+    return food(rope, flags, lamp)
+
+
+def fed():
+    """먹은 표시: 김이 두 가닥 오르는 밥그릇. 하늘색 그릇에 크림색 밥이 수북하다."""
+    def steam(x):
+        pts = [(x + 4.5 * math.sin(i * 0.55), 44 - i * 2.3) for i in range(13)]
+
+        def mask(d):
+            d.line([(a * at.SS, b * at.SS) for a, b in pts], fill=255, width=int(6.5 * at.SS), joint="curve")
+            for a, b in (pts[0], pts[-1]):
+                d.ellipse(at.S(a - 3.25, b - 3.25, a + 3.25, b + 3.25), fill=255)
+        return lambda p: p.shape(mask, STEAM)
+
+    def bowl(d):
+        d.pieslice(at.S(12, 26, 116, 114), 0, 180, fill=255)
+        d.rounded_rectangle(at.S(44, 106, 84, 118), radius=4 * at.SS, fill=255)
+    return food(
+        steam(46), steam(82),
+        lambda p: p.shape(at.oval(64, 66, 41, 18), CREAM, lambda d: at.line(d, curve((44, 57), (52, 52), (62, 54)), CUSTARD, 3.0)),
+        lambda p: p.shape(bowl, BOWL, lambda d: at.band(d, 0, 84, 128, 93, BOWL_LINE)),
+        lambda p: p.shape(at.rect(8, 64, 120, 75, 5.5), BOWL))
+
+
+# 게임 이름 → 그리는 함수. 스프라이트의 이름이 임시 그림 (PlaceholderFestival 의 SPR_Icon_Ticket·SPR_Icon_Festival, PlaceholderCooking 의 SPR_Icon_Fed) 과 같다.
+MARKS = {"Ticket": ticket, "Festival": festival, "Fed": fed}
+
+
 # ---------- 가구 (M10h): 칸에 놓이는 타일과 같은 걸음 ----------
 
 # 가장자리를 부드럽게 줄일 때 번지는 몫 (px). 없으면 캣닙 쿠션의 왼쪽이 상자를 1 px 넘는다 (게임의 상자 검사가 잡는다).
@@ -1298,24 +1382,20 @@ FOODS = {
 
 
 def drawing(name):
-    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS, WEATHER, EXTRAS 가운데 하나)."""
-    return {**BASICS, **GATHERED, **FOODS, **WEATHER, **EXTRAS}[name]
+    """그 이름의 아이콘을 그리는 함수 (BASICS, GATHERED, FOODS, WEATHER, MARKS, EXTRAS 가운데 하나)."""
+    return {**BASICS, **GATHERED, **FOODS, **WEATHER, **MARKS, **EXTRAS}[name]
 
 
 def build(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     made = {}
-    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()) + list(WEATHER.items()) + list(EXTRAS.items()):
+    for name, draw in list(BASICS.items()) + list(GATHERED.items()) + list(FOODS.items()) + list(WEATHER.items()) + list(MARKS.items()) + list(EXTRAS.items()):
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(icon(draw()), p)
         made[name] = p
     for name in mf.IDS:                                   # 가구: 타일과 같은 걸음을 상자에 맞춰 다시 굽는다
         p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
         pp.save_png(furniture_icon(mf.steps_of(name)), p)
-        made[name] = p
-    for name in mf.TROPHY_ICONS:                          # 도감의 보상: 가구의 걸음에 금색 칠과 받침대
-        p = os.path.join(out_dir, f"SPR_Icon_{name}.png")
-        pp.save_png(furniture_icon(mf.trophy_steps(name)), p)
         made[name] = p
     return made
 
