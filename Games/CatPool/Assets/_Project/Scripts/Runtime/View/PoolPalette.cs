@@ -54,7 +54,7 @@ namespace CatGames.CatPool.View
                 case ClothChoice.Green: return new Color32(0x7F, 0xB0, 0x9F, 0xFF);
                 case ClothChoice.Navy: return new Color32(0x31, 0x3E, 0x66, 0xFF);
                 case ClothChoice.Brick: return new Color32(0x8F, 0x4D, 0x40, 0xFF);
-                case ClothChoice.DawnViolet: return new Color32(0xB8, 0xA4, 0xCC, 0xFF);
+                case ClothChoice.DawnViolet: return new Color32(0x7C, 0x6A, 0x8A, 0xFF);
                 default: throw new ArgumentOutOfRangeException(nameof(cloth), cloth, "없는 천이다");
             }
         }

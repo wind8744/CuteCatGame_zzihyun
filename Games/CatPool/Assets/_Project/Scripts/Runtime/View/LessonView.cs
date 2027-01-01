@@ -43,7 +43,7 @@ namespace CatGames.CatPool.View
         public LessonView(SpritePen pen, PoolShapesAsset shapes, CatLooksAsset.Look mine)
         {
             _dots = pen.AddMany("HintDot", shapes.Disc, ViewOrder.Ghost, PoolPalette.Lamp, Dots);
-            _ring = pen.Add("HintSeat", shapes.RingInk, ViewOrder.Look, PoolPalette.Lamp);
+            _ring = pen.Add("HintSeat", shapes.RingInk, ViewOrder.HintSeat, PoolPalette.Lamp);
             _paw = pen.Add("CoachPaw", mine.Palm, ViewOrder.Coach, mine.Tint);
             SpritePen.Show(_ring, false);
             SpritePen.Show(_paw, false);

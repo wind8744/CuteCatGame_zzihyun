@@ -6,6 +6,7 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// 아래의 세기 띠 (허브 §5): 눈금 열 칸, 당긴 만큼 차는 색, 앞발 손잡이, 지난 샷의 초크 자국. 칠 때면 손잡이에서 꺾쇠가 흘러 당기라고 한다.
+    /// 내가 칠 때가 아니면 빈 홈만 옅게 남는다: 겹친 것이 서로 비치지 않는다.
     /// 둘이서면 색과 손잡이와 자국이 지금 쥔 편의 것이다. 띠의 안쪽 폭이 곧 당긴 길이라 손잡이가 손가락을 그대로 따라간다.
     /// </summary>
     internal sealed class BandView
@@ -87,20 +88,19 @@ namespace CatGames.CatPool.View
             {
                 const int Middle = 4;
                 SpriteRenderer tick = _ticks[i];
-                SpritePen.Show(tick, alpha > 0f);
+                SpritePen.Show(tick, isMine);
                 float share = (i + 1f) / (Ticks + 1f);
                 tick.transform.localPosition = new Vector2(start + run * share, middle.y);
                 tick.transform.localScale = new Vector3(1.5f * point, (i == Middle ? 20f : 12f) * point, 1f);
-                SpritePen.Fade(tick, alpha * 0.7f);
+                SpritePen.Fade(tick, 0.7f);
             }
 
-            SpritePen.Show(_chalk, lastPower > 0f && alpha > 0f);
+            SpritePen.Show(_chalk, lastPower > 0f && isMine);
             SpritePen.Put(_chalk, new Vector2(start + run * lastPower, middle.y), 15f * point);
-            SpritePen.Fade(_chalk, alpha);
             var knob = new Vector2(start + run * (isPulling ? power : 0f), middle.y);
             SpritePen.Put(_knob, knob, Knob * point);
-            SpritePen.Show(_knob, alpha > 0f);
-            SpritePen.Fade(_knob, isCalledOff ? CalledOffAlpha : alpha);
+            SpritePen.Show(_knob, isMine);
+            SpritePen.Fade(_knob, isCalledOff ? CalledOffAlpha : 1f);
             for (int i = 0; i < Chevrons; i++)
             {
                 SpriteRenderer chevron = _chevrons[i];

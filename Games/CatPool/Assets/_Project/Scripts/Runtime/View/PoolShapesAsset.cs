@@ -25,6 +25,9 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite _cross;
         [SerializeField] private Sprite _chalkRing;
         [SerializeField] private Sprite _dust;
+        [SerializeField] private Sprite _seatRim;
+        [SerializeField] private Sprite _seatFront;
+        [SerializeField] private Sprite _seatWindow;
 
         public Material Material => _material;
         public Sprite Square => _square;
@@ -69,5 +72,12 @@ namespace CatGames.CatPool.View
 
         /// <summary>초크 가루 한 뭉치.</summary>
         public Sprite Dust => _dust;
+
+        /// <summary>앉은 구멍의 테. 편의 색을 입힌다. 앞쪽 절반은 고양이의 목 앞에 한 번 더 선다.</summary>
+        public Sprite SeatRim => _seatRim;
+        public Sprite SeatFront => _seatFront;
+
+        /// <summary>앉은 고양이가 보이는 데: 구멍의 앞 테 밑으로는 안 보인다.</summary>
+        public Sprite SeatWindow => _seatWindow;
     }
 }

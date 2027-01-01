@@ -88,6 +88,34 @@ namespace CatGames.CatPool.Editor
             return row;
         }
 
+        /// <summary>화면의 으뜸 단추의 바탕: 여기를 누르면 놀이가 이어진다.</summary>
+        internal static Color Accent => new Color32(0xFF, 0xBE, 0x73, 0xFF);
+
+        internal static Button Stress(Button button)
+        {
+            button.image.color = Accent;
+            return button;
+        }
+
+        /// <summary>타이틀과 같은 가게의 벽과 굽도리와 마루. 상자를 넘쳐 화면 끝까지 간다. 상자의 맨 먼저 놓는다.</summary>
+        internal static void AddShop(Transform box)
+        {
+            const float Wide = 1400f;
+            const float Tall = 1100f;
+            const float FloorTop = -262f;
+            const float BaseHeight = 14f;
+            AddTiled(box, "Wall", new Vector2(0f, FloorTop + Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Wall"));
+            AddTiled(box, "Floor", new Vector2(0f, FloorTop - Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Room", "Room_Floor"));
+            AddTiled(box, "Base", new Vector2(0f, FloorTop + BaseHeight * 0.5f), new Vector2(Wide, BaseHeight), PoolArtBuilder.Art("Title", "Title_Base"));
+        }
+
+        internal static Image AddTiled(Transform parent, string name, Vector2 position, Vector2 size, Sprite sprite)
+        {
+            Image image = AddImage(parent, name, position, size, sprite, Color.white);
+            image.type = Image.Type.Tiled;
+            return image;
+        }
+
         internal static RectTransform AddFitBox(Transform parent, string name, Vector2 size)
         {
             RectTransform box = UiSceneKit.CreateRect(parent, name, Middle, Vector2.zero, size);

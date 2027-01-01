@@ -72,9 +72,15 @@ namespace CatGames.CatPool.Tests.Editor
                 foreach (ColourEye eye in (ColourEye[])Enum.GetValues(typeof(ColourEye)))
                 {
                     Color under = PoolPalette.ClothOf(cloth);
-                    Color mine = Over(PoolPalette.Of(MatchPlay.Me), 0.75f, under);
-                    Color theirs = Over(PoolPalette.Of(MatchPlay.Rival), 0.75f, under);
+                    Color mine = Over(PoolPalette.Of(MatchPlay.Me), MatchView.ArcRim, under);
+                    Color theirs = Over(PoolPalette.Of(MatchPlay.Rival), MatchView.ArcRim, under);
                     string row = cloth + " " + eye + ":";
+
+                    // 테는 편의 색과 가는 초크 선 둘이다. 어느 천의 어느 눈에도 둘 가운데 하나는 뚜렷하다.
+                    const float Clear = 15f;
+                    Color edge = Over(PoolPalette.Chalk, MatchView.ArcRim * PawArc.EdgeShare, under);
+                    float edgeApart = ColourSight.Difference(ColourSight.Through(eye, edge), ColourSight.Through(eye, under));
+                    foreach (Color arc in new[] { mine, theirs }) Assert.GreaterOrEqual(Mathf.Max(edgeApart, ColourSight.Difference(ColourSight.Through(eye, arc), ColourSight.Through(eye, under))), Clear, row);
                     foreach ((string what, Color one, Color other) in new[]
                     {
                         ("내 호", mine, under), ("상대의 호", theirs, under), ("두 호 사이", mine, theirs), ("조준선", PoolPalette.Line, under), ("꺾인 뒤의 선", Over(PoolPalette.Line, 0.6f, under), under),
@@ -111,6 +117,7 @@ namespace CatGames.CatPool.Tests.Editor
         private static Color[] Balls => new[] { "FFE27D", "A9DAF7", "FF9D94", "CDB2F0", "FFCDA3", "B5EBC4", "D0A98A", "C3C7D2", "FFC3DC" }
             .Select(code => ColorUtility.TryParseHtmlString("#" + code, out Color color) ? color : throw new FormatException(code)).ToArray();
 
-        private static Color Over(Color color, float alpha, Color under) => Color.Lerp(under, color, alpha);
+        // 화면은 선형 색 공간에서 섞는다 (ProjectSettings 의 색 공간)
+        private static Color Over(Color color, float alpha, Color under) => Color.Lerp(under.linear, color.linear, alpha).gamma;
     }
 }

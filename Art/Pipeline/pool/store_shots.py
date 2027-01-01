@@ -1,4 +1,4 @@
-"""App Store 스크린샷: 캡처 시험이 찍은 실제 게임 화면 위에 칠판 한 줄을 얹는다. 게임 화면 안은 손대지 않고 자르지도 않는다.
+"""App Store 스크린샷: 캡처 시험이 찍은 실제 게임 화면 위에 칠판을 얹는다. 게임 화면 안은 손대지 않는다. 첫 장만 같은 화면의 한 곳을 크게 보인다.
 
 쓰는 법 (저장소 루트에서. DIR 은 저장소 밖의 빈 폴더. pillow, numpy, scipy 가 있는 파이썬: Art/Pipeline/README.md):
   CATPOOL_STORE_DIR=DIR/raw CATGAME=CatPool .claude/skills/run-tests/run.sh PlayMode "CatGames.CatPool.Tests.PlayMode.StoreCaptureTests"
@@ -19,25 +19,38 @@ KEPT = "1320x2868"
 REVIEW_SIZES = ("1320x2868", "2064x2752")
 KEPT_FOLDER = os.path.join(ROOT, "Docs", "CatPool", "store", "screenshots")
 
-# 장면: (한국어, 영어). 본 것만 한 줄로 적는다 (허브 §11). 첫 장이 이 게임이 다른 점을 말한다.
+# 장면: (한국어, 영어, 둘레의 색). 본 것만 두 줄 안에 적는다 (허브 §11). 첫 장이 이 게임이 다른 점을 말한다.
+# 목록에서 다섯 장이 한 덩어리로 보이지 않게 둘레의 색은 장마다 다르다.
 SHOTS = {
-    "1_paw": ("멈추면, 고양이가 떨어뜨린다.", "Stop near a cat and it drops."),
-    "2_seat": ("어디에 앉을지가 다음 계획이다.", "Where you sit is your next plan."),
-    "3_blocked": ("까미가 제일 쉬운 구멍을 막았다.", "Kkami took the best hole."),
-    "4_oneshot": ("공이 둘, 샷은 하나.", "Two balls, one shot."),
-    "5_clock": ("한 판 이기면 한 시간이 간다.", "Win a game and an hour goes by."),
+    "1_paw": ("멈추면, 고양이가\n떨어뜨린다.", "Stop near a cat\nand it drops.", "#f0a05c"),
+    "2_seat": ("어디에 앉을지가\n다음 계획이다.", "Where you sit is\nyour next plan.", "#e58f8c"),
+    "3_blocked": ("까미가 제일 쉬운\n구멍을 막았다.", "Kkami took\nthe best hole.", "#6c7cb8"),
+    "4_oneshot": ("샷 한 번으로 푸는\n문제 36개.", "36 puzzles,\none shot each.", "#e9c25f"),
+    "5_clock": ("한 판 이기면\n한 시간이 간다.", "Win a game and\nan hour goes by.", "#a58bbd"),
 }
-WALL = "#e8d9c3"
-SHOT_HEIGHT = 0.835  # 게임 그림의 높이 (그림 전체에 견준 몫). 띠의 높이가 장마다 같다
+
+# 첫 장은 목록에서 손톱만 해진다. 같은 화면에서 내 고양이의 둘레만 크게 보인다 (폭에서 차지하는 몫).
+# 한가운데(고양이와 공의 사이)는 캡처 시험이 같은 이름의 .txt 에 적어 둔다.
+CLOSE_UP = {"1_paw": 0.3}
+SHOT_HEIGHT = 0.785  # 게임 그림의 높이 (그림 전체에 견준 몫). 띠의 높이가 장마다 같다
 BOTTOM = 0.022
-BOARD_WIDTH = 0.90
-BOARD_HEIGHT = 0.62  # 띠의 높이에서 칠판이 차지하는 몫
-MAX_TEXT = 0.88      # 칠판의 폭에서 글이 차지할 수 있는 몫
+BOARD_WIDTH = 0.92
+BOARD_HEIGHT = 0.76  # 띠의 높이에서 칠판이 차지하는 몫
+MAX_TEXT = 0.90      # 칠판의 폭에서 글이 차지할 수 있는 몫
+LINE_STEP = 1.14     # 글씨의 크기에 견준 줄의 사이
 
 
-def compose(raw, line, font_path, size):
-    w, h = raw.size
-    page = Image.new("RGB", (w, h), WALL)
+def close_up(raw, share, at):
+    """at 이 한가운데쯤에 오게 자른 자리. 화면 밖은 담지 않는다."""
+    w, h = raw.width * share, raw.height * share
+    x = min(max(at[0] - w / 2, 0), raw.width - w)
+    y = min(max(at[1] - h / 2, 0), raw.height - h)
+    return raw.crop((round(x), round(y), round(x + w), round(y + h)))
+
+
+def compose(shot, page_size, line, wall, font_path, size):
+    w, h = page_size
+    page = Image.new("RGB", (w, h), wall)
     draw = ImageDraw.Draw(page)
 
     # 먹선을 두른 둥근 액자
@@ -48,9 +61,9 @@ def compose(raw, line, font_path, size):
     draw.rounded_rectangle((x - edge, y - edge, x + sw + edge, y + sh + edge), radius + edge, fill=INK)
     mask = Image.new("L", (sw * 2, sh * 2), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, sw * 2 - 1, sh * 2 - 1), radius * 2, fill=255)
-    page.paste(raw.resize((sw, sh), Image.LANCZOS), (x, y), mask.resize((sw, sh), Image.LANCZOS))
+    page.paste(shot.resize((sw, sh), Image.LANCZOS), (x, y), mask.resize((sw, sh), Image.LANCZOS))
 
-    # 나무 테를 두른 칠판과 분필 글씨 한 줄
+    # 나무 테를 두른 칠판과 분필 글씨
     band = y - edge
     bw, bh = round(w * BOARD_WIDTH), round(band * BOARD_HEIGHT)
     bx, by = (w - bw) // 2, (band - bh) // 2
@@ -58,15 +71,18 @@ def compose(raw, line, font_path, size):
     draw.rounded_rectangle((bx - edge, by - edge, bx + bw + edge, by + bh + edge), corner + edge, fill=INK)
     draw.rounded_rectangle((bx, by, bx + bw, by + bh), corner, fill=WOOD)
     draw.rounded_rectangle((bx + frame, by + frame, bx + bw - frame, by + bh - frame), corner // 2, fill=BOARD)
-    draw.text((w / 2, by + bh / 2), line, font=ImageFont.truetype(font_path, size), fill=CHALK, anchor="mm")
+    font = ImageFont.truetype(font_path, size)
+    rows = line.split("\n")
+    for i, row in enumerate(rows):
+        draw.text((w / 2, by + bh / 2 + (i - (len(rows) - 1) / 2) * size * LINE_STEP), row, font=font, fill=CHALK, anchor="mm")
     return page
 
 
 def text_size(lines, font_path, w, h):
     """다섯 장의 글씨가 같은 크기가 되게, 가장 긴 줄이 들어가는 크기."""
     band = h * (1 - SHOT_HEIGHT - BOTTOM)
-    size = round(band * BOARD_HEIGHT * 0.42)
-    longest = max(ImageFont.truetype(font_path, 1000).getlength(line) for line in lines) / 1000
+    size = round(band * BOARD_HEIGHT * 0.36)
+    longest = max(ImageFont.truetype(font_path, 1000).getlength(row) for line in lines for row in line.split("\n")) / 1000
     return min(size, int(w * BOARD_WIDTH * MAX_TEXT / longest))
 
 
@@ -96,7 +112,11 @@ def main(raw_dir, out_dir):
                 raw = Image.open(os.path.join(raw_dir, f"{code}_{size}_{name}.png")).convert("RGB")
                 if raw.size != (w, h):
                     raise SystemExit(f"{name}: 크기가 다르다 {raw.size}")
-                page = pages[(code, size, name)] = compose(raw, line[index], font_path, letters)
+                shot = raw
+                if name in CLOSE_UP:
+                    with open(os.path.join(raw_dir, f"{code}_{size}_{name}.txt")) as place:
+                        shot = close_up(raw, CLOSE_UP[name], [float(v) for v in place.read().split()])
+                page = pages[(code, size, name)] = compose(shot, raw.size, line[index], line[2], font_path, letters)
                 folders = [os.path.join(out_dir, code, size)] + ([os.path.join(KEPT_FOLDER, code)] if size == KEPT else [])
                 for folder in folders:
                     os.makedirs(folder, exist_ok=True)

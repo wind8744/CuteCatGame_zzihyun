@@ -53,7 +53,7 @@ namespace CatGames.CatPool.View
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _pens[side] = new SpritePen(Pen.Root, shapes.Material, "Seat" + side);
-                _cats[side] = new SeatedCat(_pens[side], shapes, style.Art, table, both[side], side);
+                _cats[side] = new SeatedCat(_pens[side], shapes, table, both[side], side);
                 _pens[side].Root.gameObject.SetActive(false);
             }
 
@@ -142,7 +142,7 @@ namespace CatGames.CatPool.View
                 _cats[side].Rise();
             }
 
-            _cats[side].Draw(_seats[side], false, false, default, 1f, seconds, _hopSeconds);
+            _cats[side].Draw(_seats[side], false, false, default, false, seconds, _hopSeconds);
         }
     }
 }

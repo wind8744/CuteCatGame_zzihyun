@@ -51,11 +51,19 @@ namespace CatGames.CatPool.View
             [SerializeField] private Sprite _leg;
             [SerializeField] private Sprite _palm;
             [SerializeField] private Sprite _tail;
-            [SerializeField] private Sprite _collar;
+            [Tooltip("The leg with an open root, and the one that pushes the cue ball.")]
+            [SerializeField] private Sprite _reach;
+            [SerializeField] private Sprite _push;
             [SerializeField] private Color _tint = Color.white;
             [SerializeField] private bool _isFlipped;
             [SerializeField] private CatHead _calm;
             [SerializeField] private CatHead _glad;
+            [Tooltip("The head of the standing picture down to the chin: it hides the root of the pushing leg.")]
+            [SerializeField] private CatHead _chin;
+            [Tooltip("Picture pixels: the middle of the stretched paw in ShoveBack and ShoveSide, the right shoulder in Stand.")]
+            [SerializeField] private Vector2 _backPaw;
+            [SerializeField] private Vector2 _sidePaw;
+            [SerializeField] private Vector2 _shoulder;
             [Tooltip("Table widths per picture pixel: sitting in a pocket.")]
             [SerializeField] private float _seatScale;
             [Tooltip("...and running on the cloth. The heads come out the same size.")]
@@ -75,14 +83,25 @@ namespace CatGames.CatPool.View
             /// <summary>꼬리. 피벗이 뿌리고 아래로 뻗어 끝이 왼쪽으로 말린다. 뒤집어 세워 쓴다.</summary>
             public Sprite Tail => _tail;
 
-            /// <summary>목의 폭에 맞는 목걸이의 띠. 편의 색을 입힌다.</summary>
-            public Sprite Collar => _collar;
+            /// <summary>뿌리가 열린 앞다리. 뿌리는 늘 고개 밑에 있다.</summary>
+            public Sprite Reach => _reach;
+
+            /// <summary>흰 공을 미는 앞다리. 뿌리가 몸의 털에 이어진다.</summary>
+            public Sprite Push => _push;
             public Color Tint => _tint;
             public bool IsFlipped => _isFlipped;
 
             /// <summary>앉아 있을 때와 기뻐할 때의 윗몸.</summary>
             public CatHead Calm => _calm;
             public CatHead Glad => _glad;
+
+            /// <summary>턱까지의 고개. 앞으로 뻗은 앞다리의 뿌리를 덮는다.</summary>
+            public CatHead Chin => _chin;
+
+            /// <summary>자세 그림 속 뻗은 앞발의 한가운데와, 선 그림의 오른쪽 어깨 (픽셀).</summary>
+            public Vector2 BackPaw => _backPaw;
+            public Vector2 SidePaw => _sidePaw;
+            public Vector2 Shoulder => _shoulder;
 
             /// <summary>그림의 한 픽셀이 당구대의 얼마인가.</summary>
             public float SeatScale => _seatScale;

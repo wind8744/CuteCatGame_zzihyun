@@ -2,7 +2,7 @@
 
   python pool_build.py
 
-  pool_table.py  당구대, 쥐구멍과 마개, 구멍의 앞 테, 목걸이, 방석   pool_balls.py  공 아홉과 흰 공
+  pool_table.py  당구대, 쥐구멍과 마개, 방석   pool_balls.py  공 아홉과 흰 공
   pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창살, 창턱, 마루, 칠판, 띠, 초크
   pool_title.py  타이틀의 창가: 벽, 창, 큐걸이, 벽시계, 팻말     pool_hand.py  엔딩의 사장님 손 셋과 소매
   pool_logo.py   로고 (GameName.cs 의 지금 이름)               pool_icon.py  앱 아이콘
@@ -44,10 +44,12 @@ def button():
 
 
 def dial():
-    """벽시계의 숫자판 (지름 292 pt). 숫자와 바늘은 화면이 놓는다."""
-    size, line = 876, 14
+    """벽시계의 숫자판 (지름 286 pt). 타이틀의 벽시계와 같은 나무 테를 둘렀다. 숫자와 바늘은 화면이 놓는다."""
+    size, line, rim = 858, 6, 15
     im = Image.new("RGBA", (size * SMOOTH, size * SMOOTH), INK[:3] + (0,))
-    ImageDraw.Draw(im).ellipse((2, 2, im.width - 3, im.height - 3), PAPER, INK, line * SMOOTH)
+    d = ImageDraw.Draw(im)
+    for inset, color in ((0, INK), (line, pool_table.WOOD), (line + rim, INK), (2 * line + rim, PAPER)):
+        d.ellipse((inset * SMOOTH + 2, inset * SMOOTH + 2, im.width - inset * SMOOTH - 3, im.height - inset * SMOOTH - 3), color)
     return im.resize((size, size), Image.LANCZOS)
 
 
@@ -264,6 +266,37 @@ def lock(size=96):
     return done(im, size)
 
 
+# 앉은 구멍의 테 (당구대의 단위). 규칙의 검은 원 (0.055) 을 다 보이고 그 밖에 선다. 그림의 폭은 SeatedCat.RimWidth, 창의 폭은 SeatedCat.WindowWidth 와 같다.
+SEAT_IN, SEAT_OUT, SEAT_LINE = 0.0555, 0.073, 0.0045
+SEAT_WIDTH, WINDOW_WIDTH = 0.156, 0.36
+
+# 앞 테가 시작하는 높이 (구멍의 한가운데에서 아래로). 볼이 테의 위에 얹히고 턱 밑에서야 테가 앞에 선다.
+SEAT_FRONT = 0.03
+
+
+def seat_rim(is_front, size=256):
+    """앉은 구멍을 두른 테. 앞쪽 (is_front) 은 고양이의 목 앞에 겹쳐 선다."""
+    im, d = canvas(size)
+    im.paste(INK[:3] + (0,), (0, 0, *im.size))
+    k = size * SMOOTH / SEAT_WIDTH
+    middle = im.width / 2
+    for far, color in ((SEAT_OUT + SEAT_LINE, INK), (SEAT_OUT, WHITE), (SEAT_IN + SEAT_LINE * 0.8, INK), (SEAT_IN - 0.0005, INK[:3] + (0,))):
+        d.ellipse((middle - far * k, middle - far * k, middle + far * k, middle + far * k), color)
+    if is_front:
+        d.rectangle((0, 0, im.width, middle + SEAT_FRONT * k), INK[:3] + (0,))
+    return done(im, size)
+
+
+def seat_window(size=256):
+    """앉은 고양이가 보이는 데: 앞 테가 시작하는 높이까지는 다, 아래는 테의 안쪽만. 구멍 속으로 내려가면 앞 테 뒤로 사라진다."""
+    im, d = canvas(size)
+    k = size * SMOOTH / WINDOW_WIDTH
+    middle, far = im.width / 2, 0.067
+    d.rectangle((0, 0, im.width, middle + SEAT_FRONT * k), WHITE)
+    d.ellipse((middle - far * k, middle - far * k, middle + far * k, middle + far * k), WHITE)
+    return done(im, size)
+
+
 def shape(name, size, draw, border=0):
     """표시의 도형. ppu 가 크기와 같아서 지름이나 변이 1 이다."""
     return {"name": name, "group": "Shapes", "pivot": [0.5, 0.5], "ppu": size, "border": border if isinstance(border, list) else [border] * 4, "draw": draw}
@@ -290,6 +323,9 @@ SPRITES = [
     shape("SPR_Shape_Cross", 128, cross),
     shape("SPR_Shape_ChalkRing", 256, chalk_ring),
     shape("SPR_Shape_Dust", 96, dust),
+    shape("SPR_Shape_SeatRim", 256, lambda: seat_rim(False)),
+    shape("SPR_Shape_SeatFront", 256, lambda: seat_rim(True)),
+    shape("SPR_Shape_SeatWindow", 256, seat_window),
     shape("SPR_Shape_Lock", 96, lock),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
 ] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES + pool_title.SPRITES + pool_hand.SPRITES + pool_logo.SPRITES + pool_icon.SPRITES

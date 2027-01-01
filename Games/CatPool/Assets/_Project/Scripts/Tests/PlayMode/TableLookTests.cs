@@ -21,6 +21,9 @@ namespace CatGames.CatPool.Tests.PlayMode
     {
         private const float Tolerance = 1e-4f;
 
+        /// <summary>구멍 속의 잘린 줄에서 귀 끝까지. 이만한 고양이가 여섯 화면비에서 다 보이는지는 MatchTouchTests 가 본다.</summary>
+        internal const float TallestCat = 0.16f;
+
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator WholeMatch_OnEveryTable_KeepsThePromisesOfThePicture([Values(9, 2, 3, 5, 6)] int hour)
@@ -71,7 +74,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 float glad = look.Glad.Half * 2f * look.SeatScale;
                 float height = look.Calm.Height * look.SeatScale;
                 Assert.LessOrEqual(Mathf.Max(width, glad), SeatSpot.CatWidth, look.Cat);
-                Assert.LessOrEqual(height, 0.14f, look.Cat);
+                Assert.LessOrEqual(height, TallestCat, look.Cat);
                 for (int i = 0; i < table.PocketCount; i++)
                 {
                     // 난간의 안쪽에서 천으로 0.06 까지만
@@ -99,18 +102,23 @@ namespace CatGames.CatPool.Tests.PlayMode
             }
         }
 
-        /// <summary>흰 공이 어디에 있고 상대 고양이가 어디에 앉았든, 치러 나온 고양이는 화면 안에 서고 먼 난간을 넘지 않고 앉은 고양이에 포개지지 않는다.</summary>
+        /// <summary>
+        /// 흰 공이 어디에 있고 상대 고양이가 어디에 앉았든, 치러 나온 고양이는 당기기 전에도 다 당겨서도 머리부터 꼬리까지 화면 안에 서고, 먼 난간을 넘지 않고,
+        /// 앉은 고양이와 자는 고양이에 포개지지 않는다. 앞발은 늘 흰 공의 바로 뒤다.
+        /// </summary>
         [UnityTest]
-        public IEnumerator CueStance_WhereverTheCueIs_KeepsOnTheTableAndOffTheSeatedCat()
+        public IEnumerator CueStance_WhereverTheCueIs_KeepsOnTheTableAndOffTheOtherCats([Values(9, 5)] int hour)
         {
-            yield return OpenMatch(9);
+            yield return OpenMatch(hour);
             PoolTable table = Play.Setup.Table;
             const float Radius = 0.045f;
-            const float Margin = 0.12f;
-            const float CatHeight = 0.13f;
+            const float Side = 0.125f;
+            const float End = 0.15f;
+            const float CatHeight = 0.16f;
+            const float Slack = 0.002f;
             const int Ways = 24;
             int all = 0;
-            int crowded = 0;
+            var crowded = new Dictionary<string, int> { ["화면 밖"] = 0, ["창가"] = 0, ["앉은 고양이"] = 0, ["자는 고양이"] = 0, ["흰 공"] = 0, ["겨눔선"] = 0 };
             for (int pocket = 0; pocket < table.PocketCount; pocket++)
             {
                 Rect other = SeatSpot.Body(table, pocket, CatHeight);
@@ -118,37 +126,57 @@ namespace CatGames.CatPool.Tests.PlayMode
                 {
                     foreach (float y in new[] { Radius, 0.3f, 0.6f, 0.9f, 1.3f, 1.65f - Radius })
                     {
-                        // 구멍이 삼키는 데에는 흰 공이 설 수 없다
+                        // 구멍이 삼키는 데와 앉은 고양이와 자는 고양이의 몸에는 흰 공이 설 수 없다
                         var cue = new Vector2(x, y);
                         if (Enumerable.Range(0, table.PocketCount).Any(i => table.PocketAt(i).IsWithin(x, y, table.PocketAt(i).Radius))) continue;
-                        for (int i = 0; i < Ways * 2; i++)
+                        if (table.PocketAt(pocket).IsWithin(x, y, Play.Setup.Tuning.CatRadius + Radius)) continue;
+                        if (Enumerable.Range(0, table.SleeperCount).Any(i => (cue - PlaceOf(table.SleeperAt(i))).magnitude < table.SleeperAt(i).Radius + Radius)) continue;
+                        for (int i = 0; i < Ways; i++)
                         {
-                            float angle = (i / 2) * 2f * Mathf.PI / Ways;
+                            float angle = i * 2f * Mathf.PI / Ways;
                             var toward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                            CueStance stance = CueStance.Find(table, cue, toward, i % 2, other);
-                            string place = pocket + " " + cue + " " + angle;
-                            Assert.That(stance.Root.x, Is.InRange(-Margin, 1f + Margin), place);
-                            Assert.That(stance.Root.y, Is.InRange(-Margin, 1.65f + Margin), place);
-                            Assert.LessOrEqual(stance.Body.y, 1.65f, place + " 창가에 선다");
-                            Assert.Greater(Vector2.Dot(cue - stance.Tip, toward), 0f, place + " 발끝은 흰 공의 뒤다");
-
-                            // 옆으로 돌아 서도 발은 치는 쪽을 가리킨다. 흰 공 앞에 선 것(반대쪽)만 팔이 다 못 꺾인다.
-                            float turned = Vector2.Angle(stance.Way, toward);
-                            Assert.LessOrEqual(Vector2.Angle(stance.Paw, toward), Mathf.Max(10f, turned - 80f) + 0.1f, place + " 발이 딴 데를 본다");
-                            all++;
-                            if (CueStance.BodyAt(stance.Body).Overlaps(other))
+                            CueStance found = CueStance.Find(table, cue, toward, other);
+                            foreach (float power in new[] { 0f, 1f })
                             {
-                                crowded++;
-                                TestContext.WriteLine(place);
+                                CueStance stance = found.PulledTo(cue, power);
+                                string place = pocket + " " + cue + " " + (angle * Mathf.Rad2Deg).ToString("F0") + " " + power + " " + stance.Pose;
+                                Assert.Less(Vector2.Angle(cue - stance.Paw, toward), 0.1f, place + " 앞발은 흰 공의 바로 뒤다");
+                                Assert.Greater((cue - stance.Paw).magnitude, Radius, place);
+                                all++;
+                                var wrongs = new HashSet<string>();
+                                for (int k = 0; k < CueStance.Circles; k++)
+                                {
+                                    Vector2 middle = stance.CircleAt(k, out float radius);
+                                    float reach = radius - Slack;
+                                    if (middle.x - reach < -Side || middle.x + reach > 1f + Side || middle.y - reach < -End || middle.y + reach > 1.65f + End) wrongs.Add("화면 밖");
+                                    if (k == 1 && middle.y > 1.65f) wrongs.Add("창가");
+                                    if ((new Vector2(Mathf.Clamp(middle.x, other.xMin, other.xMax), Mathf.Clamp(middle.y, other.yMin, other.yMax)) - middle).magnitude < reach) wrongs.Add("앉은 고양이");
+                                    if (Enumerable.Range(0, table.SleeperCount).Any(n => (middle - PlaceOf(table.SleeperAt(n))).magnitude < reach + table.SleeperAt(n).Radius)) wrongs.Add("자는 고양이");
+                                    if ((middle - cue).magnitude < reach) wrongs.Add("흰 공");
+                                    if (Vector2.Dot(middle - cue, toward) > 0f && Mathf.Abs(Vector2.Dot(middle - cue, new Vector2(-toward.y, toward.x))) < reach) wrongs.Add("겨눔선");
+                                }
+
+                                foreach (string wrong in wrongs) crowded[wrong]++;
+                                if (wrongs.Count > 0) TestContext.WriteLine(place + ": " + string.Join(", ", wrongs));
                             }
                         }
                     }
                 }
             }
 
-            TestContext.WriteLine($"포개짐 {crowded} / {all}");
-            Assert.AreEqual(0, crowded, "앉은 고양이에 포개진다");
+            string sum = string.Join(", ", crowded.Select(x => x.Key + " " + x.Value)) + " / " + all;
+            TestContext.WriteLine(sum);
+            foreach (string never in new[] { "화면 밖", "창가", "앉은 고양이", "자는 고양이" }) Assert.AreEqual(0, crowded[never], sum);
+
+            // 난간과 두 고양이 사이에 낀 흰 공에서는 고개가 공이나 선의 밑에 든다. 공과 선이 고양이보다 앞이라 가려지지는 않는다.
+            const float Seldom = 0.03f;
+            Assert.Less(ViewOrder.CueHead, ViewOrder.Line);
+            Assert.Less(ViewOrder.CueHead, ViewOrder.Ball);
+            Assert.LessOrEqual(crowded["흰 공"], all * Seldom, sum);
+            Assert.LessOrEqual(crowded["겨눔선"], all * Seldom, sum);
         }
+
+        private static Vector2 PlaceOf(SoftBody body) => new Vector2((float)body.X, (float)body.Y);
 
         [UnityTest]
         public IEnumerator Prints_KeepOnlyTheLastRunAndStepBackWhileIDecide()

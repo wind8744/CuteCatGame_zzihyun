@@ -5,7 +5,9 @@ using CatGames.CatPool.Audio;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Progress;
+using CatGames.CatPool.View;
 using CatGames.Core;
+using CatGames.Core.Settings;
 using TMPro;
 
 namespace CatGames.CatPool.UI
@@ -31,6 +33,9 @@ namespace CatGames.CatPool.UI
         [SerializeField] private NightAsset _nightAsset;
         [SerializeField] private ClockHour[] _hours;
         [SerializeField] private RectTransform _hand;
+        [Tooltip("The sky behind the clock: the one of the picked hour.")]
+        [SerializeField] private Image _sky;
+        [SerializeField] private TableArtAsset _art;
         [SerializeField] private SaveNotice _notice;
         [SerializeField] private ClockCard _card;
         [SerializeField] private GameObject _actions;
@@ -38,7 +43,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _resume;
         [SerializeField] private Button _skip;
         [SerializeField] private Button _hard;
-        [SerializeField] private Image _hardMark;
+        [SerializeField] private ChoiceButton _hardMark;
         [SerializeField] private GameObject _fold;
         [SerializeField] private TMP_Text _foldLine;
         [SerializeField] private GameObject _foldCost;
@@ -313,8 +318,9 @@ namespace CatGames.CatPool.UI
             _play.gameObject.SetActive(!isMine);
             _skip.gameObject.SetActive(_night.CanSkip && _picked == now);
             _hard.gameObject.SetActive(_night.IsEndingSeen);
-            _hardMark.enabled = _isHard;
+            _hardMark.Show(_isHard);
             if (_nightAsset.TryGet(_picked, out RivalAsset rival)) _card.Show(rival, _isHard);
+            ShowSky();
         }
 
         // 밤이 어디까지 왔는지와 상관없이 열 시각이 다 열려 있다
@@ -328,6 +334,14 @@ namespace CatGames.CatPool.UI
             _hard.gameObject.SetActive(false);
             Turn(-DegreesPerHour * _picked);
             if (_nightAsset.TryGet(_picked, out RivalAsset rival)) _card.ShowDuo(rival);
+            ShowSky();
+        }
+
+        // 밤이 다 지났으면 고른 시각이 없다: 새벽이다
+        private void ShowSky()
+        {
+            NightSky sky = _nightAsset.TryGet(_picked, out RivalAsset rival) ? rival.Sky : NightSky.Dawn;
+            _sky.sprite = _art.Sky(sky, Services.Get<DeviceSettings>().IsReduceShakeOn);
         }
 
         private ClockHour Find(int hour) => Array.Find(_hours, candidate => candidate.Hour == hour);

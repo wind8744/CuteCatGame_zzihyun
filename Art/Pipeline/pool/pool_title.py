@@ -1,4 +1,4 @@
-"""타이틀의 창가 (허브 §12): 벽, 창의 겉틀과 창짝, 창턱, 큐걸이, 벽시계와 바늘, 창에 건 팻말, 이름 칠판의 끈.
+"""타이틀의 창가 (허브 §12): 벽과 굽도리, 창의 겉틀과 창짝, 창턱, 큐걸이, 벽시계와 바늘, 창에 건 팻말, 이름 칠판의 끈.
 
 불을 끄고 문을 닫은 가게다. 색은 불을 켠 낮의 색으로 그리고, 어두운 정도와 빛깔은 화면이 하늘마다 입힌다 (TitleRoom).
 밑의 당구대와 공은 놀이의 그림을 그대로 쓴다. 단위는 pt 이고 3 px 이 1 pt 다.
@@ -39,6 +39,15 @@ def skirt():
     p.flat(DARK, box(15.3, 0, 16.7, 45.6))
     p.flat(DARK, box(-1, -1, 33, 9))
     p.flat(INK, box(-1, 8.4, 33, 10))
+    return p.done()
+
+
+def base():
+    """벽과 마루 사이의 굽도리. 옆으로 되풀이한다."""
+    p = pen(32, 14, WOOD)
+    p.flat(WOOD, box(-1, -1, 33, 15))
+    p.flat(WOOD_LIGHT, box(-1, 9, 33, 15))
+    p.flat(INK, box(-1, 12.4, 33, 15), box(-1, -1, 33, 1.6))
     return p.done()
 
 
@@ -143,6 +152,7 @@ def title(name, draw, pivot=(0.5, 0.5), border=None, tiled=False):
 SPRITES = [
     title("Wall", wall, tiled=True),
     title("Skirt", skirt, tiled=True),
+    title("Base", base, tiled=True),
     title("Frame", frame, border=(14, 14, 14, 14)),
     title("Sash", sash, border=(10, 10, 10, 10)),
     title("Rack", rack),

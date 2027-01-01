@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: dd369ddf6ece949bcbc560e92316ba92
+guid: 80925f6c160114966936a0a79baa34f5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 492703243465207942
-    second: SPR_Table_Lip_0
+      213: 8984353519749940008
+    second: SPR_Paw_PushMochi_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -48,11 +48,11 @@ TextureImporter:
   compressionQuality: 50
   spriteMode: 1
   spriteExtrude: 1
-  spriteMeshType: 1
+  spriteMeshType: 0
   alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 1000
-  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 44, y: 0, z: 64, w: 0}
   spriteGenerateFallbackPhysicsShape: 0
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SPR_Table_Lip_0
+      name: SPR_Paw_PushMochi_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 2
-        width: 200
-        height: 45
+        x: 4
+        y: 102
+        width: 252
+        height: 52
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6803d6e4dfe66d600800000000000000
-      internalID: 492703243465207942
+      spriteID: 823c931dce5deac70800000000000000
+      internalID: 8984353519749940008
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SPR_Table_Lip_0: 492703243465207942
+      SPR_Paw_PushMochi_0: 8984353519749940008
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -580,7 +580,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return AimTo(problem.AnswerX, problem.AnswerY);
             yield return Pull(problem.AnswerPower);
             string folder = Environment.GetEnvironmentVariable(MatchCaptureTests.DirVariable);
-            if (picture != null && !string.IsNullOrEmpty(folder)) Phone.SavePng(Path.Combine(folder, "S6b_Solve_" + problem.Number + "_" + picture + ".png"));
+            if (picture != null && !string.IsNullOrEmpty(folder))
+            {
+                Phone.SavePng(Path.Combine(folder, "S6b_Solve_" + problem.Number + "_" + picture + ".png"));
+
+                // 치는 고양이만 잘라 모아 볼 때 쓰는 자리 (왼아래에서 잰 픽셀)
+                Vector2 cat = GameObject.Find("CueCat0").GetComponent<SpriteRenderer>().bounds.center;
+                TestContext.WriteLine("CUECAT " + problem.Number + " " + Layout.ToPixel(cat.x, cat.y).ToString("F0"));
+            }
+
             yield return LetGo(problem.AnswerPower);
             yield return WaitForStage(PlayStage.Over);
             Assert.IsTrue(Play.IsSolved, problem.Number + "번이 답으로 풀리지 않는다");

@@ -15,11 +15,16 @@ namespace CatGames.CatPool.Editor
         private const string HeroPrefix = "Hero";
 
         // 몸 뒤에서 올라오는 꼬리가 따로 있으니 그림 속의 꼬리는 외곽에서 뺀다
-        private static readonly Head HeroCalm = new Head(131f, 54f, 62f, 163f, 88f, 40f, 164f, 40f, 169f, 54f, 175f, 70f, 183f, 84f, 184f, 87f, 194f, 88f, 194f, 170f, 66f, 170f, 66f, 60f);
-        private static readonly Head HeroGlad = new Head(117f, 90f, 67f, 203f, 50f, 76f, 166f, 76f, 170f, 90f, 184f, 97f, 184f, 206f, 50f, 206f);
-        private static readonly Head Mochi = new Head(139f, 60f, 76f, 163f, 68f, 46f, 216f, 46f, 216f, 170f, 60f, 170f, 60f, 70f, 68f, 62f);
-        private static readonly Head Nabi = new Head(136f, 46f, 89f, 163f, 84f, 32f, 182f, 32f, 182f, 44f, 230f, 50f, 230f, 170f, 44f, 170f, 44f, 50f, 84f, 44f);
-        private static readonly Head Kkami = new Head(139f, 62f, 61f, 163f, 88f, 48f, 180f, 48f, 200f, 62f, 200f, 170f, 78f, 170f, 78f, 74f, 88f, 72f);
+        // 잘리는 줄은 구멍의 앞 테에 가리고, 턱과 가슴이 테 위로 나온다
+        private static readonly Head HeroCalm = new Head(131f, 40f, 62f, 163f, 88f, 24f, 162f, 24f, 163f, 48f, 169f, 54f, 175f, 70f, 183f, 84f, 184f, 87f, 194f, 88f, 194f, 170f, 66f, 170f, 66f, 60f, 82f, 52f, 88f, 40f);
+        private static readonly Head HeroGlad = new Head(117f, 50f, 67f, 203f, 90f, 36f, 146f, 36f, 150f, 70f, 176f, 82f, 190f, 100f, 184f, 206f, 50f, 206f, 50f, 72f, 78f, 64f);
+        private static readonly Head Mochi = new Head(139f, 46f, 76f, 163f, 66f, 26f, 216f, 26f, 216f, 170f, 60f, 170f, 60f, 70f, 66f, 60f);
+        private static readonly Head Nabi = new Head(136f, 31f, 89f, 163f, 88f, 16f, 180f, 16f, 182f, 44f, 230f, 50f, 230f, 170f, 44f, 170f, 44f, 50f, 84f, 44f);
+        private static readonly Head Kkami = new Head(139f, 46f, 61f, 163f, 98f, 28f, 178f, 28f, 180f, 50f, 200f, 62f, 200f, 170f, 78f, 170f, 78f, 76f, 98f, 64f);
+        private static readonly Cue HeroCue = new Cue(new Vector2(228f, 186f), new Vector2(206f, 52f), new Vector2(154f, 52f), new Head(130f, 57f, 62f, 163f, 70f, 170f, 70f, 110f, 74f, 90f, 84f, 74f, 100f, 62f, 130f, 56f, 158f, 62f, 174f, 74f, 184f, 90f, 190f, 110f, 200f, 170f));
+        private static readonly Cue MochiCue = new Cue(new Vector2(224f, 200f), new Vector2(194f, 56f), new Vector2(166f, 58f), new Head(139f, 66f, 76f, 163f, 60f, 170f, 60f, 100f, 80f, 74f, 110f, 68f, 140f, 66f, 170f, 68f, 200f, 74f, 215f, 100f, 215f, 170f));
+        private static readonly Cue NabiCue = new Cue(new Vector2(228f, 203f), new Vector2(212f, 54f), new Vector2(158f, 38f), new Head(136f, 40f, 89f, 163f, 40f, 170f, 40f, 60f, 74f, 56f, 90f, 46f, 130f, 41f, 175f, 44f, 200f, 58f, 230f, 60f, 230f, 170f));
+        private static readonly Cue KkamiCue = new Cue(new Vector2(230f, 193f), new Vector2(206f, 52f), new Vector2(158f, 56f), new Head(139f, 63f, 61f, 163f, 70f, 170f, 70f, 90f, 94f, 78f, 110f, 68f, 140f, 63f, 166f, 68f, 180f, 78f, 200f, 90f, 200f, 170f));
 
         public static void Build()
         {
@@ -51,7 +56,10 @@ namespace CatGames.CatPool.Editor
                 ("_rays", PoolArtBuilder.Shape("Rays")),
                 ("_cross", PoolArtBuilder.Shape("Cross")),
                 ("_chalkRing", PoolArtBuilder.Shape("ChalkRing")),
-                ("_dust", PoolArtBuilder.Shape("Dust")));
+                ("_dust", PoolArtBuilder.Shape("Dust")),
+                ("_seatRim", PoolArtBuilder.Shape("SeatRim")),
+                ("_seatFront", PoolArtBuilder.Shape("SeatFront")),
+                ("_seatWindow", PoolArtBuilder.Shape("SeatWindow")));
         }
 
         private static void BuildTableArt()
@@ -59,7 +67,6 @@ namespace CatGames.CatPool.Editor
             var asset = PoolDataBuilder.LoadOrCreate<TableArtAsset>(PoolPaths.TableArt);
             SceneFields.Fill(
                 asset,
-                ("_lip", PoolArtBuilder.Art("Table", "Table_Lip")),
                 ("_mat", PoolArtBuilder.Art("Table", "Table_Mat")),
                 ("_mullion", PoolArtBuilder.Art("Room", "Room_Mullion")),
                 ("_sill", PoolArtBuilder.Art("Room", "Room_Sill")),
@@ -95,9 +102,9 @@ namespace CatGames.CatPool.Editor
             list.arraySize = 9;
             Color glass = new Color32(0x9C, 0xBC, 0xF5, 0xFF);
             SetHero(list, 0, CatLooksAsset.Me, "CheeseTabby", "Cheese", Color.white, false);
-            Set(list, 1, "Mochi", "Mochi", "Mochi", Mochi, Mochi, 0.00109f, 0.00118f);
-            Set(list, 2, "Nabi", "Nabi", "Nabi", Nabi, Nabi, 0.00094f, 0.00112f);
-            Set(list, 3, "Kkami", "Kkami", "Kkami", Kkami, Kkami, 0.00136f, 0.00131f);
+            Set(list, 1, "Mochi", "Mochi", "Mochi", Mochi, Mochi, MochiCue, 0.00109f, 0.00118f);
+            Set(list, 2, "Nabi", "Nabi", "Nabi", Nabi, Nabi, NabiCue, 0.00094f, 0.00112f);
+            Set(list, 3, "Kkami", "Kkami", "Kkami", Kkami, Kkami, KkamiCue, 0.00136f, 0.00131f);
 
             // 창에 비친 나: 뒤집히고 푸르다. 내 털을 따라온다.
             SetHero(list, 4, CatLooksAsset.Reflection, "CheeseTabby", "Cheese", glass, true);
@@ -112,13 +119,13 @@ namespace CatGames.CatPool.Editor
 
         private static void SetHero(SerializedProperty list, int index, string cat, string fur, string paw, Color tint, bool isFlipped)
         {
-            Set(list, index, cat, HeroPrefix + fur, paw, HeroCalm, HeroGlad, 0.00124f, 0.00124f);
+            Set(list, index, cat, HeroPrefix + fur, paw, HeroCalm, HeroGlad, HeroCue, 0.00124f, 0.00124f);
             SerializedProperty look = list.GetArrayElementAtIndex(index);
             look.FindPropertyRelative("_tint").colorValue = tint;
             look.FindPropertyRelative("_isFlipped").boolValue = isFlipped;
         }
 
-        private static void Set(SerializedProperty list, int index, string cat, string poses, string paw, Head calm, Head glad, float seatScale, float runScale)
+        private static void Set(SerializedProperty list, int index, string cat, string poses, string paw, Head calm, Head glad, Cue cue, float seatScale, float runScale)
         {
             SerializedProperty look = list.GetArrayElementAtIndex(index);
             look.FindPropertyRelative("_cat").stringValue = cat;
@@ -128,13 +135,13 @@ namespace CatGames.CatPool.Editor
             look.FindPropertyRelative("_leg").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Leg" + paw);
             look.FindPropertyRelative("_palm").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Palm" + paw);
             look.FindPropertyRelative("_tail").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Tail" + paw);
-
-            // 모찌는 목이 없이 퍼진 몸이라 띠가 넓다
-            look.FindPropertyRelative("_collar").objectReferenceValue = PoolArtBuilder.Art("Table", poses == "Mochi" ? "Table_CollarWide" : "Table_Collar");
+            look.FindPropertyRelative("_reach").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Reach" + paw);
+            look.FindPropertyRelative("_push").objectReferenceValue = PoolArtBuilder.Art("Paws", "Paw_Push" + paw);
             look.FindPropertyRelative("_tint").colorValue = Color.white;
             look.FindPropertyRelative("_isFlipped").boolValue = false;
             look.FindPropertyRelative("_seatScale").floatValue = seatScale;
             look.FindPropertyRelative("_runScale").floatValue = runScale;
+            cue.Write(look);
             calm.Write(look.FindPropertyRelative("_calm"));
             glad.Write(look.FindPropertyRelative("_glad"));
         }
@@ -143,6 +150,31 @@ namespace CatGames.CatPool.Editor
         {
             list.arraySize = items.Length;
             for (int i = 0; i < items.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        /// <summary>치는 자세 한 줄: ShoveBack 과 ShoveSide 의 앞발의 한가운데, Stand 의 오른쪽 어깨, 턱까지의 고개.</summary>
+        private sealed class Cue
+        {
+            private readonly Vector2 _back;
+            private readonly Vector2 _side;
+            private readonly Vector2 _shoulder;
+            private readonly Head _chin;
+
+            public Cue(Vector2 back, Vector2 side, Vector2 shoulder, Head chin)
+            {
+                _back = back;
+                _side = side;
+                _shoulder = shoulder;
+                _chin = chin;
+            }
+
+            public void Write(SerializedProperty look)
+            {
+                look.FindPropertyRelative("_backPaw").vector2Value = _back;
+                look.FindPropertyRelative("_sidePaw").vector2Value = _side;
+                look.FindPropertyRelative("_shoulder").vector2Value = _shoulder;
+                _chin.Write(look.FindPropertyRelative("_chin"));
+            }
         }
 
         /// <summary>윗몸의 자리 한 줄: 한가운데, 잘리는 줄, 보이는 폭의 반, 귀 끝, 외곽의 점들 (x, y 를 번갈아).</summary>

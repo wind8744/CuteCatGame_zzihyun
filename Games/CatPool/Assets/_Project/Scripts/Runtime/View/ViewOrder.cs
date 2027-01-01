@@ -21,9 +21,18 @@ namespace CatGames.CatPool.View
         public const int Print = 20;
         public const int ArcFill = 30;
         public const int ArcRim = 40;
+
+        /// <summary>당구대에 든 아침 볕 (엔딩). 구멍은 볕 속에서도 검다.</summary>
+        public const int Beam = 45;
         public const int HoleGlow = 50;
+
+        /// <summary>떨어뜨릴 공으로 뻗어 기다리는 옅은 앞다리. 구멍의 테 밑에서 나온다: 테와 고양이에 비치지 않는다.</summary>
+        public const int WaitingLeg = 55;
         public const int Hole = 60;
         public const int HoleRim = 70;
+
+        /// <summary>한 수의 힌트: 앉을 구멍을 두른 고리. 앉은 고양이의 뒤다.</summary>
+        public const int HintSeat = 78;
 
         /// <summary>앉을 수 있다는 고리와 옅은 고양이. 내 고양이의 얼굴을 가리지 않는다.</summary>
         public const int SeatHint = 80;
@@ -33,29 +42,29 @@ namespace CatGames.CatPool.View
         public const int Nap = 84;
         public const int Sleeper = 86;
 
-        /// <summary>떨어뜨릴 공으로 뻗어 기다리는 옅은 앞다리. 고양이의 몸 밑에서 나온다.</summary>
-        public const int WaitingLeg = 90;
+        /// <summary>구멍으로 굴러 떨어지는 공. 앉은 고양이의 몸 뒤로 사라진다.</summary>
+        public const int Falling = 88;
         public const int Tail = 90;
 
-        /// <summary>앉은 고양이의 몸, 목걸이, 방울의 세 겹. 상대는 그 위의 세 겹이다: 저마다의 창이 제 몸만 자른다.</summary>
+        /// <summary>뻗은 앞다리의 뿌리. 고개와 앞 테의 밑이다.</summary>
+        public const int LegRoot = 92;
+
+        /// <summary>앉은 고양이의 몸, 앞 테, 편의 표시의 세 겹. 상대는 그 위의 세 겹이다: 저마다의 창이 제 몸만 자른다.</summary>
         public const int Cat = 100;
         public const int CatLayers = 3;
-
-        /// <summary>구멍의 앞 테: 내려가는 고양이를 가린다.</summary>
-        public const int Lip = 160;
 
         /// <summary>흰 공 뒤로 뛰어나온 고양이.</summary>
         public const int CueCat = 170;
 
-        /// <summary>옆으로 돌아 선 고양이의 위팔. 몸 뒤에서 나온다.</summary>
-        public const int CueUpperLeg = 160;
-
-        /// <summary>상대의 눈길과 흰 공을 치는 앞다리. 공보다 뒤라 공을 덮지 않는다.</summary>
+        /// <summary>앞을 보고 선 고양이의 앞다리와 그 위의 고개. 공보다 뒤라 공을 덮지 않는다.</summary>
         public const int CueLeg = 180;
-        public const int CueCuff = 190;
+        public const int CueJaw = 184;
+        public const int CueHead = 185;
+        public const int Dust = 190;
+
+        /// <summary>상대의 눈길.</summary>
         public const int Look = 200;
         public const int Line = 210;
-        public const int Falling = 240;
         public const int BallShadow = 250;
         public const int DropRing = 260;
         public const int Ball = 270;
@@ -81,6 +90,9 @@ namespace CatGames.CatPool.View
         public const int PanelMark = 530;
         public const int PanelTop = 540;
 
+        /// <summary>엔딩에서 창턱에 돌아와 앉은 고양이. 칠판보다 앞이다.</summary>
+        public const int SillCat = 550;
+
         /// <summary>칠판으로 날아가는 점수.</summary>
         public const int Pip = 560;
 
@@ -90,8 +102,7 @@ namespace CatGames.CatPool.View
         /// <summary>손짓을 가르치는 앞발.</summary>
         public const int Coach = 580;
 
-        /// <summary>불 꺼진 방과 아침 볕 (첫 장면과 엔딩).</summary>
-        public const int Sun = 280;
+        /// <summary>불 꺼진 방 (첫 장면과 엔딩).</summary>
         public const int Dark = 400;
     }
 }

@@ -41,16 +41,15 @@ namespace CatGames.CatPool.Editor
             var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
             var art = PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt);
             var cats = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
-            RectTransform backdrop = UiSceneKit.CreateFill(canvas, "Backdrop");
             RectTransform content = UiSceneKit.CreateFill(canvas, "Content");
             UiSceneKit.FitSafeArea(canvas, content);
 
             RectTransform home = UiSceneKit.CreateFill(content, "Home");
             RectTransform box = PoolUi.AddFitBox(home, "HomeBox", Box);
-            AddWall(backdrop, art);
             TitleRoom room = AddRoom(box, shapes, art, cats);
             AddLogo(box);
             Button start = PoolUi.AddButton(box, "StartButton", PoolUi.Middle, new Vector2(0f, -131f), new Vector2(216f, 76f), GameText.TitleStart, "시작", 28f);
+            PoolUi.Stress(start);
             GameObject startText = start.transform.GetChild(0).gameObject;
             TMP_Text resume = PoolUi.AddLabel(start.transform, "ResumeText", new Vector2(0f, 10f), new Vector2(212f, 34f), GameText.NightResume, "이어 하기", 26f);
             TMP_Text going = PoolUi.AddLine(start.transform, "GoingLine", new Vector2(0f, -19f), new Vector2(212f, 22f), 16f);
@@ -82,22 +81,11 @@ namespace CatGames.CatPool.Editor
         {
             RectTransform root = UiSceneKit.CreateFill(content, name);
             box = PoolUi.AddFitBox(root, name + "Box", Box);
+            PoolUi.AddShop(box);
             back = PoolClockBuilder.AddBack(box, shapes, HeadY);
             back.name = name + "BackButton";
             PoolUi.AddLabel(box, name + "Title", new Vector2(0f, HeadY), new Vector2(150f, 34f), titleKey, preview, 25f);
             return root;
-        }
-
-        // 꾸미기와 설정의 뒤에서 화면 끝까지 가는 마루. 창가는 제 벽과 마루로 이것을 덮는다. 상자는 안전 영역 안에 있고 이것만 그 밖으로 나간다.
-        private static void AddWall(RectTransform backdrop, TableArtAsset art)
-        {
-            const float FloorShare = 0.16f;
-            RectTransform floor = UiSceneKit.CreateFill(backdrop, "Floor");
-            floor.anchorMax = new Vector2(1f, FloorShare);
-            var image = floor.gameObject.AddComponent<Image>();
-            image.sprite = art.Floor;
-            image.type = Image.Type.Tiled;
-            image.raycastTarget = false;
         }
 
         // 이름은 언어마다 다른 그림이다 (Art/Pipeline/pool/pool_logo.py)
@@ -127,10 +115,9 @@ namespace CatGames.CatPool.Editor
             const float Tall = 1400f;
             const float SkirtTop = -26f;
             const float SkirtHeight = 60f;
-            Image wall = PoolUi.AddImage(box, "Wall", new Vector2(0f, SkirtTop + Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Wall"), Color.white);
-            Image floor = PoolUi.AddImage(box, "Floor", new Vector2(0f, SkirtTop - Tall * 0.5f), new Vector2(Wide, Tall), art.Floor, Color.white);
-            Image skirt = PoolUi.AddImage(box, "Skirt", new Vector2(0f, SkirtTop - SkirtHeight * 0.5f), new Vector2(Wide, SkirtHeight), PoolArtBuilder.Art("Title", "Title_Skirt"), Color.white);
-            foreach (Image tiled in new[] { wall, floor, skirt }) tiled.type = Image.Type.Tiled;
+            Image wall = PoolUi.AddTiled(box, "Wall", new Vector2(0f, SkirtTop + Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Wall"));
+            Image floor = PoolUi.AddTiled(box, "Floor", new Vector2(0f, SkirtTop - Tall * 0.5f), new Vector2(Wide, Tall), art.Floor);
+            Image skirt = PoolUi.AddTiled(box, "Skirt", new Vector2(0f, SkirtTop - SkirtHeight * 0.5f), new Vector2(Wide, SkirtHeight), PoolArtBuilder.Art("Title", "Title_Skirt"));
             return new[] { wall, floor, skirt };
         }
 
@@ -159,9 +146,8 @@ namespace CatGames.CatPool.Editor
             dim.AddRange(new Object[] { lower, upper, frame, sign, clock, hand, rack });
 
             Image table = AddTable(box, shapes, art);
-            Image sill = PoolUi.AddImage(box, "Sill", new Vector2(middle.x, SillY - 4f), new Vector2(244f, 18f), art.Sill, Color.white);
-            sill.type = Image.Type.Sliced;
-            dim.AddRange(new Object[] { table, sill });
+            dim.Add(table);
+            dim.Add(AddSill(box, new Vector2(middle.x, SillY - 4f), 244f, art));
 
             Image cat = PoolUi.AddImage(box, "TitleCat", new Vector2(-92f, SillY + 67f), Vector2.one * 136f, cats.Mine(FurChoice.Cheese).Poses.GetSprite(CatPose.Stand), Color.white);
             cat.preserveAspect = true;
@@ -197,6 +183,20 @@ namespace CatGames.CatPool.Editor
             SceneFields.FillArray(room, "_dim", dim.ToArray());
             SceneFields.FillArray(room, "_prints", prints);
             return room;
+        }
+
+        // 창턱의 그림은 옆으로 늘이는 것이라 끝선이 없다: 양끝을 먹선으로 막는다
+        internal static Image AddSill(Transform box, Vector2 position, float width, TableArtAsset art)
+        {
+            const float Height = 18f;
+            const float LineHeight = 14.2f;
+            const float LineWidth = 1.7f;
+            Image sill = PoolUi.AddImage(box, "Sill", position, new Vector2(width, Height), art.Sill, Color.white);
+            sill.type = Image.Type.Sliced;
+            var square = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes).Square;
+            PoolUi.AddImage(box, "SillEndLeft", position + Vector2.left * (width * 0.5f), new Vector2(LineWidth, LineHeight), square, PoolUi.Ink);
+            PoolUi.AddImage(box, "SillEndRight", position + Vector2.right * (width * 0.5f), new Vector2(LineWidth, LineHeight), square, PoolUi.Ink);
+            return sill;
         }
 
         // 놀이의 당구대를 그대로 놓는다. 단추가 천 위에 선다. 구멍의 자리는 당구대의 것이다.
@@ -261,7 +261,7 @@ namespace CatGames.CatPool.Editor
             LooksRow furRow = AddRow(box, "Fur", GameText.LooksFur, "털", 68f, shapes, furs.Select(fur => (cats.Mine(fur).Poses.GetSprite(CatPose.Stand), Color.white, 46f)).ToArray());
             LooksRow chalkRow = AddRow(box, "ChalkColour", GameText.LooksChalk, "초크", -34f, shapes, chalks.Select(one => (art.Chalk(one), Color.white, 34f)).ToArray());
             LooksRow clothRow = AddRow(box, "Cloth", GameText.LooksCloth, "천", -136f, shapes, cloths.Select(one => (shapes.Disc, PoolPalette.ClothOf(one), 36f)).ToArray());
-            SaveNotice notice = PoolClockBuilder.AddNotice(box, new Vector2(0f, -258f), new Vector2(304f, 22f));
+            SaveNotice notice = PoolClockBuilder.AddNotice(box, new Vector2(0f, -230f), new Vector2(304f, 22f));
             SceneFields.Fill(
                 panel,
                 ("_cats", cats),

@@ -67,6 +67,10 @@ namespace CatGames.CatPool.Tests.PlayMode
                 yield return PlayUntil(() => Play.Stage == PlayStage.Tap && Play.TapSide == MatchPlay.Me && !Play.IsTapInVain && Play.TapBall != BallSet.Cue && Play.TapProgress >= PawIsClose);
                 if (Play.Stage != PlayStage.Tap) continue;
                 Save("1_paw");
+
+                // 첫 장은 이 고양이의 둘레를 크게 보인다. 그 한가운데를 적어 둔다 (왼쪽 위에서 잰 픽셀).
+                Vector2 middle = Vector2.Lerp(SeatPixel(Play.SeatOf(MatchPlay.Me)), BallPixel(Play.TapBall), 0.5f);
+                File.WriteAllText(PathOf("1_paw", ".txt"), FormattableString.Invariant($"{middle.x:F0} {_size.y - middle.y:F0}"));
                 yield break;
             }
 
@@ -202,8 +206,13 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         private void Save(string name)
         {
+            Phone.SavePng(PathOf(name, ".png"));
+        }
+
+        private string PathOf(string name, string extension)
+        {
             string code = _language == SystemLanguage.Korean ? "ko" : "en";
-            Phone.SavePng(Path.Combine(_folder, code + "_" + _size.x + "x" + _size.y + "_" + name + ".png"));
+            return Path.Combine(_folder, code + "_" + _size.x + "x" + _size.y + "_" + name + extension);
         }
     }
 }

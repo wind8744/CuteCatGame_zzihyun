@@ -32,3 +32,6 @@ MonoBehaviour:
   _cross: {fileID: 21300000, guid: c2fe30c3738ca4aa09faf0733ccc5322, type: 3}
   _chalkRing: {fileID: 21300000, guid: 25c0c2ff1a4ca48f48c60beedc6e8ee6, type: 3}
   _dust: {fileID: 21300000, guid: a292983d027734e7798ba777f9a2ba39, type: 3}
+  _seatRim: {fileID: 21300000, guid: 3764a52712f2d4624ab61f8b972e568c, type: 3}
+  _seatFront: {fileID: 21300000, guid: 2564b2afd8ba24e45aff9cac8e25c3ee, type: 3}
+  _seatWindow: {fileID: 21300000, guid: 7ead6447c32a84500bb2babdc3d18241, type: 3}

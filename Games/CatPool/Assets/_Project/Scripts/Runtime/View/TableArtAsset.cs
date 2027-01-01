@@ -12,7 +12,6 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite[] _tables;
         [Tooltip("In the order of ClothChoice.")]
         [SerializeField] private Sprite[] _mouseHoles;
-        [SerializeField] private Sprite _lip;
         [SerializeField] private Sprite _mat;
         [Tooltip("The first one is the cue ball.")]
         [SerializeField] private Sprite[] _balls;
@@ -35,9 +34,6 @@ namespace CatGames.CatPool.View
 
         /// <summary>마개가 빠진 먼 난간의 한가운데. 피벗이 구멍의 중심이고 당구대 위에 꼭 맞는다.</summary>
         public Sprite MouseHole(ClothChoice cloth) => _mouseHoles[(int)cloth];
-
-        /// <summary>구멍의 앞 테: 고양이가 구멍 속으로 내려가는 동안만 선다. 편의 색을 입힌다.</summary>
-        public Sprite Lip => _lip;
 
         /// <summary>자는 고양이의 방석.</summary>
         public Sprite Mat => _mat;

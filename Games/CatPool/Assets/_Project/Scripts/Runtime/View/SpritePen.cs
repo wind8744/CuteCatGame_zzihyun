@@ -90,11 +90,10 @@ namespace CatGames.CatPool.View
         }
 
         /// <summary>늘이는 앞다리를 놓는다: 발끝이 tip 에 닿고 toward 쪽을 본다. unit 이 굵기를 정한다.</summary>
-        public static void PutLeg(SpriteRenderer leg, Vector2 tip, Vector2 toward, float length, float unit)
+        /// <param name="shortest">이보다 짧으면 발이 찌그러진다 (unit 의 몫). 그림의 두 모서리를 더한 것이다.</param>
+        public static void PutLeg(SpriteRenderer leg, Vector2 tip, Vector2 toward, float length, float unit, float shortest)
         {
-            // 이보다 짧으면 발이 찌그러진다
-            const float Shortest = 0.5f;
-            length = Mathf.Max(length, unit * Shortest);
+            length = Mathf.Max(length, unit * shortest);
             Resize(leg, tip - toward.normalized * (length * 0.5f), new Vector2(length, unit), unit);
             Turn(leg, toward);
         }

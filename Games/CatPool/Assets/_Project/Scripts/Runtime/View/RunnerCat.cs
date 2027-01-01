@@ -34,6 +34,12 @@ namespace CatGames.CatPool.View
             }
         }
 
+        /// <summary>창턱의 안쪽, 매달린 칠판의 앞에 있다.</summary>
+        public void StepInFront()
+        {
+            _body.sortingOrder = ViewOrder.SillCat;
+        }
+
         /// <summary>앞을 보고 앉았다.</summary>
         public void Sit(Vector2 foot)
         {

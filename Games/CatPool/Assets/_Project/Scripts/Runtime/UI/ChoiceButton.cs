@@ -8,7 +8,7 @@ namespace CatGames.CatPool.UI
     [RequireComponent(typeof(Button))]
     public sealed class ChoiceButton : MonoBehaviour
     {
-        private const float LockedAlpha = 0.3f;
+        private const float LockedAlpha = 0.55f;
 
         [SerializeField] private Image _plate;
         [SerializeField] private Image _mark;

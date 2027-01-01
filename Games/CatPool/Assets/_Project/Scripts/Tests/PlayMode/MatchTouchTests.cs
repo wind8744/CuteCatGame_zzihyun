@@ -334,7 +334,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < table.PocketCount; i++)
             {
                 // 고양이는 어느 구멍에 앉아도 화면 안이고 칠판과 띠를 넘지 않는다. 가장 키 큰 고양이로 잰다.
-                const float CatHeight = 0.14f;
+                const float CatHeight = TableLookTests.TallestCat;
                 Rect window = SeatSpot.Window(table, i, CatHeight);
                 Vector2 low = Layout.ToPixel(window.xMin, window.yMin);
                 Vector2 high = Layout.ToPixel(window.xMax, window.yMin + CatHeight + SeatSpot.Crane);

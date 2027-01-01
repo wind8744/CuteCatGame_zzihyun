@@ -5,7 +5,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 당구대: 난간과 천의 그림, 구멍, 열린 쥐구멍. 보통 대의 쥐구멍에는 마개가 꽂혀 있다 (그림에 들어 있다). 열린 구멍은 검고 둘레에 불빛이 샌다. 막힌 구멍은 앉은 편의 색으로 메워진다.
+    /// 당구대: 난간과 천의 그림, 구멍, 열린 쥐구멍. 보통 대의 쥐구멍에는 마개가 꽂혀 있다 (그림에 들어 있다). 구멍은 늘 검다. 열린 구멍은 둘레에 불빛이 새고, 막힌 구멍은 앉은 편의 색 두꺼운 테를 두른다: 앞쪽 절반은 고양이의 목 앞에 한 번 더 선다 (SeatedCat).
     /// 자리를 누르고 있으면 그 둘만 말한다: 누른 구멍은 끊긴 고리로 막히고, 떠날 구멍은 빈자리의 자국을 남기며 빛살과 함께 열린다. 나머지는 다시 검은 구멍이다.
     /// 자리를 고를 때 고를 수 있는 빈 구멍은 안이 밝아지고 고르는 편의 고양이가 제 색으로 들어앉아 본다. 고리는 구멍의 테 위에만 선다: 둘레의 쿠션 모서리를 덮지 않는다.
     /// </summary>
@@ -17,7 +17,6 @@ namespace CatGames.CatPool.View
         private const float HintSwell = 0.08f;
         private const float HeldSize = 1.34f;
         private const float SitterSize = 0.7f;
-        private const float HeldFill = 0.45f;
         private const float RaysSize = 2f;
         private const float LeftSize = 0.8f;
         private const float LeftAlpha = 0.9f;
@@ -29,6 +28,8 @@ namespace CatGames.CatPool.View
         private readonly SpriteRenderer[] _holes;
         private readonly SpriteRenderer[] _rims;
         private readonly SpriteRenderer[] _hints;
+        private readonly Sprite _openRim;
+        private readonly Sprite _seatRim;
         private readonly SpriteRenderer[] _sitters;
         private readonly SpriteRenderer _heldRing;
         private readonly SpriteRenderer _leftRing;
@@ -45,6 +46,8 @@ namespace CatGames.CatPool.View
             _table = table;
             _cats = cats;
             _looks = looks;
+            _openRim = shapes.Ring;
+            _seatRim = shapes.SeatRim;
             _pushes = new Vector2[table.PocketCount];
             _presses = new float[table.PocketCount];
             pen.Add("Table", style.Table, ViewOrder.Table, Color.white);
@@ -80,7 +83,8 @@ namespace CatGames.CatPool.View
             _presses[pocket] = 0f;
         }
 
-        public void Draw(MatchPlay play, float pulse, float seconds)
+        /// <param name="aimed">상대가 노리는 구멍. 노리는 고리만 남기고 불빛과 앉을 자리의 고리를 뺀다. 앉혀 본 고양이가 앉을 수 있음을 말한다.</param>
+        public void Draw(MatchPlay play, int aimed, float pulse, float seconds)
         {
             int mine = play.SeatOf(MatchPlay.Me);
             int theirs = play.SeatOf(MatchPlay.Rival);
@@ -95,14 +99,19 @@ namespace CatGames.CatPool.View
                 DrawPress(i, seconds);
                 bool isOpen = i != mine && i != theirs;
                 Color color = isOpen ? PoolPalette.Lamp : PoolPalette.Of(i == mine ? MatchPlay.Me : MatchPlay.Rival);
-                SpritePen.Show(_glows[i], isOpen);
+                SpritePen.Show(_glows[i], isOpen && i != aimed);
+                SpritePen.Show(_rims[i], !isOpen || i != aimed);
                 _rims[i].color = color;
-                _holes[i].color = isOpen ? (isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole) : isMoving && i == play.HeldSeat ? Color.Lerp(PoolPalette.Hole, color, HeldFill) : color;
+                Sprite rim = isOpen ? _openRim : _seatRim;
+                if (_rims[i].sprite != rim) _rims[i].sprite = rim;
+                float rimSize = isOpen ? (float)_table.PocketAt(i).Radius * 2f * RimSize : SeatedCat.RimWidth;
+                _rims[i].transform.localScale = new Vector3(rimSize, rimSize, 1f);
+                _holes[i].color = isOpen && isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole;
 
                 // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 앉아 본다.
                 // 옮겨 볼 자리를 누르고 있으면 앉은 뒤의 모습 그대로다: 그 자리와 떠날 자리는 따로 그리고 나머지는 그냥 열린 구멍이다.
                 bool isChoice = isSeating && !isMoving && play.Match.CanSit(i);
-                SpritePen.Show(_hints[i], isChoice);
+                SpritePen.Show(_hints[i], isChoice && i != aimed);
                 SpritePen.Show(_sitters[i], isChoice && isOpen);
                 if (!isChoice) continue;
                 ref readonly Pocket hole = ref _table.PocketAt(i);

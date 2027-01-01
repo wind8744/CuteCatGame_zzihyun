@@ -26,7 +26,7 @@ namespace CatGames.CatPool.View
         {
             _stars = pen.AddMany("Star", shapes.Star, ViewOrder.Spark, PoolPalette.Chalk, Room);
             _rings = pen.AddMany("PotRing", shapes.ChalkRing, ViewOrder.Spark, PoolPalette.Chalk, Room);
-            _dusts = pen.AddMany("Dust", shapes.Dust, ViewOrder.CueCuff, PoolPalette.Chalk, Room);
+            _dusts = pen.AddMany("Dust", shapes.Dust, ViewOrder.Dust, PoolPalette.Chalk, Room);
         }
 
         /// <param name="strength">0–1. 셀수록 크다.</param>

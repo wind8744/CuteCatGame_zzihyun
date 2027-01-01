@@ -41,7 +41,7 @@ namespace CatGames.CatPool.Editor
             SettingToggle fineAim = AddToggle(box, 6, "FineAim", GameText.SettingsFineAim, "더 곱게 겨누기", shapes);
             SettingToggle alwaysFast = AddToggle(box, 7, "AlwaysFast", GameText.SettingsAlwaysFast, "늘 빨리 감기", shapes);
             Button credits = PoolUi.AddButton(box, "CreditsButton", PoolUi.Middle, new Vector2(0f, -194f), new Vector2(240f, 52f), GameText.SettingsCredits, "크레딧과 라이선스", 20f);
-            TMP_Text unsaved = PoolUi.AddLabel(box, "Unsaved", new Vector2(0f, -244f), new Vector2(304f, 22f), GameText.SaveFailed, "저장하지 못했다.", 15f);
+            TMP_Text unsaved = PoolUi.AddLabel(box, "Unsaved", new Vector2(0f, -234f), new Vector2(304f, 22f), GameText.SaveFailed, "저장하지 못했다.", 15f);
             var panel = root.gameObject.AddComponent<SettingsPanel>();
             SceneFields.Fill(
                 panel,
@@ -91,7 +91,8 @@ namespace CatGames.CatPool.Editor
 
             Button previous = AddTurn(box, "PreviousPageButton", -84f, true, shapes);
             Button next = AddTurn(box, "NextPageButton", 84f, false, shapes);
-            TMP_Text number = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(box, "PageNumber", PoolUi.Middle, new Vector2(0f, ButtonsY), new Vector2(100f, 28f)), PoolStrings.EnglishCode, 18f, PoolUi.Ink);
+            PoolUi.AddPlate(box, "PageNumberPlate", PoolUi.Middle, new Vector2(0f, ButtonsY), new Vector2(92f, 40f), out _);
+            TMP_Text number = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(box, "PageNumber", PoolUi.Middle, new Vector2(0f, ButtonsY), new Vector2(76f, 28f)), PoolStrings.EnglishCode, 18f, PoolUi.Ink);
             var pages = root.gameObject.AddComponent<CreditsPages>();
             SceneFields.Fill(
                 pages,
@@ -115,9 +116,16 @@ namespace CatGames.CatPool.Editor
             const float MarkSize = 13f;
             UiSceneKit.AddButton(plate).transition = Selectable.Transition.None;
             Image paw = PoolUi.AddImage(plate.transform, "ChosenMark", mark, Vector2.one * MarkSize, shapes.PawPrint, PoolUi.Ink);
-            var choice = plate.gameObject.AddComponent<ChoiceButton>();
-            SceneFields.Fill(choice, ("_plate", plate), ("_mark", paw));
+            ChoiceButton choice = AddChoice(plate.GetComponent<Button>(), paw);
             if (picture != null) SceneFields.Fill(choice, ("_picture", picture), ("_lock", PoolUi.AddImage(plate.transform, "Lock", Vector2.zero, Vector2.one * 28f, PoolArtBuilder.Shape("Lock"), Color.white)));
+            return choice;
+        }
+
+        /// <summary>벌써 있는 단추를 고르는 단추로 만든다: 고르면 노랗고 발자국이 찍힌다.</summary>
+        internal static ChoiceButton AddChoice(Button button, Image paw)
+        {
+            var choice = button.gameObject.AddComponent<ChoiceButton>();
+            SceneFields.Fill(choice, ("_plate", button.image), ("_mark", paw));
             SetColor(choice, "_chosenColor", PoolPalette.Lamp);
             return choice;
         }

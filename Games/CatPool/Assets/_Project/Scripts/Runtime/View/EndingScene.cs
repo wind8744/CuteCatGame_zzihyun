@@ -20,13 +20,16 @@ namespace CatGames.CatPool.View
         private const float LeapSeconds = 0.4f;
         private const float BeamWidth = 0.2f;
         private const float BeamDegrees = 62f;
-        private const float BeamAlpha = 0.34f;
+        private const float BeamAlpha = 0.42f;
+        private const float WarmAlpha = 0.06f;
 
         private readonly RunnerCat[] _cats = new RunnerCat[Cats];
         private readonly Vector2[] _from = new Vector2[Cats];
         private readonly SpriteRenderer _board;
         private readonly SpriteRenderer _morning;
         private readonly SpriteRenderer[] _beams;
+        private readonly SpriteRenderer _warmth;
+        private readonly RunnerCat _back;
         private readonly float _sill;
 
         /// <param name="prints">6시 판에서 내가 남긴 발자국.</param>
@@ -63,9 +66,13 @@ namespace CatGames.CatPool.View
             SpriteMask outside = Pen.AddMask("Outside", shapes.Square, ViewOrder.Outside);
             SpritePen.Cover(outside, new Rect(-1f, _sill, (float)table.Width + 2f, 1f));
             _morning = Room.Add("Morning", shapes.Square, ViewOrder.Outside, PoolPalette.Morning);
-            _beams = Pen.AddMany("Beam", shapes.Square, ViewOrder.Sun, PoolPalette.Morning, 2);
-            SpriteMask cloth = Pen.AddMask("Cloth", shapes.Square, ViewOrder.Sun);
-            SpritePen.Cover(cloth, new Rect(0f, 0f, (float)table.Width, (float)table.Length));
+            _beams = Pen.AddMany("Beam", shapes.Square, ViewOrder.Beam, PoolPalette.Morning, 2);
+            const float Below = 3f;
+            SpriteMask indoors = Pen.AddMask("Indoors", shapes.Square, ViewOrder.Beam);
+            SpritePen.Cover(indoors, new Rect(-1f, _sill - Below, (float)table.Width + 2f, Below));
+            _warmth = Pen.Add("Warmth", shapes.Square, ViewOrder.Beam, PoolPalette.Morning);
+            _back = new RunnerCat(Pen, style.Mine, "Back");
+            _back.StepInFront();
             foreach (SpriteRenderer beam in _beams) beam.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
             _board = Room.AddPanel("Board", style.Art.Board, ViewOrder.Panel, Color.white);
         }
@@ -81,6 +88,24 @@ namespace CatGames.CatPool.View
             ShowChalk(Time < EndingBeats.Pick || Time >= EndingBeats.PutBack);
             for (int i = 0; i < Cats; i++) Leave(i);
             DrawMorning(layout);
+            ComeBack(layout);
+        }
+
+        // 창문은 조금 열려 있다: 볕이 드는 동안 내 고양이가 창턱을 따라 돌아와 칠판의 오른쪽 끝에 앉는다. 글은 덮지 않는다.
+        private void ComeBack(TableLayout layout)
+        {
+            const float Farthest = 1.2f;
+            const float FromEdge = 0.085f;
+            const float Tall = 0.205f;
+            const float Outside = 0.2f;
+            const float Seconds = 1.1f;
+            if (Time < EndingBeats.Sun) return;
+            float share = (Time - EndingBeats.Sun) / Seconds;
+            Vector2 corner = layout.ToTable(layout.Screen);
+            float seat = Mathf.Min((float)Table.Width * Farthest, corner.x - FromEdge);
+            var foot = new Vector2(Mathf.Lerp(corner.x + Outside, seat, share), Mathf.Min(_sill, corner.y - Tall));
+            if (share < 1f) _back.Run(foot, Vector2.left, Time);
+            else _back.Sit(foot);
         }
 
         /// <summary>그 고양이가 창턱에서 뛰어 나가는 때 (초).</summary>
@@ -112,7 +137,7 @@ namespace CatGames.CatPool.View
             }
         }
 
-        // 하늘이 밝아지고, 볕 두 줄이 왼쪽 앞에서 들어와 먼 난간의 쥐구멍에 닿는다
+        // 하늘이 밝아지고, 볕 두 줄이 왼쪽 앞에서 들어와 먼 난간의 쥐구멍에 닿는다. 창턱에서 마루까지 이어지고 구멍은 검은 그대로다
         private void DrawMorning(TableLayout layout)
         {
             const float SkyAlpha = 0.5f;
@@ -124,6 +149,8 @@ namespace CatGames.CatPool.View
             Vector2 high = layout.ToTable(layout.Screen);
             SpritePen.Cover(_morning, Rect.MinMaxRect(low.x - Beyond, _sill, high.x + Beyond, Mathf.Max(_sill, high.y) + Beyond));
             SpritePen.Fade(_morning, SkyAlpha * dawn);
+            SpritePen.Cover(_warmth, Rect.MinMaxRect(low.x - Beyond, low.y - Beyond, high.x + Beyond, _sill));
+            SpritePen.Fade(_warmth, WarmAlpha * dawn);
             float share = Mathf.SmoothStep(0f, 1f, ShareOf(EndingBeats.Sun, EndingBeats.SunDone));
             var hole = new Vector2((float)Table.Width * 0.5f, (float)Table.Length);
             Vector2 along = Quaternion.Euler(0f, 0f, BeamDegrees) * Vector2.right;

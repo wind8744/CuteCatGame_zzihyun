@@ -56,6 +56,14 @@ namespace CatGames.CatPool.View
             return true;
         }
 
+        /// <summary>상대가 바로 넣으려는 구멍. 거기서는 다른 고리가 물러난다: 노린다는 것이 가장 먼저 읽힌다.</summary>
+        public int AimedHole(MatchPlay play)
+        {
+            if (play.IsDuo || !play.Mind.ShowsPocket || !IsShown(play)) return PoolMatch.NoSeat;
+            if (!play.TryGetLook(out int ball, out int pocket) || ball == BallSet.None || pocket == BallSet.None) return PoolMatch.NoSeat;
+            return pocket == play.Match.SeatOf(MatchPlay.Rival) ? PoolMatch.NoSeat : pocket;
+        }
+
         public void Draw(MatchPlay play, float pulse, float seconds)
         {
             _clock += seconds;

@@ -194,18 +194,28 @@ namespace CatGames.CatPool.Editor
         // 한 수의 상대는 점수 칸이 없어 칠판의 오른쪽이 빈다
         private static Button AddLessonSkip(Transform parent)
         {
-            return PoolUi.AddButton(parent, "LessonSkipButton", new Vector2(0.5f, 1f), new Vector2(64f, -27f), new Vector2(76f, 44f), GameText.LessonSkip, "넘기기", 18f);
+            // 누르는 자리는 44 pt 그대로고, 보이는 판은 칠판의 테 안에 든다
+            const float PlateHeight = 31f;
+            const float CornerScale = 4.6f;
+            Button button = PoolUi.AddButton(parent, "LessonSkipButton", new Vector2(0.5f, 1f), new Vector2(64f, -27f), new Vector2(76f, 44f), GameText.LessonSkip, "넘기기", 17f);
+            button.image.color = Color.clear;
+            PoolUi.AddPlate(button.transform, "LessonSkipPlate", PoolUi.Middle, new Vector2(0f, -1f), new Vector2(76f, PlateHeight), out Image plate);
+            plate.pixelsPerUnitMultiplier = CornerScale;
+            plate.raycastTarget = false;
+            plate.transform.SetAsFirstSibling();
+            button.targetGraphic = plate;
+            return button;
         }
 
         // 쉬는 세기 띠의 자리에 선다. 위에 누가 이겼는지, 밑에 다음에 할 일.
         private static ResultBar AddResultBar(Transform parent)
         {
             const float Width = 304f;
-            RectTransform rect = PoolUi.AddPlate(parent, nameof(ResultBar), new Vector2(0.5f, 0f), new Vector2(0f, 50f), new Vector2(316f, 96f), out Image plate);
+            RectTransform rect = PoolUi.AddPlate(parent, nameof(ResultBar), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(316f, 88f), out Image plate);
             plate.raycastTarget = true;
-            TMP_Text verdict = PoolUi.AddLine(rect, "Verdict", new Vector2(-24f, 29f), new Vector2(210f, 28f), 21f);
-            TextMeshProUGUI score = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Score", PoolUi.Middle, new Vector2(112f, 29f), new Vector2(72f, 28f)), PoolStrings.EnglishCode, 21f, PoolUi.Ink);
-            RectTransform row = PoolUi.AddRow(rect, "ResultActions", new Vector2(0f, -17f), new Vector2(Width - 8f, 48f));
+            TMP_Text verdict = PoolUi.AddLine(rect, "Verdict", new Vector2(-24f, 26f), new Vector2(210f, 26f), 21f);
+            TextMeshProUGUI score = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Score", PoolUi.Middle, new Vector2(112f, 26f), new Vector2(72f, 26f)), PoolStrings.EnglishCode, 21f, PoolUi.Ink);
+            RectTransform row = PoolUi.AddRow(rect, "ResultActions", new Vector2(0f, -14f), new Vector2(Width - 8f, 44f));
             Button next = PoolUi.AddButton(row, "NextButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultNext, "다음 시각", 21f);
             Button again = PoolUi.AddButton(row, "AgainButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultAgain, "다시", 21f);
             Button clock = PoolUi.AddButton(row, "ClockButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ResultClock, "시계", 21f);

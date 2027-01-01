@@ -20,6 +20,10 @@ namespace CatGames.CatPool.View
         [SerializeField] private float _top;
 
         public float Half => _half;
+
+        /// <summary>자른 그림의 피벗 (픽셀): 잘린 줄의 한가운데.</summary>
+        public float Middle => _middle;
+        public float Line => _cut;
         public float Height => _top - _cut;
 
         /// <summary>잘라 낸 그림. 피벗은 잘린 줄의 한가운데고 한 픽셀이 1 이다. 부른 쪽이 치운다.</summary>

@@ -12,23 +12,28 @@ using TMPro;
 
 namespace CatGames.CatPool.Editor
 {
-    /// <summary>벽시계 화면을 짠다 (허브 §10.1): 위에 숫자판, 그 밑에 고른 시각의 카드, 맨 밑에 단추. 가장 작은 화면 (320×568) 에 꼭 맞는 크기로 짜고 나머지는 FitBox 가 키운다.</summary>
+    /// <summary>벽시계 화면을 짠다 (허브 §10.1): 위에 단추 셋, 창 앞에 건 숫자판, 그 밑에 고른 시각의 카드, 맨 밑에 단추. 가장 작은 화면 (320×568) 에 꼭 맞는 크기로 짜고 나머지는 FitBox 가 키운다.</summary>
     internal static class PoolClockBuilder
     {
         private const float Width = 320f;
         private const float Height = 560f;
-        private const float DialY = 112f;
-        private const float DialSize = 292f;
+        private const float DialY = 120f;
+        private const float DialSize = 286f;
         private const float HourRadius = 121f;
         private const float HourSize = 44f;
-        private const float RowY = -246f;
-        private const float RowHeight = 52f;
-        private const float RowWidth = 304f;
-        private const float CardY = -121f;
 
-        // 숫자판의 위쪽 두 귀퉁이. 화면 끝에서 8 pt 를 뗀다.
-        private const float CornerX = 130f;
-        private const float CornerY = 232f;
+        // 시각의 표시는 누르는 자리보다 작다: 나무 테에 닿지 않는다
+        private const float MarkSize = 36f;
+        private const float RowY = -230f;
+        private const float RowHeight = 46f;
+        private const float RowWidth = CardWidth;
+        private const float CardY = -122f;
+        private const float CardWidth = 312f;
+
+        // 숫자판의 귀퉁이에 서는 단추. 바깥 변이 카드의 변에 맞고, 둥근 테에 닿지 않는 폭이다.
+        private const float CornerWidth = 60f;
+        private const float CornerX = 134f;
+        private const float CornerY = 252f;
         private const int OnTheClock = 12;
         private const int MostSlots = 6;
 
@@ -38,6 +43,8 @@ namespace CatGames.CatPool.Editor
             RectTransform box = PoolUi.AddFitBox(root, "Box", new Vector2(Width, Height));
             var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
             var panel = root.gameObject.AddComponent<ClockPanel>();
+            PoolUi.AddShop(box);
+            Image sky = AddWindow(box);
             RectTransform dial = UiSceneKit.CreateRect(box, "Dial", PoolUi.Middle, new Vector2(0f, DialY), Vector2.one * DialSize);
             PoolUi.AddImage(dial, "Face", Vector2.zero, Vector2.one * DialSize, PoolArtBuilder.Ui("SPR_Clock_Dial"), Color.white);
             RectTransform hand = AddHand(dial, shapes);
@@ -51,10 +58,10 @@ namespace CatGames.CatPool.Editor
             }
 
             back = AddBack(box, shapes);
-            Button shelf = PoolUi.AddButton(box, "ShelfButton", PoolUi.Middle, new Vector2(119f, CornerY), new Vector2(66f, 44f), GameText.ShelfTitle, "한 수", 18f);
+            Button shelf = PoolUi.AddButton(box, "ShelfButton", PoolUi.Middle, new Vector2(126f, CornerY), new Vector2(CornerWidth, 44f), GameText.ShelfTitle, "한 수", 18f);
 
-            // 숫자판의 왼쪽 아래 귀퉁이. 둘이서로 바꾸면 돌아갈 데를 적는다.
-            Button duo = PoolUi.AddButton(box, "DuoButton", PoolUi.Middle, new Vector2(-119f, -15f), new Vector2(66f, 44f), GameText.DuoTitle, "둘이서", 18f);
+            // 숫자판의 왼쪽 밑. 둘이서로 바꾸면 돌아갈 데를 적는다.
+            Button duo = PoolUi.AddButton(box, "DuoButton", PoolUi.Middle, new Vector2(-126f, -12f), new Vector2(CornerWidth, 44f), GameText.DuoTitle, "둘이서", 18f);
             RectTransform soloRect = UiSceneKit.CreateFill(duo.transform, "SoloText");
             soloRect.offsetMin = Vector2.one * 9f;
             soloRect.offsetMax = Vector2.one * -9f;
@@ -63,24 +70,28 @@ namespace CatGames.CatPool.Editor
             ClockCard card = AddCard(box, shapes);
             RectTransform actions = PoolUi.AddRow(box, "Actions", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
             Button play = PoolUi.AddButton(actions, "PlayButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockPlay, "친다");
+            PoolUi.Stress(play);
             Button resume = PoolUi.AddButton(actions, "ResumeButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightResume, "이어 하기");
+            PoolUi.Stress(resume);
             Button skip = PoolUi.AddButton(actions, "SkipButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.NightSkip, "다음 시각으로", 20f);
             Button hard = PoolUi.AddButton(actions, "HardButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.ClockHard, "진심", 20f);
-            Image hardMark = AddCheck(hard, shapes);
+            ChoiceButton hardMark = AddCheck(hard, shapes);
 
             RectTransform fold = UiSceneKit.CreateRect(box, "Fold", PoolUi.Middle, Vector2.zero, new Vector2(Width, Height));
-            PoolUi.AddPlate(fold, "FoldPlate", PoolUi.Middle, new Vector2(0f, CardY), new Vector2(312f, 164f), out _);
+            PoolUi.AddPlate(fold, "FoldPlate", PoolUi.Middle, new Vector2(0f, CardY), new Vector2(CardWidth, 164f), out _);
             TMP_Text foldLine = PoolUi.AddLine(fold, "FoldLine", new Vector2(0f, CardY + 22f), new Vector2(280f, 34f), 22f);
             TMP_Text foldCost = PoolUi.AddLabel(fold, "FoldCost", new Vector2(0f, CardY - 22f), new Vector2(280f, 26f), GameText.FoldCost, "접으면 한 번 진 것으로 센다.", 17f);
             RectTransform answers = PoolUi.AddRow(fold, "FoldAnswers", new Vector2(0f, RowY), new Vector2(RowWidth, RowHeight));
             Button yes = PoolUi.AddButton(answers, "FoldYesButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldYes, "접는다", 21f);
             Button no = PoolUi.AddButton(answers, "FoldNoButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldNo, "그대로 둔다", 21f);
 
-            SaveNotice notice = AddNotice(box, new Vector2(0f, 269f), new Vector2(300f, 22f));
+            SaveNotice notice = AddNotice(box, new Vector2(0f, -266f), new Vector2(300f, 18f));
             SceneFields.Fill(
                 panel,
                 ("_nightAsset", PoolArtBuilder.Load<NightAsset>(PoolPaths.Night)),
                 ("_hand", hand),
+                ("_sky", sky),
+                ("_art", PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt)),
                 ("_notice", notice),
                 ("_card", card),
                 ("_actions", actions.gameObject),
@@ -129,9 +140,9 @@ namespace CatGames.CatPool.Editor
             var touch = rect.gameObject.AddComponent<Image>();
             touch.color = Color.clear;
             Button button = UiSceneKit.AddButton(touch);
-            Image plate = PoolUi.AddImage(rect, "Picked", Vector2.zero, Vector2.one * 44f, shapes.Disc, PoolPalette.Lamp);
-            Image print = PoolUi.AddImage(rect, "Won", Vector2.zero, Vector2.one * 44f, shapes.PawPrint, Color.Lerp(PoolPalette.Of(MatchPlay.Me), Color.white, 0.25f));
-            Image ring = PoolUi.AddImage(rect, "Skipped", Vector2.zero, Vector2.one * 44f, shapes.DashRing, PoolUi.Ink);
+            Image plate = PoolUi.AddImage(rect, "Picked", Vector2.zero, Vector2.one * MarkSize, shapes.Disc, PoolPalette.Lamp);
+            Image print = PoolUi.AddImage(rect, "Won", Vector2.zero, Vector2.one * MarkSize, shapes.PawPrint, Color.Lerp(PoolPalette.Of(MatchPlay.Me), Color.white, 0.25f));
+            Image ring = PoolUi.AddImage(rect, "Skipped", Vector2.zero, Vector2.one * MarkSize, shapes.DashRing, PoolUi.Ink);
             Image star = PoolUi.AddImage(rect, "HardWon", new Vector2(15f, 15f), Vector2.one * 18f, shapes.Star, PoolUi.Ink);
             Image going = PoolUi.AddImage(rect, "Going", new Vector2(15f, -15f), Vector2.one * 20f, shapes.Disc, PoolUi.Ink);
             Image goingMark = PoolUi.AddImage(rect, "GoingMark", new Vector2(16f, -15f), Vector2.one * 11f, shapes.Chevron, PoolPalette.Chalk);
@@ -151,7 +162,33 @@ namespace CatGames.CatPool.Editor
             return number;
         }
 
-        // 숫자판의 왼쪽 위 귀퉁이가 빈다
+        // 숫자판의 뒤에 타이틀의 큰 창이 있다. 하늘은 고른 시각의 것이고, 긴 화면에서는 위로 더 보인다.
+        private static Image AddWindow(Transform box)
+        {
+            const float Low = 52f;
+            const float Tall = 330f;
+            const float Wide = 312f;
+            const float Rim = 10f;
+            var middle = new Vector2(0f, Low + Tall * 0.5f);
+            RectTransform window = UiSceneKit.CreateRect(box, "Window", PoolUi.Middle, middle, new Vector2(Wide - Rim * 2f, Tall - Rim * 2f));
+            window.gameObject.AddComponent<RectMask2D>();
+            float height = Tall - Rim * 2f;
+            var art = PoolArtBuilder.Load<TableArtAsset>(PoolPaths.TableArt);
+            Image sky = PoolUi.AddImage(window, "Sky", Vector2.zero, new Vector2(height * 2f, height), art.Sky(NightSky.Dusk), Color.white);
+            foreach (int side in new[] { -1, 1 })
+            {
+                float half = (Wide - Rim * 2f) * 0.5f;
+                Image sash = PoolUi.AddImage(window, "Sash" + side, new Vector2(side * half * 0.5f, 0f), new Vector2(half + 3f, height + 6f), PoolArtBuilder.Art("Title", "Title_Sash"), Color.white);
+                sash.type = Image.Type.Sliced;
+            }
+
+            Image frame = PoolUi.AddImage(box, "WindowFrame", middle, new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Frame"), Color.white);
+            frame.type = Image.Type.Sliced;
+            PoolTitleBuilder.AddSill(box, new Vector2(0f, Low - 4f), Wide + 8f, art);
+            return sky;
+        }
+
+        // 맨 윗줄의 왼쪽
         internal static Button AddBack(Transform box, PoolShapesAsset shapes, float y = CornerY)
         {
             const float Touch = 44f;
@@ -161,22 +198,23 @@ namespace CatGames.CatPool.Editor
             return UiSceneKit.AddButton(plate);
         }
 
-        // 켜면 별이 차고 끄면 고리만 남는다
-        private static Image AddCheck(Button button, PoolShapesAsset shapes)
+        // 켜면 다른 데서 고른 것과 같은 노랑과 발자국이다
+        private static ChoiceButton AddCheck(Button button, PoolShapesAsset shapes)
         {
-            const float Side = 20f;
-            const float Room = 40f;
+            const float Room = 34f;
+            const float Side = 18f;
             var label = (RectTransform)button.transform.GetChild(0);
             label.offsetMin = new Vector2(Room, label.offsetMin.y);
-            Image ring = PoolUi.AddImage(button.transform, "HardRing", Vector2.zero, Vector2.one * (Side + 6f), shapes.RingInk, PoolUi.Ink);
-            Image mark = PoolUi.AddImage(button.transform, "HardMark", Vector2.zero, Vector2.one * Side, shapes.Star, PoolUi.Ink);
-            foreach (Image image in new[] { ring, mark })
+            button.transition = Selectable.Transition.None;
+            Image ring = PoolUi.AddImage(button.transform, "HardRing", Vector2.zero, Vector2.one * (Side + 8f), shapes.DashRing, PoolUi.Ink);
+            Image paw = PoolUi.AddImage(button.transform, "HardMark", Vector2.zero, Vector2.one * Side, shapes.PawPrint, PoolUi.Ink);
+            foreach (Image image in new[] { ring, paw })
             {
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-                image.rectTransform.anchoredPosition = new Vector2(24f, 0f);
+                image.rectTransform.anchoredPosition = new Vector2(25f, 0f);
             }
 
-            return mark;
+            return PoolSettingsBuilder.AddChoice(button, paw);
         }
 
         private static ClockCard AddCard(Transform box, PoolShapesAsset shapes)
@@ -184,7 +222,7 @@ namespace CatGames.CatPool.Editor
             const float LegHeight = 40f;
             const float LegX = -58f;
             const float LineWidth = 268f;
-            RectTransform rect = PoolUi.AddPlate(box, nameof(ClockCard), PoolUi.Middle, new Vector2(0f, CardY), new Vector2(312f, 164f), out _);
+            RectTransform rect = PoolUi.AddPlate(box, nameof(ClockCard), PoolUi.Middle, new Vector2(0f, CardY), new Vector2(CardWidth, 164f), out _);
             var card = rect.gameObject.AddComponent<ClockCard>();
             var looks = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
             Image portrait = PoolUi.AddImage(rect, "Portrait", new Vector2(-112f, 36f), new Vector2(76f, 76f), null, Color.white);

@@ -19,7 +19,7 @@ namespace CatGames.CatPool.Editor
         private const float HeadY = 252f;
         private const float TodayY = 168f;
         private const float RowsTop = 104f;
-        private const float RowStep = 64f;
+        private const float RowStep = 63f;
         private const float CellSize = 44f;
         private const float CellStep = 50f;
 
@@ -29,20 +29,26 @@ namespace CatGames.CatPool.Editor
             RectTransform box = PoolUi.AddFitBox(root, "ShelfBox", new Vector2(Width, Height));
             var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
             var panel = root.gameObject.AddComponent<ShelfPanel>();
+            PoolUi.AddShop(box);
             Button back = PoolClockBuilder.AddBack(box, shapes, HeadY);
             back.name = "ShelfBackButton";
             PoolUi.AddLabel(box, "ShelfTitle", new Vector2(0f, HeadY), new Vector2(150f, 34f), GameText.ShelfTitle, "한 수", 25f);
             TextMeshProUGUI count = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(box, "SolvedCount", PoolUi.Middle, new Vector2(114f, HeadY), new Vector2(76f, 28f)), PoolStrings.EnglishCode, 19f, PoolUi.Ink);
             count.alignment = TextAlignmentOptions.CaplineRight;
 
-            RectTransform today = PoolUi.AddPlate(box, "TodayPlate", PoolUi.Middle, new Vector2(0f, TodayY), new Vector2(304f, 116f), out _);
+            RectTransform today = PoolUi.AddPlate(box, "TodayPlate", PoolUi.Middle, new Vector2(0f, TodayY), new Vector2(312f, 116f), out _);
             DayCalendar calendar = AddCalendar(today, shapes);
             TMP_Text todayTitle = PoolUi.AddLine(today, "TodayTitle", new Vector2(74f, 43f), new Vector2(134f, 20f), 18f);
             TMP_Text todayDate = PoolUi.AddLine(today, "TodayDate", new Vector2(74f, 24f), new Vector2(134f, 17f), 14f);
             TMP_Text todayKind = PoolUi.AddLine(today, "TodayKind", new Vector2(74f, 7f), new Vector2(134f, 17f), 15f);
             Button todayButton = PoolUi.AddButton(today, "TodayButton", PoolUi.Middle, new Vector2(74f, -28f), new Vector2(128f, 44f), GameText.ClockPlay, "친다", 21f);
+            PoolUi.Stress(todayButton);
             TMP_Text todayAgain = PoolUi.AddLabel(todayButton.transform, "TodayAgainText", Vector2.zero, new Vector2(110f, 28f), GameText.ShelfAgain, "다시 친다", 20f);
 
+            // 여섯 줄은 종이 한 장에 적혀 있다: 벽지의 줄무늬와 굽도리에 글이 묻히지 않는다
+            const float PageTop = 107f;
+            const float PageBottom = -280f;
+            PoolUi.AddPlate(box, "ShelfPage", PoolUi.Middle, new Vector2(0f, (PageTop + PageBottom) * 0.5f), new Vector2(312f, PageTop - PageBottom), out _);
             var cells = new Object[OneShot.BookCount];
             var locks = new Object[OneShot.BookCount / OneShot.PerKind];
             var kinds = new Object[locks.Length];
