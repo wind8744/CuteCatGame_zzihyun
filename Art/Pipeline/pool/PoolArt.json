@@ -119,8 +119,8 @@
     {"name": "SPR_Hand_Rest", "group": "Hand", "pivot": [0.5, 0.4808], "ppu": 300, "size": [252, 312]},
     {"name": "SPR_Hand_Write", "group": "Hand", "pivot": [0.1786, 0.8077], "ppu": 300, "size": [252, 312]},
     {"name": "SPR_Hand_Sleeve", "group": "Hand", "pivot": [0.5, 1.0], "ppu": 300, "border": [24, 12, 24, 42], "size": [144, 144]},
-    {"name": "SPR_Logo_Ko", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "고양이 당구", "size": [900, 276]},
-    {"name": "SPR_Logo_En", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "Cat Pool", "size": [900, 276]},
+    {"name": "SPR_Logo_Ko", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "포cat볼", "size": [900, 276]},
+    {"name": "SPR_Logo_En", "group": "Logo", "pivot": [0.5, 0.5], "ppu": 300, "text": "Pocat Ball", "size": [900, 276]},
     {"name": "SPR_App_Icon", "group": "App", "pivot": [0.5, 0.5], "ppu": 100, "size": [1024, 1024]}
   ]
 }

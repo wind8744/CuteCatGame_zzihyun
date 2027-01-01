@@ -5,7 +5,7 @@ App Store Connect 의 App Review Information > Notes 에 아래 상자를 넣는
 ## 심사 메모
 
 ```text
-Cat Pool (Korean name: 고양이 당구) is a fully offline pool game about cats. No account, sign-in, purchase, ad or network connection is involved, so nothing needs to be set up before review.
+Pocat Ball (Korean name: 포cat볼) is a fully offline pool game about cats. No account, sign-in, purchase, ad or network connection is involved, so nothing needs to be set up before review.
 
 How to play
 1. On first launch a cat comes in through the window (tap to skip), then one short practice shot follows, then the clock on the wall. Tap Play.

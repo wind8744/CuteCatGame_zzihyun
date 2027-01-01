@@ -1,6 +1,6 @@
 """로고: 이름만 주면 다시 만들어진다. 게임에 드는 둘(SPR_Logo_Ko, SPR_Logo_En)은 GameName.cs 의 지금 이름으로 굽는다.
 
-  python pool_logo.py            시안 셋 × 이름 둘 × 언어 둘을 logo/ 에 굽는다
+  python pool_logo.py            시안 셋 × 언어 둘을 logo/ 에 굽는다
   python pool_build.py           게임에 드는 로고(CHOSEN)까지 굽는다. 이름을 바꾼 뒤에도 이것을 돌린다
 
 A 칠판: 매달린 칠판의 분필 글씨, 끝의 구멍에서 주인공이 내다본다.   B 당구대: 위에서 본 작은 당구대가 간판이고 모서리 구멍에 주인공이 있다.
@@ -17,9 +17,7 @@ from pool_kit import (BOARD, CHALK, CLOTH, CLOTH_N, FREDOKA, FUR, HERE, HERO, HO
 
 CHOSEN = "A"
 
-# 추천 이름 (허브 §19). 정해지면 GameName.cs 를 고치면 되고 여기는 견주는 판이다.
-PROPOSED = ("한큐냥", "Corner Pawket")
-CAT_WORDS = ("고양이", "냥", "Cat", "Paw")
+CAT_WORDS = ("고양이", "냥", "Cat", "cat", "Paw")
 
 WIDTH, HEIGHT = 900, 276
 
@@ -48,6 +46,23 @@ def fitted(text, width, height):
     return best
 
 
+def is_mixed(text):
+    return font_of(text) == JUA and any(c.isascii() and c.isalpha() for c in text)
+
+
+def evened(f, line, width, size):
+    """한글과 로마자가 섞인 줄: 글꼴의 걸음으로는 cat 의 사이가 들쭉날쭉해서, 보이는 면 사이를 같게 둔다. (크기, [글자마다 면의 왼쪽])"""
+    boxes = [f.getbbox(c, anchor="ls") for c in line]
+    gap = 75
+    total = sum(b[2] - b[0] for b in boxes) + gap * (len(boxes) - 1)
+    size = min(size, width * 1000 / total)
+    lefts, x = [], -total / 2
+    for b in boxes:
+        lefts.append(x * size / 1000)
+        x += b[2] - b[0] + gap
+    return size, lefts
+
+
 def is_cat(line, i):
     return any(line.startswith(word, k) for word in CAT_WORDS for k in range(max(0, i - len(word) + 1), i + 1))
 
@@ -57,6 +72,9 @@ def letters(a, text, x0, y0, x1, y1):
     font = font_of(text)
     lines, size = fitted(text, x1 - x0, y1 - y0)
     f = ImageFont.truetype(font, 1000)
+    lefts = None
+    if is_mixed(text) and len(lines) == 1:
+        size, lefts = evened(f, text, x1 - x0, size)
     k = size / 1000
     top, bottom = f.getbbox("한" if font == JUA else "Cp", anchor="ls")[1::2]
     row = (bottom - top) * k
@@ -70,6 +88,8 @@ def letters(a, text, x0, y0, x1, y1):
             wide = f.getlength(c) * k
             if c != " ":
                 box = f.getbbox(c, anchor="ls")
+                if lefts:
+                    x = (x0 + x1) / 2 + lefts[i] - box[0] * k
                 tilt = (-3.0, 2.0, -1.5, 2.5)[n % 4]
                 a.push(x + wide / 2, y + (0, -3, 2, -2)[n % 4] * size / 190, tilt)
                 out.append((a.text(c, (box[0] + box[2]) / 2 * k - wide / 2, (box[1] + box[3]) / 2 * k, size, font), is_cat(line, i)))
@@ -102,7 +122,7 @@ def board(text):
     for side, deg in ((-1, 12), (1, -12)):
         paw(a, x + side * 50, y + 52, 0.55, deg, 9)
     cue_ball(a, 84, 204, 24, 6.5)
-    for m, cat in letters(a, text, 116, 76, 650, 226):
+    for m, cat in letters(a, text, 128 if is_mixed(text) else 116, 76, 650, 226):
         a.flat(a.grow(m, 7), INK)
         a.flat(a.grow(m, 1.5), FUR if cat else CHALK)
     return a
@@ -167,10 +187,9 @@ SPRITES = list(entries())
 def main():
     folder = os.path.join(HERE, "logo")
     os.makedirs(folder, exist_ok=True)
-    for when, names in (("Now", game_names()), ("Proposed", PROPOSED)):
-        for code, text in zip(("Ko", "En"), names):
-            for kind in KINDS if len(sys.argv) < 2 else sys.argv[1:]:
-                bake(text, kind).save(os.path.join(folder, f"Logo_{when}_{code}_{kind}.png"), compress_level=9)
+    for code, text in zip(("Ko", "En"), game_names()):
+        for kind in KINDS if len(sys.argv) < 2 else sys.argv[1:]:
+            bake(text, kind).save(os.path.join(folder, f"Logo_Now_{code}_{kind}.png"), compress_level=9)
 
 
 if __name__ == "__main__":

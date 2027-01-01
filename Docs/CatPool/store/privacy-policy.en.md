@@ -1,8 +1,8 @@
-# Cat Pool Privacy Policy
+# Pocat Ball Privacy Policy
 
 Effective date: `<날짜>`
 
-Cat Pool does not collect any personal information.
+Pocat Ball does not collect any personal information.
 
 - **Information we collect:** None. The app does not connect to the internet, has no accounts, and contains no ads, analytics or tracking.
 - **What stays on your device:** Your progress (the hours you have won, a game in progress, the shots you have solved and their calendar, a two-player game in progress, the coat, chalk and cloth you picked), your settings (language, volume, vibration, controls) and notes on your latest shots, 600 at most (where you sat, your aim and power, how far off the aim was, how long you took) are stored only in the app's own storage. The developer cannot see them.
