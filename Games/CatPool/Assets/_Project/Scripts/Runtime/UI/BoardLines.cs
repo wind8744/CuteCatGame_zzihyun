@@ -28,6 +28,9 @@ namespace CatGames.CatPool.UI
         private const float LeastAgainSeconds = 1.5f;
         private const float SlotSeconds = 2.7f;
 
+        // 칸의 말을 읽고 칸을 본 뒤에야 겨눌 때의 말로 넘어간다
+        private const float SlotReadSeconds = 4f;
+
         // 자리의 뜻을 한 번 더 말하는 판. 여기서부터 자리가 이기고 지는 것을 가른다.
         private const int SecondHour = 10;
 
@@ -44,6 +47,8 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text _whySit;
         [SerializeField] private TMP_Text _holdToSee;
         [SerializeField] private TMP_Text _sitRule;
+        [SerializeField] private TMP_Text _shootAgain;
+        [SerializeField] private TMP_Text _hardBall;
         [SerializeField] private TMP_Text _saveFailed;
         [SerializeField] private TMP_Text _seatPrompt;
 
@@ -82,11 +87,15 @@ namespace CatGames.CatPool.UI
         private int _tipHour;
         private FirstTip _tip;
 
+        // 지금 구르는 내 샷에서 내 고양이의 배에 닿은 색 공들 (공의 비트), 그 가운데 앞발 밖에 멎은 것이 이 판에 있었나
+        private int _bounced;
+        private bool _hasLostBounce;
+
         // 둘이서: 이 판에서 자리의 뜻을 이미 들은 편
         private readonly bool[] _knowsRule = new bool[PoolMatch.Sides];
         private bool _isFailureTold;
 
-        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _sitRule, _saveFailed, _seatPrompt, _missedCue, _missedRival, _missedOne, _seatStays, _hintSeat, _hintMore, _hintAim };
+        private TMP_Text[] All => new[] { _again, _againLost, _turnSpent, _rivalAgain, _rivalAgainLost, _rivalTurnSpent, _cueSpared, _fillSlots, _whySit, _holdToSee, _sitRule, _shootAgain, _hardBall, _saveFailed, _seatPrompt, _missedCue, _missedRival, _missedOne, _seatStays, _hintSeat, _hintMore, _hintAim };
 
         private void Awake()
         {
@@ -112,6 +121,7 @@ namespace CatGames.CatPool.UI
             _newsTime += Time.deltaTime;
             if (_untilUsual <= 0f) MoveOn();
             if (_news == null) SayTip();
+            SayAimTip();
         }
 
         /// <summary>앞의 판에서 적던 것을 모두 지운다. 앉기 전에 거둔 첫 말은 하지 않은 말로 남는다.</summary>
@@ -122,6 +132,8 @@ namespace CatGames.CatPool.UI
             _tipHour = NightHours.None;
             Array.Clear(_knowsRule, 0, _knowsRule.Length);
             _told.Clear();
+            _bounced = 0;
+            _hasLostBounce = false;
             _miss = null;
             _hasMissed = false;
             _usual = string.Empty;
@@ -166,7 +178,11 @@ namespace CatGames.CatPool.UI
             {
                 case PlayMomentKind.Struck:
                     _miss = null;
+                    _bounced = 0;
                     TurnPage(moment.Side);
+                    break;
+                case PlayMomentKind.SoftHit:
+                    NoteBounce(moment);
                     break;
                 case PlayMomentKind.Unsolved:
                     SayMiss();
@@ -182,6 +198,7 @@ namespace CatGames.CatPool.UI
                     if (isByHand) SayNews(_turnSpent, ReasonSeconds);
                     break;
                 case PlayMomentKind.Hushed:
+                    FindLostBounce();
                     if (!isByHand) SayWhyRivalStops(_table.Play.Match.LastShot);
                     break;
                 case PlayMomentKind.CueSpared:
@@ -202,8 +219,9 @@ namespace CatGames.CatPool.UI
                 case PlayMomentKind.Seated:
                     if (!isByHand) break;
                     Show(PromptOf(moment.Side), false);
+                    CloseShortTip();
                     if (_table.Play.IsDuo && _news == _sitRule) _knowsRule[moment.Side] = true;
-                    if (_news == _whySit || _news == _holdToSee || _news == _sitRule) SayUsual();
+                    if (_news == _whySit || _news == _holdToSee || _news == _sitRule || _news == _hardBall) SayUsual();
                     break;
             }
 
@@ -259,6 +277,7 @@ namespace CatGames.CatPool.UI
         private void TurnPage(int side)
         {
             if (!_table.Play.IsByHand(side)) KeepUnreadTip();
+            CloseShortTip();
             if (_table.Play.IsByHand(side) || float.IsPositiveInfinity(_untilUsual)) SayUsual();
             else _line.text = _usual;
         }
@@ -337,7 +356,59 @@ namespace CatGames.CatPool.UI
                 return;
             }
 
-            if (HasTips && TryFindTip(play, out FirstTip tip, out TMP_Text text)) SayTip(tip, text);
+            if (HasTips)
+            {
+                if (TryFindTip(play, out FirstTip tip, out TMP_Text text))
+                {
+                    SayTip(tip, text);
+                    return;
+                }
+
+                // 저쪽이 아직 생각하고 있으면 점선의 말이 나올 수도 있다
+                if (!play.TryGetLook(out _, out _)) return;
+            }
+
+            if (IsHardBallDue) SayShortTip(FirstTip.HardBall, _hardBall);
+        }
+
+        private bool IsHardBallDue => _hasLostBounce && !_tips.IsTold(FirstTip.HardBall);
+
+        // 내가 겨눌 때 하나: 상대의 이어진 샷에 당하기 전에 한 번 더의 뜻을, 그것을 이미 알면 튕긴 공의 까닭을 말한다.
+        // 다른 소식은 다 읽게 두고, 첫 판의 칸의 말만 읽을 만큼 선 뒤에 걷는다: 그 말은 내가 칠 때까지 서 있다.
+        private void SayAimTip()
+        {
+            MatchPlay play = _table.Play;
+            if (_tipHour == NightHours.None || play == null || play.Stage != PlayStage.Aim || play.IsDuo || play.Problem != null) return;
+            if (_news != null && (_news != _fillSlots || _newsTime < SlotReadSeconds)) return;
+            if (HasTips && !_tips.IsTold(FirstTip.ShootAgain)) SayShortTip(FirstTip.ShootAgain, _shootAgain);
+            else if (IsHardBallDue) SayShortTip(FirstTip.HardBall, _hardBall);
+        }
+
+        private void NoteBounce(in PlayMoment moment)
+        {
+            MatchPlay play = _table.Play;
+            if (_tipHour == NightHours.None || moment.Side != MatchPlay.Me || moment.Ball == BallSet.Cue) return;
+            int seat = play.SeatOf(MatchPlay.Me);
+
+            // 자는 고양이의 번호도 Other 로 온다. 구멍의 둘레에서 닿은 것만 앉은 고양이다.
+            const double Slack = 1e-3;
+            PoolTuning tuning = play.Setup.Tuning;
+            if (moment.Other == seat && play.Setup.Table.PocketAt(seat).IsWithin(moment.X, moment.Y, tuning.CatRadius + tuning.BallRadius + Slack)) _bounced |= 1 << moment.Ball;
+        }
+
+        // 다 멎었다: 내 고양이가 튕긴 공이 앞발 밖에 남았나
+        private void FindLostBounce()
+        {
+            if (_bounced == 0) return;
+            MatchPlay play = _table.Play;
+            BallSet balls = play.Match.Balls;
+            ref readonly Pocket hole = ref play.Setup.Table.PocketAt(play.SeatOf(MatchPlay.Me));
+            for (int ball = 1; ball < balls.Count; ball++)
+            {
+                if ((_bounced & (1 << ball)) != 0 && balls.IsOn(ball) && !hole.IsWithin(balls.X(ball), balls.Y(ball), play.Setup.ReachOf(MatchPlay.Me))) _hasLostBounce = true;
+            }
+
+            _bounced = 0;
         }
 
         private bool TryFindTip(MatchPlay play, out FirstTip tip, out TMP_Text text)
@@ -366,6 +437,18 @@ namespace CatGames.CatPool.UI
             SayNews(text, float.PositiveInfinity);
         }
 
+        // 겨누는 동안에는 바로 쳐 버릴 수도 있다. 띄운 것만으로는 한 말로 치지 않고, 읽을 만큼 서 있다가 걷힐 때 (CloseShortTip) 한 말이 된다.
+        private void SayShortTip(FirstTip tip, TMP_Text text)
+        {
+            SayNews(text, float.PositiveInfinity);
+            _tip = tip;
+        }
+
+        private void CloseShortTip()
+        {
+            if ((_news == _shootAgain || _news == _hardBall) && _newsTime >= ReasonSeconds) _tips.Tell(_tip);
+        }
+
         private bool IsTip(TMP_Text text) => text == _fillSlots || text == _whySit || text == _holdToSee || text == _sitRule;
 
         // 다 읽히기 전에 다른 소식이나 상대의 샷에 밀린 첫 말은 하지 않은 말로 남는다
@@ -378,6 +461,7 @@ namespace CatGames.CatPool.UI
         private void SayNews(TMP_Text news, float seconds)
         {
             KeepUnreadTip();
+            CloseShortTip();
             EndNews();
             _news = news;
             _newsTime = 0f;

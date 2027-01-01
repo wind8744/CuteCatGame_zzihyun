@@ -118,6 +118,8 @@ namespace CatGames.CatPool.Editor
                 ("_whySit", AddBoardNews(content, "TipWhySit", GameText.TipWhySit, "파란 점선은 저쪽의 다음 샷이다. 막아 보자.")),
                 ("_holdToSee", AddBoardNews(content, "TipHoldToSee", GameText.TipHoldToSee, "꾹 눌러 보자. 저쪽이 어디로 칠지 보인다.")),
                 ("_sitRule", AddBoardNews(content, "TipSitRule", GameText.TipSitRule, "고양이는 막고, 선 안에 멎은 공을 먹는다.")),
+                ("_shootAgain", AddBoardNews(content, "TipShootAgain", GameText.TipShootAgain, "바로 넣으면 한 번 더 친다. 저쪽도 그렇다.")),
+                ("_hardBall", AddBoardNews(content, "TipHardBall", GameText.TipHardBall, "센 공은 내 고양이도 튕긴다. 살살 보내자.")),
                 ("_saveFailed", AddBoardNews(content, "BoardSaveFailed", GameText.SaveFailed, "저장하지 못했다.")),
                 ("_missedCue", AddBoardNews(content, "MissedCue", GameText.MissCue, "흰 공도 빠졌다. 흰 공은 남겨야 한다.")),
                 ("_missedRival", AddBoardNews(content, "MissedRival", GameText.MissRival, "저쪽이 먹었다. 다 내 것이어야 한다.")),

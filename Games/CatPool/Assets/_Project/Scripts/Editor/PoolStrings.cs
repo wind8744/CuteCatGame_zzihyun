@@ -80,6 +80,8 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.TipWhySit, "파란 점선은 저쪽의 다음 샷이다. 막아 보자.", "Blue dots: their next shot. Block it."),
                 Line(GameText.TipHoldToSee, "꾹 눌러 보자. 저쪽이 어디로 칠지 보인다.", "Hold a hole to see their next shot."),
                 Line(GameText.TipSitRule, "고양이는 막고, 선 안에 멎은 공을 먹는다.", "Cats block, and eat balls left in reach."),
+                Line(GameText.TipShootAgain, "바로 넣으면 한 번 더 친다. 저쪽도 그렇다.", "Straight in? Shoot again. So do they."),
+                Line(GameText.TipHardBall, "센 공은 내 고양이도 튕긴다. 살살 보내자.", "My cat bounces hard balls, too. Go soft."),
                 Line(GameText.SeatPrompt, "톡 하면 앉고, 꾹 누르면 보기만 한다.\n내 고양이를 톡 하면 그대로 있는다.", "Tap a hole to sit. Hold to just look.\nTap your cat to stay."),
                 Line(GameText.TipFillSlots, "칸을 먼저 다 채우면 이긴다.", "Fill your slots first and you win."),
 

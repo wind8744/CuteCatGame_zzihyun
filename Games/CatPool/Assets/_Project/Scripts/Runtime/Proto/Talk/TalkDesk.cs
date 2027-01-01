@@ -29,6 +29,7 @@ namespace CatGames.CatPool.Proto
         private const string AskFile = "ask.txt";
         private const string AnswerFile = "answer.txt";
         private const string Usage = "못 알아들었다. 쓰는 법: 판 9 (9 10 11 12 1 2 3 4 5 6) / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 단추 다음 시각 (보이는 단추의 글) / 그림 / 끝";
+        private const string BackName = "BackButton";
         private const string NothingHappened = "아무 일도 일어나지 않았다. 지금 화면을 본다.";
         private const int FramesPerSecond = 60;
         private const int IdleFramesPerSecond = 15;
@@ -199,10 +200,13 @@ namespace CatGames.CatPool.Proto
             if (Play != null) Play.HoldSeat(PoolMatch.NoSeat);
         }
 
-        // 보이는 단추 가운데 그 글이 적힌 것이나 그 이름의 것
+        // 보이는 단추 가운데 그 글이 적힌 것이나 그 이름의 것. BackButton 은 화면마다 이름이 다르니 (ShelfBackButton 들) 맨 위에 보이는 < 를 누른다.
         private IEnumerator Press(string text)
         {
-            Button button = FindObjectsByType<Button>().FirstOrDefault(shown => shown.IsInteractable() && (shown.name == text || shown.GetComponentsInChildren<TMP_Text>().Any(label => label.text == text)));
+            Button[] buttons = FindObjectsByType<Button>().Where(shown => shown.IsInteractable()).ToArray();
+            Button button = text == BackName
+                ? buttons.Where(shown => shown.name.EndsWith(BackName, StringComparison.Ordinal)).OrderByDescending(shown => shown.targetGraphic.canvas.sortingOrder).ThenByDescending(shown => shown.targetGraphic.depth).FirstOrDefault()
+                : buttons.FirstOrDefault(shown => shown.name == text || shown.GetComponentsInChildren<TMP_Text>().Any(label => label.text == text));
             if (button == null) yield break;
             _hasActed = true;
             button.onClick.Invoke();

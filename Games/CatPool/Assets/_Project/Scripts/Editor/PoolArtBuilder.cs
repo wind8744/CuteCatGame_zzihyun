@@ -18,6 +18,7 @@ namespace CatGames.CatPool.Editor
     internal static class PoolArtBuilder
     {
         public const string UiGroup = "UI";
+        public const string BustGroup = "Busts";
         public const string ShapeGroup = "Shapes";
         public const string AtlasPrefix = "ATL_";
         public const string IosPlatform = "iPhone";
@@ -36,8 +37,8 @@ namespace CatGames.CatPool.Editor
             EnsureFolder(PoolPaths.AtlasFolder);
             foreach (IGrouping<string, PoolArtEntry> group in manifest.Sprites.Where(entry => !entry.IsAlone && !entry.IsApp).GroupBy(entry => entry.Group))
             {
-                // 가는 선이 많은 화면 그림만 덜 누른다
-                TextureImporterFormat format = group.Key == UiGroup ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
+                // 가는 선이 많은 화면 그림과 작은 얼굴만 덜 누른다
+                TextureImporterFormat format = group.Key == UiGroup || group.Key == BustGroup ? TextureImporterFormat.ASTC_4x4 : TextureImporterFormat.ASTC_6x6;
                 BuildAtlas(AtlasPath(group.Key), group.Select(entry => entry.Path), format);
             }
 

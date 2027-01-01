@@ -22,6 +22,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: 3c08a32b478c84f5f96d18325360a682, type: 3}
     _reach: {fileID: 21300000, guid: ec8101def50e2454387cd3879efbd9fb, type: 3}
     _push: {fileID: 21300000, guid: 1f10702fd92d346c8bd5a914b7832d8a, type: 3}
+    _bust: {fileID: 21300000, guid: 99d1c0bfc43694ff4a6f189a177d4035, type: 3}
+    _gladBust: {fileID: 21300000, guid: eef9466f1fe264ca191c4be6b9347bd4, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -62,14 +64,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130
@@ -89,6 +97,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: b22f73995132f4cd9b92ea20cda99c4b, type: 3}
     _reach: {fileID: 21300000, guid: 103f3cacb1f2b4365b8409ca98b3498f, type: 3}
     _push: {fileID: 21300000, guid: 80925f6c160114966936a0a79baa34f5, type: 3}
+    _bust: {fileID: 21300000, guid: 240de349db71a4b169dc17fb8de02074, type: 3}
+    _gladBust: {fileID: 21300000, guid: 90a0f93b69e4a437382f1debaa27c68d, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -118,15 +128,19 @@ MonoBehaviour:
     _chin:
       _outline:
       - {x: 60, y: 170}
-      - {x: 60, y: 100}
-      - {x: 80, y: 74}
-      - {x: 110, y: 68}
-      - {x: 140, y: 66}
-      - {x: 170, y: 68}
-      - {x: 200, y: 74}
-      - {x: 215, y: 100}
+      - {x: 63, y: 104}
+      - {x: 68, y: 90}
+      - {x: 79, y: 79}
+      - {x: 97, y: 70}
+      - {x: 118, y: 66}
+      - {x: 139, y: 64}
+      - {x: 160, y: 66}
+      - {x: 181, y: 70}
+      - {x: 199, y: 79}
+      - {x: 210, y: 90}
+      - {x: 215, y: 104}
       - {x: 215, y: 170}
-      _cut: 66
+      _cut: 64
       _middle: 139
       _half: 76
       _top: 163
@@ -144,6 +158,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: 8fc4efb83bbef48178a68fa186c2cd28, type: 3}
     _reach: {fileID: 21300000, guid: 8e008ec1b835f4a8d892d49752d05401, type: 3}
     _push: {fileID: 21300000, guid: b94a83f1510484ac08467047d9704d59, type: 3}
+    _bust: {fileID: 21300000, guid: b15e4df20806e45ec9bff342e1ff9f00, type: 3}
+    _gladBust: {fileID: 21300000, guid: e51e80c48e2c14d33a90e2c6284b52ac, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -178,12 +194,16 @@ MonoBehaviour:
       _outline:
       - {x: 40, y: 170}
       - {x: 40, y: 60}
-      - {x: 74, y: 56}
-      - {x: 90, y: 46}
+      - {x: 72, y: 57}
+      - {x: 82, y: 49}
+      - {x: 93, y: 43.5}
       - {x: 130, y: 41}
-      - {x: 175, y: 44}
-      - {x: 200, y: 58}
-      - {x: 230, y: 60}
+      - {x: 167, y: 41}
+      - {x: 178, y: 43.5}
+      - {x: 187, y: 49.5}
+      - {x: 196, y: 57.5}
+      - {x: 204, y: 68}
+      - {x: 230, y: 68}
       - {x: 230, y: 170}
       _cut: 40
       _middle: 136
@@ -203,6 +223,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: dbbdd121f098a47d9a3d03caa6207026, type: 3}
     _reach: {fileID: 21300000, guid: f8229c9bd202b4a31968c7422846bc0f, type: 3}
     _push: {fileID: 21300000, guid: ace712bb79bd04ebdb1f7dcccd0d7322, type: 3}
+    _bust: {fileID: 21300000, guid: c8bcd300d90ae41fe89bc3d8222cb690, type: 3}
+    _gladBust: {fileID: 21300000, guid: 73f3b85d8778846c190805311d024a5c, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -262,6 +284,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: 3c08a32b478c84f5f96d18325360a682, type: 3}
     _reach: {fileID: 21300000, guid: ec8101def50e2454387cd3879efbd9fb, type: 3}
     _push: {fileID: 21300000, guid: 1f10702fd92d346c8bd5a914b7832d8a, type: 3}
+    _bust: {fileID: 21300000, guid: 99d1c0bfc43694ff4a6f189a177d4035, type: 3}
+    _gladBust: {fileID: 21300000, guid: eef9466f1fe264ca191c4be6b9347bd4, type: 3}
     _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
     _isFlipped: 1
     _calm:
@@ -302,14 +326,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130
@@ -329,6 +359,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: a36f3ee97079349ee98e5297198446a9, type: 3}
     _reach: {fileID: 21300000, guid: 7afcc312b4bc0450cb467c077e43382e, type: 3}
     _push: {fileID: 21300000, guid: c09c9ed0057774bcb8068cc3b760ebd9, type: 3}
+    _bust: {fileID: 21300000, guid: 16bcbedf83bdc4e45921f1f5164f7dc0, type: 3}
+    _gladBust: {fileID: 21300000, guid: 3b0830f6b43634a2d8c89868f5b33f00, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -369,14 +401,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130
@@ -396,6 +434,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: 309e6896e2f3845068ddeb330f93da73, type: 3}
     _reach: {fileID: 21300000, guid: af3f33b0b52bf44448042d624a1bbbf6, type: 3}
     _push: {fileID: 21300000, guid: bf1afc0992eb341508e7bb24ea9a043e, type: 3}
+    _bust: {fileID: 21300000, guid: 0b031795afb0242a7914a68f7a5cefda, type: 3}
+    _gladBust: {fileID: 21300000, guid: 9e1416abaef2f447899d45eaec5555c4, type: 3}
     _tint: {r: 1, g: 1, b: 1, a: 1}
     _isFlipped: 0
     _calm:
@@ -436,14 +476,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130
@@ -463,6 +509,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: a36f3ee97079349ee98e5297198446a9, type: 3}
     _reach: {fileID: 21300000, guid: 7afcc312b4bc0450cb467c077e43382e, type: 3}
     _push: {fileID: 21300000, guid: c09c9ed0057774bcb8068cc3b760ebd9, type: 3}
+    _bust: {fileID: 21300000, guid: 16bcbedf83bdc4e45921f1f5164f7dc0, type: 3}
+    _gladBust: {fileID: 21300000, guid: 3b0830f6b43634a2d8c89868f5b33f00, type: 3}
     _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
     _isFlipped: 1
     _calm:
@@ -503,14 +551,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130
@@ -530,6 +584,8 @@ MonoBehaviour:
     _tail: {fileID: 21300000, guid: 309e6896e2f3845068ddeb330f93da73, type: 3}
     _reach: {fileID: 21300000, guid: af3f33b0b52bf44448042d624a1bbbf6, type: 3}
     _push: {fileID: 21300000, guid: bf1afc0992eb341508e7bb24ea9a043e, type: 3}
+    _bust: {fileID: 21300000, guid: 0b031795afb0242a7914a68f7a5cefda, type: 3}
+    _gladBust: {fileID: 21300000, guid: 9e1416abaef2f447899d45eaec5555c4, type: 3}
     _tint: {r: 0.6117647, g: 0.7372549, b: 0.9607843, a: 1}
     _isFlipped: 1
     _calm:
@@ -570,14 +626,20 @@ MonoBehaviour:
       _outline:
       - {x: 70, y: 170}
       - {x: 70, y: 110}
-      - {x: 74, y: 90}
-      - {x: 84, y: 74}
-      - {x: 100, y: 62}
-      - {x: 130, y: 56}
-      - {x: 158, y: 62}
-      - {x: 174, y: 74}
-      - {x: 184, y: 90}
-      - {x: 190, y: 110}
+      - {x: 73, y: 92}
+      - {x: 76, y: 80}
+      - {x: 83, y: 69.5}
+      - {x: 92, y: 62.5}
+      - {x: 103, y: 58}
+      - {x: 114, y: 55.5}
+      - {x: 130, y: 55}
+      - {x: 146, y: 55}
+      - {x: 158, y: 58}
+      - {x: 169, y: 64}
+      - {x: 178, y: 71.5}
+      - {x: 187, y: 83}
+      - {x: 191, y: 96}
+      - {x: 192, y: 110}
       - {x: 200, y: 170}
       _cut: 57
       _middle: 130

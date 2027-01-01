@@ -1,7 +1,7 @@
 """당구장: 창밖의 하늘 넷과 골목의 지붕, 창살, 창턱, 마루, 칠판, 세기 띠, 창턱의 초크.
 
 하늘은 아래 가장자리를 창턱에 맞추고 화면 폭을 덮게 키운다. 태블릿에서는 아래 4분의 1만 보이므로 지붕이 거기 있고,
-폰에서는 칠판의 위가 보이므로 달이 그 높이에 있다.
+폰에서는 칠판의 위가 보이므로 달이 그 높이에 있다. 달은 따로 있는 그림이다: 칠판에 걸려 조금만 보일 화면에서는 뺀다.
 """
 import math
 import random
@@ -15,7 +15,7 @@ SKY_WIDTH, SKY_HEIGHT = 1000, 500
 
 
 def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1, is_still=False):
-    """bands 는 위에서 아래로 하늘의 색 넷. is_still 이면 빗줄기만 뺀다 (지붕은 같은 자리에 있다)."""
+    """bands 는 위에서 아래로 하늘의 색 넷. moon 의 자리에는 별이 없다. is_still 이면 빗줄기만 뺀다 (지붕은 같은 자리에 있다)."""
     chance = random.Random(seed)
     pen = Pen(SKY_WIDTH, SKY_HEIGHT, SKY_HEIGHT, 0.0, 0.0, bands[0])
     pen.flat(bands[0], [(0, 0), (2, 0), (2, 1), (0, 1)])
@@ -26,10 +26,6 @@ def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1, is_still=Fa
         x, y, far = chance.uniform(0.02, 1.98), chance.uniform(0.36, 0.98), chance.choice((0.004, 0.006, 0.008))
         if not moon or math.hypot(x - moon[0], y - moon[1]) > moon[2] * 1.5:
             pen.flat(rgb("fff3c4"), circle(x, y, far, count=12))
-    if moon:
-        x, y, far, color, is_crescent = moon
-        away = ImageChops.invert(pen.mask(circle(x + far * 0.45, y + far * 0.2, far * 0.85))) if is_crescent else None
-        pen.flat(color, circle(x, y, far), clip=away)
     if rain:
         for _ in range(170):
             x, y = chance.uniform(0, 2.1), chance.uniform(0.05, 1)
@@ -38,6 +34,35 @@ def sky(bands, roof, window, moon=None, stars=0, rain=False, seed=1, is_still=Fa
             pen.flat(rgb("a9bccf"), ("line", [(x, y), (x - 0.018, y - 0.05)], 0.0045))
     town(pen, roof, window, bands[-1], chance)
     return pen.done()
+
+
+# 하늘마다의 달: 자리와 반지름 (하늘의 높이가 1), 색, 초승달인가
+MOONS = {
+    "Dusk": (1.66 + 0.05, 0.60, 0.075, rgb("fff0bd"), False),
+    "Night": (0.24, 0.62, 0.08, rgb("fff0bd"), True),
+    "Dawn": (1.72, 0.60, 0.06, rgb("e9f3f6"), True),
+}
+MOON_SIZE = 96
+
+
+def moon_corner(name):
+    """달 그림의 왼아래가 하늘 그림의 어디인가 (픽셀)."""
+    return tuple(round(at * SKY_HEIGHT - MOON_SIZE / 2) for at in MOONS[name][:2])
+
+
+def moon(name):
+    x, y, far, color, is_crescent = MOONS[name]
+    left, bottom = moon_corner(name)
+    pen = Pen(MOON_SIZE, MOON_SIZE, SKY_HEIGHT, left / SKY_HEIGHT, bottom / SKY_HEIGHT, color)
+    away = ImageChops.invert(pen.mask(circle(x + far * 0.45, y + far * 0.2, far * 0.85))) if is_crescent else None
+    pen.flat(color, circle(x, y, far), clip=away)
+    return pen.done()
+
+
+def moon_entry(name):
+    """피벗이 하늘의 피벗 (아래의 한가운데) 과 같은 자리라, 하늘과 같은 자리와 크기로 놓으면 제자리에 뜬다."""
+    left, bottom = moon_corner(name)
+    return room("Moon_" + name, lambda: moon(name), SKY_WIDTH, ((SKY_WIDTH / 2 - left) / MOON_SIZE, -bottom / MOON_SIZE), group="Sky")
 
 
 def town(pen, roof, window, air, chance):
@@ -101,11 +126,11 @@ def mullion():
 
 
 def dusk():
-    return sky([rgb("5b5a9e"), rgb("8b6fb3"), rgb("d58bab"), rgb("f7b48f")], rgb("4a3f66"), rgb("ffe08a"), (1.66 + 0.05, 0.60, 0.075, rgb("fff0bd"), False), 14, seed=3)
+    return sky([rgb("5b5a9e"), rgb("8b6fb3"), rgb("d58bab"), rgb("f7b48f")], rgb("4a3f66"), rgb("ffe08a"), MOONS["Dusk"], 14, seed=3)
 
 
 def night():
-    return sky([rgb("1f2750"), rgb("28336a"), rgb("33407c"), rgb("3e4c8a")], rgb("161a38"), rgb("ffd66e"), (0.24, 0.62, 0.08, rgb("fff0bd"), True), 70, seed=5)
+    return sky([rgb("1f2750"), rgb("28336a"), rgb("33407c"), rgb("3e4c8a")], rgb("161a38"), rgb("ffd66e"), MOONS["Night"], 70, seed=5)
 
 
 def rainy(is_still=False):
@@ -113,7 +138,7 @@ def rainy(is_still=False):
 
 
 def dawn():
-    return sky([rgb("6fa3cf"), rgb("8cbadb"), rgb("b3d3e0"), rgb("f4dccb")], rgb("587292"), None, (1.72, 0.60, 0.06, rgb("e9f3f6"), True), 6, seed=9)
+    return sky([rgb("6fa3cf"), rgb("8cbadb"), rgb("b3d3e0"), rgb("f4dccb")], rgb("587292"), None, MOONS["Dawn"], 6, seed=9)
 
 
 def sill():
@@ -201,6 +226,9 @@ SPRITES = [
     room("Sky_Rain", rainy, SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Sky_RainStill", lambda: rainy(True), SKY_WIDTH, (0.5, 0.0), group="Sky"),
     room("Sky_Dawn", dawn, SKY_WIDTH, (0.5, 0.0), group="Sky"),
+    moon_entry("Dusk"),
+    moon_entry("Night"),
+    moon_entry("Dawn"),
     room("Room_Sill", sill, 96, border=[8, 0, 8, 0]),
     room("Room_Board", board, 96, border=[30, 30, 30, 30]),
     room("Room_Band", band, 96, border=[45, 45, 45, 45]),

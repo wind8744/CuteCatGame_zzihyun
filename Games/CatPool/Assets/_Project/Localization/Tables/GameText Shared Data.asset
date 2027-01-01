@@ -675,6 +675,14 @@ MonoBehaviour:
     m_Key: tale.left-open
     m_Metadata:
       m_Items: []
+  - m_Id: 392060430442496
+    m_Key: tip.shoot-again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392060438831104
+    m_Key: tip.hard-ball
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

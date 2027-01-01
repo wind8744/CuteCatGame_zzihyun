@@ -48,12 +48,12 @@ namespace CatGames.CatPool.View
             return renderer;
         }
 
-        /// <summary>그 차례에 그리는 그림 하나를 네모 안에서만 보이게 하는 창.</summary>
-        public SpriteMask AddMask(string name, Sprite square, int order)
+        /// <summary>그 차례에 그리는 그림 하나만 자르는 창. 안에서만 보일지 밖에서만 보일지는 그 그림의 maskInteraction 이 정한다.</summary>
+        public SpriteMask AddMask(string name, Sprite shape, int order)
         {
             var mask = new GameObject(name).AddComponent<SpriteMask>();
             mask.transform.SetParent(Root, false);
-            mask.sprite = square;
+            mask.sprite = shape;
             mask.isCustomRangeActive = true;
             mask.frontSortingOrder = order;
             mask.backSortingOrder = order - 1;

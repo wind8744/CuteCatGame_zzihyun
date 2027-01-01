@@ -21,6 +21,8 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite[] _skies;
         [Tooltip("The rainy sky with no rain falling, for reduced motion.")]
         [SerializeField] private Sprite _stillRain;
+        [Tooltip("In the order of NightSky. Empty where the sky has no moon. The pivot is the pivot of the sky.")]
+        [SerializeField] private Sprite[] _moons;
         [SerializeField] private Sprite _mullion;
         [SerializeField] private Sprite _sill;
         [SerializeField] private Sprite _floor;
@@ -53,5 +55,8 @@ namespace CatGames.CatPool.View
 
         /// <param name="isCalm">움직임을 줄인다: 비 오는 하늘에 빗줄기가 없다.</param>
         public Sprite Sky(NightSky sky, bool isCalm = false) => isCalm && sky == NightSky.Rain ? _stillRain : _skies[(int)sky];
+
+        /// <summary>그 하늘의 달. 비 오는 하늘에는 없다 (null). 하늘의 그림과 같은 자리에 같은 크기로 놓으면 제자리에 뜬다.</summary>
+        public Sprite Moon(NightSky sky) => _moons[(int)sky];
     }
 }

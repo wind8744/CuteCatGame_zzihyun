@@ -54,6 +54,9 @@ namespace CatGames.CatPool.View
             [Tooltip("The leg with an open root, and the one that pushes the cue ball.")]
             [SerializeField] private Sprite _reach;
             [SerializeField] private Sprite _push;
+            [Tooltip("The upper body, calm and glad: round and closed at the bottom. One pixel is 1, and the pivot is the cut line.")]
+            [SerializeField] private Sprite _bust;
+            [SerializeField] private Sprite _gladBust;
             [SerializeField] private Color _tint = Color.white;
             [SerializeField] private bool _isFlipped;
             [SerializeField] private CatHead _calm;
@@ -88,6 +91,10 @@ namespace CatGames.CatPool.View
 
             /// <summary>흰 공을 미는 앞다리. 뿌리가 몸의 털에 이어진다.</summary>
             public Sprite Push => _push;
+
+            /// <summary>구멍 속과 칠판의 윗몸, 그리고 기뻐하는 얼굴. 피벗은 잘린 줄의 한가운데고 한 픽셀이 1 이다. 아래가 둥글게 닫혀 있다.</summary>
+            public Sprite Bust => _bust;
+            public Sprite GladBust => _gladBust;
             public Color Tint => _tint;
             public bool IsFlipped => _isFlipped;
 

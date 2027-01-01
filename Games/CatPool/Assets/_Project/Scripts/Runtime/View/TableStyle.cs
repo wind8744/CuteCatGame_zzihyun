@@ -38,6 +38,7 @@ namespace CatGames.CatPool.View
         public CatLooksAsset.Look Find(string cat) => _cats.Find(cat, _worn.Fur);
 
         public Sprite Sky(NightSky sky) => Art.Sky(sky, IsCalm);
+        public Sprite Moon(NightSky sky) => Art.Moon(sky);
 
         /// <summary>그 편의 초크: 발자국과 가루. 상대는 흰 초크를 쓰고, 내가 흰 초크를 골랐으면 파란 것을 쓴다. 그래서 두 편의 색이 늘 다르다.</summary>
         public Color ChalkOf(int side)

@@ -133,6 +133,8 @@ namespace CatGames.CatPool.Editor
             RectTransform window = UiSceneKit.CreateRect(box, "Window", PoolUi.Middle, middle, size - Vector2.one * (Rim * 2f));
             window.gameObject.AddComponent<RectMask2D>();
             Image sky = PoolUi.AddImage(window, "Sky", Vector2.zero, new Vector2(SkyHeight * 2f, SkyHeight), art.Sky(NightSky.Dusk), Color.white);
+            Image moon = PoolUi.AddImage(sky.transform, "Moon", Vector2.zero, Vector2.one, art.Moon(NightSky.Dusk), Color.white);
+            moon.rectTransform.anchorMin = moon.rectTransform.anchorMax = new Vector2(0.5f, 0f);
             float half = size.y * 0.5f - 11f;
             Image lower = AddSash(window, "SashLower", new Vector2(0f, -half * 0.5f), new Vector2(size.x - Rim * 2f, half + 4f), "Title", "Title_Sash");
             Image upper = AddSash(window, "SashUpper", new Vector2(0f, half * 0.5f), new Vector2(size.x - Rim * 2f, half + 6f), "Title", "Title_Sash");
@@ -175,6 +177,7 @@ namespace CatGames.CatPool.Editor
                 ("_cats", cats),
                 ("_art", art),
                 ("_sky", sky),
+                ("_moon", moon),
                 ("_sash", lower.rectTransform),
                 ("_clockHand", hand.rectTransform),
                 ("_table", table),

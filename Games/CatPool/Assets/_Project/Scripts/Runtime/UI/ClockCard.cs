@@ -21,6 +21,8 @@ namespace CatGames.CatPool.UI
         [SerializeField] private CatLooksAsset _looks;
         [SerializeField] private PoolTuningAsset _tuning;
         [SerializeField] private Image _portrait;
+        [Tooltip("For two: both cats side by side, mine first. They stand in for the portrait.")]
+        [SerializeField] private Image[] _pair;
         [SerializeField] private TMP_Text _name;
         [SerializeField] private TMP_Text _clock;
         [SerializeField] private TMP_Text _line;
@@ -40,6 +42,7 @@ namespace CatGames.CatPool.UI
             CatLooksAsset.Look mine = _looks.Mine(fur);
             CatLooksAsset.Look look = _looks.Find(rival.Cat, fur);
             Dress(look);
+            ShowPair(false);
             _name.text = GameText.Find(GameText.CatOf(rival.Cat));
             _clock.text = asset.Hour + ":00";
             _line.text = GameText.Find(isHard ? GameText.ClockHardLine : asset.LineKey);
@@ -52,12 +55,15 @@ namespace CatGames.CatPool.UI
             for (int i = 0; i < _slots.Length; i++) _slots[i].gameObject.SetActive(i < target);
         }
 
-        /// <summary>그 판의 당구대를 둘이서 친다: 파란 세모로 누가 앉는지, 앞발이 같다는 것, 몇 칸인지.</summary>
+        /// <summary>그 판의 당구대를 둘이서 친다: 파란 세모로 누가 앉는지 (내 고양이와 나란히 선다), 앞발이 같다는 것, 몇 칸인지.</summary>
         public void ShowDuo(RivalAsset asset)
         {
             Show(asset, false);
             CatLooksAsset.Look look = _looks.Find(CatLooksAsset.SecondOf(asset.ToRival().Cat));
             Dress(look);
+            Paint(_pair[MatchPlay.Me], _looks.Mine(WornLooks.Now().Fur));
+            Paint(_pair[MatchPlay.Rival], look);
+            ShowPair(true);
             _name.text = GameText.Find(GameText.DuoTitle);
             _line.text = GameText.Find(GameText.DuoLine);
             Stretch(_theirLeg.rectTransform, _tuning.ToTuning().PawReach);
@@ -74,11 +80,22 @@ namespace CatGames.CatPool.UI
 
         private void Dress(CatLooksAsset.Look look)
         {
-            _portrait.sprite = look.Poses.GetSprite(CatPose.Stand);
-            _portrait.color = look.Tint;
-            _portrait.rectTransform.localScale = new Vector3(look.IsFlipped ? -1f : 1f, 1f, 1f);
+            Paint(_portrait, look);
             _theirLeg.sprite = look.Leg;
             _theirLeg.color = look.Tint;
+        }
+
+        private static void Paint(Image portrait, CatLooksAsset.Look look)
+        {
+            portrait.sprite = look.Poses.GetSprite(CatPose.Stand);
+            portrait.color = look.Tint;
+            portrait.rectTransform.localScale = new Vector3(look.IsFlipped ? -1f : 1f, 1f, 1f);
+        }
+
+        private void ShowPair(bool isPair)
+        {
+            _portrait.gameObject.SetActive(!isPair);
+            foreach (Image one in _pair) one.gameObject.SetActive(isPair);
         }
 
         private static void Stretch(RectTransform leg, double reach)

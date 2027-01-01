@@ -19,6 +19,7 @@ namespace CatGames.CatPool.View
 
         private readonly SpriteRenderer _floor;
         private readonly SpriteRenderer _sky;
+        private readonly SpriteRenderer _moon;
         private readonly SpriteRenderer _left;
         private readonly SpriteRenderer _right;
         private readonly SpriteRenderer _sill;
@@ -36,6 +37,7 @@ namespace CatGames.CatPool.View
             _floor = pen.Add("Floor", style.Art.Floor, ViewOrder.Floor, Color.white);
             _floor.drawMode = SpriteDrawMode.Tiled;
             _sky = pen.Add("Sky", style.Sky(sky), ViewOrder.Sky, Color.white);
+            _moon = pen.Add("Moon", style.Moon(sky), ViewOrder.Moon, Color.white);
             _left = pen.AddPanel("MullionLeft", style.Art.Mullion, ViewOrder.Mullion, Color.white);
             _right = pen.AddPanel("MullionRight", style.Art.Mullion, ViewOrder.Mullion, Color.white);
             _sill = pen.AddPanel("Sill", style.Art.Sill, ViewOrder.Sill, Color.white);
@@ -67,6 +69,7 @@ namespace CatGames.CatPool.View
             Vector2 sky = _sky.sprite.bounds.size;
             float grown = Mathf.Max(size.x / sky.x, Mathf.Max(0f, high.y - sill) / sky.y);
             SpritePen.Put(_sky, new Vector2((low.x + high.x) * 0.5f, sill), grown);
+            PlaceMoon(layout, Rect.MinMaxRect(low.x, low.y, high.x, high.y), grown);
             var bar = new Vector2(_left.sprite.bounds.size.x * MullionUnit, Mathf.Max(MullionUnit, high.y - sill + SillHeight));
             Vector2 middle = new Vector2((low.x + high.x) * 0.5f, sill + bar.y * 0.5f);
             Vector2 apart = Vector2.right * (MullionAt * sky.x * grown);
@@ -74,6 +77,20 @@ namespace CatGames.CatPool.View
             SpritePen.Resize(_right, middle + apart, bar, MullionUnit);
             SpritePen.Resize(_sill, new Vector2((low.x + high.x) * 0.5f, sill), new Vector2(size.x + SillHeight * 2f, SillHeight), SillHeight);
             SpritePen.Put(_chalk, ChalkPlace(_width, _length), ChalkSize);
+        }
+
+        // 달은 다 보이거나 아예 안 보인다: 칠판의 가장자리로 조금만 나온 달은 고양이 머리 위의 조각으로 보인다
+        private void PlaceMoon(TableLayout layout, Rect screen, float grown)
+        {
+            Sprite moon = _moon.sprite;
+            SpritePen.Show(_moon, moon != null);
+            if (moon == null) return;
+            Vector2 foot = _sky.transform.localPosition;
+            SpritePen.Put(_moon, foot, grown);
+            Vector2 size = moon.rect.size / moon.pixelsPerUnit * grown;
+            var area = new Rect(foot - moon.pivot / moon.pixelsPerUnit * grown, size);
+            bool isWhole = area.xMin >= screen.xMin && area.xMax <= screen.xMax && area.yMin >= screen.yMin && area.yMax <= screen.yMax;
+            SpritePen.Show(_moon, isWhole && !area.Overlaps(BoardView.AreaOn(layout)));
         }
     }
 }

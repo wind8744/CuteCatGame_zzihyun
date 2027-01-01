@@ -6,6 +6,7 @@ namespace CatGames.CatPool.View
         /// <summary>당구대의 뒤: 마루, 창밖, 창턱.</summary>
         public const int Floor = -70;
         public const int Sky = -60;
+        public const int Moon = -55;
 
         /// <summary>창밖에 있는 고양이.</summary>
         public const int Outside = -50;
@@ -46,9 +47,6 @@ namespace CatGames.CatPool.View
         public const int Falling = 88;
         public const int Tail = 90;
 
-        /// <summary>뻗은 앞다리의 뿌리. 고개와 앞 테의 밑이다.</summary>
-        public const int LegRoot = 92;
-
         /// <summary>앉은 고양이의 몸, 앞 테, 편의 표시의 세 겹. 상대는 그 위의 세 겹이다: 저마다의 창이 제 몸만 자른다.</summary>
         public const int Cat = 100;
         public const int CatLayers = 3;
@@ -77,6 +75,8 @@ namespace CatGames.CatPool.View
 
         /// <summary>앉은 고양이에 막힌다는 가위표. 앞발이 떨어뜨릴 공의 고리보다 앞이다.</summary>
         public const int Bar = 300;
+
+        /// <summary>뻗은 앞다리. 편마다 한 차례다: 저마다의 가리개가 제 앞다리만 가린다.</summary>
         public const int Arm = 310;
 
         /// <summary>흰 공과 함께 한 번 더를 잃는다는 가위표.</summary>

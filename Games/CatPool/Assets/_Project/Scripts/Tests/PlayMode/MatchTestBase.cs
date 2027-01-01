@@ -336,6 +336,36 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         /// <summary>한 줄이고 상자를 넘지 않는다.</summary>
+        /// <summary>고양이가 앉은 그 구멍으로 색 공을 보내는 겨눔. 흰 공이 그 공에 곧장 닿고, 맞은 공의 짧은 선이 고양이의 배에 닿는 것만 찾는다.</summary>
+        /// <param name="near">공이 구멍에서 이보다 가까워야 한다 (당구대의 단위).</param>
+        protected bool TryFindShotInto(int pocket, double near, out Vector2 toward)
+        {
+            // 너무 얇게 맞으면 공의 선이 짧아 무엇을 노렸는지 안 보인다
+            const float LeastFull = 0.7f;
+            const double Slack = 1e-3;
+            toward = default;
+            BallSet balls = Play.Match.Balls;
+            Pocket hole = Play.Setup.Table.PocketAt(pocket);
+            double radius = Play.Setup.Tuning.BallRadius;
+            var cue = new Vector2((float)balls.X(BallSet.Cue), (float)balls.Y(BallSet.Cue));
+            (double wasX, double wasY) = (Play.AimX, Play.AimY);
+            bool isFound = false;
+            for (int ball = 1; ball < balls.Count && !isFound; ball++)
+            {
+                if (!balls.IsOn(ball) || !hole.IsWithin(balls.X(ball), balls.Y(ball), near)) continue;
+                var place = new Vector2((float)balls.X(ball), (float)balls.Y(ball));
+                Vector2 into = (new Vector2((float)hole.X, (float)hole.Y) - place).normalized;
+                toward = (place - into * (float)(2.0 * radius) - cue).normalized;
+                if (Vector2.Dot(toward, into) < LeastFull) continue;
+                Play.Aim(toward.x, toward.y);
+                ShotPreview preview = Play.Preview;
+                isFound = preview.Hit == ShotEventKind.Ball && preview.HitIndex == ball && hole.IsWithin(preview.ObjectEndX, preview.ObjectEndY, Play.Setup.Tuning.CatRadius + radius + Slack);
+            }
+
+            Play.Aim(wasX, wasY);
+            return isFound;
+        }
+
         protected static void AgreeThatItFits(TMP_Text line)
         {
             line.ForceMeshUpdate();

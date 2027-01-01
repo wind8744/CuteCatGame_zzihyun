@@ -102,7 +102,7 @@ namespace CatGames.CatPool.Editor
         {
             const float Wide = 1400f;
             const float Tall = 1100f;
-            const float FloorTop = -262f;
+            const float FloorTop = -257f;
             const float BaseHeight = 14f;
             AddTiled(box, "Wall", new Vector2(0f, FloorTop + Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Title", "Title_Wall"));
             AddTiled(box, "Floor", new Vector2(0f, FloorTop - Tall * 0.5f), new Vector2(Wide, Tall), PoolArtBuilder.Art("Room", "Room_Floor"));

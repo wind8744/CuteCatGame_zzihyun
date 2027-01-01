@@ -14,6 +14,7 @@ using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
+using CatGames.CatPool.View;
 using CatGames.Core;
 using TMPro;
 
@@ -106,6 +107,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                         Assert.AreEqual(isPot, holeRing != null, "노리는 구멍의 고리");
                         Assert.AreEqual(isCatch, GameObject.Find("LookLanding") != null, "받을 자리");
                         if (isPot) Assert.Less(Vector2.Distance(holeRing.transform.position, HoleOf(pocket)), Close);
+                        if (isPot) AgreeOnAimedSeat(holeRing, pocket);
                         if (isPot) pots++;
                         else if (isCatch) catches++;
                         else hits++;
@@ -263,6 +265,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (ulong seed = 0; seed < 20; seed++)
             {
                 FreshStart(SystemLanguage.Korean);
+
+                // 처음 하는 말이 있으면 버릇의 줄 대신 그 말이 이어진다 (FirstAims_ 가 본다)
+                foreach (FirstTip tip in Enum.GetValues(typeof(FirstTip))) Services.Get<FirstTips>().Tell(tip);
                 yield return OpenMatch(10, 300 + seed);
                 PoolBot mind = MindOf(Play);
                 bool isAgain = false;
@@ -295,7 +300,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             FreshStart(language);
             yield return OpenMatch(10, 7, width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2732);
             TMP_Text line = BoardLine();
-            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.TipSitRule, GameText.TaleLeftOpen, GameText.LessonMouseHole, GameText.MissCue, GameText.MissRival, GameText.MissOne, GameText.LessonSeatStays, GameText.HintSeat, GameText.HintMore, GameText.HintAim }.Concat(new[] { 9, 10, 11, 1, 2, 4 }.Select(hour => GameText.LessonPrefix + hour)))
+            foreach (string key in new[] { GameText.BoardNine, GameText.BoardTen, GameText.BoardEleven, GameText.BoardTwelve, GameText.BoardOne, GameText.BoardTwo, GameText.BoardThree, GameText.BoardFour, GameText.BoardFive, GameText.BoardSix, GameText.BoardAgain, GameText.BoardAgainLost, GameText.BoardRivalFirst, GameText.BoardTurnSpent, GameText.BoardCueSpared, GameText.BoardRivalAgain, GameText.BoardRivalAgainLost, GameText.BoardRivalTurnSpent, GameText.TipWhySit, GameText.TipHoldToSee, GameText.TipShootAgain, GameText.TipHardBall, GameText.TipSitRule, GameText.TaleLeftOpen, GameText.LessonMouseHole, GameText.MissCue, GameText.MissRival, GameText.MissOne, GameText.LessonSeatStays, GameText.HintSeat, GameText.HintMore, GameText.HintAim }.Concat(new[] { 9, 10, 11, 1, 2, 4 }.Select(hour => GameText.LessonPrefix + hour)))
             {
                 line.text = TextOf(key);
                 AgreeThatItFits(line);
@@ -468,6 +473,111 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Fail("밀린 말이 없었다");
         }
 
+        /// <summary>한 번 더의 뜻은 9시의 첫 겨눔에서 칸의 말을 읽은 뒤에, 거기서 못 읽었으면 10시의 첫 겨눔에서 곧바로 말한다. 읽을 만큼 서 있어야 한 말이 된다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator FirstAims_SayWhoShootsAgain_UntilItIsRead()
+        {
+            FreshStart(SystemLanguage.Korean);
+            yield return OpenMatch(9, 7);
+            float shown = Time.time;
+            Assert.AreEqual("TipFillSlots", BoardSays());
+            yield return WaitForStage(PlayStage.Aim);
+            Assert.AreEqual(MatchPlay.Me, Play.Match.Shooter);
+            yield return WaitUntil(() => BoardSays() == "TipShootAgain", "한 번 더의 뜻");
+            Assert.Greater(Time.time - shown, 3.5f, "칸의 말을 읽을 동안은 기다린다");
+            Assert.AreEqual(TextOf(GameText.TipShootAgain), GameObject.Find("TipShootAgain").GetComponent<TMP_Text>().text);
+
+            // 바로 쳐 버렸다
+            ShootAs(MindOf(Play));
+            yield return null;
+            Assert.IsFalse(IsShown("TipShootAgain"), "치면 걷힌다");
+            Assert.IsFalse(Services.Get<FirstTips>().IsTold(FirstTip.ShootAgain));
+
+            yield return OpenGame();
+            Assert.IsTrue(Night.Open(10, 7));
+            Services.Get<FirstTips>().Tell(FirstTip.FillSlots);
+            yield return WaitForStage(PlayStage.Aim);
+            yield return WaitUntil(() => BoardSays() == "TipShootAgain", "10시의 첫 겨눔");
+            yield return WaitSeconds(3.2f);
+            ShootAs(MindOf(Play));
+            yield return null;
+            Assert.IsTrue(Services.Get<FirstTips>().IsTold(FirstTip.ShootAgain));
+            yield return OpenGame();
+            Assert.IsTrue(Night.Open(10, 8));
+            yield return WaitForStage(PlayStage.Aim);
+            for (float until = Time.time + 5f; Time.time < until; Assert.IsFalse(IsShown("TipShootAgain"), "두 번 말하지 않는다")) yield return null;
+        }
+
+        /// <summary>내 공이 내 고양이에 맞고 앞발 밖에 멎은 뒤에야 센 공의 말을 한다. 그런 일이 없었으면 말하지 않는다.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator BouncedBall_IsExplainedAfterItHappens()
+        {
+            for (ulong seed = 0; seed < 40; seed++)
+            {
+                FreshStart(SystemLanguage.Korean);
+                foreach (FirstTip tip in Enum.GetValues(typeof(FirstTip))) if (tip != FirstTip.HardBall) Services.Get<FirstTips>().Tell(tip);
+                yield return OpenMatch(11, 400 + seed);
+                PoolBot mind = MindOf(Play);
+                var touched = new HashSet<int>();
+                bool isLost = false;
+                Table.Happened += moment =>
+                {
+                    if (moment.Kind == PlayMomentKind.Struck) touched.Clear();
+                    Vector2 hole = HoleOf(Play.SeatOf(MatchPlay.Me));
+                    float belly = (float)(Play.Setup.Tuning.CatRadius + Play.Setup.Tuning.BallRadius) + Close;
+                    if (moment.Kind == PlayMomentKind.SoftHit && moment.Side == MatchPlay.Me && moment.Ball != BallSet.Cue && (new Vector2((float)moment.X, (float)moment.Y) - hole).magnitude < belly) touched.Add(moment.Ball);
+                    if (moment.Kind == PlayMomentKind.Hushed) isLost |= touched.Any(ball => Play.Match.Balls.IsOn(ball) && !IsInReach(MatchPlay.Me, ball));
+                };
+                while (Play.Stage != PlayStage.Over && !isLost)
+                {
+                    Assert.IsFalse(IsShown("TipHardBall"), "아직 튕긴 공이 없다");
+                    if (Play.Stage == PlayStage.Aim)
+                    {
+                        // 보통 솜씨의 손은 제 고양이에게 세게 보내지 않는다. 그럴 수 있으면 일부러 그렇게 친다.
+                        const double Near = 0.6;
+                        const double Hard = 0.7;
+                        if (TryFindShotInto(Play.SeatOf(MatchPlay.Me), Near, out Vector2 toward))
+                        {
+                            Play.Aim(toward.x, toward.y);
+                            Play.Shoot(Hard);
+                        }
+                        else
+                        {
+                            ShootAs(mind);
+                        }
+                    }
+                    else if (Play.Stage == PlayStage.Seat)
+                    {
+                        Play.Sit(mind.ChooseSeat(Play.Match));
+                    }
+
+                    yield return null;
+                }
+
+                if (!isLost) continue;
+                yield return WaitUntil(() => Play.Stage == PlayStage.Seat || Play.Stage == PlayStage.Aim || Play.Stage == PlayStage.Over, "내가 정할 때");
+                if (Play.Stage == PlayStage.Over) continue;
+                yield return WaitUntil(() => BoardSays() == "TipHardBall", "센 공의 말");
+                Assert.AreEqual(TextOf(GameText.TipHardBall), GameObject.Find("TipHardBall").GetComponent<TMP_Text>().text);
+                yield return WaitSeconds(3.2f);
+                if (Play.Stage == PlayStage.Aim) ShootAs(mind);
+                else Play.Sit(mind.ChooseSeat(Play.Match));
+                yield return null;
+                Assert.IsFalse(IsShown("TipHardBall"));
+                Assert.IsTrue(Services.Get<FirstTips>().IsTold(FirstTip.HardBall));
+                yield break;
+            }
+
+            Assert.Fail("내 고양이가 튕긴 공이 없었다");
+        }
+
+        private static IEnumerator WaitSeconds(float seconds)
+        {
+            for (float until = Time.time + seconds; Time.time < until;) yield return null;
+        }
+
         private IEnumerator PlayToTheEnd()
         {
             PoolBot mind = MindOf(Play);
@@ -505,7 +615,19 @@ namespace CatGames.CatPool.Tests.PlayMode
         }
 
         // 칠판의 한 줄 자리에 비치는 것의 이름. 둘이 겹치면 안 된다
-        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardRivalAgain", "BoardRivalAgainLost", "BoardRivalTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipFillSlots", "TipWhySit", "TipHoldToSee", "TipSitRule" }.Where(IsShown));
+        private static string BoardSays() => string.Join(",", new[] { "BoardLine", "BoardAgain", "BoardAgainLost", "BoardTurnSpent", "BoardRivalAgain", "BoardRivalAgainLost", "BoardRivalTurnSpent", "BoardCueSpared", "BoardSaveFailed", "TipShootAgain", "TipHardBall", "TipFillSlots", "TipWhySit", "TipHoldToSee", "TipSitRule" }.Where(IsShown));
+
+        // 노리는 구멍도 내가 앉을 수 있으면 다른 자리와 똑같은 고리와 불빛이 있고, 노리는 고리는 그 바깥에 선다
+        private void AgreeOnAimedSeat(GameObject ring, int pocket)
+        {
+            // 네 토막의 고리의 안쪽 변은 그림의 폭에서 이만큼이다 (pool_build.py 의 aim_ring)
+            const float Inside = 93f / 128f;
+            bool isChoice = TableView.IsChoice(Play, pocket);
+            GameObject hint = GameObject.Find("SeatHint" + pocket);
+            Assert.AreEqual(isChoice, hint != null, "노리는 자리의 고리");
+            Assert.AreEqual(isChoice, GameObject.Find("Glow" + pocket) != null, "노리는 자리의 불빛");
+            if (isChoice) Assert.Greater(ring.transform.localScale.x * Inside, hint.transform.localScale.x, "노리는 고리가 바깥이다");
+        }
 
         private static TMP_Text BoardLine() => GameObject.Find("BoardLine").GetComponent<TMP_Text>();
 

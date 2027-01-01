@@ -5,6 +5,7 @@
   pool_table.py  당구대, 쥐구멍과 마개, 방석   pool_balls.py  공 아홉과 흰 공
   pool_paws.py   털마다의 앞발과 꼬리                         pool_room.py   하늘 넷, 창살, 창턱, 마루, 칠판, 띠, 초크
   pool_title.py  타이틀의 창가: 벽, 창, 큐걸이, 벽시계, 팻말     pool_hand.py  엔딩의 사장님 손 셋과 소매
+  pool_bust.py   앉은 고양이와 칠판의 윗몸 (공통 고양이 그림에서 자른다)
   pool_logo.py   로고 (GameName.cs 의 지금 이름)               pool_icon.py  앱 아이콘
 
 나오는 곳: Games/CatPool/Assets/_Project/Art/<묶음>/SPR_*.png 와 이 폴더의 PoolArt.json (들여오기 표).
@@ -20,6 +21,7 @@ import os
 from PIL import Image, ImageDraw
 
 import pool_balls
+import pool_bust
 import pool_hand
 import pool_icon
 import pool_logo
@@ -328,7 +330,7 @@ SPRITES = [
     shape("SPR_Shape_SeatWindow", 256, seat_window),
     shape("SPR_Shape_Lock", 96, lock),
     shape("SPR_Shape_Plate", 96, lambda: rounded(96, 44, 0), 45),
-] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_room.SPRITES + pool_title.SPRITES + pool_hand.SPRITES + pool_logo.SPRITES + pool_icon.SPRITES
+] + pool_table.SPRITES + pool_balls.SPRITES + pool_paws.SPRITES + pool_bust.SPRITES + pool_room.SPRITES + pool_title.SPRITES + pool_hand.SPRITES + pool_logo.SPRITES + pool_icon.SPRITES
 
 
 def main():

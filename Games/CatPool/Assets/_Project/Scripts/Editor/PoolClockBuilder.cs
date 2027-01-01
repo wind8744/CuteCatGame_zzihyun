@@ -5,6 +5,7 @@ using CatGames.CatPool.Core;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
+using CatGames.CatPool.Sim;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.UI.SceneBuilding;
@@ -85,7 +86,8 @@ namespace CatGames.CatPool.Editor
             Button yes = PoolUi.AddButton(answers, "FoldYesButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldYes, "접는다", 21f);
             Button no = PoolUi.AddButton(answers, "FoldNoButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.FoldNo, "그대로 둔다", 21f);
 
-            SaveNotice notice = AddNotice(box, new Vector2(0f, -266f), new Vector2(300f, 18f));
+            // 벽 밑의 갈색 띠 (PoolUi.AddShop) 를 벗어난 마루 위다
+            SaveNotice notice = AddNotice(box, new Vector2(0f, -270f), new Vector2(300f, 18f));
             SceneFields.Fill(
                 panel,
                 ("_nightAsset", PoolArtBuilder.Load<NightAsset>(PoolPaths.Night)),
@@ -227,6 +229,19 @@ namespace CatGames.CatPool.Editor
             var looks = PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks);
             Image portrait = PoolUi.AddImage(rect, "Portrait", new Vector2(-112f, 36f), new Vector2(76f, 76f), null, Color.white);
             portrait.preserveAspect = true;
+
+            // 둘이서: 두 편의 고양이가 그 자리에 나란히 선다
+            const float PairSize = 52f;
+            const float PairStep = 35f;
+            var pair = new Object[PoolMatch.Sides];
+            for (int side = 0; side < pair.Length; side++)
+            {
+                Image one = PoolUi.AddImage(rect, "Pair" + side, new Vector2(-113.5f + PairStep * (side - 0.5f), 32f), Vector2.one * PairSize, null, Color.white);
+                one.preserveAspect = true;
+                one.gameObject.SetActive(false);
+                pair[side] = one;
+            }
+
             TMP_Text name = PoolUi.AddLine(rect, "CatName", new Vector2(0f, 62f), new Vector2(140f, 28f), 22f);
             name.alignment = TextAlignmentOptions.CaplineLeft;
             TextMeshProUGUI clock = PoolUi.Labels.AddNumber(UiSceneKit.CreateRect(rect, "Clock", PoolUi.Middle, new Vector2(108f, 62f), new Vector2(72f, 28f)), PoolStrings.EnglishCode, 20f, PoolUi.Ink);
@@ -254,6 +269,7 @@ namespace CatGames.CatPool.Editor
                 ("_theirLeg", theirs),
                 ("_reach", reach));
             SceneFields.FillArray(card, "_slots", slots);
+            SceneFields.FillArray(card, "_pair", pair);
             return card;
         }
 

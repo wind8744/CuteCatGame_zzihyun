@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
@@ -23,6 +24,8 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         /// <summary>구멍 속의 잘린 줄에서 귀 끝까지. 이만한 고양이가 여섯 화면비에서 다 보이는지는 MatchTouchTests 가 본다.</summary>
         internal const float TallestCat = 0.16f;
+
+        private static readonly string[] s_cats = { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey", "ReflectionTuxedo", "ReflectionGrey" };
 
         [UnityTest]
         [Timeout(300000)]
@@ -67,7 +70,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenMatch(3);
             PoolTable table = Play.Setup.Table;
             var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
-            foreach (string cat in new[] { "Me", "Mochi", "Nabi", "Kkami", "Reflection", "MeTuxedo", "MeGrey", "ReflectionTuxedo", "ReflectionGrey" })
+            foreach (string cat in s_cats)
             {
                 CatLooksAsset.Look look = looks.Find(cat);
                 float width = look.Calm.Half * 2f * look.SeatScale;
@@ -84,6 +87,105 @@ namespace CatGames.CatPool.Tests.PlayMode
                     if (outward < 0f) Assert.LessOrEqual(window.xMax - (float)hole.X, SeatSpot.Overhang + Tolerance);
                     if (outward > 0f) Assert.LessOrEqual((float)hole.X - window.xMin, SeatSpot.Overhang + Tolerance);
                     if (outward == 0f) Assert.LessOrEqual((float)hole.Y - window.yMin, SeatSpot.Overhang + Tolerance);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 가만히 앉은 고양이는 어느 자리에서나 귀와 볼이 테 밖으로 나온다 (넓은 창). 들썩이거나 기뻐해도 그렇다. 옮겨 앉는 한가운데와 진 뒤에만 구멍 안쪽만 보인다 (좁은 창).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator SeatedCats_ShowWholeWhileTheySit_AndOnlyInsideTheHoleWhileTheyAreDown()
+        {
+            yield return OpenMatch(3);
+            PoolTable table = Play.Setup.Table;
+            Assert.IsTrue(Enumerable.Range(0, table.PocketCount).Any(i => table.PocketAt(i).FacesY), "쥐구멍이 있는 대");
+            var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
+            var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
+            const float Frame = 1f / 60f;
+            const float HopSeconds = 0.4f;
+            foreach (string name in s_cats)
+            {
+                for (int seat = 0; seat < table.PocketCount; seat++)
+                {
+                    string place = name + " " + seat;
+                    var pen = new SpritePen(null, shapes.Material, "SeatTest");
+                    var cat = new SeatedCat(pen, shapes, table, looks.Find(name), MatchPlay.Me);
+                    for (int i = 0; i < 90; i++)
+                    {
+                        if (i == 60) cat.Cheer(1f);
+                        cat.Draw(seat, i >= 30, false, default, false, Frame, HopSeconds);
+                        Assert.IsFalse(cat.IsDeep, place + " 가만히 앉았다 " + i);
+                    }
+
+                    cat.HopFrom((seat + 1) % table.PocketCount);
+                    cat.Draw(seat, false, false, default, false, HopSeconds * 0.5f, HopSeconds);
+                    Assert.IsTrue(cat.IsDeep, place + " 옮겨 앉는 한가운데");
+                    cat.Draw(seat, false, false, default, false, HopSeconds, HopSeconds);
+                    Assert.IsFalse(cat.IsDeep, place + " 다 옮겨 앉았다");
+                    cat.Sink();
+                    cat.Draw(seat, false, false, default, false, 1f, HopSeconds);
+                    Assert.IsTrue(cat.IsDeep, place + " 졌다");
+                    cat.Release();
+                    UnityEngine.Object.Destroy(pen.Root.gameObject);
+                }
+            }
+        }
+
+        /// <summary>모든 고양이를 모든 자리에 앉히고, 앞발을 여러 쪽으로 뻗은 그림을 남긴다. CATPOOL_CAPTURE_DIR 이 없으면 건너뛴다.</summary>
+        [UnityTest]
+        public IEnumerator Capture_EveryCatInEveryPocket()
+        {
+            string folder = Environment.GetEnvironmentVariable(MatchCaptureTests.DirVariable);
+            if (string.IsNullOrEmpty(folder)) Assert.Ignore(MatchCaptureTests.DirVariable + " 이 없다");
+            yield return OpenMatch(3);
+            yield return WaitForStage(PlayStage.Aim);
+            PoolTable table = Play.Setup.Table;
+            var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
+            var looks = AssetDatabase.LoadAssetAtPath<CatLooksAsset>("Assets/_Project/Data/SO_CatLooks_Main.asset");
+            GameObject.Find("MatchView/Table/Cat0").SetActive(false);
+            foreach (Renderer hidden in GameObject.Find("MatchView/Table").GetComponentsInChildren<Renderer>())
+            {
+                bool isTable = hidden.name == "Table" || hidden.name == "MouseHole" || hidden.name.StartsWith("Hole", StringComparison.Ordinal) && !hidden.name.StartsWith("HoleRim", StringComparison.Ordinal);
+                if (!isTable) hidden.enabled = false;
+            }
+
+            foreach (string name in s_cats)
+            {
+                // 한 번은 가만히, 다음은 앞발을 돌려 가며
+                for (int turn = -1; turn < 4; turn++)
+                {
+                    var pen = new SpritePen(null, shapes.Material, "Seats");
+                    var cats = new SeatedCat[table.PocketCount];
+                    for (int seat = 0; seat < cats.Length; seat++)
+                    {
+                        // 편마다 창이 하나다. 여기서는 자리마다 고양이가 있으니 차례를 벌린다.
+                        var one = new SpritePen(pen.Root, shapes.Material, "Seat" + seat);
+                        cats[seat] = new SeatedCat(one, shapes, table, looks.Find(name), MatchPlay.Me);
+                        cats[seat].Draw(seat, false, false, default, false, 1f, 0.4f);
+                        foreach (Renderer part in one.Root.GetComponentsInChildren<Renderer>(true))
+                        {
+                            if (part is SpriteMask mask)
+                            {
+                                mask.frontSortingOrder += seat * 3;
+                                mask.backSortingOrder += seat * 3;
+                            }
+                            else
+                            {
+                                part.sortingOrder += seat * 3;
+                            }
+                        }
+
+                        if (turn < 0) continue;
+                        var middle = new Vector2((float)table.Width * 0.5f, (float)table.Length * 0.5f);
+                        Vector2 hole = new Vector2((float)table.PocketAt(seat).X, (float)table.PocketAt(seat).Y);
+                        Vector2 toward = Quaternion.Euler(0f, 0f, -60f + 40f * turn) * (middle - hole).normalized;
+                        cats[seat].Reach(hole + toward * (float)Play.Setup.ReachOf(MatchPlay.Me), turn == 3 ? 0.4f : 1f);
+                    }
+
+                    Phone.SavePng(Path.Combine(folder, "Seats_" + name + "_" + (turn + 1) + ".png"));
+                    foreach (SeatedCat cat in cats) cat.Release();
+                    UnityEngine.Object.DestroyImmediate(pen.Root.gameObject);
                 }
             }
         }

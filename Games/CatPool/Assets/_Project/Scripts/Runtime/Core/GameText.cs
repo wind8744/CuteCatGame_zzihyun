@@ -193,6 +193,10 @@ namespace CatGames.CatPool.Core
         /// <summary>고양이가 앉으면 무슨 일을 하나. 9시와 10시에 한 번씩, 둘이서는 판마다 편마다 한 번 말한다.</summary>
         public const string TipSitRule = "tip.sit-rule";
 
+        /// <summary>내가 겨눌 때 하는 두 말: 바로 넣으면 (저쪽도) 한 번 더 친다, 내 고양이도 센 공은 튕긴다.</summary>
+        public const string TipShootAgain = "tip.shoot-again";
+        public const string TipHardBall = "tip.hard-ball";
+
         /// <summary>자리를 고르는 동안 세기 띠의 자리에 서는 안내.</summary>
         public const string SeatPrompt = "seat.prompt";
 

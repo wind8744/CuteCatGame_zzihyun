@@ -20,6 +20,9 @@ namespace CatGames.CatPool.View
         // 고리의 바깥 지름은 두르는 것의 지름에 대한 몫이다
         private const float BallRing = 1.75f;
         private const float HoleRing = 1.55f;
+
+        // 내가 앉을 수 있는 구멍이면 그 자리의 고리 (TableView 의 HintSize) 바깥에 선다
+        private const float ChoiceRing = 1.95f;
         private const float Swell = 0.1f;
 
         // 받을 공이 설 데: 앞발이 닿는 거리의 몫
@@ -56,7 +59,7 @@ namespace CatGames.CatPool.View
             return true;
         }
 
-        /// <summary>상대가 바로 넣으려는 구멍. 거기서는 다른 고리가 물러난다: 노린다는 것이 가장 먼저 읽힌다.</summary>
+        /// <summary>상대가 바로 넣으려는 구멍. 내가 앉을 수 있을 때가 아니면 거기서는 불빛과 테가 물러난다: 노린다는 것이 가장 먼저 읽힌다.</summary>
         public int AimedHole(MatchPlay play)
         {
             if (play.IsDuo || !play.Mind.ShowsPocket || !IsShown(play)) return PoolMatch.NoSeat;
@@ -88,7 +91,7 @@ namespace CatGames.CatPool.View
             if (!isTold) return;
             if (isPot)
             {
-                Connect(place, HoleAt(pocket), ring * 0.5f, RingHole(pocket, pulse));
+                Connect(place, HoleAt(pocket), ring * 0.5f, RingHole(pocket, TableView.IsChoice(play, pocket) ? ChoiceRing : HoleRing, pulse));
             }
             else if (isCatch)
             {
@@ -102,9 +105,9 @@ namespace CatGames.CatPool.View
         }
 
         // 구멍에 고리를 두르고 그 반지름을 준다
-        private float RingHole(int pocket, float pulse)
+        private float RingHole(int pocket, float share, float pulse)
         {
-            float size = (float)_setup.Table.PocketAt(pocket).Radius * 2f * (HoleRing + Swell * pulse);
+            float size = (float)_setup.Table.PocketAt(pocket).Radius * 2f * (share + Swell * pulse);
             SpritePen.Put(_holeRing, HoleAt(pocket), size);
             return size * 0.5f;
         }

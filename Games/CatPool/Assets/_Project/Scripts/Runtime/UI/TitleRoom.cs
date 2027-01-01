@@ -20,6 +20,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private CatLooksAsset _cats;
         [SerializeField] private TableArtAsset _art;
         [SerializeField] private Image _sky;
+        [SerializeField] private Image _moon;
         [SerializeField] private RectTransform _sash;
         [SerializeField] private float _openHeight = 34f;
         [SerializeField] private RectTransform _clockHand;
@@ -43,6 +44,7 @@ namespace CatGames.CatPool.UI
             NightSky sky = _night.TryGet(night.Now, out RivalAsset rival) ? rival.Sky : NightSky.Dawn;
             _sky.sprite = _art.Sky(sky, Services.Get<DeviceSettings>().IsReduceShakeOn);
             _sky.rectTransform.anchoredPosition = new Vector2(ShiftOf(sky), 0f);
+            HangMoon(_art.Moon(sky));
             foreach (Graphic one in _dim) one.color = LightOf(sky);
             const float DegreesPerHour = 30f;
             const int Closing = 7;
@@ -54,6 +56,17 @@ namespace CatGames.CatPool.UI
             IsOpen = night.IsEndingSeen;
             _shut ??= _sash.anchoredPosition;
             _sash.anchoredPosition = _shut.Value + Vector2.up * (IsOpen ? _openHeight : 0f);
+        }
+
+        // 달의 피벗은 하늘의 피벗 (아래의 한가운데) 과 같은 자리다
+        private void HangMoon(Sprite moon)
+        {
+            _moon.gameObject.SetActive(moon != null);
+            if (moon == null) return;
+            _moon.sprite = moon;
+            float point = _sky.rectTransform.rect.height / _sky.sprite.rect.height;
+            _moon.rectTransform.sizeDelta = moon.rect.size * point;
+            _moon.rectTransform.anchoredPosition = (moon.rect.size * 0.5f - moon.pivot) * point;
         }
 
         // 하늘의 그림은 창보다 넓다. 달이 유리에 들게 옆으로 민다.

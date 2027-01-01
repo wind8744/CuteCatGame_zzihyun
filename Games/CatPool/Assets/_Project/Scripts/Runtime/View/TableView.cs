@@ -55,7 +55,7 @@ namespace CatGames.CatPool.View
             _holes = pen.AddMany("Hole", shapes.Disc, ViewOrder.Hole, PoolPalette.Hole, table.PocketCount);
             _rims = pen.AddMany("HoleRim", shapes.Ring, ViewOrder.HoleRim, PoolPalette.Lamp, table.PocketCount);
             _hints = pen.AddMany("SeatHint", shapes.Ring, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me), table.PocketCount);
-            _sitters = pen.AddMany("SeatCat", cats[_holder].Face, ViewOrder.SeatFace, looks[_holder].Tint, table.PocketCount);
+            _sitters = pen.AddMany("SeatCat", looks[_holder].Bust, ViewOrder.SeatFace, looks[_holder].Tint, table.PocketCount);
             _heldRing = pen.Add("HeldRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _leftRing = pen.Add("LeftRing", shapes.DashRing, ViewOrder.SeatHint, PoolPalette.Of(MatchPlay.Me));
             _rays = pen.Add("OpenRays", shapes.Rays, ViewOrder.SeatHint, PoolPalette.Lamp);
@@ -83,7 +83,14 @@ namespace CatGames.CatPool.View
             _presses[pocket] = 0f;
         }
 
-        /// <param name="aimed">상대가 노리는 구멍. 노리는 고리만 남기고 불빛과 앉을 자리의 고리를 뺀다. 앉혀 본 고양이가 앉을 수 있음을 말한다.</param>
+        /// <summary>지금 그 구멍을 고를 수 있다고 말하고 있나. 옮겨 볼 자리를 누르고 있으면 앉은 뒤의 모습 그대로라 아무 데도 아니다.</summary>
+        public static bool IsChoice(MatchPlay play, int pocket)
+        {
+            bool isMoving = play.HeldSeat != PoolMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(play.Holder);
+            return play.Stage == PlayStage.Seat && !isMoving && play.Match.CanSit(pocket);
+        }
+
+        /// <param name="aimed">상대가 노리는 구멍. 노리는 고리만 남기고 불빛을 뺀다. 내가 앉을 수 있는 구멍이면 다른 자리와 똑같이 두고, 노리는 고리가 그 바깥에 선다.</param>
         public void Draw(MatchPlay play, int aimed, float pulse, float seconds)
         {
             int mine = play.SeatOf(MatchPlay.Me);
@@ -98,9 +105,11 @@ namespace CatGames.CatPool.View
             {
                 DrawPress(i, seconds);
                 bool isOpen = i != mine && i != theirs;
+                bool isChoice = IsChoice(play, i);
+                bool isGivingWay = i == aimed && !isChoice;
                 Color color = isOpen ? PoolPalette.Lamp : PoolPalette.Of(i == mine ? MatchPlay.Me : MatchPlay.Rival);
-                SpritePen.Show(_glows[i], isOpen && i != aimed);
-                SpritePen.Show(_rims[i], !isOpen || i != aimed);
+                SpritePen.Show(_glows[i], isOpen && !isGivingWay);
+                SpritePen.Show(_rims[i], !isOpen || !isGivingWay);
                 _rims[i].color = color;
                 Sprite rim = isOpen ? _openRim : _seatRim;
                 if (_rims[i].sprite != rim) _rims[i].sprite = rim;
@@ -109,9 +118,8 @@ namespace CatGames.CatPool.View
                 _holes[i].color = isOpen && isSeating && !isMoving ? PoolPalette.Lit : PoolPalette.Hole;
 
                 // 앉을 수 있는 자리는 지금 자리까지 다섯이다. 빈 구멍에는 내 고양이가 앉아 본다.
-                // 옮겨 볼 자리를 누르고 있으면 앉은 뒤의 모습 그대로다: 그 자리와 떠날 자리는 따로 그리고 나머지는 그냥 열린 구멍이다.
-                bool isChoice = isSeating && !isMoving && play.Match.CanSit(i);
-                SpritePen.Show(_hints[i], isChoice && i != aimed);
+                // 옮겨 볼 자리를 누르고 있으면 그 자리와 떠날 자리는 따로 그리고 나머지는 그냥 열린 구멍이다.
+                SpritePen.Show(_hints[i], isChoice);
                 SpritePen.Show(_sitters[i], isChoice && isOpen);
                 if (!isChoice) continue;
                 ref readonly Pocket hole = ref _table.PocketAt(i);
@@ -132,7 +140,7 @@ namespace CatGames.CatPool.View
             foreach (SpriteRenderer hint in _hints) hint.color = color;
             foreach (SpriteRenderer cat in _sitters)
             {
-                cat.sprite = _cats[side].Face;
+                cat.sprite = _looks[side].Bust;
                 cat.color = _looks[side].Tint;
                 cat.flipX = _looks[side].IsFlipped;
             }

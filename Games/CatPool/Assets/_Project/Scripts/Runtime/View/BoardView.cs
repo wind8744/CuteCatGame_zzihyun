@@ -48,7 +48,7 @@ namespace CatGames.CatPool.View
             _lamps = pen.AddMany("BoardLamp", shapes.Disc, ViewOrder.PanelFill, Color.white, PoolMatch.Sides);
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
-                _faces[side] = pen.Add("BoardFace" + side, cats[side].Face, ViewOrder.PanelTop, looks[side].Tint);
+                _faces[side] = pen.Add("BoardFace" + side, looks[side].Bust, ViewOrder.PanelTop, looks[side].Tint);
                 _faces[side].flipX = looks[side].IsFlipped;
                 _faceScales[side] = cats[side].Scale / cats[side].Width;
                 _lamps[side].color = PoolPalette.Of(side);
@@ -75,11 +75,22 @@ namespace CatGames.CatPool.View
         public static void Place(SpriteRenderer panel, TableLayout layout, out Vector2 top, out float width)
         {
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
-            width = Mathf.Min(Widest, layout.Safe.width / layout.PixelsPerPoint - 2f * Margin);
+            width = WidthOn(layout);
             top = layout.ToTable(new Vector2(layout.Safe.center.x, layout.Safe.yMax));
-            float height = TableLayout.BoardHeight - 2f * Under;
-            SpritePen.Resize(panel, top + Vector2.down * ((height * 0.5f + Under) * point), new Vector2(width, height) * point, Face * point);
+            Rect area = AreaOn(layout);
+            SpritePen.Resize(panel, area.center, area.size, Face * point);
         }
+
+        /// <summary>칠판이 덮는 네모 (당구대의 단위).</summary>
+        public static Rect AreaOn(TableLayout layout)
+        {
+            float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
+            Vector2 top = layout.ToTable(new Vector2(layout.Safe.center.x, layout.Safe.yMax));
+            Vector2 size = new Vector2(WidthOn(layout), TableLayout.BoardHeight - 2f * Under) * point;
+            return new Rect(top.x - size.x * 0.5f, top.y - Under * point - size.y, size.x, size.y);
+        }
+
+        private static float WidthOn(TableLayout layout) => Mathf.Min(Widest, layout.Safe.width / layout.PixelsPerPoint - 2f * Margin);
 
         /// <param name="pips">날아오고 있는 점수는 닿은 뒤에 켠다.</param>
         public void Draw(MatchPlay play, PipView pips, TableLayout layout, float pulse, float seconds)

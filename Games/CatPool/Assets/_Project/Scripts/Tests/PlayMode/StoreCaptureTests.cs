@@ -96,19 +96,20 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Fail("공을 찜하는 자리가 없다");
         }
 
-        // 까미가 막은 구멍 쪽의 공을 겨눈다
+        // 까미가 막은 구멍으로 공을 곧장 겨눈다: 맞은 공의 선이 까미에 닿아 가위표가 선다
         private IEnumerator ShowBlocked()
         {
+            const double BesideTheHole = 0.45;
             for (ulong seed = 1; seed <= MostSeeds; seed++)
             {
                 yield return Begin(BlockedHour, seed);
                 int opened = Play.SeatOf(MatchPlay.Rival);
-                yield return PlayUntil(() => Play.Stage == PlayStage.Aim && Play.Match.ShotCount >= 2 && Play.SeatOf(MatchPlay.Rival) != opened && FindBallBefore(Play.SeatOf(MatchPlay.Rival)) != BallSet.None);
+                Vector2 toward = default;
+                yield return PlayUntil(() => Play.Stage == PlayStage.Aim && Play.Match.ShotCount >= 2 && Play.SeatOf(MatchPlay.Rival) != opened && TryFindShotInto(Play.SeatOf(MatchPlay.Rival), BesideTheHole, out toward));
                 if (Play.Stage != PlayStage.Aim) continue;
-                Vector2 cue = CuePixel();
-                Vector2 toward = (BallPixel(FindBallBefore(Play.SeatOf(MatchPlay.Rival))) - cue).normalized;
                 yield return AimTo(toward.x, toward.y);
                 yield return Wait(0.6f);
+                if (!IsBarred()) continue;
                 Save("3_blocked");
                 yield break;
             }
@@ -187,15 +188,13 @@ namespace CatGames.CatPool.Tests.PlayMode
             return PoolMatch.NoSeat;
         }
 
-        // 그 구멍에 가까운 (당구대 폭의 0.45 안) 색 공
-        private int FindBallBefore(int pocket)
+        // 손가락으로 맞춘 선에서도 가위표가 까미에 섰나
+        private bool IsBarred()
         {
-            for (int ball = 1; ball < Play.Match.Balls.Count; ball++)
-            {
-                if (Play.Match.Balls.IsOn(ball) && Play.Setup.Table.PocketAt(pocket).IsWithin(Play.Match.Balls.X(ball), Play.Match.Balls.Y(ball), 0.45)) return ball;
-            }
-
-            return BallSet.None;
+            GameObject bar = GameObject.Find("Bar");
+            if (bar == null) return false;
+            ref readonly Pocket hole = ref Play.Setup.Table.PocketAt(Play.SeatOf(MatchPlay.Rival));
+            return hole.IsWithin(bar.transform.position.x, bar.transform.position.y, Play.Setup.Tuning.CatRadius + 0.01);
         }
 
         private static IEnumerator Wait(float seconds)
