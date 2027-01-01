@@ -1,0 +1,696 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: GameText Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: GameText
+  m_TableCollectionNameGuidString: df15fccef69774461a71d512bb8eee87
+  m_Entries:
+  - m_Id: 1932517376
+    m_Key: title.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646072930304
+    m_Key: game.won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318912
+    m_Key: game.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318914
+    m_Key: board.nine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318915
+    m_Key: board.ten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318916
+    m_Key: board.eleven
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318917
+    m_Key: board.twelve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318918
+    m_Key: board.six
+    m_Metadata:
+      m_Items: []
+  - m_Id: 95470088085504
+    m_Key: board.rival-first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039623561216
+    m_Key: board.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755520
+    m_Key: board.again-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755521
+    m_Key: seat.prompt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041768153088
+    m_Key: board.turn-spent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541696
+    m_Key: board.cue-spared
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541697
+    m_Key: tip.why-sit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541698
+    m_Key: tip.hold-to-see
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894970155008
+    m_Key: night.resume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543616
+    m_Key: night.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543617
+    m_Key: board.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543618
+    m_Key: board.two
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543619
+    m_Key: board.three
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543620
+    m_Key: board.four
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543621
+    m_Key: board.five
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753740201984
+    m_Key: tip.fill-slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590592
+    m_Key: cat.mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590593
+    m_Key: cat.nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590594
+    m_Key: cat.kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590595
+    m_Key: cat.reflection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590596
+    m_Key: clock.play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590597
+    m_Key: clock.hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590598
+    m_Key: clock.hard-line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590599
+    m_Key: clock.target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590600
+    m_Key: clock.reach-shorter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590601
+    m_Key: clock.reach-longer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590602
+    m_Key: clock.reach-same
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590603
+    m_Key: fold.ask
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590604
+    m_Key: fold.cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590605
+    m_Key: fold.yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590606
+    m_Key: fold.no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590607
+    m_Key: result.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590608
+    m_Key: result.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590609
+    m_Key: result.clock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590610
+    m_Key: lesson.9
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590611
+    m_Key: lesson.10
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590612
+    m_Key: lesson.11
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590613
+    m_Key: lesson.1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590614
+    m_Key: lesson.2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590615
+    m_Key: lesson.4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590616
+    m_Key: lesson.solved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590617
+    m_Key: lesson.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590618
+    m_Key: ending.first
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590619
+    m_Key: ending.second
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590620
+    m_Key: credits.tagline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590621
+    m_Key: credits.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590622
+    m_Key: credits.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590623
+    m_Key: save.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590624
+    m_Key: save.used-backup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590625
+    m_Key: save.damaged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590626
+    m_Key: save.newer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590627
+    m_Key: save.match-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590628
+    m_Key: tale.stayed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590629
+    m_Key: tale.cue-fell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590630
+    m_Key: tale.gifts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590631
+    m_Key: tale.nothing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590632
+    m_Key: tale.was-ahead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590633
+    m_Key: tale.one-short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590634
+    m_Key: tale.hard-won
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590635
+    m_Key: tale.turned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590636
+    m_Key: tale.shut-out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590637
+    m_Key: tale.all-paw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590638
+    m_Key: tale.no-paw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590639
+    m_Key: tale.mouse-hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590640
+    m_Key: tale.by-one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590641
+    m_Key: tale.short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590642
+    m_Key: tale.long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590643
+    m_Key: tale.mochi.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590644
+    m_Key: tale.mochi.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590645
+    m_Key: tale.mochi.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590646
+    m_Key: tale.mochi.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590647
+    m_Key: tale.nabi.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590648
+    m_Key: tale.nabi.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590649
+    m_Key: tale.nabi.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590650
+    m_Key: tale.nabi.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590651
+    m_Key: tale.kkami.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590652
+    m_Key: tale.kkami.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590653
+    m_Key: tale.kkami.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590654
+    m_Key: tale.kkami.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590655
+    m_Key: tale.reflection.won1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590656
+    m_Key: tale.reflection.won2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590657
+    m_Key: tale.reflection.lost1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590658
+    m_Key: tale.reflection.lost2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057701163008
+    m_Key: board.rival-again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745920
+    m_Key: board.rival-again-lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745921
+    m_Key: board.rival-turn-spent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745922
+    m_Key: clock.closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745923
+    m_Key: lesson.mouse-hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745925
+    m_Key: shelf.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745926
+    m_Key: shelf.today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745927
+    m_Key: shelf.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745928
+    m_Key: shelf.weekdays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745929
+    m_Key: shelf.kind-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745930
+    m_Key: shelf.kind-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745931
+    m_Key: shelf.kind-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745932
+    m_Key: shelf.kind-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745933
+    m_Key: shelf.kind-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745934
+    m_Key: shelf.kind-5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745935
+    m_Key: shelf.kind-6
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851644272640
+    m_Key: title.going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661248
+    m_Key: looks.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661249
+    m_Key: looks.fur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661250
+    m_Key: looks.fur-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661251
+    m_Key: looks.fur-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661252
+    m_Key: looks.fur-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661253
+    m_Key: looks.chalk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661254
+    m_Key: looks.chalk-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661255
+    m_Key: looks.chalk-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661256
+    m_Key: looks.chalk-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661257
+    m_Key: looks.chalk-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661258
+    m_Key: looks.chalk-4
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661259
+    m_Key: looks.cloth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661260
+    m_Key: looks.cloth-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661261
+    m_Key: looks.cloth-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661262
+    m_Key: looks.cloth-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661263
+    m_Key: looks.cloth-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661264
+    m_Key: looks.by-hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661265
+    m_Key: looks.by-ending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661266
+    m_Key: looks.by-shots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661267
+    m_Key: settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661268
+    m_Key: settings.language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661269
+    m_Key: settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661270
+    m_Key: settings.effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661271
+    m_Key: settings.vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661272
+    m_Key: settings.calm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661273
+    m_Key: settings.left-hand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661274
+    m_Key: settings.fine-aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661275
+    m_Key: settings.always-fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661276
+    m_Key: settings.credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661277
+    m_Key: credits.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801609756672
+    m_Key: miss.cue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145280
+    m_Key: miss.rival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145281
+    m_Key: miss.one
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145282
+    m_Key: lesson.seat-stays
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145283
+    m_Key: hint.seat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145284
+    m_Key: hint.more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145285
+    m_Key: hint.aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145286
+    m_Key: shelf.today-solved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145287
+    m_Key: shelf.opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145288
+    m_Key: shelf.again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145289
+    m_Key: shelf.closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145290
+    m_Key: shelf.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145291
+    m_Key: shelf.list
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024805863424
+    m_Key: duo.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252032
+    m_Key: duo.solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252033
+    m_Key: duo.line
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252034
+    m_Key: duo.reach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252035
+    m_Key: duo.after
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252036
+    m_Key: duo.going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252037
+    m_Key: duo.pass-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252038
+    m_Key: duo.pass-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252039
+    m_Key: duo.seat-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252040
+    m_Key: duo.seat-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252041
+    m_Key: duo.won-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252042
+    m_Key: duo.won-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273777496064
+    m_Key: tip.sit-rule
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273785884672
+    m_Key: tale.left-open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392060430442496
+    m_Key: tip.shoot-again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392060438831104
+    m_Key: tip.hard-ball
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 8722683730570772504
+  references:
+    version: 2
+    RefIds:
+    - rid: 8722683730570772504
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1798673585225

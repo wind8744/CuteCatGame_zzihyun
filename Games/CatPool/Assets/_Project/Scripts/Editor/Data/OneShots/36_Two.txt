@@ -1,0 +1,13 @@
+# 둘을 한 번에 6. 넣고 쿠션에 튕긴 흰 공이 다른 공을 밀어 준다 (book_Two 의 1066)
+number 36
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 3
+asks 1
+rival 2
+cue 0.5 0.363
+ball 0.378 0.238
+ball 0.819 0.58
+answer 4 -0.40674 -0.91355 0.786

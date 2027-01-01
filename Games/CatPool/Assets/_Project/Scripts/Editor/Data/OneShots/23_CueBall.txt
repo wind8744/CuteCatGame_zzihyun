@@ -1,0 +1,12 @@
+# 흰 공도 공이다 5. 넣은 공과 흰 공이 서로 다른 구석으로 간다 (book_CueBall 의 620969)
+number 23
+hour 1
+cat Mochi
+reach 0.2
+table Plain
+seat 3
+asks 1
+rival 2
+cue 0.846 1.029
+ball 0.619 0.417
+answer 5 -0.26219 -0.96502 1

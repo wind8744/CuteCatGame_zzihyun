@@ -1,0 +1,13 @@
+# 둘을 한 번에 4. 넣고 난 흰 공이 다른 공을 밀어 준다 (book_Two 의 1155)
+number 34
+hour 4
+cat Nabi
+reach 0.24
+table Plain
+seat 0
+asks 1
+rival 5
+cue 0.5 0.363
+ball 0.321 0.65
+ball 0.676 1.186
+answer 3 -0.36812 0.92978 0.714

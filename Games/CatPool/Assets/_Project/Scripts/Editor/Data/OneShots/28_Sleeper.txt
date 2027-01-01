@@ -1,0 +1,12 @@
+# 자는 고양이 4. 난간과 배를 거쳐 구석으로 온다 (book_Sleeper 의 12317)
+number 28
+hour 2
+cat Nabi
+reach 0.24
+table Nap
+seat 3
+asks 1
+rival 1
+cue 0.406 1.077
+ball 0.098 1.18
+answer 2 -0.97815 0.20791 0.929

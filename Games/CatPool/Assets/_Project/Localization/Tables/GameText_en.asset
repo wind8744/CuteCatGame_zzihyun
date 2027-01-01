@@ -1,0 +1,718 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: GameText_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: df15fccef69774461a71d512bb8eee87, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1932517376
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646072930304
+    m_Localized: I won!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318912
+    m_Localized: I lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318914
+    m_Localized: Mochi sits down and stays down.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318915
+    m_Localized: Mochi only moves for a ball in reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318916
+    m_Localized: Nabi only goes clockwise.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318917
+    m_Localized: Kkami blocks your best hole. Try another.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69646081318918
+    m_Localized: You see its next ball, not where it goes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 95470088085504
+    m_Localized: I won the last game, so they go first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039623561216
+    m_Localized: Straight in! One more shot, just one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755520
+    m_Localized: The cue ball fell too, so no extra shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 117039627755521
+    m_Localized: 'Tap a hole to sit. Hold to just look.
+
+      Tap your cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041768153088
+    m_Localized: In again! A turn is two shots at most.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541696
+    m_Localized: The cue ball scores nothing. It returns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541697
+    m_Localized: 'Blue dots: their next shot. Block it.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 151041776541698
+    m_Localized: Hold a hole to see their next shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894970155008
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543616
+    m_Localized: Skip hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543617
+    m_Localized: No ball in reach? Now Mochi blocks, too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543618
+    m_Localized: Mochi naps on a rail. Nabi goes clockwise.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543619
+    m_Localized: Mouse hole open. Kkami blocks easy ones.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543620
+    m_Localized: Nabi quit circling. No ball? It blocks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 161894978543621
+    m_Localized: Two cats nap. Kkami blocks easy holes.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753740201984
+    m_Localized: Fill your slots first and you win.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590592
+    m_Localized: Mochi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590593
+    m_Localized: Nabi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590594
+    m_Localized: Kkami
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590595
+    m_Localized: Cat in the window
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590596
+    m_Localized: Play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590597
+    m_Localized: In earnest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590598
+    m_Localized: No habits now. It thinks ahead.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590599
+    m_Localized: Fill these first to win.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590600
+    m_Localized: Shorter reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590601
+    m_Localized: Longer reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590602
+    m_Localized: Same reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590603
+    m_Localized: Fold the {0}:00 game?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590604
+    m_Localized: Folding counts as a loss.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590605
+    m_Localized: Fold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590606
+    m_Localized: Keep it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590607
+    m_Localized: Next hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590608
+    m_Localized: Again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590609
+    m_Localized: Clock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590610
+    m_Localized: Send the ball into an open hole.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590611
+    m_Localized: Stop the ball by my cat. My paw eats it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590612
+    m_Localized: Win the ball that sits by their paw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590613
+    m_Localized: Win the ball and keep the cue ball.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590614
+    m_Localized: Use the sleeping cat. Balls stop on it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590615
+    m_Localized: Win both balls with one shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590616
+    m_Localized: Got it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590617
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590618
+    m_Localized: Who was playing all night?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590619
+    m_Localized: I'll leave the window open a little.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590620
+    m_Localized: Three years in a pool hall and a cat can play.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590621
+    m_Localized: 'Made by  Cat Games
+
+
+      Cat poses drawn with
+
+      Animagine XL 4.0
+
+      (CreativeML Open RAIL++-M)
+
+      ControlNet, IP-Adapter (Apache 2.0)
+
+
+      Fonts (SIL Open Font License 1.1)
+
+      Jua, Fredoka One, Liberation Sans
+
+
+      Thank you for playing along.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590622
+    m_Localized: To the clock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590623
+    m_Localized: Couldn't save. Try freeing up space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590624
+    m_Localized: Last save unreadable. Using the one before.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590625
+    m_Localized: Couldn't read all of it. Original is kept.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590626
+    m_Localized: Save is from a newer app. Please update.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590627
+    m_Localized: Couldn't restore the last game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590628
+    m_Localized: I sat in one hole the whole time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590629
+    m_Localized: The cue ball kept falling. Cats did it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590630
+    m_Localized: I kept leaving balls by that paw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590631
+    m_Localized: Not one of my slots lit up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590632
+    m_Localized: I was ahead, too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590633
+    m_Localized: One ball short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590634
+    m_Localized: They meant it, and still lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590635
+    m_Localized: I was behind. Then I wasn't.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590636
+    m_Localized: Not one of their slots lit up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590637
+    m_Localized: Potted nothing. My paw ate them all.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590638
+    m_Localized: My paw never got a bite.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590639
+    m_Localized: One ball went down the mouse hole.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590640
+    m_Localized: It came down to one ball.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590641
+    m_Localized: Over already. The chalk is still wet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590642
+    m_Localized: A long one. Half the chalk is gone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590643
+    m_Localized: Mochi lost. Pretends to be asleep.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590644
+    m_Localized: Mochi lost. Still won't get up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590645
+    m_Localized: Mochi won. Fell asleep right there.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590646
+    m_Localized: Mochi won. Licks a paw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590647
+    m_Localized: Nabi lost. The tail goes thump.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590648
+    m_Localized: Nabi lost. Already looking outside.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590649
+    m_Localized: Nabi won. Turns once and sits.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590650
+    m_Localized: Nabi won. Whiskers point forward.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590651
+    m_Localized: Kkami lost. Only blinks.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590652
+    m_Localized: Kkami lost. Won't come out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590653
+    m_Localized: Kkami won. Says nothing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590654
+    m_Localized: Kkami won. Yawns.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590655
+    m_Localized: The cat in the window looked away.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590656
+    m_Localized: The cat in the window is panting, too.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590657
+    m_Localized: The cat in the window won. Just like me.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 178753748590658
+    m_Localized: The cat in the window yawned when I did.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057701163008
+    m_Localized: They potted one and got an extra shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745920
+    m_Localized: Their cue ball fell too. My turn next.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745921
+    m_Localized: They potted twice. My turn next.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745922
+    m_Localized: It's {0}:00 now. Hours open in turn.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745923
+    m_Localized: The mouse hole counts, too. Use it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745925
+    m_Localized: Shots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745926
+    m_Localized: Today's shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745927
+    m_Localized: Opens at {0}:00.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745928
+    m_Localized: MTWTFSS
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745929
+    m_Localized: Pot it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745930
+    m_Localized: Catch it
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745931
+    m_Localized: Take it back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745932
+    m_Localized: Mind the cue ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745933
+    m_Localized: Sleeping cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745934
+    m_Localized: Two at once
+    m_Metadata:
+      m_Items: []
+  - m_Id: 224057713745935
+    m_Localized: Mouse hole
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851644272640
+    m_Localized: '{0}:00 game  {1} : {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661248
+    m_Localized: Looks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661249
+    m_Localized: Fur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661250
+    m_Localized: Orange tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661251
+    m_Localized: Tuxedo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661252
+    m_Localized: Grey tabby
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661253
+    m_Localized: Chalk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661254
+    m_Localized: Blue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661255
+    m_Localized: Pink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661256
+    m_Localized: Orange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661257
+    m_Localized: Yellow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661258
+    m_Localized: White
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661259
+    m_Localized: Cloth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661260
+    m_Localized: Green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661261
+    m_Localized: Navy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661262
+    m_Localized: Brick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661263
+    m_Localized: Dawn violet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661264
+    m_Localized: Win the {0}:00 game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661265
+    m_Localized: Make it to 7:00.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661266
+    m_Localized: Solve {0} shots. {1} so far.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661267
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661268
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661269
+    m_Localized: Music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661270
+    m_Localized: Sounds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661271
+    m_Localized: Vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661272
+    m_Localized: Less motion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661273
+    m_Localized: Pull the band left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661274
+    m_Localized: Finer aim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661275
+    m_Localized: Always fast-forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661276
+    m_Localized: Credits and licenses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 233851652661277
+    m_Localized: Credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801609756672
+    m_Localized: The cue ball fell too. It has to stay.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145280
+    m_Localized: That one went to them. I need every ball.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145281
+    m_Localized: One is left. I need both.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145282
+    m_Localized: Same seat. Tap an open hole to move.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145283
+    m_Localized: 'Hint: sit in the hole with the ring.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145284
+    m_Localized: 'Hint: sit at the ring to see the aim, too.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145285
+    m_Localized: 'Hint: aim along the dots.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145286
+    m_Localized: Solved for today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145287
+    m_Localized: Opened {0:MMM d}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145288
+    m_Localized: Play again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145289
+    m_Localized: Opens at {0}:00. It's {1}:00 now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145290
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 235801618145291
+    m_Localized: List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024805863424
+    m_Localized: Duo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252032
+    m_Localized: Solo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252033
+    m_Localized: Take turns on one phone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252034
+    m_Localized: Same reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252035
+    m_Localized: Whoever lost shoots first next game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252036
+    m_Localized: '{0}:00 for two  {1} : {2}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252037
+    m_Localized: 'Orange dot''s turn.
+
+      Got the phone? Tap.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252038
+    m_Localized: 'Blue triangle''s turn.
+
+      Got the phone? Tap.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252039
+    m_Localized: 'Orange dot, tap a hole to sit in it.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252040
+    m_Localized: 'Blue triangle, tap a hole to sit in it.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252041
+    m_Localized: Orange dot wins!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 279024814252042
+    m_Localized: Blue triangle wins!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273777496064
+    m_Localized: Cats block, and eat balls left in reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 349273785884672
+    m_Localized: I left open the hole they aimed at.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392060430442496
+    m_Localized: Straight in? Shoot again. So do they.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 392060438831104
+    m_Localized: My cat bounces hard balls, too. Go soft.
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

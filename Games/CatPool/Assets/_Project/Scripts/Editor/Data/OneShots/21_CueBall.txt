@@ -1,0 +1,12 @@
+# 흰 공도 공이다 3. 이번에는 구석으로 끌려간다 (book_CueBall 의 98621)
+number 21
+hour 1
+cat Mochi
+reach 0.2
+table Plain
+seat 2
+asks 1
+rival 4
+cue 0.731 1.015
+ball 0.683 0.432
+answer 0 -0.19423 -0.98096 0.929

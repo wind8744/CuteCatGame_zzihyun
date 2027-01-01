@@ -1,0 +1,12 @@
+# 자는 고양이 5. 배에 튕겨 건너편 옆 구멍으로 온다 (book_Sleeper 의 37519)
+number 29
+hour 2
+cat Nabi
+reach 0.24
+table Nap
+seat 2
+asks 1
+rival 3
+cue 0.084 0.945
+ball 0.298 1.108
+answer 4 0.88295 0.46947 1

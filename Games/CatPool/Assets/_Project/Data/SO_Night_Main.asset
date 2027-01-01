@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a0a3b593534b4fa38af69fe0f0d0866, type: 3}
+  m_Name: SO_Night_Main
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.NightAsset
+  _rivals:
+  - {fileID: 11400000, guid: 7d2917d2d00b3413ea160ceefb18fb26, type: 2}
+  - {fileID: 11400000, guid: d727f2eff73ee41d19a6556cbf5c1866, type: 2}
+  - {fileID: 11400000, guid: a65ac9703bf414a29bbec87c16896968, type: 2}
+  - {fileID: 11400000, guid: 619295162147742c294f50e2fc0a8901, type: 2}
+  - {fileID: 11400000, guid: e79ea4f9f925c45f1a8a871abf092316, type: 2}
+  - {fileID: 11400000, guid: ba26bb8c94a2a41ec9c1211861923da6, type: 2}
+  - {fileID: 11400000, guid: e92d6d3ab3bb54286979789cbc481f6f, type: 2}
+  - {fileID: 11400000, guid: 2284e7b65ac734d8cb500cf28f9f02b0, type: 2}
+  - {fileID: 11400000, guid: 58212557aa8c242f3bc4ec8ab3101d38, type: 2}
+  - {fileID: 11400000, guid: 9b00bb27bf9ba461eb5dd8c85da0170e, type: 2}
+  _lessons:
+  - {fileID: 11400000, guid: 69a4c087ed4b0485fbf91fe8b1bb9f79, type: 2}
+  - {fileID: 11400000, guid: da2285c4c503043f1b0edb4ee43472e7, type: 2}
+  - {fileID: 11400000, guid: 4546cc0acd46e43f092226b73223f874, type: 2}
+  - {fileID: 11400000, guid: 78d223d0ebcd44987b3bca9e4fff8483, type: 2}
+  - {fileID: 11400000, guid: 54f9afd8469da4f95a581a239cf0e1b6, type: 2}
+  - {fileID: 11400000, guid: 014004ee5b1944fc3bdf4ba2b4a3be87, type: 2}
+  _hardHandScales:
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 2.2
+  - 1.8

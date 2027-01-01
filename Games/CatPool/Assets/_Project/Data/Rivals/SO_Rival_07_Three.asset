@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5ecc5f5a2a894779b18a043d1990941, type: 3}
+  m_Name: SO_Rival_07_Three
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.RivalAsset
+  _text: "# 3\uC2DC (\uD5C8\uBE0C \xA78.2)\ncat Kkami\nreach 0.26\nhand 1.85\nmind Sight\nseat Block\ndirect 3\ntable MouseHole\nrack Face\n"
+  _table: {fileID: 11400000, guid: 8efe44570926848a5b98a8409be736cc, type: 2}
+  _rack: {fileID: 11400000, guid: 2c7204f8a335e4c3b8b626cc066b3cdd, type: 2}
+  _sky: 2
+  _hour: 3
+  _lineKey: board.three

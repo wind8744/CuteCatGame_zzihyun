@@ -1,0 +1,12 @@
+# 받기 2. 옆 구멍에 앉아 살살 민 공을 받는다 (book_Catch 의 1736)
+number 8
+hour 10
+cat Mochi
+reach 0.2
+table Plain
+seat 1
+asks 1
+rival 0
+cue 0.327 1.343
+ball 0.81 0.67
+answer 4 0.50603 -0.86251 0.429

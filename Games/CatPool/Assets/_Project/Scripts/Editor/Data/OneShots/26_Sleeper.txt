@@ -1,0 +1,12 @@
+# 자는 고양이 2. 똑바로 보내면 온 길로 되돌아온다 (book_Sleeper 의 8260)
+number 26
+hour 2
+cat Nabi
+reach 0.24
+table Nap
+seat 2
+asks 1
+rival 3
+cue 0.122 0.979
+ball 0.263 1.133
+answer 1 0.78801 0.61566 1

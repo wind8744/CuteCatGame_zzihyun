@@ -1,0 +1,12 @@
+# 받기 4. 막힌 구멍 앞의 공이 대각선으로 건너온다 (book_Catch 의 5222)
+number 10
+hour 10
+cat Mochi
+reach 0.2
+table Plain
+seat 0
+asks 1
+rival 4
+cue 0.5 0.363
+ball 0.871 0.575
+answer 2 0.89259 0.45088 0.643

@@ -1,0 +1,12 @@
+# 자는 고양이 6. 흰 공을 먼저 난간에 튕긴다 (book_Sleeper 의 34698)
+number 30
+hour 2
+cat Nabi
+reach 0.24
+table Nap
+seat 1
+asks 1
+rival 2
+cue 0.518 0.73
+ball 0.468 1.395
+answer 4 -0.83676 0.54756 1

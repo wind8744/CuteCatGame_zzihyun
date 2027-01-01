@@ -1,0 +1,12 @@
+# 넣기 3. 옆 구멍으로 꺾어 보낸다 (book_Pot 의 407)
+number 3
+hour 9
+cat Mochi
+reach 0.2
+table Plain
+seat 2
+asks 0
+rival 1
+cue 0.829 1.546
+ball 0.801 1.126
+answer 2 -0.20791 -0.97815 0.929

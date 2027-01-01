@@ -1,0 +1,12 @@
+# 받기 3. 아래 난간에 튕겨 돌아오는 공을 받는다 (book_Catch 의 4331)
+number 9
+hour 10
+cat Mochi
+reach 0.2
+table Plain
+seat 5
+asks 1
+rival 0
+cue 0.849 0.906
+ball 0.631 0.537
+answer 1 -0.54171 -0.84057 0.643

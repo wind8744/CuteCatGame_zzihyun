@@ -1,0 +1,12 @@
+# 넣기, 9시 앞 (허브 §9). 열린 구멍에 바로. 자리는 이미 앉아 있다
+number 1
+hour 9
+cat Mochi
+reach 0.20
+table Plain
+seat 1
+asks 0
+rival 4
+cue 0.5 0.363
+ball 0.704 0.677
+answer 1 0.62115 0.78369 0.643

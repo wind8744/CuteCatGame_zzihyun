@@ -1,0 +1,12 @@
+# 찜 뺏기 3. 상대의 배에 맞고 가로질러 온다 (book_Steal 의 554)
+number 15
+hour 11
+cat Nabi
+reach 0.24
+table Plain
+seat 3
+asks 1
+rival 4
+cue 0.793 1.352
+ball 0.887 0.998
+answer 1 0.24192 -0.9703 0.929

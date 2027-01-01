@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3704eb0fcb0b4ec5b2f186faf667229, type: 3}
+  m_Name: SO_OneShot_09_Catch
+  m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.OneShotAsset
+  _text: 'number 9
+
+    hour 10
+
+    cat Mochi
+
+    reach 0.2
+
+    table Plain
+
+    seat 5
+
+    asks 1
+
+    rival 0
+
+    cue 0.849 0.906
+
+    ball 0.631 0.537
+
+    answer 1 -0.54171 -0.84057 0.643'
+  _table: {fileID: 11400000, guid: 9e4f30d69b9d343de96af691a7bd0af0, type: 2}
+  _hour: 10
+  _lineKey: lesson.10

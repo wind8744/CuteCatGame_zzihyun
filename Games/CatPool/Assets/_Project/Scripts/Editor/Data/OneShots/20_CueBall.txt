@@ -1,0 +1,12 @@
+# 흰 공도 공이다 2. 멀리서 친 흰 공이 건너편 옆 구멍으로 간다 (book_CueBall 의 585389)
+number 20
+hour 1
+cat Mochi
+reach 0.2
+table Plain
+seat 5
+asks 1
+rival 4
+cue 0.772 0.601
+ball 0.261 0.973
+answer 1 -0.85896 0.51204 0.857
