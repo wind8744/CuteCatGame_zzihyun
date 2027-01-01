@@ -12,8 +12,11 @@ namespace CatGames.CatPool.Editor
         private const int MostShots = 200;
 
         // 한 샷의 때 (M2 §5.7). 내 겨눔과 내 자리는 어림이다
-        private const long PawMillis = 450;
+        private const long PawMillis = 350;
         private const long QuietMillis = 250;
+
+        // 삼구에서 내가 놓친 뒤: 까닭을 읽을 때다. 사구에서는 그동안 자리를 고른다
+        private const long ReasonMillis = 800;
         private const long RivalAimMillis = 900;
         private const long RivalSeatMillis = 600;
         private const long MyAimMillis = 9000;
@@ -116,7 +119,8 @@ namespace CatGames.CatPool.Editor
             long rolled = (long)(outcome.Ticks * SecondMillis * _match.Setup.TickTime);
             long decided = (long)(outcome.DecidedAt * SecondMillis);
             Stats.EndRoll(rolled);
-            return (isRival ? decided + (rolled - decided) / RivalRush : rolled) + QuietMillis;
+            bool isReasoned = !isRival && !outcome.IsPoint && _match.Setup.Game == CaromGame.Three;
+            return (isRival ? decided + (rolled - decided) / RivalRush : rolled) + (isReasoned ? ReasonMillis : QuietMillis);
         }
 
         private void PickSeat(int side)

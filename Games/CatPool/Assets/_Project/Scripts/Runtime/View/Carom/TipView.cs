@@ -1,5 +1,6 @@
 using UnityEngine;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.View
 {
@@ -33,7 +34,9 @@ namespace CatGames.CatPool.View
 
         public void Draw(CaromPlay play, CaromTableHand hand, TipLayout place, TableLayout layout)
         {
-            bool isMine = play.Stage == CaromStage.Aim;
+
+            // 당점을 아직 안 배운 연습에는 단추가 없다
+            bool isMine = play.CanUse(CaromControl.Tip);
             bool isOpen = isMine && hand.IsTipOpen;
             SpritePen.Show(_button, isMine);
             SpritePen.Show(_buttonDot, isMine);

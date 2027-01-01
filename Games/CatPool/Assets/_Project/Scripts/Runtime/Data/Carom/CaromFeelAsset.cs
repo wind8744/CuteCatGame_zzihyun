@@ -12,15 +12,22 @@ namespace CatGames.CatPool.Data
         [Header("Beats of a shot (seconds)")]
         [SerializeField] private float _opening = 0.9f;
         [SerializeField] private float _hush = 0.25f;
+        [Tooltip("After my miss in Three: nothing else waits for me to read why.")]
+        [SerializeField] private float _reasonHush = 0.8f;
         [Tooltip("The rival moves after a miss.")]
         [SerializeField] private float _rivalSeat = 0.6f;
         [Tooltip("Both paws together.")]
-        [SerializeField] private float _paws = 0.45f;
+        [SerializeField] private float _paws = 0.35f;
         [Tooltip("The second paw starts this much later.")]
-        [SerializeField] private float _pawLag = 0.15f;
+        [SerializeField] private float _pawLag = 0.12f;
         [SerializeField] private float _rivalAim = 0.9f;
         [Tooltip("The rest of a rival's shot runs this fast once nothing can change any more.")]
         [SerializeField] private float _decidedFast = 2f;
+
+        [Header("The board")]
+        [Tooltip("A miss was a bit soft when up to this much more power (share) would have scored.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float _softMore = 0.15f;
 
         [Header("The tip (pt)")]
         [Tooltip("The white ball at the far end of the band.")]
@@ -41,11 +48,13 @@ namespace CatGames.CatPool.Data
 
         public float Opening => _opening;
         public float Hush => _hush;
+        public float ReasonHush => _reasonHush;
         public float RivalSeat => _rivalSeat;
         public float Paws => _paws;
         public float PawLag => _pawLag;
         public float RivalAim => _rivalAim;
         public float DecidedFast => _decidedFast;
+        public float SoftMore => _softMore;
         public float TipButton => _tipButton;
         public float TipRoom => _tipRoom;
         public float BigBall => _bigBall;

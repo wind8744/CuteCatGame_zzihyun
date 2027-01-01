@@ -1,3 +1,4 @@
+using System.Linq;
 using CatGames.CatPool.Data;
 using CatGames.CatPool.View;
 using CatGames.UI.SceneBuilding;
@@ -9,14 +10,16 @@ namespace CatGames.CatPool.Editor
     {
         private const string Group = "Carom";
 
+        private static readonly string[] s_digits = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" };
+
         public static void Build()
         {
             PoolDataBuilder.LoadOrCreate<CaromFeelAsset>(CaromPaths.Feel);
             var art = PoolDataBuilder.LoadOrCreate<CaromArtAsset>(CaromPaths.Art);
-            SceneFields.Fill(art, ("_table", Find("Table")), ("_pillow", Find("Pillow")), ("_tipBall", Find("TipBall")));
+            SceneFields.Fill(art, ("_table", Find("Table")), ("_pillow", Find("Pillow")), ("_tipBall", Find("TipBall")), ("_bead", Find("Bead")));
             SceneFields.FillArray(art, "_balls", Find("BallMine"), Find("BallRival"), Find("BallRed"));
             SceneFields.FillArray(art, "_dots", Find("DotMine"), Find("DotRival"), Find("DotRed"));
-            SceneFields.FillArray(art, "_digits", Find("One"), Find("Two"));
+            SceneFields.FillArray(art, "_digits", s_digits.Select(Find).ToArray());
         }
 
         private static UnityEngine.Sprite Find(string name) => PoolArtBuilder.Art(Group, Group + "_" + name);

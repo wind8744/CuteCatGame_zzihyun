@@ -14,11 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.Data.CaromFeelAsset
   _opening: 0.9
   _hush: 0.25
+  _reasonHush: 0.8
   _rivalSeat: 0.6
-  _paws: 0.45
-  _pawLag: 0.15
+  _paws: 0.35
+  _pawLag: 0.12
   _rivalAim: 0.9
   _decidedFast: 2
+  _softMore: 0.15
   _tipButton: 56
   _tipRoom: 64
   _bigBall: 72

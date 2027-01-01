@@ -40,7 +40,10 @@ namespace CatGames.CatPool.View
             _shown = 0;
             bool isShown = play.TryGetLook(out CaromBotShot look) && look.First != CaromBalls.None;
             bool hasSecond = isShown && look.Second != CaromBalls.None;
-            SpritePen.Show(_first, isShown);
+
+            // 상대는 내가 잡은 공부터 맞혀야 한다. 그 공에는 이미 내 색의 고리가 있다: 여기서 또 두르면 저쪽이 잡은 공으로 보였다 (M2 §8 S3).
+            bool isHeldByMe = isShown && look.First == (play.Stage == CaromStage.Seat ? play.HeldIfSeated : play.HeldBall);
+            SpritePen.Show(_first, isShown && !isHeldByMe);
             SpritePen.Show(_second, hasSecond);
             if (isShown)
             {

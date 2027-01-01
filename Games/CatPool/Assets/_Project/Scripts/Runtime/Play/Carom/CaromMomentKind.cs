@@ -33,5 +33,20 @@ namespace CatGames.CatPool.Play
         /// <summary>앞발이 공에 닿았다. 자리는 끌기 전의 공이다.</summary>
         Pawed = 12,
         Won = 13,
+
+        /// <summary>친 공이 셀 쿠션에 닿았다 (삼구). Worth 가 몇으로 셌나, Cushions 가 지금까지다.</summary>
+        CushionCounted = 14,
+
+        /// <summary>둘째 공에 닿았지만 쿠션이 모자랐다.</summary>
+        CameShort = 15,
+
+        /// <summary>연습 하나를 됐다.</summary>
+        Solved = 16,
+
+        /// <summary>못 맞힌 연습을 같은 배치로 다시 놓았다.</summary>
+        LaidAgain = 17,
+
+        /// <summary>상대가 겨누기 시작했다.</summary>
+        RivalAimed = 18,
     }
 }

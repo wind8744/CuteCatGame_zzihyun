@@ -111,6 +111,17 @@ namespace CatGames.CatPool.View
             _isBeaten = true;
         }
 
+        /// <summary>이 연습에는 이 고양이가 없다.</summary>
+        public void Hide()
+        {
+            SpritePen.Show(_body, false);
+            SpritePen.Show(_pillow, false);
+            SpritePen.Show(_badge, false);
+            SpritePen.Show(_tail, false);
+            SpritePen.Show(_window, false);
+            HidePaw();
+        }
+
         /// <param name="isBusy">제 차례라 들썩인다.</param>
         /// <param name="isAway">공 뒤로 뛰어나갔다. 방석과 편의 표시는 남는다.</param>
         /// <param name="isTrial">자리를 고르며 미리 앉혀 본 것이다: 옅다.</param>

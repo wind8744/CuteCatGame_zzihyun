@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.Data
 {
@@ -20,6 +21,9 @@ namespace CatGames.CatPool.Data
         [Tooltip("The three of Four, then the three of Three, in the order they are taught.")]
         [SerializeField] private CaromLessonAsset[] _lessons = Array.Empty<CaromLessonAsset>();
 
+        [Tooltip("The seed of the first match right after the lessons: Four, then Three. Measured (M2 5.8), so a new hand finds a shot.")]
+        [SerializeField] private int[] _firstSeeds = Array.Empty<int>();
+
         public CaromTuningAsset Tuning => _tuning;
         public CaromTableAsset Table => _table;
 
@@ -31,5 +35,8 @@ namespace CatGames.CatPool.Data
 
         /// <summary>사구 셋, 삼구 셋. 가르치는 차례다.</summary>
         public IReadOnlyList<CaromLessonAsset> Lessons => _lessons;
+
+        /// <summary>그 놀이의 연습에서 바로 이어지는 첫 판의 씨앗.</summary>
+        public ulong FirstSeedIn(CaromGame game) => (ulong)_firstSeeds[(int)game];
     }
 }

@@ -13,7 +13,7 @@ namespace CatGames.CatPool.Editor
 
         /// <summary>손이 같고 자리만 다르게 고르는 둘, 그리고 먼저 친 쪽.</summary>
         /// <param name="only">`Four.Normal` 처럼 이름이 이렇게 시작하는 짝만 잰다. 비면 모두다.</param>
-        public static void Seats(CaromData data, int games, Action<string, double> add, string only = "")
+        public static void Seats(CaromData data, int games, Action<string, double> add, string only = "", ulong series = 1)
         {
             foreach (string person in new[] { "Novice", PoolData.NormalHand })
             {
@@ -23,7 +23,7 @@ namespace CatGames.CatPool.Editor
                     string key = $"{game}.{person}";
                     string pair = $"{key}.{a.ToString().ToLowerInvariant()}-{b.ToString().ToLowerInvariant()}";
                     if (!pair.StartsWith(only, StringComparison.Ordinal)) return;
-                    CaromStats s = CaromSurvey.Seats(data, game, hand, a, b, games);
+                    CaromStats s = CaromSurvey.Seats(data, game, hand, a, b, games, series);
                     if (a == b) add("first." + key, s.Percent(CaromTally.WinsOfFirst, CaromTally.Games));
                     else add("seat." + pair, s.WinRate);
                 }
@@ -71,6 +71,18 @@ namespace CatGames.CatPool.Editor
                         }
                     }
                 }
+            }
+        }
+
+        /// <summary>연습에서 이어지는 첫 판의 첫 샷.</summary>
+        public static void FirstShots(CaromData data, Action<string, double> add)
+        {
+            const int Shots = 2000;
+            foreach (CaromGame game in new[] { CaromGame.Four, CaromGame.Three })
+            {
+                var shot = new CaromFirstShot(data, game, (ulong)data.FirstSeedIn(game));
+                add($"opening.{game}.novice", shot.ByNovice(Shots));
+                add($"opening.{game}.untouched", shot.Untouched(Shots));
             }
         }
 

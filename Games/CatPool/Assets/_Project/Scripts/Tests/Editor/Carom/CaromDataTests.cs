@@ -41,6 +41,7 @@ namespace CatGames.CatPool.Tests.Editor
             CollectionAssert.AreEqual(new[] { "Mochi", "Nabi", "Kkami" }, hall.Rivals.Select(asset => asset.ToRival().Cat));
             CollectionAssert.AreEqual(new[] { "Four1", "Four2", "Four3", "Three1", "Three2", "Three3" }.Select(CaromPaths.LessonAsset), hall.Lessons.Select(AssetDatabase.GetAssetPath));
             Assert.AreEqual(_data.Normal.Tip, hall.NormalHand.ToHand().Tip);
+            foreach (CaromGame game in new[] { CaromGame.Four, CaromGame.Three }) Assert.AreEqual((ulong)_data.FirstSeedIn(game), hall.FirstSeedIn(game), game + ": 첫 판의 씨앗");
             Assert.AreEqual(_data.Normal.Hand.Power, hall.NormalHand.ToHand().Hand.Power);
             CaromRival kkami = hall.Rivals[2].ToRival();
             var match = new CaromMatch(kkami.ToSetup(hall.Tuning.ToTuning(), hall.Table.ToTable(), CaromGame.Four, 0));

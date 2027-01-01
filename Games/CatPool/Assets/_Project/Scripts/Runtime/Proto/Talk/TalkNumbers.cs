@@ -32,12 +32,12 @@ namespace CatGames.CatPool.Proto
             {
                 ref readonly Pocket hole = ref plan.PocketAt(i);
                 bool isUpper = hole.Y > plan.Length * 0.5;
-                SpriteRenderer plate = Add(table.Shapes.Square, i + 1, HolePlate, new Color32(0x26, 0x20, 0x24, 0xFF), Color.white);
+                SpriteRenderer plate = Add(table.Shapes.Square, i + 1, new Color32(0x26, 0x20, 0x24, 0xFF), Color.white);
                 SpritePen.Put(plate, new Vector2((float)hole.X, (float)hole.Y + (isUpper || hole.FacesX ? HoleAside : -HoleAside)), HolePlate);
             }
 
             _balls = new SpriteRenderer[table.Play.Setup.BallCount];
-            for (int i = 1; i < _balls.Length; i++) _balls[i] = Add(table.Shapes.Disc, i, BallPlate, Color.white, Color.black);
+            for (int i = 1; i < _balls.Length; i++) _balls[i] = Add(table.Shapes.Disc, i, Color.white, Color.black);
         }
 
         /// <summary>공을 따라간다. 떨어진 공의 번호는 숨는다.</summary>
@@ -58,19 +58,22 @@ namespace CatGames.CatPool.Proto
             Object.Destroy(_root);
         }
 
-        private SpriteRenderer Add(Sprite sprite, int number, float plateSize, Color back, Color ink)
+        private SpriteRenderer Add(Sprite sprite, int number, Color back, Color ink) => AddPlate(_pen, _font, sprite, number.ToString(), back, ink);
+
+        /// <summary>글자 하나를 적은 표. 크기는 놓을 때 준다.</summary>
+        internal static SpriteRenderer AddPlate(SpritePen pen, TMP_FontAsset font, Sprite sprite, string name, Color back, Color ink)
         {
             const float FontUnits = 9f;
-            SpriteRenderer plate = _pen.Add("Number" + number, sprite, PlateOrder, back);
+            SpriteRenderer plate = pen.Add("Number" + name, sprite, PlateOrder, back);
             var text = new GameObject("Text").AddComponent<TextMeshPro>();
             text.transform.SetParent(plate.transform, false);
             text.rectTransform.sizeDelta = Vector2.one;
-            text.font = _font;
+            text.font = font;
             text.fontSize = FontUnits;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.color = ink;
-            text.text = number.ToString();
+            text.text = name;
             text.GetComponent<MeshRenderer>().sortingOrder = TextOrder;
             return plate;
         }

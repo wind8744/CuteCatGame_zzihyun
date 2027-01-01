@@ -194,7 +194,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 한 수의 상대는 점수 칸이 없어 칠판의 오른쪽이 빈다
-        private static Button AddLessonSkip(Transform parent)
+        internal static Button AddLessonSkip(Transform parent)
         {
             // 누르는 자리는 44 pt 그대로고, 보이는 판은 칠판의 테 안에 든다
             const float PlateHeight = 31f;

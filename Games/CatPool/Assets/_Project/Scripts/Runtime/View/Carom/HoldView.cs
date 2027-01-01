@@ -6,7 +6,7 @@ using CatGames.CatPool.Sim;
 namespace CatGames.CatPool.View
 {
     /// <summary>
-    /// 사구의 차례 (M2 §5.6): 기다리는 고양이가 잡은 공의 고리, 먼저 맞힐 공의 1 과 다음 공의 2, 점수가 될 수 없는 선과 샷의 가위표.
+    /// 사구의 차례 (M2 §5.6): 기다리는 고양이가 잡은 (자리를 미리 볼 때는 잡을) 공의 고리, 먼저 맞힐 공의 1 과 다음 공의 2, 점수가 될 수 없는 선과 샷의 가위표.
     /// 찜이 없으면 숫자도 없다. 자리를 고르는 동안과 상대가 겨누는 동안에는 상대가 정말 맞힐 차례의 숫자다.
     /// </summary>
     internal sealed class HoldView
@@ -63,11 +63,15 @@ namespace CatGames.CatPool.View
         public void Draw(CaromPlay play, float pulse, float seconds)
         {
             int held = play.HeldBall;
-            SpritePen.Show(_ring, held != CaromBalls.None);
-            if (held != CaromBalls.None)
+
+            // 자리를 미리 볼 때는 거기 앉으면 내가 잡을 공이다
+            bool isTrial = play.Stage == CaromStage.Seat;
+            int ringed = isTrial ? play.HeldIfSeated : held;
+            SpritePen.Show(_ring, ringed != CaromBalls.None);
+            if (ringed != CaromBalls.None)
             {
-                _ring.color = PoolPalette.Of(1 - play.Match.Shooter);
-                SpritePen.Put(_ring, BallAt(play, held), (float)_setup.Tuning.BallRadius * 2f * (RingShare + 0.08f * pulse));
+                _ring.color = PoolPalette.Of(isTrial ? CaromPlay.Me : 1 - play.Match.Shooter);
+                SpritePen.Put(_ring, BallAt(play, ringed), (float)_setup.Tuning.BallRadius * 2f * (RingShare + 0.08f * pulse));
             }
 
             DrawDigits(play, held, seconds);
@@ -93,12 +97,16 @@ namespace CatGames.CatPool.View
             bool isRolling = play.Stage == CaromStage.Roll;
             int first = CaromBalls.None;
             int second = CaromBalls.None;
-            if (play.TryGetLook(out CaromBotShot look) && look.First != CaromBalls.None)
+
+            // 삼구의 화면에서 숫자는 쿠션의 수다. 첫 공은 그은 선이 말한다.
+            if (_setup.Game == CaromGame.Three) held = CaromBalls.None;
+            else if (play.TryGetLook(out CaromBotShot look) && look.First != CaromBalls.None)
             {
                 first = look.First;
                 second = look.Second;
             }
-            else if (held != CaromBalls.None)
+
+            if (first == CaromBalls.None && held != CaromBalls.None)
             {
                 first = held;
                 second = OtherRed(held);

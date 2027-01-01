@@ -96,7 +96,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         private IEnumerator Follow(Vector2 finger, Vector2 wanted)
         {
             const int Steps = 24;
-            const int Glances = 12;
+            const int Looks = 4;
+            const int Glances = 6;
             float travel = Carom.CaromFeel.TipTravel * Layout.PixelsPerPoint;
             for (int i = 0; i < Steps; i++)
             {
@@ -105,15 +106,20 @@ namespace CatGames.CatPool.Tests.PlayMode
                 yield return Touch(TouchPhase.Moved, finger);
             }
 
-            Vector2 mean = Vector2.zero;
-            for (int i = 0; i < Glances; i++)
+            // 사람은 점을 보며 모자란 만큼의 반씩 더 간다. 몇 pt 를 가야 점이 얼마나 가는지는 모른다 (TipGrip 이 아래쪽을 줄일 때가 있다).
+            for (int look = 0; look < Looks; look++)
             {
-                yield return Touch(TouchPhase.Moved, finger);
-                mean += (wanted - Carom.Tip) / Glances;
+                Vector2 mean = Vector2.zero;
+                for (int i = 0; i < Glances; i++)
+                {
+                    yield return Touch(TouchPhase.Moved, finger);
+                    mean += (wanted - Carom.Tip) / Glances;
+                }
+
+                finger += mean * (travel * 0.5f);
+                finger.y = Mathf.Max(finger.y, 1f);
             }
 
-            finger += mean * travel;
-            finger.y = Mathf.Max(finger.y, 1f);
             yield return Hold(finger);
             yield return Touch(TouchPhase.Ended, finger);
         }
@@ -129,12 +135,103 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return LetGo(power);
         }
 
+        /// <summary>그 연습이 되는 대로 손가락으로 친다: 가르친 것만 하고 당긴다.</summary>
+        protected IEnumerator SolveLesson()
+        {
+            CaromLesson lesson = Round.Lesson;
+            if (Round.CanUse(CaromControl.Seat)) yield return SitAt(lesson.AnswerSeat);
+            if (Round.CanUse(CaromControl.Aim)) yield return AimTo(lesson.Answer.DirectionX, lesson.Answer.DirectionY);
+            if (Round.CanUse(CaromControl.Tip)) yield return TipTo(new Vector2((float)lesson.Answer.TipX, (float)lesson.Answer.TipY) * 0.9f);
+            double power = (lesson.Answer.Power + lesson.MostPower) * 0.5;
+            yield return Pull(power);
+            yield return LetGo(power);
+        }
+
+        /// <summary>그 연습을 처음 놓인 그대로 친다. 가르치는 것을 안 했으니 못 맞힌다.</summary>
+        protected IEnumerator MissLesson()
+        {
+            double power = Round.CanUse(CaromControl.Power) && !Round.CanUse(CaromControl.Aim) ? 0.15 : 0.5;
+            yield return Pull(power);
+            yield return LetGo(power);
+        }
+
         /// <summary>그 자리를 톡 한다.</summary>
         protected IEnumerator SitAt(int seat)
         {
             Vector2 pixel = Carom.Hand.SeatPixel(seat);
             yield return Touch(TouchPhase.Began, pixel);
             yield return Touch(TouchPhase.Ended, pixel);
+        }
+
+        /// <summary>
+        /// 지금 판에서 그런 결과가 나는 샷을 찾는다: 정말로 굴려 본다. 국면을 운에 맡기지 않으려는 시험이 쓴다.
+        /// 손가락의 떨림이 결과를 바꾸지 않게 PlayExactly 로 친다.
+        /// </summary>
+        protected CaromShot FindShot(Func<CaromShot, CaromOutcome, bool> isWanted, string what)
+        {
+            const int Ways = 360;
+            var trial = new CaromMatch(Round.Setup);
+            foreach (double power in new[] { 0.5, 0.35, 0.65, 0.8, 0.2, 0.95, 0.12 })
+            {
+                for (int i = 0; i < Ways; i++)
+                {
+                    double angle = i * 2.0 * Math.PI / Ways;
+                    CaromShot shot = CaromShot.Toward(Math.Sin(angle), Math.Cos(angle), power);
+                    trial.CopyFrom(Round.Match);
+                    trial.Shoot(shot);
+                    if (isWanted(shot, trial.LastShot)) return shot;
+                }
+            }
+
+            Assert.Fail("이 배치에는 그런 샷이 없다: " + what);
+            return default;
+        }
+
+        /// <summary>칠판이 "조금 약했다" 고 말할 샷인가: 놓쳤고, 세기만 Feel 의 SoftMore 안에서 올리면 점수다.</summary>
+        internal bool IsSoft(CaromShot shot, CaromOutcome outcome)
+        {
+            if (outcome.Miss != CaromMiss.NoBall && outcome.Miss != CaromMiss.OneBall && outcome.Miss != CaromMiss.FewCushions) return false;
+            const int Steps = 3;
+            var trial = new CaromTrial(Round.Setup);
+            for (int i = 1; i <= Steps; i++)
+            {
+                if (trial.Scores(Round.Match, CaromShot.Toward(shot.DirectionX, shot.DirectionY, shot.Power * (1.0 + (double)Carom.CaromFeel.SoftMore * i / Steps), shot.TipX, shot.TipY))) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>손가락으로 겨누고 당점을 옮긴 뒤, 마지막에 그 샷 그대로 맞춰 친다: 같은 씨앗이면 늘 같은 판이다.</summary>
+        protected IEnumerator PlayExactly(CaromShot shot)
+        {
+            yield return AimTo(shot.DirectionX, shot.DirectionY);
+            if (!shot.IsCentre) yield return TipTo(new Vector2((float)shot.TipX, (float)shot.TipY));
+            Snap(shot);
+            yield return Wait(0.5f);
+        }
+
+        /// <summary>겨눔과 당점을 그 샷 그대로 맞춘다.</summary>
+        protected void Snap(CaromShot shot)
+        {
+            Round.Aim(shot.DirectionX, shot.DirectionY);
+            Carom.Hand.PutTip(new Vector2((float)shot.TipX, (float)shot.TipY));
+        }
+
+        /// <summary>눌러 보면 내가 잡을 공이 생기는 자리. 없으면 옮길 수 있는 아무 자리다.</summary>
+        protected int SeatThatHolds()
+        {
+            int any = Round.Match.SeatOf(CaromPlay.Me);
+            var trial = new CaromMatch(Round.Setup);
+            for (int seat = 0; seat < Round.Setup.Table.SeatCount; seat++)
+            {
+                if (seat == Round.Match.SeatOf(CaromPlay.Me) || !Round.Match.CanSit(seat)) continue;
+                any = seat;
+                trial.CopyFrom(Round.Match);
+                trial.Sit(seat);
+                if (trial.HeldBy(CaromPlay.Me) != CaromBalls.None) return seat;
+            }
+
+            return any;
         }
 
         /// <summary>내 대신 정하는 눈. 가장 센 상대의 것이다.</summary>

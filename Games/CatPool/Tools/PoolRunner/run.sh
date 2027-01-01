@@ -27,11 +27,14 @@
 #   run.sh print                  규칙과 봇의 지문. EditMode 의 PoolStampTests 와 같은 수여야 한다
 #   run.sh stamp                  위의 표에서 기준이 있는 것을 모두 재어 도장(Editor/Data/PoolStamps.txt)을 쓴다
 #   run.sh carom <일> [값 …]      옆 당구대의 일 (M2 §8 S1). 일은 아래 가운데 하나다
-#     seats [판 수] [짝]          자리의 힘과 먼저 친 쪽 (M2 §3.6). 짝마다, 기본 1000. 몇 분 걸린다. 짝은 Four.Normal 처럼 준다
+#     seats [판 수] [짝] [묶음]   자리의 힘과 먼저 친 쪽 (M2 §3.6). 짝마다, 기본 1000. 몇 분 걸린다. 짝은 Four.Normal 처럼 준다. 묶음 (기본 1) 을 바꾸면 다른 씨앗들이다
 #     levels [판 수] [짝]         열여덟 칸의 승률, 상대 차례의 길이, 보기만 하는 몫 (M2 §4, §5.7). 칸마다, 기본 600. 모두 재면 십몇 분이고,
 #                                 짝을 주면 (Four.Kkami, Three.Mochi.First) 이름이 그렇게 시작하는 것만 잰다
 #     lessons                     연습 여섯을 가르친 대로와 아닌 대로 (M2 §5.8)
 #     cost                        샷과 자리 고르기, 미리보기에 드는 때
+#     weak [판 수]                놓친 샷을 세기만 얼마 올리면 점수였나 ("조금 약했다" 의 폭, M2 §5.9)
+#     openings [씨앗 수]          연습에서 이어지는 첫 판의 씨앗 (M2 §5.8). 초보의 손이 첫 샷을 가장 잘 넣는 것들
+#     firstmatch [판 수]          그 씨앗으로 연 첫 판의 승률과, 아무 씨앗으로 연 것 (M2 §5.8). 기본 1000
 #     proto [샷 수]               시험판(Tools/CaromProto)과 같은 샷을 굴려 판정을 견준다. node 가 있어야 한다. 기본 20000
 #     print | stamp               지문 | 기준이 있는 것을 모두 재어 도장(Editor/Data/Carom/CaromStamps.txt)을 쓴다
 # DATA 를 주면 다른 폴더의 수치와 그림을 읽는다.

@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -60,7 +61,9 @@ namespace CatGames.CatPool.Editor
 
             CaromLines lines = AddLines(content, table);
             Button menu = PoolSceneBuilder.AddMenuButton(content);
-            SceneFields.Fill(new GameObject(nameof(CaromScreen)).AddComponent<CaromScreen>(), ("_table", table), ("_lines", lines), ("_result", AddResult(content)), ("_menu", menu));
+            Button skip = PoolSceneBuilder.AddLessonSkip(content);
+            skip.gameObject.SetActive(false);
+            SceneFields.Fill(new GameObject(nameof(CaromScreen)).AddComponent<CaromScreen>(), ("_table", table), ("_lines", lines), ("_result", AddResult(content)), ("_menu", menu), ("_skip", skip));
             PoolAudioBuilder.AddButtonCues(scene);
             UiSceneKit.Save(scene);
         }
@@ -71,13 +74,39 @@ namespace CatGames.CatPool.Editor
             SceneFields.Fill(
                 lines,
                 ("_table", table),
-                ("_habit", PoolSceneBuilder.AddBoardNews(content, "BoardHabit", GameText.CaromMochi, "모찌는 자리를 안 옮긴다.")),
-                ("_point", PoolSceneBuilder.AddBoardNews(content, "BoardPoint", GameText.CaromPoint, "둘 다 맞혔다! 이어 친다.")),
-                ("_noBall", PoolSceneBuilder.AddBoardNews(content, "BoardNoBall", GameText.CaromNoBall, "아무 공도 못 맞혔다.")),
-                ("_oneBall", PoolSceneBuilder.AddBoardNews(content, "BoardOneBall", GameText.CaromOneBall, "하나만 맞혔다.")),
-                ("_rivalBall", PoolSceneBuilder.AddBoardNews(content, "BoardRivalBall", GameText.CaromRivalBall, "저쪽 공을 건드렸다. 점수가 아니다.")),
-                ("_heldBall", PoolSceneBuilder.AddBoardNews(content, "BoardHeldBall", GameText.CaromHeldBall, "잡힌 공을 나중에 맞혔다. 점수가 아니다.")),
+                ("_threeCushions", AddNews(content, "BoardThree", GameText.CaromThree, "여기서는 쿠션 셋이다.")),
+                ("_solved", AddNews(content, "BoardSolved", GameText.LessonSolved, "됐다.")),
+                ("_ready", AddNews(content, "BoardReady", GameText.CaromReady, "연습은 끝! 이제 모찌와 한 판이다.")),
+                ("_soft", AddNews(content, "BoardSoft", GameText.CaromSoft, "조금 약했다.")),
+                ("_pulled", AddNews(content, "BoardPulled", GameText.CaromPulled, "앞발이 닿는 공은 끌려온다.")),
                 ("_seatPrompt", PoolSceneBuilder.AddBandPrompt(content, "SeatPrompt", GameText.CaromSeat)));
+            TMP_Text mochi = AddNews(content, "BoardMochi", GameText.CaromMochi, "모찌는 자리를 안 옮긴다.");
+            TMP_Text nabi = AddNews(content, "BoardNabi", GameText.CaromNabi, "나비는 시계 방향으로 한 칸씩 옮긴다.");
+            SceneFields.FillArray(
+                lines,
+                "_habits",
+                mochi,
+                mochi,
+                nabi,
+                nabi,
+                AddNews(content, "BoardKkamiFour", GameText.CaromKkamiFour, "까미는 내가 둘째로 맞힐 공을 잡는다."),
+                AddNews(content, "BoardKkamiThree", GameText.CaromKkamiThree, "까미는 늘 저에게 좋은 자리로 간다."));
+            SceneFields.FillArray(
+                lines,
+                "_lessons",
+                AddNews(content, "LessonFour1", GameText.CaromFour1, "빨간 공 둘을 다 맞히자."),
+                AddNews(content, "LessonFour2", GameText.CaromFour2, "공 아래를 치면 돌아온다."),
+                AddNews(content, "LessonFour3", GameText.CaromFour3, "저쪽이 잡은 공은 먼저 맞힌다."),
+                AddNews(content, "LessonThree1", GameText.CaromThree1, "쿠션 둘을 거쳐 둘째 공에."),
+                AddNews(content, "LessonThree2", GameText.CaromThree2, "공 옆을 치면 쿠션에서 꺾인다."),
+                AddNews(content, "LessonThree3", GameText.CaromThree3, "고양이 앞 쿠션은 둘로 센다."));
+            AddRow(lines, content, "_points", "BoardPoint", (GameText.CaromPoint, "둘 다 맞혔다! 이어 친다."), (GameText.CaromRivalPoint, "저쪽이 둘 다 맞혔다. 이어 친다."));
+            AddRow(lines, content, "_noBalls", "BoardNoBall", (GameText.CaromNoBall, "아무 공도 못 맞혔다."), (GameText.CaromRivalNoBall, "저쪽은 아무 공도 못 맞혔다."));
+            AddRow(lines, content, "_oneBalls", "BoardOneBall", (GameText.CaromOneBall, "하나만 맞혔다."), (GameText.CaromRivalOneBall, "저쪽은 하나만 맞혔다."));
+            AddRow(lines, content, "_rivalBalls", "BoardRivalBall", (GameText.CaromRivalBall, "저쪽 공을 건드렸다. 점수가 아니다."), (GameText.CaromRivalMyBall, "저쪽이 내 공을 건드렸다. 점수가 아니다."));
+            AddRow(lines, content, "_heldBalls", "BoardHeldBall", (GameText.CaromHeldBall, "잡힌 공을 나중에 맞혔다. 점수가 아니다."), (GameText.CaromRivalHeldBall, "저쪽이 잡힌 공을 나중에 맞혔다."));
+            AddRow(lines, content, "_short", "BoardShort", (GameText.CaromShort1, "쿠션이 하나 모자랐다."), (GameText.CaromShort2, "쿠션이 둘 모자랐다."), (GameText.CaromShort3, "쿠션이 셋 모자랐다."));
+            AddRow(lines, content, "_rivalShort", "BoardRivalShort", (GameText.CaromRivalShort1, "저쪽은 쿠션이 하나 모자랐다."), (GameText.CaromRivalShort2, "저쪽은 쿠션이 둘 모자랐다."), (GameText.CaromRivalShort3, "저쪽은 쿠션이 셋 모자랐다."));
             SceneFields.FillArray(
                 lines,
                 "_words",
@@ -87,6 +116,14 @@ namespace CatGames.CatPool.Editor
                 AddWord(content, "TipLeft", GameText.TipLeft, "왼쪽"),
                 AddWord(content, "TipRight", GameText.TipRight, "오른쪽"));
             return lines;
+        }
+
+        private static TMP_Text AddNews(Transform content, string name, string key, string preview) => PoolSceneBuilder.AddBoardNews(content, name, key, preview);
+
+        // 한 필드에 드는 줄 여럿
+        private static void AddRow(CaromLines lines, Transform content, string field, string name, params (string Key, string Preview)[] texts)
+        {
+            SceneFields.FillArray(lines, field, texts.Select((text, i) => (Object)AddNews(content, name + i, text.Key, text.Preview)).ToArray());
         }
 
         // 큰 공 옆의 낱말. 자리는 띠가 정하므로 왼아래에서 잰다 (CaromLines 가 놓는다).

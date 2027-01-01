@@ -14,11 +14,12 @@ namespace CatGames.CatPool.Audio
             _set = set;
         }
 
+        /// <param name="pitch">음높이의 배율.</param>
         /// <param name="isShy">정적에 걸리면 나지 않는다.</param>
-        public void Add(PoolSoundId id, float seconds, float volume = 1f, float pan = 0f, bool isShy = false)
+        public void Add(PoolSoundId id, float seconds, float volume = 1f, float pan = 0f, bool isShy = false, float pitch = 1f)
         {
             if (_count == Capacity) return;
-            _items[_count++] = new Item { Id = id, Left = seconds, Volume = volume, Pan = pan, IsShy = isShy };
+            _items[_count++] = new Item { Id = id, Left = seconds, Volume = volume, Pan = pan, IsShy = isShy, Pitch = pitch };
         }
 
         public void Clear()
@@ -34,7 +35,7 @@ namespace CatGames.CatPool.Audio
                 Item item = _items[i];
                 item.Left -= seconds;
                 if (item.Left > 0f) _items[kept++] = item;
-                else if (!item.IsShy || !isHushed) _set.Play(item.Id, item.Volume, 1f, item.Pan);
+                else if (!item.IsShy || !isHushed) _set.Play(item.Id, item.Volume, item.Pitch, item.Pan);
             }
 
             _count = kept;
@@ -47,6 +48,7 @@ namespace CatGames.CatPool.Audio
             public float Volume;
             public float Pan;
             public bool IsShy;
+            public float Pitch;
         }
     }
 }

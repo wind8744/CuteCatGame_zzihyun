@@ -55,6 +55,9 @@ namespace CatGames.CatPool.Play
             Picking,
             Seating,
             Hurrying,
+
+            /// <summary>연습이 잠근 것을 쥐었다. 뗄 때까지 아무 일도 없다.</summary>
+            Locked,
         }
 
         /// <summary>띠를 당겨 쳤다 (세기).</summary>
@@ -63,11 +66,17 @@ namespace CatGames.CatPool.Play
         /// <summary>당점이 가운데에 막 붙었다.</summary>
         public event Action Centred;
 
+        /// <summary>연습이 잠근 것을 만졌다. 무엇을 만져야 하는지 보일 때다.</summary>
+        public event Action Refused;
+
         /// <summary>띠를 당기고 있나.</summary>
         public bool IsPulling => _grip == Grip.Pulling;
 
         /// <summary>손가락이 닿아 있나.</summary>
         public bool IsTouched => _grip != Grip.None;
+
+        /// <summary>손가락이 잠긴 것을 쥐고 있나.</summary>
+        public bool IsRefused => _grip == Grip.Locked;
 
         /// <summary>띠 자리에 큰 공이 서 있나: 당점을 끌고 있거나, 단추를 톡 해서 열어 두었다.</summary>
         public bool IsTipOpen { get; private set; }
@@ -142,6 +151,12 @@ namespace CatGames.CatPool.Play
             {
                 case Grip.Touching:
                     if ((point - _start).magnitude < _feel.TapSlop * _layout.PixelsPerPoint) return;
+                    if (!_play.CanUse(CaromControl.Aim))
+                    {
+                        Refuse();
+                        return;
+                    }
+
                     _grip = Grip.Turning;
                     _turn.Begin(_play.AimX, _play.AimY, time);
                     Turn(point, time);
@@ -173,7 +188,7 @@ namespace CatGames.CatPool.Play
             switch (grip)
             {
                 case Grip.Touching:
-                    Tap(point);
+                    Tap(point, time - _pressed <= TapSeconds);
                     return;
                 case Grip.Turning:
                     if (_turn.TrySettle(point, CuePixel(), time)) _play.Aim(_turn.X, _turn.Y);
@@ -218,6 +233,13 @@ namespace CatGames.CatPool.Play
             _tip.Reset(true);
         }
 
+        /// <summary>손가락 없이 당점을 그리로 옮긴다 (말로 치는 창구).</summary>
+        internal void PutTip(Vector2 tip)
+        {
+            _tip.Put(tip);
+            ShowTip();
+        }
+
         /// <summary>내 공에서 그만큼 (pt) 떨어진 손가락이 돈 각도 가운데 선이 도는 몫.</summary>
         internal double ShareAt(double points) => _turn.ShareAt(points);
 
@@ -230,12 +252,19 @@ namespace CatGames.CatPool.Play
             return _layout.ToPixel(x, y);
         }
 
+        private void Refuse()
+        {
+            _grip = Grip.Locked;
+            Refused?.Invoke();
+        }
+
         // 띠의 높이를 눌렀다. 큰 공이 열려 있으면 그 위만 뜻이 있다: 안 보이는 띠를 당겨 샷이 나가지 않게 한다.
         private void PressBand(Vector2 point, double time)
         {
             if (!IsTipOpen)
             {
-                if (_place.IsOnButton(point))
+                // 당점을 아직 안 배운 연습에는 단추가 없다. 그 자리도 띠다.
+                if (_place.IsOnButton(point) && _play.CanUse(CaromControl.Tip))
                 {
                     _grip = Grip.Tipping;
                     IsTipOpen = true;
@@ -286,8 +315,8 @@ namespace CatGames.CatPool.Play
             if (_turn.TryTurn(point, CuePixel(), time)) _play.Aim(_turn.X, _turn.Y);
         }
 
-        // 공을 톡 하면 한가운데를 겨눈다
-        private void Tap(Vector2 point)
+        // 공을 톡 하면 한가운데를 겨눈다. 삼구에서는 겨누다가 빈 자리를 톡 하면 옮겨 앉고, 겹치면 가까운 쪽이다.
+        private void Tap(Vector2 point, bool isShort)
         {
             CaromBalls balls = _play.Match.Balls;
             int cue = CaromBalls.OwnOf(_play.Match.Shooter);
@@ -302,7 +331,17 @@ namespace CatGames.CatPool.Play
                 nearest = ball;
             }
 
-            if (nearest != CaromBalls.None) _play.Aim(balls.X(nearest) - balls.X(cue), balls.Y(nearest) - balls.Y(cue));
+            int seat = SeatNear(point);
+            bool isSeat = seat != CaromMatch.NoSeat && (nearest == CaromBalls.None || (SeatPixel(seat) - point).magnitude < least);
+            if (isSeat)
+            {
+                if (isShort) _play.Sit(seat);
+                return;
+            }
+
+            if (nearest == CaromBalls.None) return;
+            if (_play.CanUse(CaromControl.Aim)) _play.Aim(balls.X(nearest) - balls.X(cue), balls.Y(nearest) - balls.Y(cue));
+            else Refused?.Invoke();
         }
 
         private int SeatNear(Vector2 point)
@@ -312,7 +351,7 @@ namespace CatGames.CatPool.Play
             for (int seat = 0; seat < _play.Setup.Table.SeatCount; seat++)
             {
                 float distance = (SeatPixel(seat) - point).magnitude;
-                if (distance >= least || !_play.Match.CanSit(seat)) continue;
+                if (distance >= least || !(_play.Stage == CaromStage.Aim ? _play.CanMoveTo(seat) : _play.Match.CanSit(seat))) continue;
                 least = distance;
                 nearest = seat;
             }

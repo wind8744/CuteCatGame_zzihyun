@@ -13,6 +13,11 @@ namespace CatGames.CatPool.Play
         // 손가락의 한가운데는 유리의 끝에서 이만큼까지만 간다 (pt)
         private const float GlassEdge = 6f;
 
+        // 멎은 손가락도 떤다. 뗄 때는 이만큼 (초) 의 자리를 고루 본다. 그 사이에 이보다 멀리 (pt) 온 자리는 아직 옮기던 중이라 뺀다.
+        private const int Glances = 7;
+        private const double GlanceSeconds = 1.0 / 60.0;
+        private const float StillRadius = 5f;
+
         private readonly CaromFeelAsset _feel;
         private readonly PoolFeelAsset _hand;
         private readonly TableLayout _layout;
@@ -48,6 +53,12 @@ namespace CatGames.CatPool.Play
             Tip = Vector2.zero;
         }
 
+        /// <summary>손가락 없이 당점을 그리로 옮긴다 (말로 치는 창구).</summary>
+        internal void Put(Vector2 tip)
+        {
+            Tip = Snapped(Vector2.ClampMagnitude(tip, 1f));
+        }
+
         /// <summary>새 판이다. 지난 당점도 없다.</summary>
         public void Clear()
         {
@@ -66,7 +77,10 @@ namespace CatGames.CatPool.Play
             _raw = _from;
             _pressed = time;
             _hasMoved = false;
-            _down = Mathf.Clamp(point.y / _layout.PixelsPerPoint - GlassEdge, _feel.LeastTipTravel, _feel.TipTravel);
+
+            // 위로 옮겨 둔 당점에서는 아래 끝이 더 멀다: 유리까지 남은 길이가 그 전부를 덮어야 한 번에 간다
+            float room = Mathf.Max(point.y / _layout.PixelsPerPoint - GlassEdge, _feel.LeastTipTravel);
+            _down = Mathf.Min(room / (1f + Mathf.Max(0f, _from.y)), _feel.TipTravel);
             Tip = Snapped(_raw);
             _slipX.Clear();
             _slipY.Clear();
@@ -94,10 +108,30 @@ namespace CatGames.CatPool.Play
                 return true;
             }
 
-            var kept = new Vector2((float)_slipX.ValueAt(time - _hand.SlipSeconds), (float)_slipY.ValueAt(time - _hand.SlipSeconds));
+            Vector2 kept = Settled(time - _hand.SlipSeconds);
             if ((kept - _raw).magnitude * _feel.TipTravel <= _hand.SlipDistance) Tip = Snapped(kept);
             return false;
         }
+
+        // 그때까지 머물던 자리의 한가운데. 떨림 하나가 당점이 되지 않는다.
+        private Vector2 Settled(double time)
+        {
+            Vector2 last = At(time);
+            Vector2 sum = last;
+            int count = 1;
+            for (int i = 1; i < Glances; i++)
+            {
+                Vector2 before = At(time - i * GlanceSeconds);
+                Vector2 apart = before - last;
+                if (new Vector2(apart.x * _feel.TipTravel, apart.y * _down).magnitude > StillRadius) break;
+                sum += before;
+                count++;
+            }
+
+            return sum / count;
+        }
+
+        private Vector2 At(double time) => new Vector2((float)_slipX.ValueAt(time), (float)_slipY.ValueAt(time));
 
         private Vector2 Snapped(Vector2 tip) => tip.magnitude < _feel.TipSnap ? Vector2.zero : tip;
 

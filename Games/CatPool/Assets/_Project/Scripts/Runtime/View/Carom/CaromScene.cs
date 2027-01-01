@@ -52,6 +52,14 @@ namespace CatGames.CatPool.View
         public CaromPlay Play { get; private set; }
         public TableLayout Layout { get; } = new TableLayout();
         public PoolFeelAsset Feel => _handFeel;
+        internal PoolShapesAsset Shapes => _shapes;
+
+        /// <summary>칠판의 줄에 소식이 떠 있다 (CaromLines 가 적는다). 그동안 알은 비켜 준다.</summary>
+        public bool IsBoardSpoken { get; set; }
+
+        /// <summary>칠판의 줄을 쿠션의 알이 쓰나: 삼구를 내가 겨누는 동안과 구르는 동안. 연습의 겨눔에서는 가르치는 글이 선다.</summary>
+        public bool IsBoardCounting => Play != null && Play.Setup.Game == CaromGame.Three && !IsBoardSpoken
+            && (Play.Stage == CaromStage.Roll || Play.Stage == CaromStage.Hush || (Play.Stage == CaromStage.Aim && Play.Lesson == null));
 
         /// <summary>당점의 단추와 큰 공의 자리.</summary>
         public TipLayout TipPlace { get; private set; }
@@ -88,6 +96,7 @@ namespace CatGames.CatPool.View
             _pad.Lost += _hand.Drop;
             _hand.Shot += OnShot;
             _hand.Centred += OnCentred;
+            _hand.Refused += OnRefused;
         }
 
         private void OnDisable()
@@ -98,6 +107,7 @@ namespace CatGames.CatPool.View
             _pad.Lost -= _hand.Drop;
             _hand.Shot -= OnShot;
             _hand.Centred -= OnCentred;
+            _hand.Refused -= OnRefused;
         }
 
         private void Update()
@@ -127,13 +137,33 @@ namespace CatGames.CatPool.View
             Close();
             CaromRival chosen = _hall.Rivals[rival].ToRival();
             CaromSetup setup = chosen.ToSetup(_hall.Tuning.ToTuning(), _hall.Table.ToTable(), game, step);
+            Begin(new CaromPlay(setup, new CaromRivalMind(setup, chosen, _hall.NormalHand.ToHand()), _feel, _handFeel), chosen.Cat, SkyOf(rival));
+            Play.Open(seed, first);
+        }
+
+        /// <summary>연습 하나를 놓는다. 하던 판은 접는다.</summary>
+        /// <param name="lesson">여섯 가운데 몇째인가 (CaromHallAsset.Lessons).</param>
+        public void OpenLesson(int lesson)
+        {
+            Close();
+            CaromLesson chosen = _hall.Lessons[lesson].ToLesson();
+            CaromSetup setup = chosen.ToSetup(_hall.Tuning.ToTuning(), _hall.Table.ToTable());
+
+            // 저쪽 고양이가 앉는 연습이 하나 있다. 연습 뒤에 만날 모찌다.
+            Begin(new CaromPlay(setup, chosen, _feel, _handFeel), _hall.Rivals[0].ToRival().Cat, SkyOf(0));
+            Play.OpenLesson();
+        }
+
+        private void Begin(CaromPlay play, string rivalCat, NightSky sky)
+        {
+            CaromSetup setup = play.Setup;
             _plan = TablePlan.Of(setup.Table, setup.Tuning.BallRadius);
-            Play = new CaromPlay(setup, new CaromRivalMind(setup, chosen, _hall.NormalHand.ToHand()), _feel, _handFeel);
+            Play = play;
 
             // 꾸미기와 설정은 타이틀에서만 바뀐다. 그래서 판을 열 때마다 읽으면 된다.
             var device = Services.Get<DeviceSettings>();
             var style = new TableStyle(_room, _looks, WornLooks.Now(), device.IsReduceShakeOn);
-            _view = new CaromView(setup, _handFeel, _shapes, _art, style, chosen.Cat, NightSky.Dusk);
+            _view = new CaromView(setup, _handFeel, _shapes, _art, style, rivalCat, sky, play.Lesson);
             var own = Services.Get<PoolSettings>();
             _hand.IsFine = own.IsFineAimOn;
             _hand.IsAlwaysFast = own.IsAlwaysFast;
@@ -142,8 +172,10 @@ namespace CatGames.CatPool.View
             _hand.Take(Play);
             _arrangedPoint = 0f;
             _isFresh = true;
-            Play.Open(seed, first);
         }
+
+        // 쉬운 상대는 초저녁, 다음은 깊은 밤, 마지막은 비
+        private static NightSky SkyOf(int rival) => rival == 0 ? NightSky.Dusk : rival == 1 ? NightSky.Night : NightSky.Rain;
 
         /// <summary>판을 떠난다. 아무것도 없으면 아무 일도 없다.</summary>
         public void Close() => Release();
@@ -162,7 +194,7 @@ namespace CatGames.CatPool.View
             if (Play == null) return;
             Arrange(_scaler.scaleFactor);
             Play.Tick(seconds, _hand.IsHurrying);
-            _view.Draw(Play, _hand, TipPlace, Layout, seconds);
+            _view.Draw(Play, _hand, TipPlace, Layout, IsBoardCounting, seconds);
         }
 
         private void Release()
@@ -170,7 +202,7 @@ namespace CatGames.CatPool.View
             if (Play == null) return;
             _hand.Take(null);
             Play.Happened -= OnHappened;
-            Play.Mind.Dispose();
+            Play.Mind?.Dispose();
             _view.Release();
             Play = null;
             _view = null;
@@ -202,6 +234,8 @@ namespace CatGames.CatPool.View
         private void OnShot(double power) => Shoot(power);
 
         private void OnCentred() => TipCentred?.Invoke();
+
+        private void OnRefused() => _view.Coach();
 
         private void OnHappened(CaromMoment moment)
         {

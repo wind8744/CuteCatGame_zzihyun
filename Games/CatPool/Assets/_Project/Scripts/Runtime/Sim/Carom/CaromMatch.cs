@@ -3,7 +3,7 @@ using System;
 namespace CatGames.CatPool.Sim
 {
     /// <summary>
-    /// 옆 당구대 한 판의 진행 (M2 §3): 샷 → (사구에서 놓치면 자리 고르기) → 앞발 둘 → 이어 치거나 상대의 차례.
+    /// 옆 당구대 한 판의 진행 (M2 §3): 샷 → (사구에서 놓치면 자리 고르기) → (사구면) 앞발 둘 → 이어 치거나 상대의 차례.
     /// 사구의 자리는 놓친 쪽이 그때만 고르고, 삼구의 자리는 치는 쪽이 겨누는 동안 몇 번이든 옮긴다. 규칙을 어기는 입력은 받지 않고 false 를 준다.
     /// </summary>
     public sealed class CaromMatch
@@ -260,9 +260,11 @@ namespace CatGames.CatPool.Sim
         private void PullBoth(int first)
         {
             FirstPaw = first;
-            _pulls[first] = Pull(first, CaromBalls.None);
+            ClearPulls();
 
-            // 사구의 두 고양이는 저마다 하나씩 고른다. 삼구에서는 하나뿐인 빨간 공을 차례로 끈다
+            // 앞발은 사구의 것이다. 삼구에서 끌면 내 고양이가 상대의 공을 놓아 주는 것으로 읽혔다 (M2 §3.4).
+            if (Setup.Game == CaromGame.Three) return;
+            _pulls[first] = Pull(first, CaromBalls.None);
             _pulls[1 - first] = Pull(1 - first, HeldBy(first));
         }
 

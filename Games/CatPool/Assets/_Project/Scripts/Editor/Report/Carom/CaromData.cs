@@ -23,12 +23,16 @@ namespace CatGames.CatPool.Editor
             _folder = Path.Combine(folder, Folder);
             TuningText = File.ReadAllText(PathOf("CaromTuning"));
             TableText = File.ReadAllText(PathOf("CaromTable"));
+            OpeningsText = File.ReadAllText(PathOf("CaromOpenings"));
             Tuning = CaromTuningText.Parse(TuningText);
             Table = CaromTableText.Parse(TableText);
         }
 
         public string TuningText { get; }
         public string TableText { get; }
+
+        /// <summary>연습에서 이어지는 첫 판의 씨앗: 줄마다 놀이와 수.</summary>
+        public string OpeningsText { get; }
         public CaromTuning Tuning { get; }
         public CaromTable Table { get; }
 
@@ -57,12 +61,25 @@ namespace CatGames.CatPool.Editor
 
         public CaromSetup Setup(CaromRival rival, CaromGame game, int step) => rival.ToSetup(Tuning, Table, game, step);
 
-        /// <summary>이 데이터의 지문: 수치, 당구대, 손 (포켓볼의 것까지), 상대, 연습. 주석은 세지 않는다.</summary>
+        /// <summary>그 놀이의 연습에서 바로 이어지는 첫 판의 씨앗.</summary>
+        public int FirstSeedIn(CaromGame game)
+        {
+            foreach (string line in DataLines.Read(OpeningsText))
+            {
+                string[] words = DataLines.Words(line, 1);
+                if (words[0] == game.ToString()) return DataLines.Whole(words[1]);
+            }
+
+            throw new FormatException("첫 판의 씨앗이 없다: " + game);
+        }
+
+        /// <summary>이 데이터의 지문: 수치, 당구대, 첫 판의 씨앗, 손 (포켓볼의 것까지), 상대, 연습. 주석은 세지 않는다.</summary>
         public ulong Fingerprint()
         {
             var hash = new StateHash();
             hash.AddText(TuningText);
             hash.AddText(TableText);
+            hash.AddText(OpeningsText);
             foreach (string name in NamesOf(Hands)) hash.AddText(_pool.TextOf(PoolDataKind.Hands, name));
             foreach (string kind in new[] { Hands, Rivals, Lessons })
             {

@@ -35,6 +35,10 @@ namespace CatGames.CatPool.View
         private readonly CaromAimView _aim;
         private readonly CaromLookView _look;
         private readonly HoldView _hold;
+        private readonly CushionView _cushions;
+        private readonly BeadRow _beads;
+        private readonly TrailView _trail;
+        private readonly CaromLessonView _lesson;
         private readonly BandView _band;
         private readonly TipView _tip;
         private readonly BoardView _board;
@@ -45,7 +49,8 @@ namespace CatGames.CatPool.View
 
         /// <param name="style">고른 꾸미기와 흔들림 줄이기.</param>
         /// <param name="rival">상대 고양이의 이름.</param>
-        public CaromView(CaromSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, CaromArtAsset art, TableStyle style, string rival, NightSky sky)
+        /// <param name="lesson">연습이면 그 연습.</param>
+        public CaromView(CaromSetup setup, PoolFeelAsset feel, PoolShapesAsset shapes, CaromArtAsset art, TableStyle style, string rival, NightSky sky, CaromLesson lesson = null)
         {
             _setup = setup;
             _feel = feel;
@@ -71,17 +76,31 @@ namespace CatGames.CatPool.View
             _table = new CaromTableView(pen, shapes, art, _plan, _spot);
             _room = new RoomView(room, style, sky, (float)setup.Table.Width, (float)setup.Table.Length);
             _balls = new SpinBallsView(pen, shapes, art, setup.BallCount, radius);
-            _aim = new CaromAimView(pen, shapes, radius);
+            _aim = new CaromAimView(pen, shapes, setup);
             _look = new CaromLookView(pen, shapes, radius);
             _hold = new HoldView(pen, shapes, art, setup, style.IsCalm);
+            _cushions = new CushionView(pen, shapes, art, setup, style.IsCalm);
+            _beads = new BeadRow(panel, shapes, art, setup.Game == CaromGame.Three ? setup.Cushions : 0, style.IsCalm);
+            if (lesson != null)
+            {
+                _trail = new TrailView(pen, shapes);
+                _lesson = new CaromLessonView(panel, shapes, both[CaromPlay.Me], lesson);
+            }
+
             _band = new BandView(panel, shapes, style, both);
             _tip = new TipView(panel, shapes, art);
-            _board = new BoardView(panel, shapes, style.Art, both, setup.TargetOf(CaromPlay.Me), setup.TargetOf(CaromPlay.Rival));
+
+            // 연습은 한 번 넣으면 끝난다
+            _board = new BoardView(panel, shapes, style.Art, both, lesson == null ? setup.TargetOf(CaromPlay.Me) : 1, lesson == null ? setup.TargetOf(CaromPlay.Rival) : 0);
             _sparks = new SparkView(pen, shapes);
         }
 
         /// <summary>차례의 숫자와 가위표 (시험이 본다).</summary>
         internal HoldView Hold => _hold;
+        internal CushionView Cushions => _cushions;
+        internal BeadRow Beads => _beads;
+        internal TrailView Trail => _trail;
+        internal CaromLessonView Lesson => _lesson;
         internal SpinBallsView Balls => _balls;
 
         /// <summary>띠에 내 초크 자국을 남긴다.</summary>
@@ -89,6 +108,9 @@ namespace CatGames.CatPool.View
         {
             _band.Leave(CaromPlay.Me, (float)power);
         }
+
+        /// <summary>잠긴 것을 만졌다: 무엇을 해야 하는지 바로 보인다.</summary>
+        public void Coach() => _lesson?.Hurry();
 
         /// <summary>방금 일어난 일을 그림에 보탠다.</summary>
         public void On(CaromPlay play, in CaromMoment moment)
@@ -98,6 +120,7 @@ namespace CatGames.CatPool.View
             switch (moment.Kind)
             {
                 case CaromMomentKind.Struck:
+                    _cushions.Begin();
                     Strike(play, moment.Side, place, strength);
                     break;
                 case CaromMomentKind.BallHit:
@@ -112,14 +135,27 @@ namespace CatGames.CatPool.View
                     _sparks.Ring(BallAt(play, moment.Ball), PoolPalette.Lamp);
                     _cats[moment.Side].Cheer(CheerSeconds);
                     break;
+                case CaromMomentKind.CushionCounted:
+                    _cushions.Stamp(place, moment.Cushions);
+                    _beads.Count(moment.Cushions - moment.Worth);
+                    break;
+                case CaromMomentKind.CameShort:
+                    _beads.Shake();
+                    break;
+                case CaromMomentKind.LaidAgain:
+                    _trail.Keep(play.Record, _setup.TickTime);
+                    break;
+                case CaromMomentKind.Solved:
+                    _cats[moment.Side].Cheer(float.PositiveInfinity);
+                    break;
                 case CaromMomentKind.WrongFirst:
                 case CaromMomentKind.RivalTouched:
                     _hold.Miss(BallAt(play, moment.Ball));
                     break;
                 case CaromMomentKind.Seated:
-                    // 나는 누르고 있는 동안 이미 거기 앉아 보였다. 상대는 옮겼을 때만 뛴다.
+                    // 사구의 나는 누르고 있는 동안 이미 거기 앉아 보였다. 그 밖에는 떠난 자리에서 뛰어온다.
                     if (moment.Other == play.Match.SeatOf(moment.Side)) break;
-                    if (moment.Side == CaromPlay.Me) _cats[moment.Side].Rise();
+                    if (moment.Side == CaromPlay.Me && _setup.Game == CaromGame.Four) _cats[moment.Side].Rise();
                     else _cats[moment.Side].HopFrom(moment.Other);
                     break;
                 case CaromMomentKind.Pawed:
@@ -132,7 +168,8 @@ namespace CatGames.CatPool.View
             }
         }
 
-        public void Draw(CaromPlay play, CaromTableHand hand, TipLayout place, TableLayout layout, float seconds)
+        /// <param name="isBoardFree">칠판의 줄에 글이 없다: 삼구의 알이 그 자리에 선다.</param>
+        public void Draw(CaromPlay play, CaromTableHand hand, TipLayout place, TableLayout layout, bool isBoardFree, float seconds)
         {
             if (_spot.Fit(-layout.ToTable(layout.Safe.min).x)) _table.Place();
             _clock += seconds;
@@ -146,6 +183,10 @@ namespace CatGames.CatPool.View
             _aim.Draw(play);
             _look.Draw(play, pulse, seconds);
             _hold.Draw(play, pulse, seconds);
+            _cushions.Draw(play, pulse, seconds);
+            _beads.Draw(play, isBoardFree, layout, seconds);
+            _trail?.Draw(play);
+            _lesson?.Draw(play, hand, place, layout, _spot, pulse, seconds);
             for (int side = 0; side < CaromMatch.Sides; side++) DrawCat(play, side, seconds);
             bool isBandMine = play.Stage == CaromStage.Aim && !hand.IsTipOpen;
             bool isBandTaken = hand.IsTipOpen || play.Stage == CaromStage.Seat || play.Stage == CaromStage.Over;
@@ -163,6 +204,7 @@ namespace CatGames.CatPool.View
             foreach (PawArc arc in _arcs) arc.Release();
             foreach (PawArc arc in _choices) arc.Release();
             _aim.Release();
+            _trail?.Release();
             Object.Destroy(_root);
         }
 
@@ -182,7 +224,7 @@ namespace CatGames.CatPool.View
             {
                 // 놓아도 안 쳐질 때는 고양이가 물러난다
                 bool isRival = side == CaromPlay.Rival;
-                bool isWanted = isRival ? play.Stage == CaromStage.RivalAim : play.Stage == CaromStage.Aim && hand.IsPulling && !hand.IsCalledOff;
+                bool isWanted = isRival ? play.Stage == CaromStage.RivalAim && !play.IsHopping : play.Stage == CaromStage.Aim && hand.IsPulling && !hand.IsCalledOff;
                 Vector2 cue = BallAt(play, CaromBalls.OwnOf(side));
                 _cueCats[side].Draw(isWanted, HomeOf(play, side), BodyOf(play, 1 - side), cue, way, isRival ? RivalPower : (float)hand.Power, rolled, seconds);
             }
@@ -195,11 +237,11 @@ namespace CatGames.CatPool.View
             const float Rim = 0.85f;
             const float ChoiceRim = 0.3f;
             bool isSeating = play.Stage == CaromStage.Seat;
-            bool isPulling = play.Stage == CaromStage.Paws || play.Stage == CaromStage.Opening;
+            bool isPulling = play.Stage == CaromStage.Paws || (play.Stage == CaromStage.Opening && _setup.Game == CaromGame.Four);
             double reach = _setup.Tuning.PawReach - _setup.Tuning.BallRadius;
             for (int side = 0; side < CaromMatch.Sides; side++)
             {
-                if (isSeating || isPulling) _arcs[side].Show(play.SeatOf(side), reach, PoolPalette.Of(side), Fill, Rim);
+                if ((isSeating || isPulling) && play.SeatOf(side) != CaromMatch.NoSeat) _arcs[side].Show(play.SeatOf(side), reach, PoolPalette.Of(side), Fill, Rim);
                 else _arcs[side].Hide();
             }
 
@@ -214,6 +256,12 @@ namespace CatGames.CatPool.View
         private void DrawCat(CaromPlay play, int side, float seconds)
         {
             RailCat cat = _cats[side];
+            if (play.SeatOf(side) == CaromMatch.NoSeat)
+            {
+                cat.Hide();
+                return;
+            }
+
             bool isBusy = play.Turn == side && (play.HasLine || play.Stage == CaromStage.Seat || play.Stage == CaromStage.RivalThink);
             bool isTrial = side == CaromPlay.Me && play.HeldSeat != CaromMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
             bool isAway = _cueCats[side].IsOut;
@@ -290,9 +338,20 @@ namespace CatGames.CatPool.View
             return new CatGaze(BallAt(play, CaromBalls.OwnOf(play.Turn)), play.Stage == CaromStage.Roll ? 1f : 0f);
         }
 
-        private Vector2 HomeOf(CaromPlay play, int side) => _spot.Pillow(play.SeatOf(side));
+        // 난간에 없는 고양이는 (연습) 당구대의 앞에서 뛰어나온다
+        private Vector2 HomeOf(CaromPlay play, int side)
+        {
+            const float Before = 0.12f;
+            int seat = play.SeatOf(side);
+            return seat == CaromMatch.NoSeat ? new Vector2((float)_plan.Width * 0.5f, -Before) : _spot.Pillow(seat);
+        }
 
-        private Rect BodyOf(CaromPlay play, int side) => _spot.Body(play.SeatOf(side), _cats[side].Height);
+        private Rect BodyOf(CaromPlay play, int side)
+        {
+            const float Nowhere = -10f;
+            int seat = play.SeatOf(side);
+            return seat == CaromMatch.NoSeat ? new Rect(Nowhere, Nowhere, 0f, 0f) : _spot.Body(seat, _cats[side].Height);
+        }
 
         private static Vector2 BallAt(CaromPlay play, int ball)
         {

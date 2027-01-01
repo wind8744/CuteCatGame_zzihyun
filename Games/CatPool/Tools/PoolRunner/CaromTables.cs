@@ -22,17 +22,27 @@ namespace CatGames.CatPool.PoolRunner
             switch (work)
             {
                 case "seats":
-                    CaromMeasure.Seats(data, games > 0 ? games : SeatGames, Print, args.Length > 4 ? args[4] : string.Empty);
+                    CaromMeasure.Seats(data, games > 0 ? games : SeatGames, Print, args.Length > 4 ? args[4] : string.Empty, args.Length > 5 ? ulong.Parse(args[5]) : 1);
                     break;
                 case "levels":
                     CaromMeasure.Levels(data, games > 0 ? games : LevelGames, Print, args.Length > 4 ? args[4] : string.Empty);
                     break;
                 case "lessons":
                     CaromMeasure.Lessons(data, Print);
+                    CaromMeasure.FirstShots(data, Print);
                     Widths(data);
                     break;
                 case "cost":
                     Cost(data);
+                    break;
+                case "weak":
+                    CaromWeakTable.Print(data, games > 0 ? games : LevelGames);
+                    break;
+                case "openings":
+                    CaromOpeningTable.Print(data, games > 0 ? games : LevelGames);
+                    break;
+                case "firstmatch":
+                    CaromFirstMatch.Print(data, games > 0 ? games : SeatGames);
                     break;
                 case "proto":
                     return CaromProto.Compare(data, args[3], args[4]) ? 0 : 1;
@@ -64,6 +74,7 @@ namespace CatGames.CatPool.PoolRunner
             CaromMeasure.Seats(data, SeatGames, Add);
             CaromMeasure.Levels(data, LevelGames, Add);
             CaromMeasure.Lessons(data, Add);
+            CaromMeasure.FirstShots(data, Add);
 
             // 기준을 벗어난 숫자도 그대로 적는다. 시험이 막고, 고칠 사람이 무엇이 달라졌는지 견준다.
             CaromStamp.Write(data, book);
@@ -75,7 +86,7 @@ namespace CatGames.CatPool.PoolRunner
         private static void Widths(CaromData data)
         {
             const int ShotsPerAim = 100;
-            foreach (string name in new[] { "Four1", "Four3" }) Console.WriteLine($"# {name} 의 되는 겨눔의 폭 {new CaromLessonCheck(data, name).WidthOfAim(ShotsPerAim):0.0} 도");
+            foreach (string name in new[] { "Four1", "Four3", "Three1" }) Console.WriteLine($"# {name} 의 되는 겨눔의 폭 {new CaromLessonCheck(data, name).WidthOfAim(ShotsPerAim):0.0} 도");
         }
 
         // 샷 고르기, 자리 고르기, 미리보기, 끝까지 굴리기에 드는 때. 한 스레드다

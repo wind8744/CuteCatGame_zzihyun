@@ -100,7 +100,18 @@ namespace CatGames.CatPool.Editor
             string[] rivals = data.NamesOf(CaromData.Rivals);
             Array.Sort(rivals, (a, b) => data.Rival(b).HandScale.CompareTo(data.Rival(a).HandScale));
             SceneFields.FillArray(hall, "_rivals", Array.ConvertAll(rivals, name => (UnityEngine.Object)Load<CaromRivalAsset>(CaromPaths.RivalAsset(name))));
+            WriteSeeds(hall, data);
             SceneFields.FillArray(hall, "_lessons", Array.ConvertAll(data.NamesOf(CaromData.Lessons), name => (UnityEngine.Object)Load<CaromLessonAsset>(CaromPaths.LessonAsset(name))));
+        }
+
+        private static void WriteSeeds(CaromHallAsset hall, CaromData data)
+        {
+            var serialized = new SerializedObject(hall);
+            SerializedProperty seeds = SceneFields.Find(serialized, "_firstSeeds");
+            var games = new[] { CaromGame.Four, CaromGame.Three };
+            seeds.arraySize = games.Length;
+            for (int i = 0; i < games.Length; i++) seeds.GetArrayElementAtIndex(i).intValue = data.FirstSeedIn(games[i]);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Link(ScriptableObject asset, string field, UnityEngine.Object target)

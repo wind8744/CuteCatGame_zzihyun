@@ -7,6 +7,7 @@ namespace CatGames.CatPool.Play
 {
     /// <summary>
     /// 옆 당구대의 한 판을 때에 맞춰 튼다 (M2 §5.7). 치는 순간 결과는 이미 CaromMatch 에 다 있고, 여기서는 그 기록을 흘리며 화면이 지금 보일 것(공, 점수, 앞발)을 준다.
+    /// 연습(M2 §5.8)도 이것이 튼다: 상대가 없고, 가르치지 않는 것은 잠겨 있고, 못 맞히면 같은 배치가 다시 놓인다.
     /// 규칙은 하나도 셈하지 않는다. Unity 의 화면을 몰라서 화면 없이도 끝까지 돈다. Tick 은 할당하지 않는다.
     /// </summary>
     public sealed class CaromPlay
@@ -24,17 +25,31 @@ namespace CatGames.CatPool.Play
         // 상대가 놓친 뒤 이만큼 (그 때의 몫) 은 그대로 있다가 옮긴다. 남은 때가 옮겨 앉는 움직임이다.
         private const double SitShare = 0.4;
 
+        // 세기를 이만큼 나누어 올려 본다
+        private const int SoftLooks = 3;
+
+        private const CaromControl AllControls = CaromControl.Aim | CaromControl.Power | CaromControl.Tip | CaromControl.Seat;
+
         private readonly CaromFeelAsset _feel;
         private readonly PoolFeelAsset _hurry;
         private readonly int[] _scores = new int[CaromMatch.Sides];
         private readonly bool[] _hasPawed = new bool[CaromMatch.Sides];
         private readonly CaromMatch _trial;
+
+        // 내가 놓친 샷을 세기만 올려 다시 굴려 보는 판: 치기 바로 앞의 판이다
+        private readonly CaromMatch _struckOn;
+        private readonly CaromTrial _stronger;
+        private CaromShot _struck;
+        private int _softLooksLeft;
         private bool _showsRecord;
         private int _nextEvent;
         private int _first;
         private int _second;
         private bool _hasTouchedRival;
         private bool _hasRivalSat;
+
+        // 삼구의 상대가 이번 샷을 겨누며 자리를 옮겼나
+        private bool _isHopping;
 
         // 치는 순간에 기다리던 고양이가 잡고 있던 공. 친 뒤의 판은 이미 다음 앞발까지 가 있다.
         private int _heldAtShot;
@@ -54,13 +69,33 @@ namespace CatGames.CatPool.Play
             Record = new CaromRecord(setup);
             Preview = new CaromPreview(setup);
             _trial = new CaromMatch(setup);
+            _struckOn = new CaromMatch(setup);
+            _stronger = new CaromTrial(setup);
+        }
+
+        /// <summary>연습 하나. 상대는 없다.</summary>
+        public CaromPlay(CaromSetup setup, CaromLesson lesson, CaromFeelAsset feel, PoolFeelAsset hurry)
+            : this(setup, (CaromRivalMind)null, feel, hurry)
+        {
+            Lesson = lesson;
         }
 
         /// <summary>일이 일어난 바로 그때 온다.</summary>
         public event Action<CaromMoment> Happened;
 
         public CaromSetup Setup { get; }
+
+        /// <summary>상대의 머리. 연습이면 null 이다.</summary>
         public CaromRivalMind Mind { get; }
+
+        /// <summary>지금 배우는 연습. 판이면 null 이다.</summary>
+        public CaromLesson Lesson { get; }
+
+        /// <summary>이 연습을 못 맞힌 수.</summary>
+        public int Tries { get; private set; }
+
+        /// <summary>방금 놓친 내 샷이 세기만 조금 (Feel 의 SoftMore 까지) 더 셌으면 점수였나. 정말로 굴려 본 결과이고, 공이 멎은 때(Hushed)에는 정해져 있다.</summary>
+        public bool WasSoft { get; private set; }
 
         /// <summary>규칙의 판. 샷을 치는 순간 멎은 뒤까지 가 있다. 화면은 공과 점수를 여기가 아니라 아래에서 읽는다.</summary>
         public CaromMatch Match { get; }
@@ -85,6 +120,18 @@ namespace CatGames.CatPool.Play
         /// <summary>지금 누구의 차례인가. 구르고 멎고 옮겨 앉는 동안은 아직 친 쪽의 차례다.</summary>
         public int Turn => Stage == CaromStage.Roll || Stage == CaromStage.Hush ? Match.LastShot.Shooter : Stage == CaromStage.RivalSeat ? Rival : Match.Shooter;
 
+        /// <summary>내가 지금 그것을 바꿀 수 있나. 겨누는 때가 아니거나 연습이 잠근 것이면 아니다.</summary>
+        public bool CanUse(CaromControl control) => Stage == CaromStage.Aim && ((Lesson == null ? AllControls : Lesson.Controls) & control) != 0;
+
+        /// <summary>겨누며 그 자리로 옮겨 앉을 수 있나 (삼구). 지금 자리는 아니다.</summary>
+        public bool CanMoveTo(int seat) => Setup.Game == CaromGame.Three && CanUse(CaromControl.Seat) && seat != Match.SeatOf(Me) && Match.CanSit(seat);
+
+        /// <summary>상대가 겨누기 전에 아직 옮겨 앉는 중인가 (삼구).</summary>
+        public bool IsHopping => Stage == CaromStage.RivalAim && _isHopping && StageTime < _hurry.Hop;
+
+        /// <summary>구르는 동안과 멎은 바로 뒤, 친 공이 지금까지 센 쿠션.</summary>
+        public int CushionsNow { get; private set; }
+
         /// <summary>자리를 고르며 누르고 있는 자리. 없으면 NoSeat 다.</summary>
         public int HeldSeat { get; private set; } = CaromMatch.NoSeat;
 
@@ -99,6 +146,9 @@ namespace CatGames.CatPool.Play
 
         /// <summary>겨누는 동안 기다리는 고양이가 잡은 공 (사구). 먼저 맞혀야 한다. 겨누는 때가 아니거나 없으면 None 이다.</summary>
         public int HeldBall => HasLine || Stage == CaromStage.RivalThink ? Match.HeldBy(1 - Match.Shooter) : CaromBalls.None;
+
+        /// <summary>자리를 누르고 있을 때, 거기 앉으면 내가 잡을 공 (사구). 상대는 그 공부터 맞혀야 한다. 없으면 None 이다.</summary>
+        public int HeldIfSeated => Stage == CaromStage.Seat && HeldSeat != CaromMatch.NoSeat ? _trial.HeldBy(Me) : CaromBalls.None;
 
         /// <summary>구르는 동안, 치는 순간에 잡혀 있던 공.</summary>
         public int HeldAtShot => _heldAtShot;
@@ -163,22 +213,26 @@ namespace CatGames.CatPool.Play
         public bool TryGetLook(out CaromBotShot look)
         {
             look = _chosen;
-            if (Stage == CaromStage.Seat) return Mind.TryGetLook(SeatOf(Me), out look);
+            if (Stage == CaromStage.Seat && Mind != null) return Mind.TryGetLook(SeatOf(Me), out look);
             return Stage == CaromStage.RivalAim;
         }
 
+        /// <summary>판을 연다.</summary>
         public void Open(ulong seed, int first)
         {
             Match.Open(seed, first);
-            WatchTime = 0.0;
-            HeldSeat = CaromMatch.NoSeat;
-            _showsRecord = false;
-            _heldAtShot = CaromBalls.None;
-            ForgetTouches();
-            for (int side = 0; side < CaromMatch.Sides; side++) _scores[side] = Match.ScoreOf(side);
-            Enter(CaromStage.Opening);
+            Begin();
             Foresee();
             Tell(new CaromMoment(CaromMomentKind.Opened, first));
+        }
+
+        /// <summary>연습의 배치를 처음 놓는다.</summary>
+        public void OpenLesson()
+        {
+            Tries = 0;
+            Match.Lay(Lesson);
+            Begin();
+            Tell(new CaromMoment(CaromMomentKind.Opened, Me));
         }
 
         /// <summary>때를 흘린다. isFast 면 구르는 동안과 상대의 차례가 빨라진다.</summary>
@@ -192,16 +246,18 @@ namespace CatGames.CatPool.Play
             switch (Stage)
             {
                 case CaromStage.Opening:
-                    if (StageTime >= _feel.Opening) AskPaws();
+                    if (StageTime >= (Lesson == null ? _feel.Opening : _hurry.LayAgain)) AskPaws();
                     break;
                 case CaromStage.Roll:
+                    LookIfSoft();
                     TellRolled();
                     if (StageTime < Record.Duration) break;
+                    while (_softLooksLeft > 0) LookIfSoft();
                     Enter(CaromStage.Hush);
                     Tell(new CaromMoment(CaromMomentKind.Hushed, Match.LastShot.Shooter));
                     break;
                 case CaromStage.Hush:
-                    if (StageTime >= _feel.Hush) FinishShot();
+                    if (StageTime >= HushSeconds) FinishShot();
                     break;
                 case CaromStage.RivalSeat:
                     if (!_hasRivalSat && StageTime >= _feel.RivalSeat * SitShare && Mind.TryGetSeat(out int seat))
@@ -217,13 +273,18 @@ namespace CatGames.CatPool.Play
                     if (StageTime >= _feel.Paws) StartTurn();
                     break;
                 case CaromStage.RivalThink:
-                    if (!Mind.TryGetShot(out _chosen, out _rivalShot)) break;
+                    if (!Mind.TryGetShot(out _chosen, out _rivalShot, out int place)) break;
+
+                    // 삼구의 상대는 겨누면서 옮긴다. 뛰는 동안은 겨눔의 때에 든다 (M2 §5.7).
+                    _isHopping = place != CaromMatch.NoSeat && place != Match.SeatOf(Rival);
+                    if (_isHopping) TakeSeat(place);
 
                     // 선은 고른 샷이다. 떨린 손의 샷을 그리면 손의 오차가 "예고와 다른 데를 겨눈다" 로 보인다. 빗나가는 것은 친 뒤에 보인다.
                     AimX = _chosen.Shot.DirectionX;
                     AimY = _chosen.Shot.DirectionY;
                     Preview.Compute(Match, _chosen.Shot);
                     Enter(CaromStage.RivalAim);
+                    Tell(new CaromMoment(CaromMomentKind.RivalAimed, Rival));
                     break;
                 case CaromStage.RivalAim:
                     if (StageTime >= _feel.RivalAim) Strike(_rivalShot);
@@ -235,16 +296,14 @@ namespace CatGames.CatPool.Play
         public void Aim(double x, double y)
         {
             double length = Math.Sqrt(x * x + y * y);
-            if (Stage != CaromStage.Aim || !(length > 0.0)) return;
-            AimX = x / length;
-            AimY = y / length;
-            Look();
+            if (!CanUse(CaromControl.Aim) || !(length > 0.0)) return;
+            PointAt(x / length, y / length);
         }
 
         /// <summary>당점을 정한다 (원판 안의 두 수). 선이 바로 휜다.</summary>
         public void SetTip(double x, double y)
         {
-            if (Stage != CaromStage.Aim || (x == _tipX && y == _tipY)) return;
+            if (!CanUse(CaromControl.Tip) || (x == _tipX && y == _tipY)) return;
             _tipX = x;
             _tipY = y;
             Look();
@@ -262,7 +321,7 @@ namespace CatGames.CatPool.Play
         public bool Shoot(double power)
         {
             if (Stage != CaromStage.Aim || !(power > 0.0)) return false;
-            Strike(CaromShot.Toward(AimX, AimY, Math.Max(Setup.Tuning.LeastPower, power), _tipX, _tipY));
+            Strike(CaromShot.Toward(AimX, AimY, PowerOf(power), _tipX, _tipY));
             return true;
         }
 
@@ -277,14 +336,47 @@ namespace CatGames.CatPool.Play
             _trial.Sit(held);
         }
 
-        /// <summary>앉고 차례를 넘긴다.</summary>
+        /// <summary>앉는다. 사구에서는 차례가 넘어가고, 삼구에서는 겨누던 것이 그대로 이어진다.</summary>
         public bool Sit(int seat)
         {
+            if (CanMoveTo(seat))
+            {
+                TakeSeat(seat);
+                return true;
+            }
+
             if (Stage != CaromStage.Seat || !Match.CanSit(seat)) return false;
             HeldSeat = CaromMatch.NoSeat;
             TakeSeat(seat);
             AskPaws();
             return true;
+        }
+
+        private void Begin()
+        {
+            WatchTime = 0.0;
+            HeldSeat = CaromMatch.NoSeat;
+            _showsRecord = false;
+            _heldAtShot = CaromBalls.None;
+            _isHopping = false;
+            ForgetTouches();
+            for (int side = 0; side < CaromMatch.Sides; side++) _scores[side] = Match.ScoreOf(side);
+            Enter(CaromStage.Opening);
+        }
+
+        private void PointAt(double x, double y)
+        {
+            AimX = x;
+            AimY = y;
+            Look();
+        }
+
+        // 세기를 가르치지 않는 연습에서는 얼마를 당기든 되는 세기 안이다: 바뀌는 것이 하나뿐이라야 그것을 배운다
+        private double PowerOf(double pulled)
+        {
+            double power = Math.Max(Setup.Tuning.LeastPower, pulled);
+            if (Lesson == null || (Lesson.Controls & CaromControl.Power) != 0) return power;
+            return Math.Max(Lesson.Answer.Power, Math.Min(Lesson.MostPower, power));
         }
 
         private double RecordTime => Stage == CaromStage.Roll ? Math.Min(StageTime, Record.Duration) : Record.Duration;
@@ -309,6 +401,27 @@ namespace CatGames.CatPool.Play
             }
         }
 
+        // 삼구에서 놓치면 자리 고르기 없이 바로 상대가 겨눈다. 까닭을 읽을 만큼 더 쉰다.
+        private double HushSeconds => Lesson == null && Setup.Game == CaromGame.Three && Match.LastShot.Shooter == Me && !Match.LastShot.IsPoint ? _feel.ReasonHush : _feel.Hush;
+
+        // 상대의 공을 건드렸거나 잡힌 공을 나중에 맞힌 것은 세기의 탓이 아니다. 세기를 안 배우는 연습에서는 얼마를 당기든 되는 세기다.
+        private bool CanBeSoft(CaromMiss miss)
+        {
+            bool isPowerMine = Lesson == null || (Lesson.Controls & CaromControl.Power) != 0;
+            return isPowerMine && (miss == CaromMiss.NoBall || miss == CaromMiss.OneBall || miss == CaromMiss.FewCushions);
+        }
+
+        // 구르는 동안 한 프레임에 한 번씩만 굴려 본다: 미리보기 한 번의 값이라 화면이 끊기지 않는다
+        private void LookIfSoft()
+        {
+            if (_softLooksLeft == 0) return;
+            double more = 1.0 + _feel.SoftMore * (SoftLooks - _softLooksLeft + 1) / SoftLooks;
+            _softLooksLeft--;
+            if (!_stronger.Scores(_struckOn, CaromShot.Toward(_struck.DirectionX, _struck.DirectionY, _struck.Power * more, _struck.TipX, _struck.TipY))) return;
+            WasSoft = true;
+            _softLooksLeft = 0;
+        }
+
         private void Enter(CaromStage stage)
         {
             Stage = stage;
@@ -322,7 +435,11 @@ namespace CatGames.CatPool.Play
             double x = Match.Balls.X(ball);
             double y = Match.Balls.Y(ball);
             _heldAtShot = Match.HeldBy(1 - side);
+            _struckOn.CopyFrom(Match);
+            _struck = shot;
             Match.Shoot(shot, Record);
+            WasSoft = false;
+            _softLooksLeft = side == Me && CanBeSoft(Match.LastShot.Miss) ? SoftLooks : 0;
             _showsRecord = true;
             _nextEvent = 0;
             ForgetTouches();
@@ -336,11 +453,13 @@ namespace CatGames.CatPool.Play
             _first = CaromBalls.None;
             _second = CaromBalls.None;
             _hasTouchedRival = false;
+            CushionsNow = 0;
         }
 
         // 다음에 필요한 답을 구르는 동안 미리 묻는다. 그래서 상대의 생각이 기다림이 되지 않는다.
         private void Foresee()
         {
+            if (Mind == null) return;
             if (Match.Phase == CaromPhase.Seat)
             {
                 if (Match.Shooter == Rival) Mind.AskSeat(Match);
@@ -364,8 +483,17 @@ namespace CatGames.CatPool.Play
                 double x = isCushion ? happened.X : (happened.X + happened.OtherX) * 0.5;
                 double y = isCushion ? happened.Y : (happened.Y + happened.OtherY) * 0.5;
                 Tell(new CaromMoment(isCushion ? CaromMomentKind.CushionHit : CaromMomentKind.BallHit, side, happened.Ball, happened.Other, x, y, happened.Speed));
+                if (isCushion) CountCushion(side, happened);
                 if (!isCushion && (happened.Ball == Record.Cue || happened.Other == Record.Cue)) TellTouch(side, happened.Ball == Record.Cue ? happened.Other : happened.Ball, x, y);
             }
+        }
+
+        // 사구에서는 쿠션을 세지 않는다
+        private void CountCushion(int side, in CaromEvent happened)
+        {
+            if (happened.Worth == 0 || Setup.Game != CaromGame.Three) return;
+            CushionsNow = happened.Cushions;
+            Tell(new CaromMoment(CaromMomentKind.CushionCounted, side, happened.Ball, CaromBalls.None, happened.X, happened.Y, happened.Speed, happened.Worth, happened.Cushions));
         }
 
         // 친 공이 다른 공에 닿았다. 점수는 규칙이 이미 정했고, 여기서는 그것이 눈에 보이는 때를 고른다.
@@ -390,6 +518,7 @@ namespace CatGames.CatPool.Play
 
             if (_second != CaromBalls.None || ball == _first) return;
             _second = ball;
+            if (Match.LastShot.Miss == CaromMiss.FewCushions) Tell(new CaromMoment(CaromMomentKind.CameShort, side, ball, CaromBalls.None, x, y));
             if (!Match.LastShot.IsPoint) return;
             _scores[side]++;
             Tell(new CaromMoment(CaromMomentKind.Scored, side, ball, CaromBalls.None, x, y));
@@ -398,6 +527,12 @@ namespace CatGames.CatPool.Play
         private void FinishShot()
         {
             _showsRecord = false;
+            if (Lesson != null)
+            {
+                FinishTry();
+                return;
+            }
+
             if (Match.Phase == CaromPhase.Over)
             {
                 Enter(CaromStage.Over);
@@ -417,20 +552,44 @@ namespace CatGames.CatPool.Play
             if (isMine) Tell(new CaromMoment(CaromMomentKind.SeatAsked, Me));
         }
 
+        private void FinishTry()
+        {
+            if (Match.LastShot.IsPoint)
+            {
+                Enter(CaromStage.Over);
+                Tell(new CaromMoment(CaromMomentKind.Solved, Me));
+                return;
+            }
+
+            Tries++;
+            Match.Lay(Lesson);
+            Enter(CaromStage.Opening);
+            Tell(new CaromMoment(CaromMomentKind.LaidAgain, Me));
+        }
+
         private void TakeSeat(int seat)
         {
             int side = Match.Shooter;
             int before = Match.SeatOf(side);
             Match.Sit(seat);
-            Foresee();
+
+            // 사구에서는 차례가 넘어갔다. 삼구에서는 치는 쪽이 그대로라 쿠션의 수만 달라진다.
+            if (Setup.Game == CaromGame.Four) Foresee();
+            else if (Stage == CaromStage.Aim) Look();
             Tell(new CaromMoment(CaromMomentKind.Seated, side, CaromBalls.None, before));
         }
 
         private void AskPaws()
         {
             Array.Clear(_hasPawed, 0, _hasPawed.Length);
-            Enter(CaromStage.Paws);
+            if (HasPaws) Enter(CaromStage.Paws);
+            else StartTurn();
         }
+
+        // 안 끌려온 공도 잡은 것은 보여야 한다. 삼구에는 앞발이 없다.
+        private bool HasPaws => HasPaw(Me) || HasPaw(Rival);
+
+        private bool HasPaw(int side) => Match.PullOf(side).Ball != CaromBalls.None;
 
         private void TellPaws()
         {
@@ -439,7 +598,7 @@ namespace CatGames.CatPool.Play
                 if (_hasPawed[side] || PawOf(side) < PawTouch) continue;
                 _hasPawed[side] = true;
                 CaromPull pull = Match.PullOf(side);
-                if (pull.Ball != CaromBalls.None) Tell(new CaromMoment(CaromMomentKind.Pawed, side, pull.Ball, CaromBalls.None, pull.FromX, pull.FromY));
+                if (HasPaw(side)) Tell(new CaromMoment(CaromMomentKind.Pawed, side, pull.Ball, CaromBalls.None, pull.FromX, pull.FromY));
             }
         }
 
@@ -455,7 +614,8 @@ namespace CatGames.CatPool.Play
             _power = 0.0;
             _tipX = 0.0;
             _tipY = 0.0;
-            AimAtNearest();
+            if (Lesson == null) AimAtNearest();
+            else PointAt(Lesson.Start.DirectionX, Lesson.Start.DirectionY);
             Tell(new CaromMoment(CaromMomentKind.AimAsked, Me));
         }
 
@@ -478,13 +638,13 @@ namespace CatGames.CatPool.Play
                 aimY = dy;
             }
 
-            Aim(aimX, aimY);
+            double length = Math.Sqrt(aimX * aimX + aimY * aimY);
+            PointAt(aimX / length, aimY / length);
         }
 
         private void Look()
         {
-            double power = _power > 0.0 ? Math.Max(Setup.Tuning.LeastPower, _power) : RestingPower;
-            Preview.Compute(Match, CaromShot.Toward(AimX, AimY, power, _tipX, _tipY));
+            Preview.Compute(Match, CaromShot.Toward(AimX, AimY, PowerOf(_power > 0.0 ? _power : RestingPower), _tipX, _tipY));
         }
 
         private void Tell(in CaromMoment moment)

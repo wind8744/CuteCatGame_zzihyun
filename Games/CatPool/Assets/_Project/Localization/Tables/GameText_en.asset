@@ -767,6 +767,102 @@ MonoBehaviour:
     m_Localized: Right
     m_Metadata:
       m_Items: []
+  - m_Id: 660376675934208
+    m_Localized: Nabi moves clockwise, one seat at a time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517120
+    m_Localized: Kkami grabs the ball I need second.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517121
+    m_Localized: Kkami always takes the best seat.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517122
+    m_Localized: Three cushions this time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517123
+    m_Localized: One cushion short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517124
+    m_Localized: Two cushions short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517125
+    m_Localized: Three cushions short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517126
+    m_Localized: They hit both. They shoot again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517127
+    m_Localized: They hit nothing.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517128
+    m_Localized: They hit only one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517129
+    m_Localized: They touched my cue ball. No point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517130
+    m_Localized: They hit the held ball second. No point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517131
+    m_Localized: They were one cushion short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517132
+    m_Localized: They were two cushions short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517133
+    m_Localized: They were three cushions short.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517134
+    m_Localized: Hit both red balls.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517135
+    m_Localized: Hit it low and it comes back.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517136
+    m_Localized: The ball they hold must be hit first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517137
+    m_Localized: Two cushions, then the second ball.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517138
+    m_Localized: Hit its side and it bends off a cushion.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 660376688517139
+    m_Localized: The cushion by my cat counts as two.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 688563761963008
+    m_Localized: A bit too soft.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 688563770351616
+    m_Localized: Cats pull in the balls they can reach.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 688563770351617
+    m_Localized: Practice is over. Now, a game with Mochi!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -15,7 +15,7 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatPool.Tests.PlayMode
 {
-    /// <summary>모찌와의 사구 한 판을 손가락만으로 처음부터 끝까지 친다 (M2 §8 S2). 치면서 미리보기와 상대의 예고가 정말이었는지, 프레임이 할당하지 않는지를 본다.</summary>
+    /// <summary>사구와 삼구 한 판을 손가락만으로 처음부터 끝까지 친다 (M2 §8 S2, S3). 치면서 미리보기와 상대의 예고가 정말이었는지, 프레임이 할당하지 않는지를 본다.</summary>
     public sealed class CaromFlowTests : CaromTestBase
     {
         private const int MostSetPasses = 40;
@@ -32,7 +32,7 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(900000)]
-        public IEnumerator Match_ByTouchAlone_IsPlayedToTheEnd([ValueSource(nameof(s_phones))] Vector2Int size, [Values] bool isWon)
+        public IEnumerator Match_ByTouchAlone_IsPlayedToTheEnd([ValueSource(nameof(s_phones))] Vector2Int size, [Values] bool isWon, [Values] CaromGame game)
         {
             _previews = 0;
             _farthest = 0.0;
@@ -40,6 +40,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             _ofRival = 0;
             _hasForecast = false;
             yield return OpenCarom(7, size.x, size.y, size.x == 640);
+
+            // 사구는 모찌, 삼구는 이길 때 나비, 질 때 까미다: 상대 셋이 모두 진짜 화면을 지난다
+            if (game == CaromGame.Three) Opener.Open(isWon ? 1 : 2, game, 1, 7, CaromPlay.Me);
             var draws = new GameObject(nameof(DrawWatch)).AddComponent<DrawWatch>();
             var points = new int[CaromMatch.Sides];
             Carom.Happened += moment =>
@@ -65,11 +68,11 @@ namespace CatGames.CatPool.Tests.PlayMode
                 Assert.AreEqual(points[side], Round.ScoreOf(side), "칠판의 점수");
             }
 
-            TestContext.WriteLine($"{size.x}x{size.y}: {points[0]} 대 {points[1]}, 샷 {Round.Match.ShotCount}. 첫 공이 미리보기와 같은 내 샷 {_previews}, 길에서 가장 먼 점 {_farthest:E1}, 예고와 같은 상대의 샷 {_forecasts}/{_ofRival}. SetPass {draws.MostSetPasses}, 그리기 {draws.MostDraws}");
+            TestContext.WriteLine($"{game} {size.x}x{size.y}: {points[0]} 대 {points[1]}, 샷 {Round.Match.ShotCount}. 첫 공이 미리보기와 같은 내 샷 {_previews}, 길에서 가장 먼 점 {_farthest:E1}, 예고와 같은 상대의 샷 {_forecasts}/{_ofRival}. SetPass {draws.MostSetPasses}, 그리기 {draws.MostDraws}");
 
             // 지는 판은 빈 데로 민다. 공에 닿는 미리보기는 이기는 판에서 본다.
             if (isWon) Assert.Greater(_previews, 0);
-            Assert.Greater(_forecasts, 0);
+            if (game == CaromGame.Four) Assert.Greater(_forecasts, 0);
             Assert.Less(_farthest, 1e-5, "미리보기가 본게임과 다른 길이다");
             Assert.Greater(draws.MostDraws, 0);
             Assert.LessOrEqual(draws.MostSetPasses, MostSetPasses);
@@ -87,9 +90,10 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator Frames_OfAMatch_AllocateNothing([Values(5, 6, 8)] int seed)
+        public IEnumerator Frames_OfAMatch_AllocateNothing([Values(5, 6, 8)] int seed, [Values] CaromGame game)
         {
             yield return OpenCarom((ulong)seed);
+            Opener.Open(0, game, 1, (ulong)seed, CaromPlay.Me);
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
             CaromBot mind = MyMind();
 
@@ -110,15 +114,17 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < 6; i++)
             {
                 yield return WaitForMyTurn();
-                if (Round.Stage == CaromStage.Over) Opener.Open((ulong)seed + 100, CaromPlay.Me);
+                if (Round.Stage == CaromStage.Over) Opener.Open(0, game, 1, (ulong)seed + 100, CaromPlay.Me);
                 else if (Round.Stage == CaromStage.Aim) yield return TakeShot(mind, i % 2 == 0);
                 else yield return ChooseSeat(mind, true);
             }
 
-            Opener.Open((ulong)seed, CaromPlay.Me);
+            Opener.Open(0, game, 1, (ulong)seed, CaromPlay.Me);
             yield return WaitForMyTurn();
             allocations.IsOn = true;
             int decisions = 0;
+            int moves = 0;
+            Carom.Happened += moment => moves += moment.Kind == CaromMomentKind.Seated && moment.Side == CaromPlay.Me ? 1 : 0;
             for (int i = 0; i < 14 && Round.Stage != CaromStage.Over; i++)
             {
                 if (Round.Stage == CaromStage.Aim)
@@ -144,7 +150,8 @@ namespace CatGames.CatPool.Tests.PlayMode
                 if (Math.Abs(frames[i] - allocations.FirstFrame) < 60) TestContext.WriteLine(frames[i] + " " + kinds[i]);
             }
 
-            Assert.AreEqual(3, decisions, "전제: 친 것과 앉은 것이 다 있다");
+            Assert.AreEqual(game == CaromGame.Four ? 3 : 1, decisions, "전제: 친 것과, 사구면 고른 자리가 있다");
+            Assert.Greater(moves, 0, "전제: 옮겨 앉았다");
             Assert.Greater(allocations.Frames, 200);
             Assert.AreEqual(0, allocations.Count, allocations.Report);
         }
@@ -152,6 +159,17 @@ namespace CatGames.CatPool.Tests.PlayMode
         // 이기는 판은 좋은 눈이 고른 샷이고, 지는 판은 아무 데로나 살살 민다
         private IEnumerator TakeShot(CaromBot mind, bool isGood)
         {
+            if (Round.Setup.Game == CaromGame.Three)
+            {
+                int seat = mind.ChooseSeat(Round.Match);
+                if (isGood && seat != Round.Match.SeatOf(CaromPlay.Me))
+                {
+                    yield return SitAt(seat);
+                    Assert.AreEqual(seat, Round.Match.SeatOf(CaromPlay.Me), "겨누며 톡 했는데 안 옮겼다");
+                    Assert.AreEqual(CaromStage.Aim, Round.Stage);
+                }
+            }
+
             CaromShot shot = isGood ? mind.ChooseShot(Round.Match).Shot : CaromShot.Toward(Round.AimY, -Round.AimX, 0.15, 0.3, 0.3);
             yield return AimTo(shot.DirectionX, shot.DirectionY);
             if (!shot.IsCentre) yield return TipTo(new Vector2((float)shot.TipX, (float)shot.TipY));

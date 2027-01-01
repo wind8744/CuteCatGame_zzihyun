@@ -25,6 +25,7 @@ namespace CatGames.CatPool.Play
         private Exception _fault;
         private CaromBotShot _chosen;
         private CaromShot _shot;
+        private int _shotSeat;
         private int _seat;
 
         /// <param name="isThreaded">끄면 묻는 그 자리에서 셈한다 (시험과 많은 판을 재는 데 쓴다).</param>
@@ -48,7 +49,7 @@ namespace CatGames.CatPool.Play
             Looks,
         }
 
-        /// <summary>무엇을 칠지 묻는다. 상대가 칠 차례인 판이어야 한다.</summary>
+        /// <summary>무엇을 칠지 묻는다. 상대가 칠 차례인 판이어야 한다. 삼구면 앉을 자리부터 고르고 거기서 칠 샷이다.</summary>
         public void AskShot(CaromMatch match) => Ask(Question.Shot, match);
 
         /// <summary>어디에 앉을지 묻는다. 상대가 자리를 고를 때여야 한다.</summary>
@@ -58,13 +59,15 @@ namespace CatGames.CatPool.Play
         public void AskLooks(CaromMatch match) => Ask(Question.Looks, match);
 
         /// <summary>고른 샷과, 그것을 떨리는 손으로 칠 때 정말 나갈 샷. 아직 생각하고 있으면 false 다.</summary>
-        public bool TryGetShot(out CaromBotShot chosen, out CaromShot shot)
+        /// <param name="seat">삼구에서 치기 전에 앉을 자리 (지금 자리일 수도 있다). 사구면 NoSeat 다.</param>
+        public bool TryGetShot(out CaromBotShot chosen, out CaromShot shot, out int seat)
         {
             lock (_gate)
             {
                 ThrowIfFaulted();
                 chosen = _chosen;
                 shot = _shot;
+                seat = _shotSeat;
                 return _answered == Question.Shot;
             }
         }
@@ -157,6 +160,14 @@ namespace CatGames.CatPool.Play
             switch (question)
             {
                 case Question.Shot:
+                    // 재는 코드(CaromPlayer)와 같은 차례다: 옮겨 앉은 판에서 샷을 고른다
+                    int shotSeat = CaromMatch.NoSeat;
+                    if (_working.Setup.Game == CaromGame.Three)
+                    {
+                        shotSeat = _bot.ChooseSeat(_working);
+                        _working.Sit(shotSeat);
+                    }
+
                     CaromBotShot chosen = _bot.ChooseShot(_working);
                     CaromShot shot = _bot.Tremble(_working, chosen);
                     lock (_gate)
@@ -164,6 +175,7 @@ namespace CatGames.CatPool.Play
                         if (ticket != _ticket) return;
                         _chosen = chosen;
                         _shot = shot;
+                        _shotSeat = shotSeat;
                         _answered = question;
                     }
 

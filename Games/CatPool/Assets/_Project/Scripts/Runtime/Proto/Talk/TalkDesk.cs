@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Bots;
@@ -26,10 +25,7 @@ namespace CatGames.CatPool.Proto
     public sealed class TalkDesk : MonoBehaviour
     {
         private const string Argument = "-talk";
-        private const string AskFile = "ask.txt";
-        private const string AnswerFile = "answer.txt";
         private const string Usage = "못 알아들었다. 쓰는 법: 판 9 (9 10 11 12 1 2 3 4 5 6) / 공 3 구멍 2 (겨눠 보기) / 공 3 구멍 2 세기 45 / 각도 35 세기 60 / 보기 자리 4 / 자리 4 / 단추 다음 시각 (보이는 단추의 글) / 그림 / 끝";
-        private const string BackName = "BackButton";
         private const string NothingHappened = "아무 일도 일어나지 않았다. 지금 화면을 본다.";
         private const int FramesPerSecond = 60;
         private const int IdleFramesPerSecond = 15;
@@ -38,6 +34,7 @@ namespace CatGames.CatPool.Proto
 
         private readonly TalkPhone _phone = new TalkPhone();
         private string _folder;
+        private TalkMail _mail;
         private GameTable _table;
         private NightScreen _night;
         private ISceneFlow _flow;
@@ -45,7 +42,6 @@ namespace CatGames.CatPool.Proto
         private TalkNumbers _numbers;
         private MatchPlay _numbered;
         private PoolRandom _random;
-        private int _turn;
         private bool _hasActed = true;
 
         // 타이틀에는 당구대가 없다
@@ -62,6 +58,9 @@ namespace CatGames.CatPool.Proto
             int at = Array.IndexOf(arguments, Argument);
             if (at < 0 || at + 1 >= arguments.Length || Application.isEditor) return;
 
+            // 옆 당구대의 창구가 따로 있다
+            if (Array.IndexOf(arguments, CaromDesk.Argument) >= 0) return;
+
             // 씬이 진짜 저장 폴더를 등록하기 전에 이 폴더의 것을 먼저 올린다
             string folder = arguments[at + 1];
             GameServices.EnsureRegistered(Path.Combine(folder, "data"));
@@ -75,6 +74,7 @@ namespace CatGames.CatPool.Proto
 
         private IEnumerator Start()
         {
+            _mail = new TalkMail(_folder, _phone);
             _random = new PoolRandom((ulong)DateTime.UtcNow.Ticks);
             _flow = Services.Get<ISceneFlow>();
 
@@ -84,8 +84,7 @@ namespace CatGames.CatPool.Proto
             yield return FollowScene();
 
             // 저장된 판이 있으면 이미 이어지고 있다. 새 그림이 앞의 그림을 덮지 않게 번호를 이어 가고, 상대의 차례에 꺼졌으면 내 차례까지 튼다.
-            string last = Directory.GetFiles(_folder, "*_now.png").Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).LastOrDefault();
-            if (last != null) _turn = int.Parse(last.Substring(0, last.IndexOf('_'))) + 1;
+            _mail.Resume();
             Time.captureFramerate = FramesPerSecond;
             yield return Reply();
             Time.captureFramerate = 0;
@@ -136,11 +135,9 @@ namespace CatGames.CatPool.Proto
 
         private IEnumerator Listen()
         {
-            string ask = Path.Combine(_folder, AskFile);
             Application.targetFrameRate = IdleFramesPerSecond;
-            while (!File.Exists(ask)) yield return null;
-            string text = File.ReadAllText(ask);
-            File.Delete(ask);
+            string text;
+            while (!_mail.TryTake(out text)) yield return null;
             Application.targetFrameRate = -1;
             Time.captureFramerate = FramesPerSecond;
             yield return Obey(TalkOrder.Parse(text));
@@ -151,26 +148,26 @@ namespace CatGames.CatPool.Proto
         {
             if (!order.IsUnderstood)
             {
-                Answer(Usage);
+                _mail.Answer(Usage);
                 yield break;
             }
 
             if (order.IsQuit)
             {
-                Answer(string.Empty);
+                _mail.Answer(string.Empty);
                 Application.Quit();
                 yield break;
             }
 
             if (_table == null && order.Hour != null)
             {
-                Answer("여기는 타이틀이다. 단추 시작 으로 들어간다.");
+                _mail.Answer("여기는 타이틀이다. 단추 시작 으로 들어간다.");
                 yield break;
             }
 
             if (order.Hour != null && !_table.Night.TryGet(order.Hour.Value, out _))
             {
-                Answer("그런 판은 없다. 있는 판: " + string.Join(" ", _table.Night.Rivals.Select(rival => rival.Hour)));
+                _mail.Answer("그런 판은 없다. 있는 판: " + string.Join(" ", _table.Night.Rivals.Select(rival => rival.Hour)));
                 yield break;
             }
 
@@ -190,23 +187,19 @@ namespace CatGames.CatPool.Proto
             if (!IsMine)
             {
                 yield return Film();
-                films = NameFilms();
+                films = _mail.NameFilms();
             }
 
             yield return Settle();
-            Answer((_hasActed ? string.Empty : NothingHappened + "\n") + TakePicture() + films);
+            _mail.Answer((_hasActed ? string.Empty : NothingHappened + "\n") + _mail.TakePicture() + films);
 
             // 해 보기만 한 자리는 손을 뗀 것이다
             if (Play != null) Play.HoldSeat(PoolMatch.NoSeat);
         }
 
-        // 보이는 단추 가운데 그 글이 적힌 것이나 그 이름의 것. BackButton 은 화면마다 이름이 다르니 (ShelfBackButton 들) 맨 위에 보이는 < 를 누른다.
         private IEnumerator Press(string text)
         {
-            Button[] buttons = FindObjectsByType<Button>().Where(shown => shown.IsInteractable()).ToArray();
-            Button button = text == BackName
-                ? buttons.Where(shown => shown.name.EndsWith(BackName, StringComparison.Ordinal)).OrderByDescending(shown => shown.targetGraphic.canvas.sortingOrder).ThenByDescending(shown => shown.targetGraphic.depth).FirstOrDefault()
-                : buttons.FirstOrDefault(shown => shown.name == text || shown.GetComponentsInChildren<TMP_Text>().Any(label => label.text == text));
+            Button button = TalkButtons.Find(text);
             if (button == null) yield break;
             _hasActed = true;
             button.onClick.Invoke();
@@ -303,7 +296,7 @@ namespace CatGames.CatPool.Proto
                 {
                     stage = StageNow;
                     wait = FilmStep;
-                    _phone.Shoot(FilmStart);
+                    _mail.Shoot();
                 }
 
                 // 둘이서는 이 창구가 두 편을 다 친다. 넘기는 화면은 필름에 남기고 받는다.
@@ -312,7 +305,7 @@ namespace CatGames.CatPool.Proto
                 wait -= Time.deltaTime;
             }
 
-            _phone.Shoot(FilmStart);
+            _mail.Shoot();
         }
 
         // 눈길은 다른 스레드가 셈한다. 떠오를 때까지 기다렸다가 찍는다.
@@ -326,35 +319,6 @@ namespace CatGames.CatPool.Proto
             const float FlourishSeconds = 0.75f;
             if (Play != null) yield return new WaitForSeconds(FlourishSeconds);
             yield return null;
-        }
-
-        private string PicturePath => Path.Combine(_folder, _turn.ToString("000") + "_now.png");
-        private string FilmStart => Path.Combine(_folder, _turn.ToString("000") + "_film");
-
-        private string NameFilms()
-        {
-            int sheets = _phone.EndFilm(FilmStart);
-            var names = new StringBuilder();
-            for (int i = 0; i < sheets; i++) names.Append("\n필름: ").Append(TalkPhone.SheetPath(FilmStart, i));
-            return names.ToString();
-        }
-
-        private string TakePicture()
-        {
-            string path = PicturePath;
-            _phone.Save(path);
-            return "지금: " + path;
-        }
-
-        // 다 쓴 뒤에 이름을 바꾼다: 기다리는 쪽이 반만 쓴 답을 읽지 않는다
-        private void Answer(string text)
-        {
-            const string Unfinished = ".part";
-            string path = Path.Combine(_folder, AnswerFile);
-            File.WriteAllText(path + Unfinished, text + "\n");
-            if (File.Exists(path)) File.Delete(path);
-            File.Move(path + Unfinished, path);
-            _turn++;
         }
     }
 }

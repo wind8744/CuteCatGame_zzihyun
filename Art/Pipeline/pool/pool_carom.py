@@ -74,6 +74,22 @@ ONE = [(-0.13, 0.17), (0.03, 0.3), (0.03, -0.3)]
 TWO = [(0.17 * math.cos(math.radians(a)), 0.13 + 0.17 * math.sin(math.radians(a))) for a in range(165, -41, -15)] + [(-0.17, -0.29), (0.2, -0.29)]
 
 
+def arc(x, y, radius, start, stop, tall=1.0):
+    """가운데 (x, y) 둘레의 호. 각도는 도, 반시계가 +."""
+    steps = max(2, round(abs(stop - start) / 15))
+    turns = [math.radians(start + (stop - start) * k / steps) for k in range(steps + 1)]
+    return [(x + radius * math.cos(a), y + radius * tall * math.sin(a)) for a in turns]
+
+
+THREE = arc(0, 0.15, 0.15, 150, -80) + arc(0, -0.14, 0.165, 80, -150)
+FOUR = [(0.08, -0.3), (0.08, 0.3), (-0.2, -0.12), (0.2, -0.12)]
+FIVE = [(0.16, 0.29), (-0.13, 0.29), (-0.15, 0.03)] + arc(0, -0.11, 0.18, 120, -145)
+SIX = [(0.1, 0.3)] + arc(0.02, -0.02, 0.2, 130, 180, 1.3) + arc(0, -0.13, 0.17, 180, 540)
+SEVEN = [(-0.17, 0.29), (0.17, 0.29), (-0.05, -0.3)]
+EIGHT = arc(0, 0.16, 0.135, -90, 270) + arc(0, -0.14, 0.165, 90, -270)
+NINE = [(-x, -y) for x, y in SIX]
+
+
 def pillow():
     """난간에 걸쳐 둔 방석의 앞. 고양이의 가슴 앞에 서고, 편의 표시는 화면이 그 위에 놓는다."""
     pen = Pen(216, 100, PPU, -0.108, -0.05)
@@ -100,6 +116,17 @@ def tip_ball():
     return pen.done()
 
 
+def bead():
+    """쿠션을 세는 알 (지름 1). 흰 그림이라 화면이 색을 입힌다. 철사에 꿰여 있어 가운데에 구멍이 보인다."""
+    size = 96
+    pen = Pen(size, size, size, -0.5, -0.5)
+    pen.flat(INK, circle(0, 0, 0.47))
+    pen.flat(mix(WHITE, INK, 0.2), circle(0, 0, 0.385))
+    pen.flat(WHITE, circle(-0.025, 0.03, 0.335))
+    pen.flat(INK, circle(0, 0, 0.09))
+    return pen.done()
+
+
 def entry(name, draw, ppu, pivot=None):
     return {"name": "SPR_Carom_" + name, "group": "Carom", "pivot": pivot or [0.5, 0.5], "ppu": ppu, "draw": draw}
 
@@ -114,6 +141,14 @@ SPRITES = [
     entry("DotRed", lambda: dot(rgb("ffd8c4"), True), 48),
     entry("One", lambda: digit(ONE), 128),
     entry("Two", lambda: digit(TWO), 128),
+    entry("Three", lambda: digit(THREE), 128),
+    entry("Four", lambda: digit(FOUR), 128),
+    entry("Five", lambda: digit(FIVE), 128),
+    entry("Six", lambda: digit(SIX), 128),
+    entry("Seven", lambda: digit(SEVEN), 128),
+    entry("Eight", lambda: digit(EIGHT), 128),
+    entry("Nine", lambda: digit(NINE), 128),
     entry("Pillow", pillow, PPU),
     entry("TipBall", tip_ball, 256),
+    entry("Bead", bead, 96),
 ]

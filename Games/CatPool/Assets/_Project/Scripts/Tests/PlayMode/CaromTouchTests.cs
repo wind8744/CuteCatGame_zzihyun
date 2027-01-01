@@ -31,6 +31,9 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return SkipToAim(7);
             var random = new PoolRandom(31);
             var errors = new List<double>();
+            int centred = 0;
+            double worst = 0.0;
+            string worstCase = string.Empty;
             for (int i = 0; i < Tries; i++)
             {
                 // 가운데에 붙는 데는 오차가 0 이라 뺀다
@@ -48,11 +51,16 @@ namespace CatGames.CatPool.Tests.PlayMode
                 }
 
                 Assert.AreEqual(CaromStage.Aim, Round.Stage, "당점을 만지다 샷이 나갔다");
-                errors.Add((Carom.Tip - wanted).magnitude);
+                double error = (Carom.Tip - wanted).magnitude;
+                errors.Add(error);
+                if (Carom.Tip == Vector2.zero) centred++;
+                if (error <= worst) continue;
+                worst = error;
+                worstCase = $"({wanted.x:F2}, {wanted.y:F2}) 를 바랐는데 ({Carom.Tip.x:F2}, {Carom.Tip.y:F2})";
             }
 
             double typical = Math.Sqrt(errors.Average(error => error * error));
-            TestContext.WriteLine($"{size.x}x{size.y} {(isLeftHanded ? "왼손" : "오른손")} {(isPicked ? "눌러 고르기" : "끌기")}: 당점 오차 제곱평균 {100.0 * typical:F2} %, 90 % {100.0 * errors.OrderBy(e => e).ElementAt(Tries * 9 / 10):F2} %, 가장 큰 것 {100.0 * errors.Max():F2} %");
+            TestContext.WriteLine($"{size.x}x{size.y} {(isLeftHanded ? "왼손" : "오른손")} {(isPicked ? "눌러 고르기" : "끌기")}: 당점 오차 제곱평균 {100.0 * typical:F2} %, 90 % {100.0 * errors.OrderBy(e => e).ElementAt(Tries * 9 / 10):F2} %, 가장 큰 것 {100.0 * worst:F2} %: {worstCase}. 가운데에 붙은 것 {centred}번");
             Assert.Less(typical, 0.08);
         }
 

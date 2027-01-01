@@ -3,7 +3,7 @@ namespace CatGames.CatPool.Play
     /// <summary>옆 당구대에서 방금 일어난 일 하나. 자리는 당구대의 것이다.</summary>
     public readonly struct CaromMoment
     {
-        public CaromMoment(CaromMomentKind kind, int side, int ball = -1, int other = -1, double x = 0.0, double y = 0.0, double speed = 0.0)
+        public CaromMoment(CaromMomentKind kind, int side, int ball = -1, int other = -1, double x = 0.0, double y = 0.0, double speed = 0.0, int worth = 0, int cushions = 0)
         {
             Kind = kind;
             Side = side;
@@ -12,6 +12,8 @@ namespace CatGames.CatPool.Play
             X = x;
             Y = y;
             Speed = speed;
+            Worth = worth;
+            Cushions = cushions;
         }
 
         public CaromMomentKind Kind { get; }
@@ -27,5 +29,9 @@ namespace CatGames.CatPool.Play
 
         /// <summary>부딪힌 빠르기. 쳤으면 친 빠르기다.</summary>
         public double Speed { get; }
+
+        /// <summary>쿠션을 셌을 때: 이번 것이 몇이고 지금까지 몇인가.</summary>
+        public int Worth { get; }
+        public int Cushions { get; }
     }
 }

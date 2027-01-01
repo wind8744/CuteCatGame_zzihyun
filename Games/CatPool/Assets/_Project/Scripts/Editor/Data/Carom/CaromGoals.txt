@@ -201,3 +201,9 @@ lesson.Three2.untouched 0 10
 lesson.Three3.taught 90 100
 lesson.Three3.untaught 0 10
 lesson.Three3.untouched 0 10
+
+# 연습에서 이어지는 첫 판의 첫 샷: 초보 대역이 제 눈으로 골라 되는 비율과, 놓인 선 그대로 되는 비율 (M2 §5.8)
+opening.Four.novice 80 100
+opening.Four.untouched 0 10
+opening.Three.novice 80 100
+opening.Three.untouched 0 10

@@ -15,6 +15,11 @@ namespace CatGames.CatPool.Audio
         private const float WidestPan = 0.3f;
         private const float JingleAfterEnd = 0.15f;
 
+        // 쿠션을 세는 음: 한 번에 온음쯤 오른다 (S5 의 소리가 오기 전까지). 고양이 앞이면 두 음이 잇달아 난다.
+        private const float SemitonesPerCushion = 2f;
+        private const float SemitonesInOctave = 12f;
+        private const float SecondNoteAfter = 0.07f;
+
         [SerializeField] private CaromScene _table;
         [SerializeField] private SoundSetAsset _set;
 
@@ -88,6 +93,10 @@ namespace CatGames.CatPool.Audio
                 case CaromMomentKind.Scored:
                     _set.Play(PoolSoundId.ChalkMark, 1f, 1f, pan);
                     break;
+                case CaromMomentKind.CushionCounted:
+                    for (int i = 0; i < moment.Worth; i++) _later.Add(PoolSoundId.AimTick, i * SecondNoteAfter, 1f, pan, false, NoteOf(moment.Cushions - moment.Worth + i));
+                    break;
+                case CaromMomentKind.CameShort:
                 case CaromMomentKind.WrongFirst:
                 case CaromMomentKind.RivalTouched:
                     _set.Play(PoolSoundId.Brush, 1f, 1f, pan);
@@ -100,11 +109,16 @@ namespace CatGames.CatPool.Audio
                     _set.Play(PoolSoundId.HopOff);
                     _later.Add(PoolSoundId.HopOn, _table.Feel.Hop * 0.5f);
                     break;
+                case CaromMomentKind.Solved:
+                    _later.Add(PoolSoundId.JingleSolved, JingleAfterEnd);
+                    break;
                 case CaromMomentKind.Won:
                     _later.Add(moment.Side == CaromPlay.Me ? PoolSoundId.JingleWon : PoolSoundId.JingleLost, JingleAfterEnd);
                     break;
             }
         }
+
+        private static float NoteOf(int step) => Mathf.Pow(2f, step * SemitonesPerCushion / SemitonesInOctave);
 
         private void OnTipCentred() => _set.Play(PoolSoundId.AimTick);
     }

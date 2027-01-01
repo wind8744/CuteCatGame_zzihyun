@@ -137,9 +137,13 @@ namespace CatGames.CatPool.Tests.Sim
             Assert.AreEqual(CaromMiss.NoBall, match.LastShot.Miss);
             Assert.AreEqual(CaromPhase.Shot, match.Phase);
             Assert.AreEqual(1, match.Shooter);
-            Assert.AreEqual(CaromBed.Red, match.PullOf(0).Ball);
-            Assert.IsTrue(match.PullOf(0).IsMoved);
-            Assert.AreEqual(CaromBalls.None, match.HeldBy(0), "삼구에는 찜이 없다");
+            for (int side = 0; side < CaromMatch.Sides; side++)
+            {
+                Assert.AreEqual(CaromBalls.None, match.PullOf(side).Ball, "삼구에는 앞발이 없다");
+                Assert.AreEqual(CaromBalls.None, match.HeldBy(side), "삼구에는 찜이 없다");
+            }
+
+            Assert.AreEqual(x, match.Balls.X(CaromBed.Red), "놓친 뒤에도 공은 그대로다");
         }
 
         [Test]

@@ -3,7 +3,7 @@ using CatGames.CatPool.Play;
 
 namespace CatGames.CatPool.View
 {
-    /// <summary>구멍 없는 당구대와, 자리를 고르는 동안 빈 자리마다 놓이는 방석. 누를 수 있는 데에는 내 발자국이 숨 쉰다.</summary>
+    /// <summary>구멍 없는 당구대와, 앉을 수 있는 빈 자리마다 놓이는 방석. 누를 수 있는 데에는 내 발자국이 숨 쉰다. 사구에서는 놓친 뒤에, 삼구에서는 겨누는 동안 내내다.</summary>
     internal sealed class CaromTableView
     {
         private const float PrintSize = 0.07f;
@@ -38,7 +38,7 @@ namespace CatGames.CatPool.View
             const float Swell = 0.18f;
             for (int seat = 0; seat < _pillows.Length; seat++)
             {
-                bool isChoice = play.Stage == CaromStage.Seat && seat != play.SeatOf(CaromPlay.Me) && play.Match.CanSit(seat);
+                bool isChoice = play.CanMoveTo(seat) || (play.Stage == CaromStage.Seat && seat != play.SeatOf(CaromPlay.Me) && play.Match.CanSit(seat));
                 SpritePen.Show(_pillows[seat], isChoice);
                 SpritePen.Show(_prints[seat], isChoice);
                 if (isChoice) _prints[seat].transform.localScale = Vector3.one * (PrintSize * _spot.Scale * (1f + Swell * pulse));

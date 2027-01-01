@@ -63,6 +63,9 @@ namespace CatGames.CatPool.View
         /// <summary>상대의 눈길.</summary>
         public const int Look = 200;
         public const int Line = 210;
+
+        /// <summary>첫 공 뒤로 내 공이 가는 길 (옆 당구대). 온 길을 되밟을 때 그 위에 보인다.</summary>
+        public const int LineTop = 215;
         public const int BallShadow = 250;
         public const int DropRing = 260;
         public const int Ball = 270;

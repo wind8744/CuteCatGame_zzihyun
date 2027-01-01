@@ -7,7 +7,7 @@ using CatGames.CatPool.View;
 namespace CatGames.CatPool.UI
 {
     /// <summary>
-    /// 옆 당구대의 글 (M2 §5.4, §5.9): 칠판의 한 줄 (상대의 버릇, 왜 점수가 아니었나), 자리를 고르는 동안의 안내, 큰 공 옆의 한 낱말.
+    /// 옆 당구대의 글 (M2 §5.4, §5.9): 칠판의 한 줄 (상대의 버릇, 연습이 가르치는 것, 왜 점수가 아니었나), 자리를 고르는 동안의 안내, 큰 공 옆의 한 낱말.
     /// 치는 동안 할당하지 않는다: 줄마다 글을 만들어 두고 비치기만 바꾼다 (BoardLines 와 같다).
     /// </summary>
     public sealed class CaromLines : MonoBehaviour
@@ -17,20 +17,51 @@ namespace CatGames.CatPool.UI
         // 까닭은 눈이 당구대에 가 있을 때 뜬다. 더 오래 둔다.
         private const float ReasonSeconds = 3f;
         private const int Words = 5;
+        private const int Games = 2;
 
         [SerializeField] private CaromScene _table;
-        [SerializeField] private TMP_Text _habit;
-        [SerializeField] private TMP_Text _point;
-        [SerializeField] private TMP_Text _noBall;
-        [SerializeField] private TMP_Text _oneBall;
-        [SerializeField] private TMP_Text _rivalBall;
-        [SerializeField] private TMP_Text _heldBall;
+
+        [Tooltip("Every rival from the easiest: one line for Four, one for Three.")]
+        [SerializeField] private TMP_Text[] _habits;
+
+        [Tooltip("The three of Four, then the three of Three.")]
+        [SerializeField] private TMP_Text[] _lessons;
+        [SerializeField] private TMP_Text _threeCushions;
+        [SerializeField] private TMP_Text _solved;
+
+        [Tooltip("The lessons are over and the first match is next.")]
+        [SerializeField] private TMP_Text _ready;
+
+        [Tooltip("My miss would have scored with a little more power.")]
+        [SerializeField] private TMP_Text _soft;
+
+        [Tooltip("Said once, when a paw first pulls a ball.")]
+        [SerializeField] private TMP_Text _pulled;
+
+        [Tooltip("Mine, then the rival's. So are the rest.")]
+        [SerializeField] private TMP_Text[] _points;
+        [SerializeField] private TMP_Text[] _noBalls;
+        [SerializeField] private TMP_Text[] _oneBalls;
+        [SerializeField] private TMP_Text[] _rivalBalls;
+        [SerializeField] private TMP_Text[] _heldBalls;
+
+        [Tooltip("One, two, three short.")]
+        [SerializeField] private TMP_Text[] _short;
+        [SerializeField] private TMP_Text[] _rivalShort;
         [SerializeField] private TMP_Text _seatPrompt;
 
         [Tooltip("Centre, follow, draw, left, right.")]
         [SerializeField] private TMP_Text[] _words;
 
+        // 소식이 없을 때의 줄: 첫 샷까지의 상대의 버릇이나, 연습이 가르치는 것
+        private TMP_Text _base;
+
+        // 삼구의 칠판은 겨누는 동안 쿠션의 알이 쓴다. 버릇의 줄은 그 앞에 잠깐 비치고 물러난다.
+        private TMP_Text _waiting;
+        private bool _isBaseShown;
         private TMP_Text _news;
+        private bool _isOfMyShot;
+        private bool _hasSaidPull;
         private float _left;
         private int _word = -1;
         private Vector2 _wordPlace;
@@ -48,35 +79,79 @@ namespace CatGames.CatPool.UI
         private void LateUpdate()
         {
             _left -= Time.deltaTime;
-            if (_news != null && _left <= 0f) EndNews();
+            if (_news != null && _left <= 0f)
+            {
+                EndNews();
+                SayWaiting();
+            }
+
+            ShowBase();
             FollowTip();
         }
 
-        /// <summary>새 판이다. 버릇의 줄만 남긴다.</summary>
-        public void Begin()
+        /// <summary>새 판이다. 첫 샷까지 그 상대의 버릇의 줄이 선다. 판을 열기 전에 부른다.</summary>
+        public void Begin(int rival, CaromGame game)
         {
+            TMP_Text habit = _habits[rival * Games + (int)game];
+            Begin(game == CaromGame.Four ? habit : null);
+            _waiting = game == CaromGame.Three ? habit : null;
+        }
+
+        /// <summary>그 연습이 가르치는 한 줄이 선다. 연습을 놓기 전에 부른다.</summary>
+        public void BeginLesson(int lesson) => Begin(_lessons[lesson]);
+
+        /// <summary>연습이 끝났고 이제 진짜 판이라고 말한다. 다음 판이 열릴 때까지 선다.</summary>
+        public void SayReady() => Say(_ready, float.PositiveInfinity);
+
+        private void Begin(TMP_Text line)
+        {
+            foreach (TMP_Text[] lines in new[] { _habits, _lessons, _points, _noBalls, _oneBalls, _rivalBalls, _heldBalls, _short, _rivalShort, _words, new[] { _threeCushions, _solved, _ready, _soft, _pulled, _seatPrompt } })
+            {
+                foreach (TMP_Text one in lines) Show(one, false);
+            }
+
+            _base = line;
+            _waiting = null;
+            _isBaseShown = false;
             _news = null;
             _word = -1;
-            Show(_habit, true);
-            foreach (TMP_Text line in new[] { _point, _noBall, _oneBall, _rivalBall, _heldBall, _seatPrompt }) Show(line, false);
-            foreach (TMP_Text word in _words) Show(word, false);
+            _table.IsBoardSpoken = false;
         }
 
         private void OnHappened(CaromMoment moment)
         {
+            CaromPlay play = _table.Play;
             switch (moment.Kind)
             {
+                case CaromMomentKind.Opened:
+                    if (play.Lesson == null && play.Setup.Game == CaromGame.Three && play.Setup.Cushions > 2) Say(_threeCushions, ReasonSeconds);
+                    else SayWaiting();
+                    break;
                 case CaromMomentKind.Struck:
-                    // 상대는 곧 친다. 읽고 있던 줄은 제 때를 다 채운다.
-                    if (moment.Side == CaromPlay.Me) EndNews();
+                    _waiting = null;
+                    if (moment.Side == CaromPlay.Me) ForgetHabit(play);
+
+                    // 상대는 곧 친다. 읽고 있던 줄은 제 때를 다 채운다. 삼구에서는 그 자리에서 쿠션을 센다.
+                    if (moment.Side == CaromPlay.Me || play.Setup.Game == CaromGame.Three) EndNews();
                     break;
                 case CaromMomentKind.Scored:
-                    // 이긴 샷은 이어 치지 않는다
-                    if (_table.Play.Match.Phase != CaromPhase.Over) Say(_point, NewsSeconds);
+                    if (play.Setup.Game == CaromGame.Four) SayPoint(play);
                     break;
                 case CaromMomentKind.Hushed:
-                    TMP_Text why = LineOf(_table.Play.Match.LastShot.Miss);
-                    if (why != null) Say(why, ReasonSeconds);
+                    ForgetHabit(play);
+                    if (play.Match.LastShot.Miss != CaromMiss.None) Say(ReasonOf(play), ReasonSeconds);
+                    else if (play.Setup.Game == CaromGame.Three) SayPoint(play);
+                    _isOfMyShot = moment.Side == CaromPlay.Me;
+                    break;
+                case CaromMomentKind.Solved:
+                    Say(_solved, ReasonSeconds);
+                    break;
+                case CaromMomentKind.Pawed:
+                    SayPull(play, moment.Side);
+                    break;
+                case CaromMomentKind.RivalAimed:
+                    // 상대가 겨누는데 내 샷의 글이 서 있으면 상대의 이야기로 읽힌다
+                    if (_isOfMyShot) EndNews();
                     break;
                 case CaromMomentKind.SeatAsked:
                     Show(_seatPrompt, true);
@@ -87,15 +162,47 @@ namespace CatGames.CatPool.UI
             }
         }
 
-        private TMP_Text LineOf(CaromMiss miss)
+        // 이긴 샷은 이어 치지 않는다. 연습은 됐다는 줄이 따로 있다.
+        private void SayPoint(CaromPlay play)
         {
-            switch (miss)
+            if (play.Lesson == null && play.Match.Phase != CaromPhase.Over) Say(_points[play.Match.LastShot.Shooter], NewsSeconds);
+        }
+
+        // 버릇은 판을 열 때의 이야기다. 끝까지 서 있으면 이긴 화면에도 남는다.
+        private void ForgetHabit(CaromPlay play)
+        {
+            if (play.Lesson != null || _base == null) return;
+            Show(_base, false);
+            _base = null;
+        }
+
+        private void SayWaiting()
+        {
+            if (_waiting == null) return;
+            TMP_Text habit = _waiting;
+            _waiting = null;
+            Say(habit, ReasonSeconds);
+        }
+
+        // 안 끌려온 공을 잡기만 한 앞발에는 할 말이 없다
+        private void SayPull(CaromPlay play, int side)
+        {
+            if (_hasSaidPull || play.Lesson != null || !play.Match.PullOf(side).IsMoved) return;
+            _hasSaidPull = true;
+            Say(_pulled, ReasonSeconds);
+        }
+
+        private TMP_Text ReasonOf(CaromPlay play)
+        {
+            CaromOutcome shot = play.Match.LastShot;
+            if (play.WasSoft) return _soft;
+            switch (shot.Miss)
             {
-                case CaromMiss.NoBall: return _noBall;
-                case CaromMiss.OneBall: return _oneBall;
-                case CaromMiss.RivalBall: return _rivalBall;
-                case CaromMiss.HeldBall: return _heldBall;
-                default: return null;
+                case CaromMiss.NoBall: return _noBalls[shot.Shooter];
+                case CaromMiss.OneBall: return _oneBalls[shot.Shooter];
+                case CaromMiss.RivalBall: return _rivalBalls[shot.Shooter];
+                case CaromMiss.HeldBall: return _heldBalls[shot.Shooter];
+                default: return (shot.Shooter == CaromPlay.Me ? _short : _rivalShort)[play.Setup.Cushions - shot.Cushions - 1];
             }
         }
 
@@ -103,17 +210,27 @@ namespace CatGames.CatPool.UI
         {
             EndNews();
             _news = news;
+            _isOfMyShot = false;
             _left = seconds;
+            _table.IsBoardSpoken = true;
             Show(news, true);
-            Show(_habit, false);
+            ShowBase();
         }
 
         private void EndNews()
         {
             if (_news == null) return;
             Show(_news, false);
-            Show(_habit, true);
             _news = null;
+            _table.IsBoardSpoken = false;
+        }
+
+        private void ShowBase()
+        {
+            bool isShown = _news == null && !_table.IsBoardCounting;
+            if (_base == null || isShown == _isBaseShown) return;
+            _isBaseShown = isShown;
+            Show(_base, isShown);
         }
 
         private void FollowTip()

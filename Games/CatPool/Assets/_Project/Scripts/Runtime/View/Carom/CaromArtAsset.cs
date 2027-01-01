@@ -11,10 +11,11 @@ namespace CatGames.CatPool.View
         [SerializeField] private Sprite[] _balls;
         [Tooltip("The dots that turn with them.")]
         [SerializeField] private Sprite[] _dots;
-        [Tooltip("Chalk numbers 1 and 2.")]
+        [Tooltip("Chalk numbers 1 to 9.")]
         [SerializeField] private Sprite[] _digits;
         [SerializeField] private Sprite _pillow;
         [SerializeField] private Sprite _tipBall;
+        [SerializeField] private Sprite _bead;
 
         /// <summary>구멍 없는 당구대. 피벗은 천의 왼아래 구석이다.</summary>
         public Sprite Table => _table;
@@ -23,7 +24,7 @@ namespace CatGames.CatPool.View
         public Sprite Ball(int ball) => _balls[KindOf(ball)];
         public Sprite Dot(int ball) => _dots[KindOf(ball)];
 
-        /// <summary>초크 숫자: 0 이 1, 1 이 2 다.</summary>
+        /// <summary>초크 숫자: 0 이 1, 8 이 9 다.</summary>
         public Sprite Digit(int index) => _digits[index];
 
         /// <summary>난간에 걸친 방석의 앞.</summary>
@@ -31,6 +32,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>당점을 고르는 공. 지름이 1 이다.</summary>
         public Sprite TipBall => _tipBall;
+
+        /// <summary>쿠션을 세는 알. 흰 그림이라 색을 입힌다. 지름이 1 이다.</summary>
+        public Sprite Bead => _bead;
 
         private static int KindOf(int ball) => ball < CaromBalls.FirstRed ? ball : CaromBalls.FirstRed;
     }

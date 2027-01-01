@@ -203,11 +203,45 @@ namespace CatGames.CatPool.Core
         // 옆 당구대 (M2 §5.9). 샷 뒤의 한 줄은 왜 점수가 아니었는지를 꼭 말한다.
         public const string CaromPrefix = "carom.";
         public const string CaromMochi = CaromPrefix + "mochi";
+        public const string CaromNabi = CaromPrefix + "nabi";
+        public const string CaromKkamiFour = CaromPrefix + "kkami-four";
+        public const string CaromKkamiThree = CaromPrefix + "kkami-three";
+        public const string CaromThree = CaromPrefix + "three-cushions";
         public const string CaromPoint = CaromPrefix + "point";
         public const string CaromNoBall = CaromPrefix + "no-ball";
         public const string CaromOneBall = CaromPrefix + "one-ball";
         public const string CaromRivalBall = CaromPrefix + "rival-ball";
         public const string CaromHeldBall = CaromPrefix + "held-ball";
+        public const string CaromShort1 = CaromPrefix + "short-1";
+        public const string CaromShort2 = CaromPrefix + "short-2";
+        public const string CaromShort3 = CaromPrefix + "short-3";
+
+        /// <summary>세기만 조금 더 셌으면 점수였다 (정말 굴려 본 결과).</summary>
+        public const string CaromSoft = CaromPrefix + "soft";
+
+        /// <summary>사구에서 공이 처음 끌려올 때 한 번.</summary>
+        public const string CaromPulled = CaromPrefix + "pulled";
+
+        // 같은 일을 저쪽이 했을 때. 누구의 일인지가 줄의 첫 낱말이다.
+        public const string CaromRivalPoint = CaromPrefix + "rival-point";
+        public const string CaromRivalNoBall = CaromPrefix + "rival-no-ball";
+        public const string CaromRivalOneBall = CaromPrefix + "rival-one-ball";
+        public const string CaromRivalMyBall = CaromPrefix + "rival-my-ball";
+        public const string CaromRivalHeldBall = CaromPrefix + "rival-held-ball";
+        public const string CaromRivalShort1 = CaromPrefix + "rival-short-1";
+        public const string CaromRivalShort2 = CaromPrefix + "rival-short-2";
+        public const string CaromRivalShort3 = CaromPrefix + "rival-short-3";
+
+        // 연습 여섯의 줄 (M2 §5.8)
+        public const string CaromFour1 = CaromPrefix + "lesson-four1";
+        public const string CaromFour2 = CaromPrefix + "lesson-four2";
+        public const string CaromFour3 = CaromPrefix + "lesson-four3";
+        public const string CaromThree1 = CaromPrefix + "lesson-three1";
+        public const string CaromThree2 = CaromPrefix + "lesson-three2";
+        public const string CaromThree3 = CaromPrefix + "lesson-three3";
+
+        /// <summary>그 놀이의 연습이 끝나고 모찌와의 첫 판이 열리기 전.</summary>
+        public const string CaromReady = CaromPrefix + "ready";
         public const string CaromSeat = CaromPrefix + "seat";
         public const string CaromLeave = CaromPrefix + "leave";
 

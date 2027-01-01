@@ -31,6 +31,9 @@ namespace CatGames.CatPool.Play
         public float ButtonRadius => _feel.TipButton * 0.5f * _layout.PixelsPerPoint;
         public float BigRadius => _feel.BigBall * 0.5f * _layout.PixelsPerPoint;
 
+        /// <summary>손가락이 가운데에서 끝까지 가는 길이 (픽셀).</summary>
+        public float Travel => _feel.TipTravel * _layout.PixelsPerPoint;
+
         /// <summary>가운데에서 당점의 끝까지 (픽셀).</summary>
         public float EdgeOf(float radius) => radius * EdgeShare;
 

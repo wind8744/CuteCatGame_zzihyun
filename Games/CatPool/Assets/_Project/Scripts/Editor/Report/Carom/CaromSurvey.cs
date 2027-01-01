@@ -12,7 +12,8 @@ namespace CatGames.CatPool.Editor
         private const int Cushions = 3;
 
         /// <summary>손과 눈이 같고 자리 버릇만 다른 둘. 길은 둘 다 끝까지 안다.</summary>
-        public static CaromStats Seats(CaromData data, CaromGame game, CaromHand hand, CaromSeatHabit seatOfA, CaromSeatHabit seatOfB, int games)
+        /// <param name="series">씨앗의 묶음. 도장은 1 이고, 같은 짝을 다른 판들로 다시 잴 때 바꾼다.</param>
+        public static CaromStats Seats(CaromData data, CaromGame game, CaromHand hand, CaromSeatHabit seatOfA, CaromSeatHabit seatOfB, int games, ulong series = 1)
         {
             int target = game == CaromGame.Four ? FourTarget : ThreeTarget;
             var setup = new CaromSetup(data.Tuning, data.Table, game, target, target, Cushions);
@@ -21,7 +22,8 @@ namespace CatGames.CatPool.Editor
                 setup,
                 () => new CaromBot(setup, new CaromStyle(true, seatOfA), hand, hand, eye),
                 () => new CaromBot(setup, new CaromStyle(true, seatOfB), hand, hand, eye),
-                games);
+                games,
+                series);
         }
 
         /// <summary>사람 대역이 그 상대의 그 칸을 친 판들.</summary>

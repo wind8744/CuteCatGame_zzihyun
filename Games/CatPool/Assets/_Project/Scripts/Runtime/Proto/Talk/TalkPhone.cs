@@ -11,7 +11,7 @@ namespace CatGames.CatPool.Proto
     {
         private const int Width = 1170;
         private const int Height = 2532;
-        private const float PixelsPerPoint = 3f;
+        public const float PixelsPerPoint = 3f;
         private const int SafeTop = 141;
         private const int SafeBottom = 102;
 
