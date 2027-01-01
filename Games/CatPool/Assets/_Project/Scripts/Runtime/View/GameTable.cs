@@ -423,7 +423,7 @@ namespace CatGames.CatPool.View
             _arrangedScreen = screen;
             _arrangedSafe = safe;
             _arrangedPoint = point;
-            Layout.Arrange(screen, safe, point, _table);
+            Layout.Arrange(screen, safe, point, TablePlan.Of(_table));
             Layout.Frame(_camera);
 
             // 자리가 바뀌는 동안 쥐고 있던 손가락은 다른 것을 가리킨다

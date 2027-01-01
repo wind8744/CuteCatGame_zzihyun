@@ -79,7 +79,6 @@ namespace CatGames.CatPool.View
             _scale = look.SeatScale;
             _height = look.Calm.Height * _scale;
             _half = Mathf.Max(look.Calm.Half, look.Glad.Half) * _scale;
-            Width = look.Calm.Half * 2f * _scale;
             int order = ViewOrder.Cat + side * ViewOrder.CatLayers;
             _body = pen.Add("Cat" + side, _calm, order, look.Tint);
             _body.flipX = look.IsFlipped;
@@ -113,8 +112,7 @@ namespace CatGames.CatPool.View
         /// <summary>구멍 속으로 내려가 있어 구멍 안쪽만 보이나.</summary>
         internal bool IsDeep => _window.sprite == _deep;
 
-        /// <summary>수염까지의 폭과 잘린 줄 위의 키 (당구대의 단위).</summary>
-        public float Width { get; }
+        /// <summary>잘린 줄 위의 키 (당구대의 단위).</summary>
         public float Height => _height;
 
         public int Seat => _shownSeat;

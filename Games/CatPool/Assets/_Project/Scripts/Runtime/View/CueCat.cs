@@ -33,6 +33,7 @@ namespace CatGames.CatPool.View
         private const float JawInk = 0.02f;
 
         private readonly MatchSetup _setup;
+        private readonly TablePlan _plan;
         private readonly PrintView _prints;
         private readonly CatLooksAsset.Look _look;
         private readonly SpriteRenderer _body;
@@ -52,9 +53,10 @@ namespace CatGames.CatPool.View
         private Vector2 _foundWay;
         private int _foundSeat = PoolMatch.NoSeat;
 
-        public CueCat(SpritePen pen, MatchSetup setup, PrintView prints, CatLooksAsset.Look look, CatLooksAsset.Look other, int side)
+        public CueCat(SpritePen pen, MatchSetup setup, TablePlan plan, PrintView prints, CatLooksAsset.Look look, CatLooksAsset.Look other, int side)
         {
             _setup = setup;
+            _plan = plan;
             _prints = prints;
             _look = look;
             _side = side;
@@ -158,7 +160,7 @@ namespace CatGames.CatPool.View
             var way = new Vector2((float)play.AimX, (float)play.AimY);
             if (cue != _foundCue || way != _foundWay || seat != _foundSeat)
             {
-                _found = CueStance.Find(_setup.Table, cue, way, SeatSpot.Body(_setup.Table, seat, _otherHeight));
+                _found = CueStance.Find(_plan, cue, way, SeatSpot.Body(_setup.Table, seat, _otherHeight));
                 _foundCue = cue;
                 _foundWay = way;
                 _foundSeat = seat;

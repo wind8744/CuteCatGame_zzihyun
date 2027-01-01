@@ -61,13 +61,14 @@ namespace CatGames.CatPool.View
             var pen = new SpritePen(_root.transform, shapes.Material, "Table");
             var panel = new SpritePen(_root.transform, shapes.Material, "Panel");
             _tablePen = pen;
-            _prints = new PrintView(pen, shapes, style, setup.Table);
+            TablePlan plan = TablePlan.Of(setup.Table);
+            _prints = new PrintView(pen, shapes, style, plan);
             var both = new[] { style.Mine, style.Find(rival) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _cats[side] = new SeatedCat(pen, shapes, setup.Table, both[side], side);
-                _cueCats[side] = new CueCat(pen, setup, _prints, both[side], both[1 - side], side);
-                _arcs[side] = new PawArc(pen.Root, shapes.Material, setup.Table, "Arc" + side);
+                _cueCats[side] = new CueCat(pen, setup, plan, _prints, both[side], both[1 - side], side);
+                _arcs[side] = new PawArc(pen.Root, shapes.Material, plan, "Arc" + side);
             }
 
             _table = new TableView(pen, shapes, style, setup.Table, _cats, both);
@@ -75,11 +76,11 @@ namespace CatGames.CatPool.View
             _naps = new NapView(pen, style, setup.Table, rival);
             _gaze = new GazeView(setup);
             _choices = new PawArc[setup.Table.PocketCount];
-            for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, setup.Table, "Choice" + i);
+            for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, plan, "Choice" + i);
             _balls = new BallsView(pen, shapes, art, setup);
             _aim = new AimView(pen, shapes, setup);
             _band = new BandView(panel, shapes, style, both);
-            _board = new BoardView(panel, shapes, art, _cats, both, problem?.ColourCount ?? setup.Rack.Target, problem == null ? setup.Rack.Target : 0);
+            _board = new BoardView(panel, shapes, art, both, problem?.ColourCount ?? setup.Rack.Target, problem == null ? setup.Rack.Target : 0);
             _sparks = new SparkView(pen, shapes);
             _look = new LookView(pen, shapes, setup);
             _pips = new PipView(panel, shapes);

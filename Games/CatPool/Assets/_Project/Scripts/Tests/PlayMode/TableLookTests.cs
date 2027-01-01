@@ -213,6 +213,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         {
             yield return OpenMatch(hour);
             PoolTable table = Play.Setup.Table;
+            TablePlan plan = TablePlan.Of(table);
             const float Radius = 0.045f;
             const float Side = 0.125f;
             const float End = 0.15f;
@@ -237,7 +238,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                         {
                             float angle = i * 2f * Mathf.PI / Ways;
                             var toward = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                            CueStance found = CueStance.Find(table, cue, toward, other);
+                            CueStance found = CueStance.Find(plan, cue, toward, other);
                             foreach (float power in new[] { 0f, 1f })
                             {
                                 CueStance stance = found.PulledTo(cue, power);
@@ -286,7 +287,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenMatch(9);
             var shapes = AssetDatabase.LoadAssetAtPath<PoolShapesAsset>("Assets/_Project/Data/SO_PoolShapes_Main.asset");
             var pen = new SpritePen(null, shapes.Material, "PrintTest");
-            var prints = new PrintView(pen, shapes, StyleOf(default), Play.Setup.Table);
+            var prints = new PrintView(pen, shapes, StyleOf(default), TablePlan.Of(Play.Setup.Table));
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 prints.Begin(side);

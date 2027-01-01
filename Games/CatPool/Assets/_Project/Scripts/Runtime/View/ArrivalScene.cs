@@ -48,7 +48,7 @@ namespace CatGames.CatPool.View
             _home = new Vector2((float)hole.X, (float)hole.Y);
             _runner = new RunnerCat(Pen, style.Mine, "Runner");
             _runner.IsOutside = true;
-            _prints = new PrintView(Pen, shapes, style, table);
+            _prints = new PrintView(Pen, shapes, style, TablePlan.Of(table));
             var both = new[] { style.Mine, style.Find(first.Cat) };
             for (int side = 0; side < PoolMatch.Sides; side++)
             {

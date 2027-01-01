@@ -1,4 +1,5 @@
 using UnityEngine;
+using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.View
@@ -19,7 +20,7 @@ namespace CatGames.CatPool.View
         private const float TouchLength = 0.1f;
         private const int MostTouches = 10;
 
-        private readonly PoolTable _table;
+        private readonly TablePlan _plan;
         private readonly Mesh _fill;
         private readonly Mesh _rim;
         private readonly MeshRenderer _fillRenderer;
@@ -29,16 +30,16 @@ namespace CatGames.CatPool.View
         private readonly Color[] _fillColors = new Color[Steps + 2];
         private readonly Color[] _rimColors = new Color[(Steps + 1) * RimRow];
         private readonly bool[] _isRim = new bool[Steps + 1];
-        private int _pocket = PoolMatch.NoSeat;
+        private int _seat = PoolMatch.NoSeat;
         private double _reach;
         private readonly Vector2[] _touches = new Vector2[MostTouches];
         private readonly Vector2[] _laidTouches = new Vector2[MostTouches];
         private int _touchCount;
         private int _laidCount;
 
-        public PawArc(Transform parent, Material material, PoolTable table, string name)
+        public PawArc(Transform parent, Material material, TablePlan plan, string name)
         {
-            _table = table;
+            _plan = plan;
             _fill = CreateMesh(name + "Fill", _fillPoints.Length, true);
             _rim = CreateMesh(name + "Rim", _rimPoints.Length, false);
             _fillRenderer = Add(parent, _fill, material, ViewOrder.ArcFill);
@@ -64,9 +65,9 @@ namespace CatGames.CatPool.View
             if (_touchCount < MostTouches) _touches[_touchCount++] = ball;
         }
 
-        public void Show(int pocket, double reach, Color color, float fillAlpha, float rimAlpha)
+        public void Show(int seat, double reach, Color color, float fillAlpha, float rimAlpha)
         {
-            if (pocket != _pocket || reach != _reach || HasNewTouches()) Lay(pocket, reach);
+            if (seat != _seat || reach != _reach || HasNewTouches()) Lay(seat, reach);
             SpritePen.Show(_fillRenderer, true);
             SpritePen.Show(_rimRenderer, true);
             color.a = fillAlpha;
@@ -120,15 +121,14 @@ namespace CatGames.CatPool.View
             return Mathf.Lerp(RimWidth, TouchWidth, most);
         }
 
-        private void Lay(int pocket, double reach)
+        private void Lay(int seat, double reach)
         {
             _laidCount = _touchCount;
             for (int i = 0; i < _touchCount; i++) _laidTouches[i] = _touches[i];
-            _pocket = pocket;
+            _seat = seat;
             _reach = reach;
-            ref readonly Pocket hole = ref _table.PocketAt(pocket);
-            var middle = new Vector2((float)hole.X, (float)hole.Y);
-            var size = new Vector2((float)_table.Width, (float)_table.Length);
+            Vector2 middle = _plan.SeatAt(seat);
+            var size = new Vector2((float)_plan.Width, (float)_plan.Length);
             _fillPoints[0] = middle;
             for (int i = 0; i <= Steps; i++)
             {

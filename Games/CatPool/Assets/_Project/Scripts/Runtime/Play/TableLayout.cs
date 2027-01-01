@@ -1,5 +1,4 @@
 using UnityEngine;
-using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.Play
 {
@@ -25,6 +24,7 @@ namespace CatGames.CatPool.Play
         private const float KnobSize = 52f;
 
         private Vector2 _origin;
+        private float _farRoom;
 
         public Vector2 Screen { get; private set; }
         public Rect Safe { get; private set; }
@@ -33,8 +33,8 @@ namespace CatGames.CatPool.Play
         /// <summary>당구대 안쪽 폭의 픽셀 수.</summary>
         public float PixelsPerUnit { get; private set; }
 
-        /// <summary>띠의 자리 (픽셀).</summary>
-        public Rect Band { get; private set; }
+        /// <summary>띠의 자리 (픽셀). 먼 쪽을 비웠으면 그만큼 손잡이 쪽으로 치우친다.</summary>
+        public Rect Band => new Rect(Safe.center.x - (BandWidth + PullSign * _farRoom) * 0.5f * PixelsPerPoint, Safe.yMin, BandWidth * PixelsPerPoint, BandHeight * PixelsPerPoint);
 
         /// <summary>띠의 폭과, 손잡이가 끝에서 끝까지 가는 길이 (pt). 이만큼 당기면 가장 세다.</summary>
         public float BandWidth { get; private set; }
@@ -58,19 +58,20 @@ namespace CatGames.CatPool.Play
 
         /// <param name="screen">화면의 크기 (픽셀).</param>
         /// <param name="safe">안전 영역 (픽셀, 왼아래에서).</param>
-        public void Arrange(Vector2 screen, Rect safe, float pixelsPerPoint, PoolTable table)
+        /// <param name="farRoom">띠의 먼 쪽 끝 (당기면 손잡이가 가는 쪽) 에 비울 길이 (pt). 띠가 그만큼 짧아진다.</param>
+        public void Arrange(Vector2 screen, Rect safe, float pixelsPerPoint, TablePlan plan, float farRoom = 0f)
         {
             Screen = screen;
             Safe = safe;
             PixelsPerPoint = pixelsPerPoint;
             float bottom = safe.yMin + BandHeight * pixelsPerPoint;
             float top = safe.yMax - BoardHeight * pixelsPerPoint;
-            var width = (float)table.Width;
-            var length = (float)table.Length;
+            var width = (float)plan.Width;
+            var length = (float)plan.Length;
             PixelsPerUnit = Mathf.Min(safe.width / (SideShare * width), (top - bottom) / (length + 2f * SeatRoom));
             _origin = new Vector2(safe.center.x - width * 0.5f * PixelsPerUnit, (top + bottom - length * PixelsPerUnit) * 0.5f);
-            BandWidth = Mathf.Min(WidestBand, safe.width / pixelsPerPoint - 2f * BandMargin);
-            Band = new Rect(safe.center.x - BandWidth * 0.5f * pixelsPerPoint, safe.yMin, BandWidth * pixelsPerPoint, BandHeight * pixelsPerPoint);
+            _farRoom = farRoom;
+            BandWidth = Mathf.Min(WidestBand, safe.width / pixelsPerPoint - 2f * BandMargin) - farRoom;
             BandTop = bottom;
         }
 

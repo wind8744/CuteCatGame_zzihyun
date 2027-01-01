@@ -58,8 +58,18 @@ namespace CatGames.CatPool.View
         /// <param name="isCalledOff">당기고 있지만 지금 놓으면 안 쳐진다: 앞발과 찬 색이 흐려진다.</param>
         public void Draw(MatchPlay play, TableLayout layout, float power, bool isPulling, bool isCalledOff, float seconds)
         {
+            // 자리를 고를 때는 안내가, 끝난 뒤에는 결과가 이 자리에 선다
+            bool isTaken = play.Stage == PlayStage.Seat || play.Stage == PlayStage.Pass || play.Stage == PlayStage.Over;
+            Draw(play.Holder, play.Stage == PlayStage.Aim, isTaken, layout, power, isPulling, isCalledOff, seconds);
+        }
+
+        /// <param name="holder">지금 띠를 쥔 편.</param>
+        /// <param name="isMine">그 편이 칠 때다.</param>
+        /// <param name="isTaken">다른 것이 이 자리에 선다: 빈 홈도 안 보인다.</param>
+        public void Draw(int holder, bool isMine, bool isTaken, TableLayout layout, float power, bool isPulling, bool isCalledOff, float seconds)
+        {
             _clock += seconds;
-            if (_holder != play.Holder) Dress(play.Holder);
+            if (_holder != holder) Dress(holder);
             float lastPower = _lastPowers[_holder];
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
             float unit = Knob * point;
@@ -68,10 +78,6 @@ namespace CatGames.CatPool.View
             // 왼손이면 오른쪽 끝에서 왼쪽으로 당긴다: 길이에 부호가 붙는다
             float run = layout.FullPull * layout.PullSign * point;
             float start = middle.x - run * 0.5f;
-            bool isMine = play.Stage == PlayStage.Aim;
-
-            // 자리를 고를 때는 안내가, 끝난 뒤에는 결과가 이 자리에 선다
-            bool isTaken = play.Stage == PlayStage.Seat || play.Stage == PlayStage.Pass || play.Stage == PlayStage.Over;
             float alpha = isMine ? 1f : isTaken ? 0f : RestingAlpha;
 
             SpritePen.Resize(_track, middle, new Vector2(layout.BandWidth, Track) * point, unit);

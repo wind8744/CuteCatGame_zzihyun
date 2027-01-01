@@ -42,7 +42,7 @@ namespace CatGames.CatPool.View
         private readonly float[] _faceScales = new float[PoolMatch.Sides];
         private float _pointing;
 
-        public BoardView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, SeatedCat[] cats, CatLooksAsset.Look[] looks, int mine, int theirs)
+        public BoardView(SpritePen pen, PoolShapesAsset shapes, TableArtAsset art, CatLooksAsset.Look[] looks, int mine, int theirs)
         {
             _panel = pen.AddPanel("Board", art.Board, ViewOrder.Panel, Color.white);
             _lamps = pen.AddMany("BoardLamp", shapes.Disc, ViewOrder.PanelFill, Color.white, PoolMatch.Sides);
@@ -50,7 +50,7 @@ namespace CatGames.CatPool.View
             {
                 _faces[side] = pen.Add("BoardFace" + side, looks[side].Bust, ViewOrder.PanelTop, looks[side].Tint);
                 _faces[side].flipX = looks[side].IsFlipped;
-                _faceScales[side] = cats[side].Scale / cats[side].Width;
+                _faceScales[side] = 1f / (looks[side].Calm.Half * 2f);
                 _lamps[side].color = PoolPalette.Of(side);
                 _slots[side] = pen.AddMany("BoardSlot" + side + "_", shapes.MarkOf(side), ViewOrder.PanelMark, PoolPalette.Slot, side == MatchPlay.Me ? mine : theirs);
             }
@@ -95,6 +95,14 @@ namespace CatGames.CatPool.View
         /// <param name="pips">날아오고 있는 점수는 닿은 뒤에 켠다.</param>
         public void Draw(MatchPlay play, PipView pips, TableLayout layout, float pulse, float seconds)
         {
+            int lit = play.Stage == PlayStage.Over ? play.Match.Winner : play.Stage != PlayStage.Opening ? play.Turn : PoolMatch.NoSide;
+            Draw(lit, play.ScoreOf(MatchPlay.Me) - pips.FlyingOf(MatchPlay.Me), play.ScoreOf(MatchPlay.Rival) - pips.FlyingOf(MatchPlay.Rival), layout, pulse, seconds);
+        }
+
+        /// <param name="lit">얼굴이 켜지는 편: 차례인 쪽이나 이긴 쪽.</param>
+        /// <param name="mine">켜진 점수 칸의 수.</param>
+        public void Draw(int lit, int mine, int theirs, TableLayout layout, float pulse, float seconds)
+        {
             float point = layout.PixelsPerPoint / layout.PixelsPerUnit;
             Place(_panel, layout, out Vector2 top, out float width);
             _pointing -= seconds;
@@ -103,15 +111,14 @@ namespace CatGames.CatPool.View
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 float outward = side == MatchPlay.Me ? -1f : 1f;
-                bool isOver = play.Stage == PlayStage.Over;
-                bool isActive = isOver ? play.Match.Winner == side : play.Stage != PlayStage.Opening && play.Turn == side;
+                bool isActive = lit == side;
                 var face = new Vector2(top.x + outward * (width * 0.5f - Face * 0.5f - 6f) * point, row);
                 SpritePen.Show(_lamps[side], isActive);
                 SpritePen.Put(_lamps[side], face, (Face + 3f + 3f * pulse) * point);
                 SpritePen.Put(_faces[side], face + Vector2.down * (Face * 0.38f * point), Face * 0.95f * point * _faceScales[side]);
                 SpritePen.Fade(_faces[side], isActive ? 1f : WaitingAlpha);
                 _paws[side] = face + new Vector2(-outward * (Face * 0.5f + First), -PawDrop) * point;
-                DrawSlots(play.ScoreOf(side) - pips.FlyingOf(side), side, face + Vector2.up * (SlotLift * point), -outward, width * 0.5f, isActive, point, seconds);
+                DrawSlots(side == MatchPlay.Me ? mine : theirs, side, face + Vector2.up * (SlotLift * point), -outward, width * 0.5f, isActive, point, seconds);
             }
         }
 

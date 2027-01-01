@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using CatGames.CatPool.Data;
+using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
 
 namespace CatGames.CatPool.View
@@ -19,15 +20,15 @@ namespace CatGames.CatPool.View
         private const float Aside = 0.014f;
         private const float FadePerSecond = 1.5f;
 
-        private readonly PoolTable _table;
+        private readonly TablePlan _plan;
         private readonly SpriteRenderer[][] _prints = new SpriteRenderer[PoolMatch.Sides][];
         private readonly List<Footprint>[] _runs = new List<Footprint>[PoolMatch.Sides];
         private readonly int[] _steps = new int[PoolMatch.Sides];
         private float _alpha = Loud;
 
-        public PrintView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, PoolTable table)
+        public PrintView(SpritePen pen, PoolShapesAsset shapes, TableStyle style, TablePlan plan)
         {
-            _table = table;
+            _plan = plan;
             for (int side = 0; side < PoolMatch.Sides; side++)
             {
                 _prints[side] = pen.AddMany("Print" + side + "_", shapes.PawPrint, ViewOrder.Print, style.ChalkOf(side), Most);
@@ -53,7 +54,7 @@ namespace CatGames.CatPool.View
             const float SpriteTurn = -90f;
             int step = _steps[side]++;
             place += Vector2.Perpendicular(toward.normalized) * (step % 2 == 0 ? Aside : -Aside);
-            if (place.x < Edge || place.y < Edge || place.x > _table.Width - Edge || place.y > _table.Length - Edge) return;
+            if (place.x < Edge || place.y < Edge || place.x > _plan.Width - Edge || place.y > _plan.Length - Edge) return;
             SpriteRenderer print = _prints[side][step % Most];
             if (_runs[side].Count >= Most) _runs[side].RemoveAt(0);
             _runs[side].Add(Footprint.Of(place, toward));

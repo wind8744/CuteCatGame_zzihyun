@@ -135,12 +135,12 @@ namespace CatGames.CatPool.Editor
         }
 
         // 버릇의 줄과 같은 자리에 잠깐 비치는 줄
-        private static TMP_Text AddBoardNews(Transform parent, string name, string key, string preview)
+        internal static TMP_Text AddBoardNews(Transform parent, string name, string key, string preview)
         {
             return PoolUi.Labels.AddLabel(AddBoardRow(parent, name), key, preview, BoardTextSize, PoolUi.LeastTextSize, PoolPalette.Chalk);
         }
 
-        private static RectTransform AddBoardRow(Transform parent, string name)
+        internal static RectTransform AddBoardRow(Transform parent, string name)
         {
             RectTransform rect = UiSceneKit.CreateRect(parent, name, new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(ReferenceWidth, 24f));
             rect.anchorMin = new Vector2(0f, 1f);
@@ -150,7 +150,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 자리를 고르는 동안 쉬는 세기 띠의 자리에 선다. 누르는 것은 그 밑의 당구대가 받는다.
-        private static TMP_Text AddBandPrompt(Transform parent, string name, string key)
+        internal static TMP_Text AddBandPrompt(Transform parent, string name, string key)
         {
             const float Size = 19f;
             const float Side = 20f;
@@ -162,7 +162,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 둘이서: 폰을 받을 편의 표시와 말. 화면의 어디를 눌러도 되므로 누름은 밑의 당구대로 보낸다.
-        private static PassBar AddPassBar(Transform parent, int side)
+        internal static PassBar AddPassBar(Transform parent, int side)
         {
             var shapes = PoolArtBuilder.Load<PoolShapesAsset>(PoolPaths.PoolShapes);
             RectTransform rect = PoolUi.AddPlate(parent, "PassBar" + side, new Vector2(0.5f, 0f), new Vector2(0f, TableLayout.BandHeight * 0.5f), new Vector2(304f, TableLayout.BandHeight - 12f), out Image plate);
@@ -176,7 +176,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 칠판 한가운데의 세 줄. 판을 그만두고 판 고르기로 간다.
-        private static Button AddMenuButton(Transform parent)
+        internal static Button AddMenuButton(Transform parent)
         {
             const float Touch = 44f;
             RectTransform rect = UiSceneKit.CreateRect(parent, "MenuButton", new Vector2(0.5f, 1f), new Vector2(0f, -27f), new Vector2(Touch, Touch));
@@ -210,7 +210,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 쉬는 세기 띠의 자리에 선다. 위에 누가 이겼는지, 밑에 다음에 할 일.
-        private static ResultBar AddResultBar(Transform parent)
+        internal static ResultBar AddResultBar(Transform parent)
         {
             const float Width = 304f;
             RectTransform rect = PoolUi.AddPlate(parent, nameof(ResultBar), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(316f, 88f), out Image plate);

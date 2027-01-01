@@ -1,5 +1,5 @@
 using UnityEngine;
-using CatGames.CatPool.Sim;
+using CatGames.CatPool.Play;
 
 namespace CatGames.CatPool.View
 {
@@ -99,11 +99,11 @@ namespace CatGames.CatPool.View
 
         /// <param name="toward">치는 쪽 (길이 1).</param>
         /// <param name="other">비켜 설 고양이가 차지하는 네모 (SeatSpot.Body).</param>
-        public static CueStance Find(PoolTable table, Vector2 cue, Vector2 toward, Rect other)
+        public static CueStance Find(TablePlan plan, Vector2 cue, Vector2 toward, Rect other)
         {
             const float ShorterCost = 12f;
             const float ReachCost = 6f;
-            float room = PullRoom(table, cue, toward, other);
+            float room = PullRoom(plan, cue, toward, other);
             float shot = Mathf.Atan2(toward.y, toward.x) * Mathf.Rad2Deg;
             float least = float.PositiveInfinity;
             CueStance best = default;
@@ -126,9 +126,9 @@ namespace CatGames.CatPool.View
                         if (!stance.TryGetStrain(out float cost)) continue;
                         cost += turned + p * ShorterCost + (isShort ? ReachCost : 0f);
                         if (cost >= least) continue;
-                        cost += stance.CostAt(table, cue, other);
+                        cost += stance.CostAt(plan, cue, other);
                         if (cost >= least) continue;
-                        cost += stance.PulledTo(cue, 1f).CostAt(table, cue, other);
+                        cost += stance.PulledTo(cue, 1f).CostAt(plan, cue, other);
                         if (cost >= least) continue;
                         least = cost;
                         best = stance;
@@ -160,7 +160,7 @@ namespace CatGames.CatPool.View
             return side >= -0.05f && ArmDegrees < -FrontLow && ArmDegrees > FrontLow - 180f;
         }
 
-        private float CostAt(PoolTable table, Vector2 cue, Rect other)
+        private float CostAt(TablePlan plan, Vector2 cue, Rect other)
         {
             const float Blocked = 4000f;
             const float OnHole = 45f;
@@ -171,15 +171,14 @@ namespace CatGames.CatPool.View
             for (int i = 0; i < Circles; i++)
             {
                 Vector2 middle = CircleAt(i, out float radius);
-                float out0 = Mathf.Max(-SideRoom - (middle.x - radius), middle.x + radius - (float)table.Width - SideRoom);
-                float out1 = Mathf.Max(-EndRoom - (middle.y - radius), middle.y + radius - (float)table.Length - EndRoom);
-                float over = i == 1 ? middle.y - (float)table.Length + WindowRoom : 0f;
+                float out0 = Mathf.Max(-SideRoom - (middle.x - radius), middle.x + radius - (float)plan.Width - SideRoom);
+                float out1 = Mathf.Max(-EndRoom - (middle.y - radius), middle.y + radius - (float)plan.Length - EndRoom);
+                float over = i == 1 ? middle.y - (float)plan.Length + WindowRoom : 0f;
                 float into = radius - (new Vector2(Mathf.Clamp(middle.x, other.xMin, other.xMax), Mathf.Clamp(middle.y, other.yMin, other.yMax)) - middle).magnitude;
                 float worst = Mathf.Max(Mathf.Max(out0, out1), Mathf.Max(over, into));
-                for (int k = 0; k < table.SleeperCount; k++)
+                for (int k = 0; k < plan.SleeperCount; k++)
                 {
-                    ref readonly SoftBody sleeper = ref table.SleeperAt(k);
-                    worst = Mathf.Max(worst, (float)sleeper.Radius + radius - (new Vector2((float)sleeper.X, (float)sleeper.Y) - middle).magnitude);
+                    worst = Mathf.Max(worst, plan.SleeperRadiusOf(k) + radius - (plan.SleeperAt(k) - middle).magnitude);
                 }
 
                 if (worst > 0f) cost += Blocked * (1f + worst);
@@ -188,10 +187,9 @@ namespace CatGames.CatPool.View
                 float along = Mathf.Clamp(Vector2.Dot(middle - cue, Shot), 0f, LineLength);
                 float line = radius - (cue + Shot * along - middle).magnitude;
                 if (line > 0f) cost += OnLine * (0.2f + line / radius);
-                for (int k = 0; k < table.PocketCount; k++)
+                for (int k = 0; k < plan.SeatCount; k++)
                 {
-                    ref readonly Pocket hole = ref table.PocketAt(k);
-                    float hidden = radius + (float)hole.Radius - (new Vector2((float)hole.X, (float)hole.Y) - middle).magnitude;
+                    float hidden = radius + plan.SeatRadiusOf(k) - (plan.SeatAt(k) - middle).magnitude;
                     if (hidden > 0f) cost += OnHole * Mathf.Min(1f, hidden / radius);
                 }
             }
@@ -202,11 +200,11 @@ namespace CatGames.CatPool.View
         private static Vector2 PawAt(Vector2 cue, Vector2 toward, float pull) => cue - toward * (Gap + pull);
 
         // 앞발이 화면 밖이나 앉은 고양이의 몸까지 물러나지 않게 당기는 길이
-        private static float PullRoom(PoolTable table, Vector2 cue, Vector2 toward, Rect other)
+        private static float PullRoom(TablePlan plan, Vector2 cue, Vector2 toward, Rect other)
         {
             const float Outside = 0.075f;
             const float Step = 0.01f;
-            float room = Mathf.Min(RoomBehind(cue.x, toward.x, (float)table.Width, Outside), RoomBehind(cue.y, toward.y, (float)table.Length, Outside)) - Gap;
+            float room = Mathf.Min(RoomBehind(cue.x, toward.x, (float)plan.Width, Outside), RoomBehind(cue.y, toward.y, (float)plan.Length, Outside)) - Gap;
             float most = Mathf.Clamp(room, 0f, MostPull);
             for (float pull = 0f; pull < most; pull += Step)
             {
