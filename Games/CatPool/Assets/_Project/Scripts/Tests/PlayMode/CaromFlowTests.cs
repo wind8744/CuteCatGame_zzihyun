@@ -156,6 +156,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Greater(moves, 0, "전제: 옮겨 앉았다");
             Assert.Greater(allocations.Frames, 200);
             Assert.AreEqual(0, allocations.Count, allocations.Report);
+            AssertSavesStaySmall(allocations);
         }
 
         // 이기는 판은 좋은 눈이 고른 샷이고, 지는 판은 아무 데로나 살살 민다

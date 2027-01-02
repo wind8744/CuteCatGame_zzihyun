@@ -215,6 +215,7 @@ namespace CatGames.CatPool.Editor
                 Line(GameText.CaromTitle, "옆 당구대", "Side Table"),
                 Line(GameText.CaromGames, "사구, 삼구", "Four-ball · Three-ball"),
                 Line(GameText.CaromGoing, "이어서 {0} {1} : {2}", "Continue · {0} {1} : {2}"),
+                Line(GameText.CaromDuoGoing, "둘이서 {0} {1} : {2}", "Duo · {0} {1} : {2}"),
                 Line(GameText.NameOf(CaromGame.Four), "사구", "Four-ball"),
                 Line(GameText.NameOf(CaromGame.Three), "삼구", "Three-ball"),
                 Line(GameText.CaromStepOf(0), "한 점 받고", "One point fewer"),

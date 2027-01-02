@@ -116,6 +116,13 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Press("Side0LessButton");
             yield return Press("DuoPlayButton");
             Look("19_Duo_Fold");
+
+            // 둘이서 치다 꺼진 뒤의 타이틀. 삼구의 이름이 더 길다.
+            Opener.OpenDuo(new CaromDeal(CaromGame.Three, 6, 6, 3), 11, CaromPlay.Rival);
+            yield return PlayRound(null, () => Round.Stage == CaromStage.Aim, 0);
+            yield return OpenOnPhone(SceneNames.Title, size.x, size.y);
+            Assert.AreEqual(string.Format(TextOf(GameText.CaromDuoGoing), TextOf(GameText.NameOf(CaromGame.Three)), 0, 0), LabelOf("CaromLine"));
+            Look("24_Title_Duo");
         }
 
         /// <summary>결과: 첫 구슬이 나는 가운데와 꿰인 뒤, 마지막 구슬, 진 판.</summary>

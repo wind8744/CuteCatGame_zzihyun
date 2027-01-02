@@ -238,6 +238,31 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual(1, Services.Get<NightBook>().MarkOf(10).Losses);
         }
 
+        /// <summary>같은 자리를 두 번 두드려도 접겠다고 답한 것이 아니다. 접으면 연패 하나가 세어진다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Clock_TappedTwice_OnlyAsks([Values(0f, 0.2f)] float gap)
+        {
+            PassTheFirstRun();
+            WinUntil(11);
+            Services.Get<OneShotBook>().Solve(7);
+            yield return OpenMatch(10, 5);
+            yield return PlayOn(new List<ulong>(), () => Services.Get<MatchBook>().HasShot && Play.Stage == PlayStage.Aim);
+            ulong going = Play.Match.Fingerprint();
+            yield return Press("MenuButton");
+            yield return Press("Hour9");
+            yield return TapTwice("PlayButton", gap);
+            Assert.AreEqual(0, Services.Get<NightBook>().MarkOf(10).Losses, "두 번째 톡이 하던 판을 접었다");
+            Assert.IsNotNull(GameObject.Find("FoldYesButton"), "아직 묻고 있다");
+            yield return Press("Hour10");
+            yield return Press("Hour9");
+            yield return Press("PlayButton");
+            yield return TapTwice("FoldNoButton", gap);
+            Assert.IsNotNull(GameObject.Find("Hour10"), "두 번째 톡이 이어 하기를 눌렀다");
+            yield return Press("ResumeButton");
+            Assert.AreEqual(going, Play.Match.Fingerprint());
+        }
+
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator Hard_AfterTheEnding_OpensARivalWithoutHabits()

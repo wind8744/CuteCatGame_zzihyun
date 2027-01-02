@@ -49,6 +49,9 @@ namespace CatGames.CatPool.Play
         private bool _hasTouchedRival;
         private bool _hasRivalSat;
 
+        // 적어 둔 판을 이었고 아직 아무도 앉지 않았다
+        private bool _isBack;
+
         // 삼구의 상대가 이번 샷을 겨누며 자리를 옮겼나
         private bool _isHopping;
 
@@ -144,6 +147,9 @@ namespace CatGames.CatPool.Play
 
         /// <summary>자리를 고르며 누르고 있는 자리. 없으면 NoSeat 다.</summary>
         public int HeldSeat { get; private set; } = CaromMatch.NoSeat;
+
+        /// <summary>적어 둔 판을 이은 뒤 처음 고르는 자리인가. 그 판을 연 톡의 둘째가 자리를 골라 버리지 않게 손이 본다.</summary>
+        public bool IsBackAtSeat => _isBack && Stage == CaromStage.Seat;
 
         /// <summary>누르고 있는 자리에 앉으면 되는 판. HeldSeat 가 있을 때만 뜻이 있다.</summary>
         public CaromMatch Trial => _trial;
@@ -249,16 +255,18 @@ namespace CatGames.CatPool.Play
             }
 
             Foresee();
-            if (Match.Phase == CaromPhase.Seat) AskSeat();
-            else if (Match.ShotCount > 0) BeginTurn(true);
+            _isBack = true;
+            if (Match.Phase == CaromPhase.Seat && !IsDuo) AskSeat();
+            else if (Match.Phase == CaromPhase.Seat || Match.ShotCount > 0) BeginTurn(true);
             return true;
         }
 
-        /// <summary>폰을 받았다: 이제 이 편이 겨눈다. 넘기는 때가 아니면 false 다.</summary>
+        /// <summary>폰을 받았다: 이제 이 편이 겨눈다. 자리를 고르던 때에 떠난 판이면 자리부터 고른다. 넘기는 때가 아니면 false 다.</summary>
         public bool TakeOver()
         {
             if (Stage != CaromStage.Pass) return false;
-            StartTurn();
+            if (Match.Phase == CaromPhase.Seat) AskSeat();
+            else StartTurn();
             return true;
         }
 
@@ -392,6 +400,7 @@ namespace CatGames.CatPool.Play
         {
             WatchTime = 0.0;
             HeldSeat = CaromMatch.NoSeat;
+            _isBack = false;
             _showsRecord = false;
             _heldAtShot = CaromBalls.None;
             _isHopping = false;
@@ -613,6 +622,7 @@ namespace CatGames.CatPool.Play
         {
             int side = Match.Shooter;
             int before = Match.SeatOf(side);
+            _isBack = false;
             Match.Sit(seat);
 
             // 사구에서는 차례가 넘어갔다. 삼구에서는 치는 쪽이 그대로라 쿠션의 수만 달라진다.

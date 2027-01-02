@@ -272,6 +272,23 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.Greater(kept, 0, "전제: 이어 친 샷이 있다");
         }
 
+        // 둘이서는 누가 폰을 들고 있는지 모르니 늘 넘기기부터다. 자리를 고르던 때였으면 그다음이 자리다 (M2 §5.11). 첫 샷 앞과 끝난 판은 넘길 것이 없다.
+        private static void AssertPhoneComesFirst(CaromPlay play, CaromStage killedIn)
+        {
+            bool isSeating = play.Match.Phase == CaromPhase.Seat;
+            if (!play.IsDuo)
+            {
+                Assert.AreEqual(isSeating && play.Match.Shooter == CaromPlay.Me, play.IsBackAtSeat, killedIn.ToString());
+                return;
+            }
+
+            if (play.Match.Phase == CaromPhase.Over || play.Match.ShotCount == 0) return;
+            Assert.AreEqual(CaromStage.Pass, play.Stage, killedIn + " 에서 끈 판이 폰을 넘기지 않고 이어진다");
+            Assert.IsTrue(play.TakeOver());
+            Assert.AreEqual(isSeating ? CaromStage.Seat : CaromStage.Aim, play.Stage, killedIn.ToString());
+            Assert.AreEqual(isSeating, play.IsBackAtSeat);
+        }
+
         private delegate void Opener(CaromBed bed, ulong seed, int first);
 
         private static void CheckKills(CaromStage[] stages, float share, int seeds, Opener open)
@@ -328,6 +345,7 @@ namespace CatGames.CatPool.Tests.Editor
                     }
 
                     Assert.AreEqual(now, bed.Play.Match.Fingerprint(), stage.ToString());
+                    AssertPhoneComesFirst(bed.Play, stage);
                     Assert.AreEqual(scores, (bed.Play.ScoreOf(0), bed.Play.ScoreOf(1)), "보이는 점수");
                     killed[stage] = killed.TryGetValue(stage, out int count) ? count + 1 : 1;
                 }

@@ -108,34 +108,71 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         // 구슬만 한 값이 아닌 것은 그것만 처음 값으로 돌아간다
-        [TestCase("\"_longest\":2,", "")]
-        [TestCase("\"_longest\":2,", "\"_longest\":-3,")]
-        [TestCase("\"_longest\":2,", "\"_longest\":99,")]
-        [TestCase("\"_first\":1,", "\"_first\":2,")]
-        [TestCase("\"_taught\":1", "\"_taught\":5")]
-        [TestCase("\"_threeTold\":1,", "")]
-        [TestCase("\"_duoTargets\":[2,6],", "")]
-        [TestCase("\"_duoTargets\":[2,6],", "\"_duoTargets\":[2,7],")]
-        [TestCase("\"_duoTargets\":[2,6],", "\"_duoTargets\":[1,6],")]
-        [TestCase("\"_duoCushions\":3,", "\"_duoCushions\":4,")]
-        [TestCase("\"_duoFirst\":1,", "\"_duoFirst\":-1,")]
-        [TestCase("\"_duoOpen\":1,", "\"_duoOpen\":3,")]
-        public void Restore_SmallUnusableValue_GoesBackToTheFirstOne_AndTheRestStays(string good, string bad)
+        /// <param name="was">Values 의 글에서 바뀌는 데.</param>
+        [TestCase("\"_longest\":2,", "", "사구 이음 2", "사구 이음 0")]
+        [TestCase("\"_longest\":2,", "\"_longest\":-3,", "사구 이음 2", "사구 이음 0")]
+        [TestCase("\"_longest\":2,", "\"_longest\":99,", "사구 이음 2", "사구 이음 0")]
+        [TestCase("\"_first\":1,", "\"_first\":2,", "사구 먼저 1", "사구 먼저 0")]
+        [TestCase("\"_taught\":1", "\"_taught\":5", "사구 배움 True", "사구 배움 False")]
+        [TestCase("\"_threeTold\":1,", "", "쿠션 셋을 들음 True", "쿠션 셋을 들음 False")]
+        [TestCase("\"_duoTargets\":[2,6],", "", "목표 2 대 6", "목표 3 대 3")]
+        [TestCase("\"_duoTargets\":[2,6],", "\"_duoTargets\":[2,7],", "목표 2 대 6", "목표 3 대 3")]
+        [TestCase("\"_duoTargets\":[2,6],", "\"_duoTargets\":[1,6],", "목표 2 대 6", "목표 3 대 3")]
+        [TestCase("\"_duoCushions\":3,", "\"_duoCushions\":4,", "쿠션 3", "쿠션 2")]
+        [TestCase("\"_duoFirst\":1,", "\"_duoFirst\":-1,", "둘이서 먼저 1", "둘이서 먼저 0")]
+        [TestCase("\"_duoOpen\":1,", "\"_duoOpen\":3,", "앞의 판은 둘이서 True", "앞의 판은 둘이서 False")]
+        public void Restore_SmallUnusableValue_GoesBackToTheFirstOne_AndTheRestStays(string good, string bad, string was, string becomes)
         {
             Fill();
             string json = _bed.Book.CaptureState();
             string broken = new Regex(Regex.Escape(good)).Replace(json, bad, 1);
             Assert.AreNotEqual(json, broken, "전제: " + json);
-            LogAssert.Expect(LogType.Warning, new Regex("처음 값"));
+            StringAssert.Contains(was, Values(), "전제");
+            string expected = Values().Replace(was, becomes);
+            int warnings = 0;
+            Application.logMessageReceived += Count;
+            try
+            {
+                _bed.Book.RestoreState(CaromBook.Version, broken);
 
-            _bed.Book.RestoreState(CaromBook.Version, broken);
+                AssertBeads();
+                Assert.AreEqual(expected, Values());
+                Assert.IsTrue(_bed.Book.Solo != null && _bed.Book.Duo != null, "하던 판 둘도 그대로다");
+                Assert.IsFalse(_bed.Book.TakeLoss());
+                Assert.AreEqual(1, warnings);
 
-            AssertBeads();
-            Assert.IsTrue(_bed.Book.Solo != null && _bed.Book.Duo != null, "하던 판 둘도 그대로다");
-            Assert.IsFalse(_bed.Book.TakeLoss());
+                // 처음 값으로 돌아간 것이 다시 적히고, 다시 읽으면 탈이 없다
+                string again = _bed.Book.CaptureState();
+                Fill();
+                Assert.AreNotEqual(expected, Values(), "전제: 다시 읽기 앞에는 다른 값이다");
+                _bed.Book.RestoreState(CaromBook.Version, again);
+                AssertBeads();
+                Assert.AreEqual(expected, Values());
+                Assert.AreEqual(again, _bed.Book.CaptureState());
+                Assert.AreEqual(1, warnings, "고쳐 적은 것을 또 못 읽었다");
+            }
+            finally
+            {
+                Application.logMessageReceived -= Count;
+            }
 
-            // 처음 값으로 돌아간 것이 다시 적힌다
-            _bed.Book.RestoreState(CaromBook.Version, _bed.Book.CaptureState());
+            void Count(string line, string trace, LogType type)
+            {
+                if (type == LogType.Warning && line.Contains("처음 값")) warnings++;
+            }
+        }
+
+        /// <summary>둘이서 판을 치우면 치던 중이었다는 표시도 함께 꺼진다.</summary>
+        [Test]
+        public void Clear_TheDuo_ForgetsThatItWasOpen()
+        {
+            Fill();
+            StringAssert.Contains("\"_duoOpen\":1", _bed.Book.CaptureState(), "전제");
+            _bed.Book.Clear(_bed.Book.Solo);
+            StringAssert.Contains("\"_duoOpen\":1", _bed.Book.CaptureState(), "혼자의 판을 치웠다");
+            _bed.Book.Clear(_bed.Book.Duo);
+            StringAssert.Contains("\"_duoOpen\":0", _bed.Book.CaptureState());
+            Assert.IsNull(_bed.Book.Latest);
         }
 
         // 하던 판 하나가 깨졌으면 그 판만 버린다: 글의 꼴이 틀린 것은 읽을 때
@@ -222,6 +259,17 @@ namespace CatGames.CatPool.Tests.Editor
             _bed.Book.RestoreState(CaromBook.Version, "{\"_games\":[" + four + "," + four + "],\"_threeTold\":1,\"_duoTargets\":[2,6],\"_duoCushions\":3,\"_duoFirst\":1,\"_duoOpen\":0,\"_solo\":" + blank + ",\"_duo\":" + blank + "}");
             _bed.Open(new CaromCell(CaromGame.Four, 1, 0), 7, CaromPlay.Me);
             _bed.OpenDuo(new CaromDeal(CaromGame.Three, 2, 6, 3), 8, CaromPlay.Rival);
+        }
+
+        // 구슬과 하던 판이 아닌 모든 값
+        private string Values()
+        {
+            CaromBook book = _bed.Book;
+            CaromDeal deal = book.DuoDealIn(CaromGame.Three);
+            return Of("사구", CaromGame.Four) + Of("삼구", CaromGame.Three)
+                + $"쿠션 셋을 들음 {book.IsThreeTold}, 목표 {deal.Target0} 대 {deal.Target1}, 쿠션 {deal.Cushions}, 둘이서 먼저 {book.DuoFirst}, 앞의 판은 둘이서 {book.Latest.IsDuo}";
+
+            string Of(string name, CaromGame game) => $"{name} 이음 {book.LongestIn(game)}, {name} 먼저 {book.FirstIn(game)}, {name} 배움 {book.IsTaught(game)}, ";
         }
 
         private void AssertBeads()

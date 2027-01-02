@@ -918,6 +918,10 @@ MonoBehaviour:
     m_Localized: "{0} {1}\uC810, \uB098 {2}\uC810, {3}"
     m_Metadata:
       m_Items: []
+  - m_Id: 756161115578368
+    m_Localized: "\uB458\uC774\uC11C {0} {1} : {2}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

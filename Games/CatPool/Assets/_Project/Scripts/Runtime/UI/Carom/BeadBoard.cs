@@ -39,6 +39,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _lessons;
         [SerializeField] private CaromFold _fold;
         [SerializeField] private SaveNotice _notice;
+        [SerializeField] private TapGuard _guard;
 
         private CaromBook _book;
         private CaromCell _picked;
@@ -106,7 +107,11 @@ namespace CatGames.CatPool.UI
             _fold.Close();
             Mark();
             _notice.Refresh();
+            _guard.Hold();
         }
+
+        /// <summary>나가는 동안 아무것도 눌리지 않게 잠그거나, 못 나갔으면 다시 푼다.</summary>
+        public void Shut(bool isShut) => _guard.Shut(isShut);
 
         public void Close()
         {

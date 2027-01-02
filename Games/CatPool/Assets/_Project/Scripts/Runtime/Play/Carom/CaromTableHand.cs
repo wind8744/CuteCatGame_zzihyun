@@ -19,6 +19,7 @@ namespace CatGames.CatPool.Play
         private const float SeatAside = 0.07f;
 
         // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초). TableHand 와 같다.
+        // 이어 한 판이 자리 고르기로 열릴 때도 같다: 이어 하기나 폰을 받은 톡의 둘째다.
         private const double PassGuard = 0.4;
 
         private readonly PoolFeelAsset _feel;
@@ -127,6 +128,7 @@ namespace CatGames.CatPool.Play
             _pressed = time;
             if (_play.Stage == CaromStage.Seat)
             {
+                if (_play.IsBackAtSeat && _play.StageTime < PassGuard) return;
                 _grip = Grip.Seating;
                 _play.HoldSeat(SeatNear(point));
             }

@@ -158,6 +158,164 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.AreEqual(new CaromCell(CaromGame.Three, 0, 0), Book.Solo.Cell, "접은 판이 저장에 남았다");
         }
 
+        /// <summary>같은 자리를 두 번 두드려도 물음에 답한 것이 아니고, 다음 화면의 것을 누른 것도 아니다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator TwoQuickTaps_AnswerNothing_AndOpenNothingMore([Values(0f, 0.2f)] float gap)
+        {
+            Book.Teach(CaromGame.Four);
+            yield return OpenBoard();
+            Opener.Open(0, CaromGame.Four, 0, 5, CaromPlay.Me);
+            yield return PlayRound(null, () => Round.Match.ShotCount > 0 && Round.Stage == CaromStage.Aim, 0);
+            ulong going = Round.Match.Fingerprint();
+            yield return Press("MenuButton");
+            yield return Press("Bead10");
+            yield return TapTwice("PlayButton", gap);
+            Assert.IsNull(Round, "두 번째 톡이 하던 판을 접었다");
+            Assert.AreEqual(going, FingerprintOf(Book.Solo));
+            Assert.IsNotNull(GameObject.Find("BeadsFoldYesButton"), "아직 묻고 있다");
+
+            // "그대로 둔다" 의 자리 밑에는 "둘이서" 가 있다
+            yield return Press("Bead10");
+            yield return Press("PlayButton");
+            yield return TapTwice("BeadsFoldNoButton", gap, 0.6f);
+            Assert.IsNotNull(GameObject.Find("PlayButton"), "두 번째 톡이 둘이서로 갔다");
+
+            // 둘이서의 "시작" 은 구슬판의 "둘이서" 와, 뒤로는 구슬판의 뒤로와 같은 데 있다
+            yield return Press("PlayButton");
+            yield return Press("BeadsFoldNoButton");
+            yield return TapTwice("DuoButton", gap);
+            Assert.IsNull(Round, "두 번째 톡이 둘이서를 시작했다");
+            Assert.IsNotNull(GameObject.Find("DuoPlayButton"));
+            yield return TapTwice("CaromDuoBackButton", gap);
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.AreEqual(SceneNames.Carom, UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            Assert.IsFalse(Services.Get<ISceneFlow>().IsLoading, "두 번째 톡이 타이틀로 나갔다");
+            Assert.AreEqual(going, FingerprintOf(Book.Solo));
+        }
+
+        /// <summary>하던 사구가 있는 채 안 배운 삼구를 시작한다: 접을지 묻고, 접으면 판이 저장에서도 사라지고 연습을 지나 첫 판이다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator NewGame_OverAnUnfinishedMatch_FoldsItThenTeaches()
+        {
+            yield return LeaveAFourUnfinished();
+            yield return Press("GameThree");
+            yield return Press("PlayButton");
+            Assert.IsNull(Round, "묻지 않고 접었다");
+            yield return Press("BeadsFoldYesButton");
+            Assert.AreEqual(3, Opener.Lesson, "안 배운 놀이는 연습부터다");
+            Assert.IsNull(Book.Solo);
+
+            // 연습하다 꺼져도 접은 판은 돌아오지 않는다
+            ColdStart(SystemLanguage.English);
+            yield return OpenBoard();
+            Assert.IsNull(Round);
+            Assert.IsNull(Book.Solo, "접은 판이 저장에 남았다");
+            Assert.IsFalse(Book.IsTaught(CaromGame.Three));
+            yield return Press("GameThree");
+            yield return Press("PlayButton");
+            yield return SkipTheLessons(3);
+            yield return WaitUntil(() => Round.Lesson == null, "첫 판");
+            Assert.AreEqual(new CaromCell(CaromGame.Three, 0, 0), Carom.Going.Cell);
+            Assert.IsTrue(Book.IsTaught(CaromGame.Three));
+        }
+
+        /// <summary>같은 데서 "연습" 을 누르면 하던 판은 접히지 않고, 끝나면 배운 것으로 적히고 구슬판이다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator NewGame_OnlyItsLessons_KeepsTheUnfinishedMatch()
+        {
+            yield return LeaveAFourUnfinished();
+            ulong going = FingerprintOf(Book.Solo);
+            yield return Press("GameThree");
+            yield return Press("LessonsButton");
+            yield return SkipTheLessons(3);
+            Assert.IsNull(Round, "하던 판 위에 첫 판을 열었다");
+            Assert.AreEqual(CaromGame.Three, Board.Picked.Game);
+            ColdStart(SystemLanguage.English);
+            Assert.IsTrue(Book.IsTaught(CaromGame.Three));
+            yield return OpenBoard();
+            Assert.AreEqual(going, Round.Match.Fingerprint());
+        }
+
+        /// <summary>나가는 동안에는 함께 대고 있던 다른 손가락도 구슬판의 아무것도 누르지 않는다. 못 나갔으면 다시 눌린다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Leaving_LocksTheBoard_UntilItFails([Values] bool isFailing)
+        {
+            Book.Teach(CaromGame.Four);
+            if (isFailing)
+            {
+                Services.Unregister<ISceneFlow>();
+                Services.Register<ISceneFlow>(new StuckFlow());
+                LogAssert.Expect(LogType.Exception, new Regex("막힌 길"));
+            }
+
+            yield return OpenBoard();
+            var flow = Services.Get<ISceneFlow>();
+            yield return WaitToListen();
+            const int Other = 2;
+            yield return TouchAt(1, TouchPhase.Began, PixelOf(GameObject.Find("BeadsBackButton")));
+            yield return TouchAt(Other, TouchPhase.Began, PixelOf(GameObject.Find("PlayButton")));
+            QueueTouch(1, TouchPhase.Ended, PixelOf(GameObject.Find("BeadsBackButton")));
+            yield return TouchAt(Other, TouchPhase.Ended, PixelOf(GameObject.Find("PlayButton")));
+            if (!isFailing)
+            {
+                Assert.IsNull(Round, "나가면서 판을 열었다");
+                yield return WaitForScene(SceneNames.Title);
+                Assert.IsNull(Book.Solo);
+                yield break;
+            }
+
+            yield return WaitUntil(() => !flow.IsLoading, "길이 막혔다");
+            Assert.IsNull(Round, "나가면서 판을 열었다");
+            yield return Press("PlayButton");
+            Assert.IsNotNull(Round, "못 나갔는데 잠긴 채다");
+        }
+
+        private IEnumerator LeaveAFourUnfinished()
+        {
+            Book.Teach(CaromGame.Four);
+            yield return OpenBoard();
+            yield return Press("PlayButton");
+            yield return PlayRound(null, () => Round.Match.ShotCount > 0 && Round.Stage == CaromStage.Aim, 0);
+            yield return Press("MenuButton");
+        }
+
+        private IEnumerator SkipTheLessons(int first)
+        {
+            for (int i = first; i < first + 3; i++)
+            {
+                Assert.AreEqual(i, Opener.Lesson);
+                yield return WaitForStage(CaromStage.Aim);
+                yield return MissLesson();
+                yield return WaitUntil(() => Round.Tries == 1, "다시 놓기");
+                yield return Press("LessonSkipButton");
+            }
+        }
+
+        // 잠깐 부르다가 못 부르는 길
+        private sealed class StuckFlow : ISceneFlow
+        {
+            public string CurrentScene => SceneNames.Carom;
+            public bool IsLoading { get; private set; }
+
+            public event Action<string> SceneLoaded
+            {
+                add { }
+                remove { }
+            }
+
+            public async Awaitable LoadAsync(string sceneName)
+            {
+                IsLoading = true;
+                await Awaitable.WaitForSecondsAsync(0.1f);
+                IsLoading = false;
+                throw new InvalidOperationException("막힌 길");
+            }
+        }
+
         /// <summary>다시 보는 연습은 하던 판을 접지 않고, 끝나면 구슬판으로 온다.</summary>
         [UnityTest]
         [Timeout(300000)]
@@ -170,14 +328,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             ulong going = Round.Match.Fingerprint();
             yield return Press("MenuButton");
             yield return Press("LessonsButton");
-            for (int i = 0; i < 3; i++)
-            {
-                Assert.AreEqual(i, Opener.Lesson);
-                yield return WaitForStage(CaromStage.Aim);
-                yield return MissLesson();
-                yield return WaitUntil(() => Round.Tries == 1, "다시 놓기");
-                yield return Press("LessonSkipButton");
-            }
+            yield return SkipTheLessons(0);
 
             Assert.IsNull(Round);
             Assert.IsFalse(Opener.IsGettingReady);
@@ -201,6 +352,25 @@ namespace CatGames.CatPool.Tests.PlayMode
             Opener.Open(1, CaromGame.Three, 0, 5, CaromPlay.Me);
             yield return null;
             Assert.IsFalse(IsShown("BoardThree"));
+        }
+
+        /// <summary>자리를 고르던 때에 떠났다 이으면 고를 자리가 바로 서되, 이어 하기의 두 번째 톡은 자리를 고르지 않는다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Seat_AfterComingBack_IgnoresTheEarlyTap()
+        {
+            yield return OpenBoard();
+            Opener.Open(0, CaromGame.Four, 0, 5, CaromPlay.Me);
+            yield return PlayRound(null, () => Round.Stage == CaromStage.Seat, 0);
+            ulong before = Round.Match.Fingerprint();
+            yield return Press("MenuButton");
+            yield return Press("ResumeButton");
+            Assert.AreEqual(CaromStage.Seat, Round.Stage);
+            yield return TapSeatTooEarly(before);
+            yield return WaitUntil(() => Round.StageTime > 0.45, "잠깐");
+            yield return SitAt(SeatThatHolds());
+            Assert.AreNotEqual(CaromStage.Seat, Round.Stage);
+            Assert.AreNotEqual(before, Round.Match.Fingerprint());
         }
 
         /// <summary>때마다 처음 만난 자리에서 끄고 켜며 끝까지 친 판이 끄지 않고 친 판과 같고, 구슬은 한 번 얻는다.</summary>
@@ -230,6 +400,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 yield return OpenBoard();
                 Assert.IsNotNull(Round, stage + " 에서 끈 판이 저절로 이어지지 않는다");
                 Assert.AreEqual(isDuo, Round.IsDuo);
+                if (isDuo && stage != CaromStage.Over && Round.Match.ShotCount > 0) Assert.AreEqual(CaromStage.Pass, Round.Stage, stage + " 에서 끈 판이 폰을 넘기지 않고 이어진다");
 
                 // 겨누며 옮긴 상대의 자리는 샷과 함께 적힌다. 그 샷을 되살리면 옮기기 바로 앞이다.
                 if (stage == CaromStage.RivalAim && game == CaromGame.Three && Round.Match.Fingerprint() != before)

@@ -127,6 +127,14 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Touch(TouchPhase.Ended, middle);
         }
 
+        /// <summary>이어 한 바로 뒤의 자리 고르기에 떨어진 톡은 자리를 고르지 않는다.</summary>
+        protected IEnumerator TapSeatTooEarly(ulong before)
+        {
+            yield return SitAt(SeatThatHolds());
+            Assert.Less(Round.StageTime, 0.4, "전제: 시험이 느려 이미 들을 때가 됐다");
+            Assert.AreEqual((CaromStage.Seat, before), (Round.Stage, Round.Match.Fingerprint()), "너무 이른 톡이 자리를 고른다");
+        }
+
         /// <summary>판을 적는 순간을 재는 쪽에 알린다: 친 때와 사구에서 앉은 때. 삼구의 겨누며 옮기기는 적지 않는다 (M2 §7).</summary>
         internal void MarkSaves(FrameAllocations allocations)
         {
@@ -134,6 +142,16 @@ namespace CatGames.CatPool.Tests.PlayMode
             {
                 if (moment.Kind == CaromMomentKind.Struck || (moment.Kind == CaromMomentKind.Seated && Round.Setup.Game == CaromGame.Four)) allocations.MarkSave();
             };
+        }
+
+        /// <summary>저장은 글을 만들고 파일을 쓰느라 할당한다. 한 번에 드는 것이 판이 길어져도 불어나지 않는지 본다 (MatchTouchTests 와 같다).</summary>
+        internal static void AssertSavesStaySmall(FrameAllocations allocations)
+        {
+            const int MostPerSave = 1200;
+            Assert.Greater(allocations.SaveCount, 0, "저장하는 프레임을 가려내지 못했다");
+            string each = allocations.SaveCount + " / " + allocations.Saves;
+            TestContext.WriteLine("저장 한 번에 " + allocations.SaveCount / allocations.Saves + " (" + each + ")");
+            Assert.Less(allocations.SaveCount / allocations.Saves, MostPerSave, each);
         }
 
         /// <summary>그 칸들의 구슬을 얻은 것으로 한다 (그 놀이에서 몇째 칸인가).</summary>

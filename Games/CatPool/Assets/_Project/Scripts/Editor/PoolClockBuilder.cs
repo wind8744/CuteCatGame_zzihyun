@@ -110,7 +110,8 @@ namespace CatGames.CatPool.Editor
                 ("_shelf", shelf),
                 ("_duo", duo),
                 ("_duoText", duo.transform.GetChild(0).gameObject),
-                ("_soloText", solo.gameObject));
+                ("_soloText", solo.gameObject),
+                ("_guard", PoolUi.AddGuard(root)));
             SceneFields.FillArray(panel, "_hours", hours);
             return panel;
         }

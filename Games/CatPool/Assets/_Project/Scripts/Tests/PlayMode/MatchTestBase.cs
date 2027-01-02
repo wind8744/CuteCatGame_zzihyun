@@ -158,10 +158,15 @@ namespace CatGames.CatPool.Tests.PlayMode
             float middle = Mathf.Atan2(Layout.ToPixel(0.5, 0.825).y - cue.y, Layout.ToPixel(0.5, 0.825).x - cue.x) * Mathf.Rad2Deg;
             float start = middle - turn * 0.5f;
             Vector2 At(float angle) => cue + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * arm;
-            Vector2 inward = (cue - At(start)).normalized;
 
             // 끌기 문턱은 흰 공 쪽으로 넘는다: 각도가 그대로다
-            yield return Touch(TouchPhase.Began, At(start) - inward * (12f * Layout.PixelsPerPoint));
+            Vector2 PressAt(float angle) => At(angle) + (At(angle) - cue).normalized * (12f * Layout.PixelsPerPoint);
+
+            // 공이 모서리에 서면 호의 처음이 유리 밖일 수 있다. 거기서 누른 것은 아무도 못 들으니 안으로 들인다.
+            var glass = new Rect(Vector2.zero, Layout.Screen);
+            for (int i = 0; i < 90 && !glass.Contains(PressAt(start)); i++) start = Mathf.MoveTowardsAngle(start, middle, 1f);
+            Assert.IsTrue(glass.Contains(PressAt(start)), "손가락이 유리 밖을 누른다");
+            yield return Touch(TouchPhase.Began, PressAt(start));
             yield return Touch(TouchPhase.Moved, At(start));
             for (int i = 1; i <= steps; i++) yield return Touch(TouchPhase.Moved, At(start + turn * i / steps));
             yield return Hold(At(start + turn));
@@ -369,10 +374,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < NightHours.Count && NightHours.At(i) != hour; i++) Services.Get<NightBook>().Finish(NightHours.At(i), true, Array.Empty<Footprint>());
         }
 
-        /// <summary>그 이름의 단추를 누른다. 막 켜진 단추는 한 번 그려진 뒤에야 눌린다.</summary>
+        /// <summary>그 이름의 단추를 누른다. 막 켜진 단추는 한 번 그려진 뒤에야 눌리고, 막 바뀐 화면은 잠깐 누름을 듣지 않는다 (TapGuard).</summary>
         protected IEnumerator Press(string name)
         {
             for (int i = 0; i < 2; i++) yield return null;
+            yield return WaitToListen();
             yield return TapButton(name);
             for (int i = 0; i < 2; i++) yield return null;
         }

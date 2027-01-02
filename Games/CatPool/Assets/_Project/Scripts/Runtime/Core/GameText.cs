@@ -250,6 +250,7 @@ namespace CatGames.CatPool.Core
 
         /// <summary>하던 판. {0} 이 놀이, {1} 과 {2} 가 점수다.</summary>
         public const string CaromGoing = CaromPrefix + "going";
+        public const string CaromDuoGoing = CaromPrefix + "duo-going";
 
         /// <summary>고른 칸의 목표. {0} 이 상대, {1} 이 상대의 목표, {2} 가 내 목표다.</summary>
         public const string CaromTerms = CaromPrefix + "terms";

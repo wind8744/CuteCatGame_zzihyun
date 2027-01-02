@@ -311,6 +311,9 @@ namespace CatGames.CatPool.UI
         {
             // 두 손가락으로 두드려도 한 번이다
             if (_sceneFlow.IsLoading) return;
+
+            // 부르는 동안 판을 열면 그 판을 둔 채 타이틀로 간다
+            _board.Shut(true);
             try
             {
                 await _sceneFlow.LoadAsync(SceneNames.Title);
@@ -318,6 +321,7 @@ namespace CatGames.CatPool.UI
             catch (Exception exception)
             {
                 CatLog.Exception(exception);
+                _board.Shut(false);
             }
         }
     }

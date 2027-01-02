@@ -87,6 +87,30 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Less(typical, 0.35);
         }
 
+        /// <summary>내 공이 어디에 서 있어도 어느 쪽이든 겨눌 수 있다. 모서리에서는 공 둘레의 많은 데가 유리 밖이다.</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator Aim_FromAnyPlace_TurnsAnyWay([ValueSource(nameof(s_phones))] Vector2Int size, [Values(0.0, 0.5, 1.0)] double across, [Values(0.0, 0.5, 1.0)] double along)
+        {
+            yield return OpenCarom(7, size.x, size.y);
+            yield return SkipToAim(7);
+            var state = new CaromState(Round.Setup.BallCount);
+            Round.Match.WriteTo(state);
+            for (int ball = 0; ball < state.Xs.Length; ball++) (state.Xs[ball], state.Ys[ball]) = (0.25 + 0.5 * (ball % 2), 0.4 + 0.4 * (ball / 2));
+            CaromTable table = Round.Setup.Table;
+            double edge = Round.Setup.Tuning.BallRadius;
+            int cue = CaromBalls.OwnOf(CaromPlay.Me);
+            state.Xs[cue] = edge + across * (table.Width - 2.0 * edge);
+            state.Ys[cue] = edge + along * (table.Length - 2.0 * edge);
+            Assert.IsTrue(Round.Match.TryRestore(state), "전제: 나올 수 있는 배치");
+            foreach (double turn in new[] { 167.0, -167.0, 90.0, -90.0 })
+            {
+                double angle = Math.Atan2(Round.AimY, Round.AimX) + turn * Mathf.Deg2Rad;
+                yield return AimTo(Math.Cos(angle), Math.Sin(angle));
+                Assert.Less(Math.Abs(DegreesTo(Math.Cos(angle), Math.Sin(angle))), 0.05, turn + "도");
+            }
+        }
+
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator Pull_ByAShakingFinger_IsWithinFivePercent([ValueSource(nameof(s_phones))] Vector2Int size, [Values] bool isLeftHanded)

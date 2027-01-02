@@ -17,19 +17,22 @@ namespace CatGames.CatPool.UI
         [Tooltip("What steps aside while this asks.")]
         [SerializeField] private GameObject[] _behind;
 
+        // 답은 물음을 부른 단추와 같은 자리에 선다
+        [SerializeField] private TapGuard _guard;
+
         /// <summary>접겠다고 답했다.</summary>
         public event Action Folded;
 
         private void OnEnable()
         {
             _yes.onClick.AddListener(OnYesClicked);
-            _no.onClick.AddListener(Close);
+            _no.onClick.AddListener(OnNoClicked);
         }
 
         private void OnDisable()
         {
             _yes.onClick.RemoveListener(OnYesClicked);
-            _no.onClick.RemoveListener(Close);
+            _no.onClick.RemoveListener(OnNoClicked);
         }
 
         /// <summary>그 놀이의 하던 판을 접을지 묻는다.</summary>
@@ -37,6 +40,7 @@ namespace CatGames.CatPool.UI
         {
             _line.text = string.Format(GameText.Find(GameText.CaromFold), GameText.Find(GameText.NameOf(game)));
             Show(true);
+            _guard.Hold();
         }
 
         public void Close() => Show(false);
@@ -45,6 +49,12 @@ namespace CatGames.CatPool.UI
         {
             gameObject.SetActive(isAsking);
             foreach (GameObject one in _behind) one.SetActive(!isAsking);
+        }
+
+        private void OnNoClicked()
+        {
+            Close();
+            _guard.Hold();
         }
 
         private void OnYesClicked()

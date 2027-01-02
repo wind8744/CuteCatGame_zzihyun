@@ -295,10 +295,9 @@ namespace CatGames.CatPool.View
 
         private void OnHappened(CaromMoment moment)
         {
-            _view.On(Play, moment);
-
-            // 적는 것은 일어난 그 자리에서다: 다음 프레임은 오지 않을 수 있다
+            // 적는 것이 먼저이고 일어난 그 자리에서다: 다음 프레임은 오지 않을 수 있고, 그리다 난 탈이 적는 것을 막으면 안 된다
             _keeper?.On(Play, moment);
+            _view.On(Play, moment);
             Happened?.Invoke(moment);
         }
     }

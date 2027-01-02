@@ -55,6 +55,9 @@ namespace CatGames.CatPool.UI
         [SerializeField] private GameObject _soloText;
         [SerializeField] private SoundSetAsset _sounds;
 
+        // 접을지 묻는 답은 "친다" 와 같은 자리에 선다
+        [SerializeField] private TapGuard _guard;
+
         private NightBook _night;
         private MatchBook _match;
         private DuoBook _duoMatch;
@@ -102,7 +105,7 @@ namespace CatGames.CatPool.UI
             _skip.onClick.AddListener(OnSkipClicked);
             _hard.onClick.AddListener(OnHardClicked);
             _foldYes.onClick.AddListener(Begin);
-            _foldNo.onClick.AddListener(KeepGoing);
+            _foldNo.onClick.AddListener(OnFoldNoClicked);
             _shelf.onClick.AddListener(OnShelfClicked);
             _duo.onClick.AddListener(OnDuoClicked);
         }
@@ -115,7 +118,7 @@ namespace CatGames.CatPool.UI
             _skip.onClick.RemoveListener(OnSkipClicked);
             _hard.onClick.RemoveListener(OnHardClicked);
             _foldYes.onClick.RemoveListener(Begin);
-            _foldNo.onClick.RemoveListener(KeepGoing);
+            _foldNo.onClick.RemoveListener(OnFoldNoClicked);
             _shelf.onClick.RemoveListener(OnShelfClicked);
             _duo.onClick.RemoveListener(OnDuoClicked);
         }
@@ -259,8 +262,20 @@ namespace CatGames.CatPool.UI
 
         private void OnPlayClicked()
         {
-            if (IsUnfinished) AskFold(true);
-            else Begin();
+            if (!IsUnfinished)
+            {
+                Begin();
+                return;
+            }
+
+            AskFold(true);
+            _guard.Hold();
+        }
+
+        private void OnFoldNoClicked()
+        {
+            KeepGoing();
+            _guard.Hold();
         }
 
         private void Begin()

@@ -35,6 +35,7 @@ namespace CatGames.CatPool.UI
         [SerializeField] private Button _play;
         [SerializeField] private Button _resume;
         [SerializeField] private CaromFold _fold;
+        [SerializeField] private TapGuard _guard;
 
         private CaromBook _book;
         private CaromDeal _deal;
@@ -91,6 +92,7 @@ namespace CatGames.CatPool.UI
             _mine.sprite = look.Bust;
             _mine.color = look.Tint;
             Choose(IsUnfinished ? _book.Duo.Deal : _book.DuoDealIn(game));
+            _guard.Hold();
         }
 
         public void Close()

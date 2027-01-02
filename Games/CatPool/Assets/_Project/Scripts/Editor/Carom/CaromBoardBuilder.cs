@@ -54,7 +54,8 @@ namespace CatGames.CatPool.Editor
 
             // 글 단추다: 바탕은 안 보이고 누르는 자리만 있다
             lessons.image.color = Color.clear;
-            CaromFold fold = AddFold(box, "Beads", CardY, card.gameObject, actions.gameObject);
+            TapGuard guard = PoolUi.AddGuard(root);
+            CaromFold fold = AddFold(box, "Beads", CardY, guard, card.gameObject, actions.gameObject);
             SaveNotice notice = PoolClockBuilder.AddNotice(box, new Vector2(0f, -270f), new Vector2(300f, 18f));
             SceneFields.Fill(
                 board,
@@ -68,7 +69,8 @@ namespace CatGames.CatPool.Editor
                 ("_duo", duo),
                 ("_lessons", lessons),
                 ("_fold", fold),
-                ("_notice", notice));
+                ("_notice", notice),
+                ("_guard", guard));
             SceneFields.FillArray(board, "_games", games);
             SceneFields.FillArray(board, "_cells", cells);
             SceneFields.FillArray(board, "_habits", habits);
@@ -111,8 +113,9 @@ namespace CatGames.CatPool.Editor
             RectTransform actions = UiSceneKit.CreateFill(box, "Actions");
             Button play = PoolUi.Stress(PoolUi.AddButton(actions, "DuoPlayButton", PoolUi.Middle, new Vector2(0f, PlayY), new Vector2(216f, PlayHeight), GameText.TitleStart, "시작"));
             Button resume = PoolUi.Stress(PoolUi.AddButton(actions, "DuoResumeButton", PoolUi.Middle, new Vector2(0f, PlayY), new Vector2(216f, PlayHeight), GameText.NightResume, "이어 하기"));
-            CaromFold fold = AddFold(box, "Duo", -123f, actions.gameObject);
-            SceneFields.Fill(panel, ("_looks", looks), ("_mine", mine), ("_back", back), ("_cushionRow", cushionRow.gameObject), ("_play", play), ("_resume", resume), ("_fold", fold));
+            TapGuard guard = PoolUi.AddGuard(root);
+            CaromFold fold = AddFold(box, "Duo", -123f, guard, actions.gameObject);
+            SceneFields.Fill(panel, ("_looks", looks), ("_mine", mine), ("_back", back), ("_cushionRow", cushionRow.gameObject), ("_play", play), ("_resume", resume), ("_fold", fold), ("_guard", guard));
             SceneFields.FillArray(panel, "_games", games);
             SceneFields.FillArray(panel, "_less", less);
             SceneFields.FillArray(panel, "_more", more);
@@ -227,7 +230,7 @@ namespace CatGames.CatPool.Editor
         }
 
         // 카드와 단추의 자리에서 묻는다
-        private static CaromFold AddFold(Transform box, string name, float y, params GameObject[] behind)
+        private static CaromFold AddFold(Transform box, string name, float y, TapGuard guard, params GameObject[] behind)
         {
             RectTransform root = UiSceneKit.CreateFill(box, name + "Fold");
             RectTransform plate = PoolUi.AddPlate(root, name + "FoldPlate", PoolUi.Middle, new Vector2(0f, y), new Vector2(RowWidth, 42f), out _);
@@ -235,7 +238,7 @@ namespace CatGames.CatPool.Editor
             Button yes = PoolUi.AddButton(root, name + "FoldYesButton", PoolUi.Middle, new Vector2(-79f, PlayY), new Vector2(150f, PlayHeight), GameText.FoldYes, "접는다", 21f);
             Button no = PoolUi.AddButton(root, name + "FoldNoButton", PoolUi.Middle, new Vector2(79f, PlayY), new Vector2(150f, PlayHeight), GameText.FoldNo, "그대로 둔다", 21f);
             var fold = root.gameObject.AddComponent<CaromFold>();
-            SceneFields.Fill(fold, ("_line", line), ("_yes", yes), ("_no", no));
+            SceneFields.Fill(fold, ("_line", line), ("_yes", yes), ("_no", no), ("_guard", guard));
             SceneFields.FillArray(fold, "_behind", behind);
             root.gameObject.SetActive(false);
             return fold;

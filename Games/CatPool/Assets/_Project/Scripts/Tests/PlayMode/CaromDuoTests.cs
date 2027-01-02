@@ -108,7 +108,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Opener.OpenDuo(new CaromDeal(CaromGame.Four, 4, 5, 2), 6, CaromPlay.Me);
             yield return PlayRound(null, () => Round.Match.ShotCount > 2 && Round.Stage == CaromStage.Pass, 0);
             ulong duo = Round.Match.Fingerprint();
-            string said = string.Format(TextOf(GameText.CaromGoing), TextOf(GameText.NameOf(CaromGame.Four)), Round.ScoreOf(0), Round.ScoreOf(1));
+            string said = string.Format(TextOf(GameText.CaromDuoGoing), TextOf(GameText.NameOf(CaromGame.Four)), Round.ScoreOf(0), Round.ScoreOf(1));
             ColdStart(SystemLanguage.English);
             yield return OpenOnPhone(SceneNames.Title, 1170, 2532);
             Assert.AreEqual(said, LabelOf("CaromLine"));
@@ -129,6 +129,53 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Press("Side0LessButton");
             yield return Press("DuoResumeButton");
             Assert.AreEqual(duo, Round.Match.Fingerprint());
+        }
+
+        /// <summary>같은 자리를 두 번 두드려도 접겠다고 답한 것이 아니다.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Play_TappedTwice_OnlyAsks([Values(0f, 0.2f)] float gap)
+        {
+            yield return OpenBoard();
+            Opener.OpenDuo(new CaromDeal(CaromGame.Four, 4, 5, 2), 6, CaromPlay.Me);
+            yield return PlayRound(null, () => Round.Match.ShotCount > 1 && Round.Stage == CaromStage.Aim, 0);
+            ulong going = Round.Match.Fingerprint();
+            yield return Press("MenuButton");
+            yield return Press("DuoButton");
+            yield return Press("Side0MoreButton");
+            yield return TapTwice("DuoPlayButton", gap);
+            Assert.IsNull(Round, "두 번째 톡이 하던 판을 접었다");
+            Assert.IsNotNull(GameObject.Find("DuoFoldYesButton"), "아직 묻고 있다");
+            yield return Press("DuoFoldNoButton");
+            yield return Press("Side0LessButton");
+            yield return Press("DuoResumeButton");
+            Assert.AreEqual(going, Round.Match.Fingerprint());
+        }
+
+        /// <summary>자리를 고르던 때에 떠났다 이어도 폰을 먼저 넘기고, 받은 바로 그 톡의 둘째는 자리를 고르지 않는다 (M2 §5.11).</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Seat_AfterADuoWasCut_ComesAfterThePass()
+        {
+            yield return OpenBoard();
+            Opener.OpenDuo(new CaromDeal(CaromGame.Four, 4, 4, 2), 6, CaromPlay.Me);
+            yield return PlayRound(null, () => Round.Stage == CaromStage.Seat, 0);
+            ulong before = Round.Match.Fingerprint();
+            int side = Round.Match.Shooter;
+            ColdStart(SystemLanguage.English);
+            yield return OpenBoard();
+            Assert.AreEqual(CaromStage.Pass, Round.Stage, "폰을 안 넘기고 자리를 고른다");
+            Assert.IsTrue(IsShown("PassLine" + side));
+            Assert.IsFalse(IsShown("DuoSeat" + side));
+            yield return TakeThePhoneHere();
+            Assert.AreEqual(CaromStage.Seat, Round.Stage);
+            yield return TapSeatTooEarly(before);
+            Assert.IsTrue(IsShown("DuoSeat" + side));
+            Assert.IsFalse(IsShown("PassLine" + side));
+            yield return WaitUntil(() => Round.StageTime > 0.45, "잠깐");
+            yield return SitAt(SeatThatHolds());
+            yield return WaitForStage(CaromStage.Pass);
+            Assert.AreEqual(1 - side, Round.Match.Shooter, "앉으면 다음 편에게 폰이 간다");
         }
 
         /// <summary>앞 사람의 두 번째 톡이나 쥐고 있던 손가락은 폰을 받은 것이 아니다.</summary>
@@ -198,6 +245,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             TestContext.WriteLine(allocations.Report);
             Assert.Greater(allocations.Frames, 200);
             Assert.AreEqual(0, allocations.Count, allocations.Report);
+            AssertSavesStaySmall(allocations);
 
             bool IsMine() => Round.Match.Phase == CaromPhase.Over || Round.Stage == CaromStage.Aim || Round.Stage == CaromStage.Seat || Round.Stage == CaromStage.Pass;
         }

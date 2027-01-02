@@ -185,6 +185,7 @@ namespace CatGames.CatPool.UI
                     if (_isOfMyShot) EndNews();
                     break;
                 case CaromMomentKind.SeatAsked:
+                    HidePasses();
                     Show(PromptOf(play, moment.Side), true);
                     break;
                 case CaromMomentKind.Seated:
@@ -194,7 +195,7 @@ namespace CatGames.CatPool.UI
                     _passes[moment.Side].Show(true);
                     break;
                 case CaromMomentKind.AimAsked:
-                    foreach (PassBar pass in _passes) pass.Show(false);
+                    HidePasses();
                     break;
             }
 
@@ -221,6 +222,11 @@ namespace CatGames.CatPool.UI
         private void SayPoint(CaromPlay play)
         {
             if (play.Lesson == null && play.Match.Phase != CaromPhase.Over) Say(_points[VoiceOf(play)], NewsSeconds);
+        }
+
+        private void HidePasses()
+        {
+            foreach (PassBar pass in _passes) pass.Show(false);
         }
 
         // 버릇은 판을 열 때의 이야기다. 끝까지 서 있으면 이긴 화면에도 남는다.

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using CatGames.CatPool.Core;
+using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
 using CatGames.UI.SceneBuilding;
 using TMPro;
@@ -72,6 +73,15 @@ namespace CatGames.CatPool.Editor
         internal static TMP_Text AddLine(Transform parent, string name, Vector2 position, Vector2 size, float textSize)
         {
             return AddLine(UiSceneKit.CreateRect(parent, name, Middle, position, size), textSize, Ink);
+        }
+
+        /// <summary>두 번째 톡을 막는 것. 화면 하나의 뿌리에 붙인다.</summary>
+        internal static TapGuard AddGuard(RectTransform root)
+        {
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            var guard = root.gameObject.AddComponent<TapGuard>();
+            SceneFields.Fill(guard, ("_group", group));
+            return guard;
         }
 
         /// <summary>보이는 단추끼리 그 폭을 나눠 갖는 줄.</summary>

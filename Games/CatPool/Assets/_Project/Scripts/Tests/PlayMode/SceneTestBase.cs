@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,6 +13,7 @@ using UnityEngine.TestTools;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
+using CatGames.CatPool.UI;
 using CatGames.Core;
 using CatGames.Core.Audio;
 using CatGames.Core.Save;
@@ -137,19 +139,47 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return TouchAt(Finger, TouchPhase.Ended, pixel);
         }
 
+        /// <summary>막 바뀐 화면이 누름을 다시 들을 때까지 (TapGuard).</summary>
+        protected static IEnumerator WaitToListen()
+        {
+            yield return WaitUntil(() => Object.FindObjectsByType<TapGuard>().All(guard => !guard.IsHolding), "누름을 다시 듣는다");
+        }
+
+        /// <summary>그 단추를 그만큼의 틈으로 두 번 두드린다. 두 번째 톡은 첫 톡이 바꾼 화면에 떨어진다.</summary>
+        /// <param name="across">단추의 왼쪽 끝에서 얼마인 데를 두드리나. 가운데는 둘로 나뉜 답의 틈일 때가 있다.</param>
+        protected IEnumerator TapTwice(string name, float gap, float across = 0.25f)
+        {
+            yield return WaitToListen();
+            GameObject button = GameObject.Find(name);
+            Assert.IsNotNull(button, name);
+            Vector2 pixel = PixelOf(button, across);
+            for (int i = 0; i < 2; i++)
+            {
+                yield return TouchAt(Finger, TouchPhase.Began, pixel);
+                yield return TouchAt(Finger, TouchPhase.Ended, pixel);
+
+                // 막 켜진 단추는 한 번 그려진 뒤에야 눌린다
+                double since = Time.realtimeSinceStartupAsDouble;
+                for (int frame = 0; frame < 3 || Time.realtimeSinceStartupAsDouble - since < gap; frame++) yield return null;
+            }
+        }
+
         protected IEnumerator TouchAt(int id, TouchPhase phase, Vector2 pixel)
         {
-            InputSystem.QueueStateEvent(_touch, new TouchState { touchId = id, phase = phase, position = pixel });
+            QueueTouch(id, phase, pixel);
             yield return null;
         }
 
+        /// <summary>다음 프레임에 올 손가락 하나를 더한다: 한 프레임에 두 손가락을 떼는 시험이 쓴다.</summary>
+        protected void QueueTouch(int id, TouchPhase phase, Vector2 pixel) => InputSystem.QueueStateEvent(_touch, new TouchState { touchId = id, phase = phase, position = pixel });
+
         /// <summary>그 UI 의 가운데 (화면의 픽셀). 캔버스를 카메라에 건 화면에서도 맞다.</summary>
-        protected static Vector2 PixelOf(GameObject shown)
+        protected static Vector2 PixelOf(GameObject shown, float across = 0.5f)
         {
             var rect = (RectTransform)shown.transform;
             Canvas canvas = shown.GetComponentInParent<Canvas>().rootCanvas;
             Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            return RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+            return RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(Rect.NormalizedToPoint(rect.rect, new Vector2(across, 0.5f))));
         }
 
         /// <summary>조건이 될 때까지 기다린다 (실제 시간으로 잰다: 배치 모드의 프레임 수는 믿지 않는다).</summary>

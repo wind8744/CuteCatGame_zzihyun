@@ -62,11 +62,14 @@ namespace CatGames.CatPool.View
         private void Dress(int holder)
         {
             _holder = holder;
-            foreach (SpriteRenderer dot in new[] { _buttonDot, _bigDot })
-            {
-                dot.sprite = _shapes.MarkOf(holder);
-                dot.color = PoolPalette.Of(holder);
-            }
+            Dress(_buttonDot, holder);
+            Dress(_bigDot, holder);
+        }
+
+        private void Dress(SpriteRenderer dot, int holder)
+        {
+            dot.sprite = _shapes.MarkOf(holder);
+            dot.color = PoolPalette.Of(holder);
         }
     }
 }

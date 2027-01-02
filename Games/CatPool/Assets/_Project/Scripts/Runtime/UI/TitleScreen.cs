@@ -126,7 +126,7 @@ namespace CatGames.CatPool.UI
         {
             _caromLine.text = going == null || !going.IsUnfinished
                 ? GameText.Find(GameText.CaromGames)
-                : string.Format(GameText.Find(GameText.CaromGoing), GameText.Find(GameText.NameOf(going.Deal.Game)), going.State.Scores[CaromPlay.Me], going.State.Scores[CaromPlay.Rival]);
+                : string.Format(GameText.Find(going.IsDuo ? GameText.CaromDuoGoing : GameText.CaromGoing), GameText.Find(GameText.NameOf(going.Deal.Game)), going.State.Scores[CaromPlay.Me], going.State.Scores[CaromPlay.Rival]);
         }
 
         private void OnStartClicked() => Go(SceneNames.Game);

@@ -160,7 +160,9 @@ namespace CatGames.CatPool.Progress
         public void Clear(CaromGoing going)
         {
             if (going == Solo) Solo = null;
-            if (going == Duo) Duo = null;
+            if (going != Duo) return;
+            Duo = null;
+            _isDuoOpen = false;
         }
 
         // null 을 주면 앞의 섹션이 그대로 남는다. 판이 없는 것도 적는다.
