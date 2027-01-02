@@ -64,13 +64,13 @@ namespace CatGames.CatPool.View
         {
             int held = play.HeldBall;
 
-            // 자리를 미리 볼 때는 거기 앉으면 내가 잡을 공이다
+            // 자리를 미리 볼 때는 거기 앉으면 앉은 쪽이 잡을 공이다
             bool isTrial = play.Stage == CaromStage.Seat;
             int ringed = isTrial ? play.HeldIfSeated : held;
             SpritePen.Show(_ring, ringed != CaromBalls.None);
             if (ringed != CaromBalls.None)
             {
-                _ring.color = PoolPalette.Of(isTrial ? CaromPlay.Me : 1 - play.Match.Shooter);
+                _ring.color = PoolPalette.Of(isTrial ? play.Holder : 1 - play.Match.Shooter);
                 SpritePen.Put(_ring, BallAt(play, ringed), (float)_setup.Tuning.BallRadius * 2f * (RingShare + 0.08f * pulse));
             }
 

@@ -17,7 +17,7 @@ using TMPro;
 namespace CatGames.CatPool.Proto
 {
     /// <summary>
-    /// 옆 당구대를 말로 치는 창구 (M2 S3 의 이해 관문, TalkDesk 와 같은 짜임). 앱을 `-talk 폴더 -carom` 으로 띄우면 사구의 연습 1 부터 시작한다.
+    /// 옆 당구대를 말로 치는 창구 (M2 S3 의 이해 관문, TalkDesk 와 같은 짜임). 앱을 `-talk 폴더 -carom` 으로 띄우면 사구의 연습 1 부터, 그 폴더에 하던 판이 있으면 그 판부터 시작한다.
     /// 한 줄대로 보통 솜씨의 손으로 치고, 내가 정할 다음 때까지 진행한 뒤 화면 그대로의 그림과 그사이의 필름을 남긴다. 규칙이나 정답은 말하지 않는다. 쓰는 법은 Tools/PoolTalk/talk.sh.
     /// </summary>
     public sealed class CaromDesk : MonoBehaviour
@@ -49,8 +49,8 @@ namespace CatGames.CatPool.Proto
 
         private CaromPlay Play => _table == null ? null : _table.Play;
 
-        // 연습은 됐든 아니든 저절로 다음 배치로 간다
-        private bool IsMine => Play != null && !_screen.IsGettingReady && (Play.Stage == CaromStage.Aim || Play.Stage == CaromStage.Seat || (Play.Stage == CaromStage.Over && Play.Lesson == null));
+        // 판이 없으면 구슬판이라 내가 고를 때다. 연습은 됐든 아니든 저절로 다음 배치로 간다.
+        private bool IsMine => Play == null || (!_screen.IsGettingReady && (Play.Stage == CaromStage.Aim || Play.Stage == CaromStage.Seat || Play.Stage == CaromStage.Pass || (Play.Stage == CaromStage.Over && Play.Lesson == null)));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Open()
@@ -92,7 +92,7 @@ namespace CatGames.CatPool.Proto
         {
             while (_flow.IsLoading) yield return null;
             if (_table != null && _flow.CurrentScene == SceneNames.Carom) yield break;
-            if (_flow.CurrentScene != SceneNames.Carom) CaromDoor.Enter(_flow);
+            if (_flow.CurrentScene != SceneNames.Carom) GoToCarom();
             yield return null;
             while (_flow.IsLoading || _flow.CurrentScene != SceneNames.Carom) yield return null;
             yield return null;
@@ -106,7 +106,22 @@ namespace CatGames.CatPool.Proto
             yield return null;
             yield return null;
             _phone.Fit();
+
+            // 구슬판은 말로 고르는 데가 아니다. 판도 연습도 없으면 연습부터다.
+            if (Play == null) _screen.Teach(CaromGame.Four);
             yield return null;
+        }
+
+        private async void GoToCarom()
+        {
+            try
+            {
+                await _flow.LoadAsync(SceneNames.Carom);
+            }
+            catch (Exception exception)
+            {
+                CatLog.Exception(exception);
+            }
         }
 
         private void LateUpdate()
@@ -171,7 +186,7 @@ namespace CatGames.CatPool.Proto
             {
                 yield return Sit(order.SeatNumber.Value - 1, order.IsLook);
             }
-            else if (order.BallName != null || order.Degrees != null || order.TipX != null || order.PowerPercent != null)
+            else if (IsShot(order))
             {
                 yield return Strike(order);
             }
@@ -193,13 +208,15 @@ namespace CatGames.CatPool.Proto
             _mail.Answer((_hasActed ? string.Empty : (_locked ?? NothingHappened) + "\n") + _mail.TakePicture() + films);
 
             // 해 보기만 한 자리와 당기기만 한 세기는 손을 뗀 것이다
-            Play.HoldSeat(CaromMatch.NoSeat);
-            Play.SetPower(0.0);
+            Play?.HoldSeat(CaromMatch.NoSeat);
+            Play?.SetPower(0.0);
         }
 
         // 연습은 가르치는 것만 열어 둔다. 창구는 눌러 볼 수 없어 화면의 앞발 대신 말로 알린다.
         private string LockedIn(CaromOrder order)
         {
+            if (Play == null) return order.SeatNumber != null || IsShot(order) ? "구슬판이다. 단추 시작, 연습 1, 판 모찌 사구 1 처럼 먼저 판을 연다." : null;
+            if (Play.Stage == CaromStage.Pass) Play.TakeOver();
             if (Play.Lesson == null || Play.Stage != CaromStage.Aim) return null;
             var names = new List<string>();
             if ((order.BallName != null || order.Degrees != null) && !Play.CanUse(CaromControl.Aim)) names.Add("겨눔");
@@ -207,6 +224,8 @@ namespace CatGames.CatPool.Proto
             if (order.SeatNumber != null && !Play.CanUse(CaromControl.Seat)) names.Add("자리");
             return names.Count == 0 ? null : $"이 연습에서 잠긴 것: {string.Join(", ", names)}. 그 말을 빼고 다시 한다. 아직 치지 않았다.";
         }
+
+        private static bool IsShot(CaromOrder order) => order.BallName != null || order.Degrees != null || order.TipX != null || order.PowerPercent != null;
 
         private IEnumerator Press(string text)
         {
@@ -317,6 +336,7 @@ namespace CatGames.CatPool.Proto
             const float FlourishSeconds = 0.75f;
             const float ResultSeconds = 1.5f;
             yield return null;
+            if (Play == null) yield break;
             for (int i = 0; i < MostFrames && Play.Stage == CaromStage.Seat && !Play.TryGetLook(out _); i++) yield return null;
             yield return new WaitForSeconds(Play.Stage == CaromStage.Over ? ResultSeconds : FlourishSeconds);
             yield return null;

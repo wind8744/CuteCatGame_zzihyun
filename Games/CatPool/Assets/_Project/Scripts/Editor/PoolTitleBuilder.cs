@@ -48,13 +48,20 @@ namespace CatGames.CatPool.Editor
             RectTransform box = PoolUi.AddFitBox(home, "HomeBox", Box);
             TitleRoom room = AddRoom(box, shapes, art, cats);
             AddLogo(box);
-            Button start = PoolUi.AddButton(box, "StartButton", PoolUi.Middle, new Vector2(0f, -131f), new Vector2(216f, 76f), GameText.TitleStart, "시작", 28f);
+            Button start = PoolUi.AddButton(box, "StartButton", PoolUi.Middle, new Vector2(0f, -124f), new Vector2(216f, 68f), GameText.TitleStart, "시작", 28f);
             PoolUi.Stress(start);
             GameObject startText = start.transform.GetChild(0).gameObject;
             TMP_Text resume = PoolUi.AddLabel(start.transform, "ResumeText", new Vector2(0f, 10f), new Vector2(212f, 34f), GameText.NightResume, "이어 하기", 26f);
             TMP_Text going = PoolUi.AddLine(start.transform, "GoingLine", new Vector2(0f, -19f), new Vector2(212f, 22f), 16f);
-            Button openLooks = PoolUi.AddButton(box, "LooksButton", PoolUi.Middle, new Vector2(-56f, -205f), new Vector2(104f, 56f), GameText.LooksTitle, "꾸미기", 21f);
-            Button openSettings = PoolUi.AddButton(box, "SettingsButton", PoolUi.Middle, new Vector2(56f, -205f), new Vector2(104f, 56f), GameText.SettingsTitle, "설정", 21f);
+
+            // 옆 당구대 (M2 §5.1). 둘째 줄은 놀이 둘이거나 하던 판이다 (TitleScreen).
+            Button carom = PoolUi.AddButton(box, "CaromButton", PoolUi.Middle, new Vector2(0f, -188f), new Vector2(216f, 52f), GameText.CaromTitle, "옆 당구대", 21f);
+            var caromText = (RectTransform)carom.transform.GetChild(0);
+            caromText.offsetMin = new Vector2(9f, 23f);
+            caromText.offsetMax = new Vector2(-9f, -5f);
+            TMP_Text caromLine = PoolUi.AddLine(carom.transform, "CaromLine", new Vector2(0f, -12f), new Vector2(200f, 20f), 15f);
+            Button openLooks = PoolUi.AddButton(box, "LooksButton", PoolUi.Middle, new Vector2(-56f, -246f), new Vector2(104f, 48f), GameText.LooksTitle, "꾸미기", 21f);
+            Button openSettings = PoolUi.AddButton(box, "SettingsButton", PoolUi.Middle, new Vector2(56f, -246f), new Vector2(104f, 48f), GameText.SettingsTitle, "설정", 21f);
             SaveNotice notice = PoolClockBuilder.AddNotice(box, new Vector2(0f, 269f), new Vector2(304f, 20f));
 
             LooksPanel looks = AddLooks(content, shapes, art, cats);
@@ -68,6 +75,8 @@ namespace CatGames.CatPool.Editor
                 ("_startText", startText),
                 ("_resumeText", resume.gameObject),
                 ("_going", going),
+                ("_carom", carom),
+                ("_caromLine", caromLine),
                 ("_openLooks", openLooks),
                 ("_openSettings", openSettings),
                 ("_notice", notice),
@@ -155,17 +164,16 @@ namespace CatGames.CatPool.Editor
             cat.preserveAspect = true;
             Image chalk = PoolUi.AddImage(box, "TitleChalk", new Vector2(30f, SillY + 17f), Vector2.one * 28f, art.Chalk(ChalkChoice.Blue), Color.white);
 
-            // 흰 공까지 걸어간 발자국
+            // 흰 공까지 걸어 올라간 발자국. 천의 가운데는 단추 넷이 쓰므로 왼쪽 가장자리로 간다.
             var prints = new Object[6];
             for (int i = 0; i < prints.Length; i++)
             {
-                const float Step = 25f;
-                Image print = PoolUi.AddImage(box, "TitlePrint" + i, new Vector2(68f - Step * i, i % 2 == 0 ? -262f : -249f), Vector2.one * 15f, shapes.PawPrint, PoolPalette.ChalkOf(ChalkChoice.Blue));
-                print.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                const float Step = 20f;
+                Image print = PoolUi.AddImage(box, "TitlePrint" + i, new Vector2(i % 2 == 0 ? -128f : -117f, -226f + Step * i), Vector2.one * 13f, shapes.PawPrint, PoolPalette.ChalkOf(ChalkChoice.Blue));
                 prints[i] = print;
             }
 
-            foreach ((int ball, Vector2 place) in new[] { (0, new Vector2(-104f, -255f)), (3, new Vector2(98f, -264f)), (5, new Vector2(119f, -244f)) })
+            foreach ((int ball, Vector2 place) in new[] { (0, new Vector2(-122f, -94f)), (3, new Vector2(122f, -152f)), (5, new Vector2(123f, -214f)) })
             {
                 PoolUi.AddImage(box, "TitleBall" + ball, place, Vector2.one * 25f, art.Ball(ball), Color.white);
             }

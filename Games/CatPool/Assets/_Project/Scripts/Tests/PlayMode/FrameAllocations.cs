@@ -24,8 +24,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 _lastMoment = value;
                 _momentFrame = Frames;
 
-                // 치는 순간과 앉는 순간에는 판을 저장한다 (허브 §17). 그 프레임은 따로 센다: 구르는 동안과 겨누는 동안이 0 이어야 한다.
-                if (value == PlayMomentKind.Struck || value == PlayMomentKind.Seated) _saveFrame = Frames;
+                if (value == PlayMomentKind.Struck || value == PlayMomentKind.Seated) MarkSave();
             }
         }
 
@@ -42,6 +41,9 @@ namespace CatGames.CatPool.Tests.PlayMode
         /// <summary>그렇게 저장한 횟수.</summary>
         public int Saves { get; private set; }
         public string Report => Frames + " 프레임, 할당 " + Count + "번, 저장하는 프레임에 " + SaveCount + "번. " + _worst;
+
+        /// <summary>이 프레임에 판을 저장했다: 치는 순간과 앉는 순간이다 (허브 §17). 그 프레임은 따로 센다: 구르는 동안과 겨누는 동안이 0 이어야 한다.</summary>
+        public void MarkSave() => _saveFrame = Frames;
 
         private void Awake()
         {

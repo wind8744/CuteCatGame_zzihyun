@@ -8,6 +8,7 @@ using CatGames.CatPool.Play;
 using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.Core;
+using CatGames.Core.Save;
 using CatGames.Core.Settings;
 using CatGames.UI;
 
@@ -15,7 +16,7 @@ namespace CatGames.CatPool.View
 {
     /// <summary>
     /// Carom 씬의 당구대 (포켓볼의 GameTable 의 자리). 판 하나를 열고, 누르는 판의 손가락을 손에 넘기고, 때를 흘리고, 그림을 놓는다. 여기서 정하는 규칙은 없다.
-    /// 판을 닫거나 씬을 떠나면 상대의 스레드와 만든 메시를 거둔다.
+    /// 판이 나아갈 때마다 저장에 적는다 (CaromKeeper). 판을 닫거나 씬을 떠나면 상대의 스레드와 만든 메시를 거둔다.
     /// </summary>
     public sealed class CaromScene : MonoBehaviour
     {
@@ -37,6 +38,9 @@ namespace CatGames.CatPool.View
         private CaromTableHand _hand;
         private CaromView _view;
         private TablePlan _plan;
+
+        // 이 판을 저장에 적는다. 연습이면 null 이다.
+        private CaromKeeper _keeper;
         private Vector2 _arrangedScreen;
         private Rect _arrangedSafe;
         private float _arrangedPoint;
@@ -50,6 +54,9 @@ namespace CatGames.CatPool.View
 
         /// <summary>지금 판. 없으면 null 이다.</summary>
         public CaromPlay Play { get; private set; }
+
+        /// <summary>지금 판이 적히는 데: 무슨 판인가. 연습이거나 판이 없으면 null 이다.</summary>
+        public CaromGoing Going { get; private set; }
         public TableLayout Layout { get; } = new TableLayout();
         public PoolFeelAsset Feel => _handFeel;
         internal PoolShapesAsset Shapes => _shapes;
@@ -123,12 +130,13 @@ namespace CatGames.CatPool.View
             if (_isFresh) Advance(0f);
         }
 
+        // 저장의 판은 그대로 둔다: 씬을 떠난 것은 판을 떠난 것이 아니다
         private void OnDestroy()
         {
             Release();
         }
 
-        /// <summary>판을 새로 연다. 하던 판은 접는다.</summary>
+        /// <summary>판을 새로 연다. 혼자 하던 판은 접힌다.</summary>
         /// <param name="rival">상대의 번호 (쉬운 쪽부터 0).</param>
         /// <param name="step">목표의 칸: 0 은 한 점 받고, 1 은 똑같이, 2 는 한 점 접어 준다.</param>
         /// <param name="first">먼저 치는 편.</param>
@@ -136,12 +144,38 @@ namespace CatGames.CatPool.View
         {
             Close();
             CaromRival chosen = _hall.Rivals[rival].ToRival();
-            CaromSetup setup = chosen.ToSetup(_hall.Tuning.ToTuning(), _hall.Table.ToTable(), game, step);
-            Begin(new CaromPlay(setup, new CaromRivalMind(setup, chosen, _hall.NormalHand.ToHand()), _feel, _handFeel), chosen.Cat, SkyOf(rival));
+            var deal = new CaromDeal(game, chosen.MyTargetIn(game, step), chosen.TargetIn(game), chosen.Cushions);
+            Begin(new CaromGoing(new CaromCell(game, rival, step), deal, NewState(deal)));
             Play.Open(seed, first);
         }
 
-        /// <summary>연습 하나를 놓는다. 하던 판은 접는다.</summary>
+        /// <summary>둘이서 칠 판을 새로 연다. 둘이서 하던 판은 접힌다.</summary>
+        public void OpenDuo(CaromDeal deal, ulong seed, int first)
+        {
+            Close();
+            Begin(new CaromGoing(deal, NewState(deal)));
+            Play.Open(seed, first);
+        }
+
+        /// <summary>적어 둔 판을 이어서 띄운다. 이 당구대에서 나올 수 없는 판이면 그 판만 버리고 false 다.</summary>
+        public bool TryResume(CaromGoing going)
+        {
+            Release();
+            Begin(going);
+            if (Play.TryResume(going.State))
+            {
+                _keeper.Reopen();
+                return true;
+            }
+
+            CatLog.Warn("옆 당구대에서 하던 판을 되살리지 못해 접는다");
+            _keeper.Discard();
+            Services.Get<SessionNotes>().IsMatchLost = true;
+            Release();
+            return false;
+        }
+
+        /// <summary>연습 하나를 놓는다. 하던 판은 저장에 남는다.</summary>
         /// <param name="lesson">여섯 가운데 몇째인가 (CaromHallAsset.Lessons).</param>
         public void OpenLesson(int lesson)
         {
@@ -152,6 +186,22 @@ namespace CatGames.CatPool.View
             // 저쪽 고양이가 앉는 연습이 하나 있다. 연습 뒤에 만날 모찌다.
             Begin(new CaromPlay(setup, chosen, _feel, _handFeel), _hall.Rivals[0].ToRival().Cat, SkyOf(0));
             Play.OpenLesson();
+        }
+
+        private CaromState NewState(CaromDeal deal) => new CaromState(SetupOf(deal).BallCount);
+
+        private CaromSetup SetupOf(CaromDeal deal) => deal.ToSetup(_hall.Tuning.ToTuning(), _hall.Table.ToTable());
+
+        // 둘이서면 상대의 머리가 없고, 둘째 편의 고양이는 모찌다
+        private void Begin(CaromGoing going)
+        {
+            CaromSetup setup = SetupOf(going.Deal);
+            int cat = going.IsDuo ? 0 : going.Cell.Rival;
+            CaromRival rival = _hall.Rivals[cat].ToRival();
+            CaromRivalMind mind = going.IsDuo ? null : new CaromRivalMind(setup, rival, _hall.NormalHand.ToHand());
+            Going = going;
+            _keeper = new CaromKeeper(Services.Get<SaveSystem>(), Services.Get<CaromBook>(), going);
+            Begin(new CaromPlay(setup, mind, _feel, _handFeel), rival.Cat, SkyOf(cat));
         }
 
         private void Begin(CaromPlay play, string rivalCat, NightSky sky)
@@ -177,14 +227,18 @@ namespace CatGames.CatPool.View
         // 쉬운 상대는 초저녁, 다음은 깊은 밤, 마지막은 비
         private static NightSky SkyOf(int rival) => rival == 0 ? NightSky.Dusk : rival == 1 ? NightSky.Night : NightSky.Rain;
 
-        /// <summary>판을 떠난다. 아무것도 없으면 아무 일도 없다.</summary>
-        public void Close() => Release();
+        /// <summary>판을 떠난다. 하던 판은 저장에 남고, 끝난 판은 치운다. 아무것도 없으면 아무 일도 없다.</summary>
+        public void Close()
+        {
+            _keeper?.Leave();
+            Release();
+        }
 
         /// <summary>지금 겨눈 쪽으로, 지금의 당점으로 친다.</summary>
         internal void Shoot(double power)
         {
             if (Play == null || Play.Stage != CaromStage.Aim) return;
-            _view.LeaveChalk(power);
+            _view.LeaveChalk(Play.Holder, power);
             if (Play.Shoot(power)) _hand.ForgetTip();
         }
 
@@ -199,6 +253,8 @@ namespace CatGames.CatPool.View
 
         private void Release()
         {
+            _keeper = null;
+            Going = null;
             if (Play == null) return;
             _hand.Take(null);
             Play.Happened -= OnHappened;
@@ -240,6 +296,9 @@ namespace CatGames.CatPool.View
         private void OnHappened(CaromMoment moment)
         {
             _view.On(Play, moment);
+
+            // 적는 것은 일어난 그 자리에서다: 다음 프레임은 오지 않을 수 있다
+            _keeper?.On(Play, moment);
             Happened?.Invoke(moment);
         }
     }

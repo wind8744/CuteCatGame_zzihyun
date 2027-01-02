@@ -711,10 +711,6 @@ MonoBehaviour:
     m_Key: carom.seat
     m_Metadata:
       m_Items: []
-  - m_Id: 649583624445958
-    m_Key: carom.leave
-    m_Metadata:
-      m_Items: []
   - m_Id: 649583624445959
     m_Key: carom.tip-centre
     m_Metadata:
@@ -829,6 +825,94 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 688563770351617
     m_Key: carom.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968304549888
+    m_Key: carom.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938496
+    m_Key: carom.games
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938497
+    m_Key: carom.going
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938498
+    m_Key: carom.game-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938499
+    m_Key: carom.game-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938500
+    m_Key: carom.step-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938501
+    m_Key: carom.step-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938502
+    m_Key: carom.step-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938503
+    m_Key: carom.cushions-2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938504
+    m_Key: carom.cushions-3
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938505
+    m_Key: carom.terms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938506
+    m_Key: carom.longest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938507
+    m_Key: carom.closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938508
+    m_Key: carom.lessons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938509
+    m_Key: carom.beads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938510
+    m_Key: carom.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938511
+    m_Key: carom.fold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938512
+    m_Key: carom.target
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938513
+    m_Key: carom.other-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938514
+    m_Key: carom.duo-seat-0
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938515
+    m_Key: carom.duo-seat-1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 730065674428416
+    m_Key: carom.termsCushions
     m_Metadata:
       m_Items: []
   m_Metadata:

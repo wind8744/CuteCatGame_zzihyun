@@ -408,13 +408,6 @@ namespace CatGames.CatPool.Tests.PlayMode
         private static Sprite SpriteOf(string name) => Find(name).sprite;
 
         private static Sprite ImageOf(string name) => GameObject.Find(name).GetComponent<UnityEngine.UI.Image>().sprite;
-
-        private static string LabelOf(string name)
-        {
-            GameObject found = GameObject.Find(name);
-            Assert.IsNotNull(found, name);
-            return found.GetComponent<TMP_Text>().text;
-        }
     }
 }
 #endif

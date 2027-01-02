@@ -48,5 +48,8 @@ namespace CatGames.CatPool.Play
 
         /// <summary>상대가 겨누기 시작했다.</summary>
         RivalAimed = 18,
+
+        /// <summary>둘이서: 차례가 이 편으로 넘어갔다. 폰을 건네줄 때다.</summary>
+        PassAsked = 19,
     }
 }

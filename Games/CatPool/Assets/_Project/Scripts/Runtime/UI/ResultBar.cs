@@ -38,7 +38,7 @@ namespace CatGames.CatPool.UI
             _clock.onClick.RemoveListener(OnClockClicked);
         }
 
-        /// <param name="hasMoved">이 판으로 밤이 다음 시각으로 갔다.</param>
+        /// <param name="hasMoved">이 판으로 밤이 다음 시각으로 갔다. 다음으로 가는 단추만 선다.</param>
         public void Show(bool isWon, int mine, int theirs, bool hasMoved, bool canSkip)
         {
             _verdict.text = GameText.Find(isWon ? GameText.GameWon : GameText.GameLost);
@@ -48,6 +48,13 @@ namespace CatGames.CatPool.UI
             _clock.gameObject.SetActive(!hasMoved);
             _skip.gameObject.SetActive(canSkip);
             gameObject.SetActive(true);
+        }
+
+        /// <summary>옆 당구대의 판이 끝났다. 구슬판으로 가는 단추는 늘 서고, 이겼고 칠 칸이 남았으면 다시 대신 다음 구슬이다 (M2 §5.2).</summary>
+        public void ShowBeads(bool isWon, int mine, int theirs, bool hasNext)
+        {
+            Show(isWon, mine, theirs, isWon && hasNext, false);
+            _clock.gameObject.SetActive(true);
         }
 
         /// <summary>둘이서 친 판이 끝났다. 점수는 칠판과 같은 차례로 주황 점이 왼쪽이다.</summary>

@@ -113,7 +113,9 @@ namespace CatGames.CatPool.Audio
                     _later.Add(PoolSoundId.JingleSolved, JingleAfterEnd);
                     break;
                 case CaromMomentKind.Won:
-                    _later.Add(moment.Side == CaromPlay.Me ? PoolSoundId.JingleWon : PoolSoundId.JingleLost, JingleAfterEnd);
+                    // 저장된 끝난 판을 다시 연 것이면 이미 들었다
+                    if (play.WatchTime <= 0.0) break;
+                    _later.Add(play.IsByHand(moment.Side) ? PoolSoundId.JingleWon : PoolSoundId.JingleLost, JingleAfterEnd);
                     break;
             }
         }

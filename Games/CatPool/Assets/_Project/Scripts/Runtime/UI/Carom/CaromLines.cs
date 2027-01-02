@@ -1,8 +1,12 @@
 using TMPro;
 using UnityEngine;
+using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.View;
+using CatGames.Core;
+using CatGames.Core.Save;
 
 namespace CatGames.CatPool.UI
 {
@@ -17,6 +21,7 @@ namespace CatGames.CatPool.UI
         // 까닭은 눈이 당구대에 가 있을 때 뜬다. 더 오래 둔다.
         private const float ReasonSeconds = 3f;
         private const int Words = 5;
+        private const float FailureSeconds = 4f;
         private const int Games = 2;
 
         [SerializeField] private CaromScene _table;
@@ -49,6 +54,14 @@ namespace CatGames.CatPool.UI
         [SerializeField] private TMP_Text[] _short;
         [SerializeField] private TMP_Text[] _rivalShort;
         [SerializeField] private TMP_Text _seatPrompt;
+        [SerializeField] private TMP_Text _saveFailed;
+
+        [Header("For two")]
+        [Tooltip("The orange dot's, then the blue triangle's.")]
+        [SerializeField] private TMP_Text[] _duoSeats;
+        [SerializeField] private PassBar[] _passes;
+        [SerializeField] private TMP_Text _otherBall;
+        [SerializeField] private TMP_Text _duoAfter;
 
         [Tooltip("Centre, follow, draw, left, right.")]
         [SerializeField] private TMP_Text[] _words;
@@ -62,9 +75,20 @@ namespace CatGames.CatPool.UI
         private TMP_Text _news;
         private bool _isOfMyShot;
         private bool _hasSaidPull;
+        private bool _isFailureTold;
+        private SaveSystem _saves;
+        private CaromBook _book;
         private float _left;
         private int _word = -1;
         private Vector2 _wordPlace;
+
+        private void Awake()
+        {
+            // 이 화면이 GameScreen 보다 먼저 깨어날 수도 있다
+            GameServices.EnsureRegistered();
+            _saves = Services.Get<SaveSystem>();
+            _book = Services.Get<CaromBook>();
+        }
 
         private void OnEnable()
         {
@@ -97,6 +121,12 @@ namespace CatGames.CatPool.UI
             _waiting = game == CaromGame.Three ? habit : null;
         }
 
+        /// <summary>말이 없는 판이다: 둘이서 치거나, 이미 몇 샷을 친 판을 이어 한다. 판을 열기 전에 부른다.</summary>
+        public void BeginBare() => Begin(null);
+
+        /// <summary>둘이서 친 판이 끝났다: 다음에 누가 먼저 치나.</summary>
+        public void SayAfter() => Say(_duoAfter, float.PositiveInfinity);
+
         /// <summary>그 연습이 가르치는 한 줄이 선다. 연습을 놓기 전에 부른다.</summary>
         public void BeginLesson(int lesson) => Begin(_lessons[lesson]);
 
@@ -105,11 +135,12 @@ namespace CatGames.CatPool.UI
 
         private void Begin(TMP_Text line)
         {
-            foreach (TMP_Text[] lines in new[] { _habits, _lessons, _points, _noBalls, _oneBalls, _rivalBalls, _heldBalls, _short, _rivalShort, _words, new[] { _threeCushions, _solved, _ready, _soft, _pulled, _seatPrompt } })
+            foreach (TMP_Text[] lines in new[] { _habits, _lessons, _points, _noBalls, _oneBalls, _rivalBalls, _heldBalls, _short, _rivalShort, _words, _duoSeats, new[] { _threeCushions, _solved, _ready, _soft, _pulled, _seatPrompt, _saveFailed, _otherBall, _duoAfter } })
             {
                 foreach (TMP_Text one in lines) Show(one, false);
             }
 
+            foreach (PassBar pass in _passes) pass.Show(false);
             _base = line;
             _waiting = null;
             _isBaseShown = false;
@@ -124,15 +155,15 @@ namespace CatGames.CatPool.UI
             switch (moment.Kind)
             {
                 case CaromMomentKind.Opened:
-                    if (play.Lesson == null && play.Setup.Game == CaromGame.Three && play.Setup.Cushions > 2) Say(_threeCushions, ReasonSeconds);
+                    if (play.Lesson == null && !play.IsDuo && play.Setup.Cushions == CaromDeal.MostCushions && !_book.IsThreeTold) Say(_threeCushions, ReasonSeconds);
                     else SayWaiting();
                     break;
                 case CaromMomentKind.Struck:
                     _waiting = null;
-                    if (moment.Side == CaromPlay.Me) ForgetHabit(play);
+                    if (play.IsByHand(moment.Side)) ForgetHabit(play);
 
                     // 상대는 곧 친다. 읽고 있던 줄은 제 때를 다 채운다. 삼구에서는 그 자리에서 쿠션을 센다.
-                    if (moment.Side == CaromPlay.Me || play.Setup.Game == CaromGame.Three) EndNews();
+                    if (play.IsByHand(moment.Side) || play.Setup.Game == CaromGame.Three) EndNews();
                     break;
                 case CaromMomentKind.Scored:
                     if (play.Setup.Game == CaromGame.Four) SayPoint(play);
@@ -154,18 +185,42 @@ namespace CatGames.CatPool.UI
                     if (_isOfMyShot) EndNews();
                     break;
                 case CaromMomentKind.SeatAsked:
-                    Show(_seatPrompt, true);
+                    Show(PromptOf(play, moment.Side), true);
                     break;
                 case CaromMomentKind.Seated:
-                    if (moment.Side == CaromPlay.Me) Show(_seatPrompt, false);
+                    if (play.IsByHand(moment.Side)) Show(PromptOf(play, moment.Side), false);
                     break;
+                case CaromMomentKind.PassAsked:
+                    _passes[moment.Side].Show(true);
+                    break;
+                case CaromMomentKind.AimAsked:
+                    foreach (PassBar pass in _passes) pass.Show(false);
+                    break;
+            }
+
+            TellFailure();
+        }
+
+        private TMP_Text PromptOf(CaromPlay play, int side) => play.IsDuo ? _duoSeats[side] : _seatPrompt;
+
+        // 못 쓰게 된 순간에 한 번만 말한다. 다시 써지면 다음 실패를 또 말한다.
+        private void TellFailure()
+        {
+            if (!_saves.IsFailing)
+            {
+                _isFailureTold = false;
+            }
+            else if (!_isFailureTold)
+            {
+                _isFailureTold = true;
+                Say(_saveFailed, FailureSeconds);
             }
         }
 
         // 이긴 샷은 이어 치지 않는다. 연습은 됐다는 줄이 따로 있다.
         private void SayPoint(CaromPlay play)
         {
-            if (play.Lesson == null && play.Match.Phase != CaromPhase.Over) Say(_points[play.Match.LastShot.Shooter], NewsSeconds);
+            if (play.Lesson == null && play.Match.Phase != CaromPhase.Over) Say(_points[VoiceOf(play)], NewsSeconds);
         }
 
         // 버릇은 판을 열 때의 이야기다. 끝까지 서 있으면 이긴 화면에도 남는다.
@@ -176,7 +231,8 @@ namespace CatGames.CatPool.UI
             _base = null;
         }
 
-        private void SayWaiting()
+        /// <summary>미뤄 둔 버릇의 줄을 말한다. 한 샷도 안 친 판을 이어 열 때는 열렸다는 알림이 없어 밖에서 부른다.</summary>
+        internal void SayWaiting()
         {
             if (_waiting == null) return;
             TMP_Text habit = _waiting;
@@ -192,17 +248,21 @@ namespace CatGames.CatPool.UI
             Say(_pulled, ReasonSeconds);
         }
 
+        // 둘이서 치는 판에는 저쪽이 없다: 누가 쳤든 사람의 말로 한다
+        private static int VoiceOf(CaromPlay play) => play.IsByHand(play.Match.LastShot.Shooter) ? CaromPlay.Me : CaromPlay.Rival;
+
         private TMP_Text ReasonOf(CaromPlay play)
         {
             CaromOutcome shot = play.Match.LastShot;
             if (play.WasSoft) return _soft;
+            int voice = VoiceOf(play);
             switch (shot.Miss)
             {
-                case CaromMiss.NoBall: return _noBalls[shot.Shooter];
-                case CaromMiss.OneBall: return _oneBalls[shot.Shooter];
-                case CaromMiss.RivalBall: return _rivalBalls[shot.Shooter];
-                case CaromMiss.HeldBall: return _heldBalls[shot.Shooter];
-                default: return (shot.Shooter == CaromPlay.Me ? _short : _rivalShort)[play.Setup.Cushions - shot.Cushions - 1];
+                case CaromMiss.NoBall: return _noBalls[voice];
+                case CaromMiss.OneBall: return _oneBalls[voice];
+                case CaromMiss.RivalBall: return play.IsDuo ? _otherBall : _rivalBalls[voice];
+                case CaromMiss.HeldBall: return _heldBalls[voice];
+                default: return (voice == CaromPlay.Me ? _short : _rivalShort)[play.Setup.Cushions - shot.Cushions - 1];
             }
         }
 

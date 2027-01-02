@@ -62,7 +62,7 @@ namespace CatGames.CatPool.View
 
             if (!isShown) return;
             bool isMine = play.Stage == CaromStage.Aim;
-            Color own = PoolPalette.Of(isMine ? CaromPlay.Me : CaromPlay.Rival);
+            Color own = PoolPalette.Of(play.Match.Shooter);
             Color before = isMine ? PoolPalette.Line : own;
             SpritePen.Put(_ghost, PointAt(preview, preview.GhostIndex), _radius * 2f);
             SpritePen.Tint(_ghost, before, 1f);

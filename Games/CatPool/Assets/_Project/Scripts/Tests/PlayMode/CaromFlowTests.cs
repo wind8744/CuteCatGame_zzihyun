@@ -78,13 +78,14 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.LessOrEqual(draws.MostSetPasses, MostSetPasses);
             Assert.LessOrEqual(draws.MostDraws, MostDraws);
 
-            // 결과의 띠에서 한 판 더, 그리고 나가기
-            yield return WaitUntil(() => GameObject.Find("LeaveButton") != null, "결과");
-            yield return Press("AgainButton");
+            // 결과의 띠에서 한 판 더, 그리고 구슬판을 지나 나가기. 이겼으면 다시 대신 다음 구슬이다.
+            yield return WaitUntil(() => GameObject.Find("BeadsButton") != null, "결과");
+            yield return Press(isWon ? "NextBeadButton" : "AgainButton");
             Assert.AreNotEqual(CaromStage.Over, Round.Stage);
             Assert.AreEqual(0, Round.ScoreOf(CaromPlay.Me) + Round.ScoreOf(CaromPlay.Rival));
-            Assert.IsNull(GameObject.Find("LeaveButton"));
+            Assert.IsNull(GameObject.Find("BeadsButton"));
             yield return Press("MenuButton");
+            yield return Press("BeadsBackButton");
             yield return WaitForScene(SceneNames.Title);
         }
 
@@ -95,6 +96,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenCarom((ulong)seed);
             Opener.Open(0, game, 1, (ulong)seed, CaromPlay.Me);
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
+            MarkSaves(allocations);
             CaromBot mind = MyMind();
 
             // 할당이 났을 때 무슨 일의 뒤였는지 적는다

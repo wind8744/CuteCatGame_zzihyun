@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
+using CatGames.Core;
+using CatGames.Core.Settings;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatPool.Tests.PlayMode
@@ -20,7 +22,8 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator Lessons_ByTouchAlone_LeadToTheFirstMatch([ValueSource(nameof(s_phones))] Vector2Int size, [Values] CaromGame game, [Values] bool isLeftHanded)
         {
-            yield return OpenCarom(7, size.x, size.y, isLeftHanded);
+            Services.Get<DeviceSettings>().SetLeftHanded(isLeftHanded);
+            yield return OpenBoard(size.x, size.y);
             Opener.Teach(game);
             for (int i = 0; i < 3; i++)
             {
@@ -73,7 +76,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator Skip_AfterAMiss_GoesOn([Values] CaromGame game)
         {
-            yield return OpenCarom(7, 640, 1136);
+            yield return OpenBoard(640, 1136);
             Opener.Teach(game);
             for (int i = 0; i < 3; i++)
             {

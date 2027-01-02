@@ -8,7 +8,6 @@ using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
-using Object = UnityEngine.Object;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatPool.Tests.PlayMode
@@ -37,8 +36,8 @@ namespace CatGames.CatPool.Tests.PlayMode
                 last = Play.Stage;
                 stages.Add(last);
                 ulong before = Play.Match.Fingerprint();
-                Send(true);
-                Send(false);
+                SendBack(true);
+                SendBack(false);
                 Assert.AreEqual((last, before), (Play.Stage, Play.Match.Fingerprint()));
                 Assert.IsNull(GameObject.Find("ResumeButton"), "쫓기는 것이 없으니 바로 이어진다");
             }
@@ -64,9 +63,9 @@ namespace CatGames.CatPool.Tests.PlayMode
 
             yield return WaitForStage(PlayStage.Aim);
             yield return Pull(0.7);
-            Send(true);
+            SendBack(true);
             Assert.IsTrue(File.Exists(SaveFile));
-            Send(false);
+            SendBack(false);
             yield return Touch(TouchPhase.Ended, PullPixel(0.7));
             yield return null;
             Assert.AreEqual((PlayStage.Aim, 0), (Play.Stage, Play.Match.ShotCount));
@@ -78,16 +77,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             int side = Play.Turn;
             yield return Touch(TouchPhase.Began, SeatPixel(5));
             Assert.AreEqual(5, Play.HeldSeat);
-            Send(true);
-            Send(false);
+            SendBack(true);
+            SendBack(false);
             yield return Touch(TouchPhase.Ended, SeatPixel(5));
             yield return null;
             Assert.AreEqual((PlayStage.Seat, seat, PoolMatch.NoSeat), (Play.Stage, Play.SeatOf(side), Play.HeldSeat));
-        }
-
-        private static void Send(bool isPaused)
-        {
-            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>()) behaviour.SendMessage("OnApplicationPause", isPaused, SendMessageOptions.DontRequireReceiver);
         }
     }
 }

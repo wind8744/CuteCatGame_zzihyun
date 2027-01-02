@@ -1,11 +1,14 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
 using CatGames.CatPool.UI;
 using CatGames.CatPool.View;
@@ -21,6 +24,7 @@ namespace CatGames.CatPool.Tests.PlayMode
     {
         internal CaromScene Carom { get; private set; }
         internal CaromScreen Opener { get; private set; }
+        internal BeadBoard Board { get; private set; }
         internal CaromPlay Round => Carom.Play;
         internal override TableLayout Layout => Carom.Layout;
         protected override (double X, double Y) Line => (Round.AimX, Round.AimY);
@@ -35,11 +39,114 @@ namespace CatGames.CatPool.Tests.PlayMode
         protected IEnumerator OpenCarom(ulong seed = 7, int width = 1170, int height = 2532, bool isLeftHanded = false, int first = CaromPlay.Me)
         {
             Services.Get<DeviceSettings>().SetLeftHanded(isLeftHanded);
-            yield return OpenOnPhone(SceneNames.Carom, width, height);
-            Carom = Object.FindAnyObjectByType<CaromScene>();
-            Opener = Object.FindAnyObjectByType<CaromScreen>();
+            yield return OpenBoard(width, height);
             Opener.Open(seed, first);
             yield return null;
+        }
+
+        /// <summary>그 화면에서 Carom 씬만 연다. 이어 할 판이 저장돼 있으면 게임이 스스로 잇고, 없으면 구슬판이다.</summary>
+        protected IEnumerator OpenBoard(int width = 1170, int height = 2532)
+        {
+            yield return OpenOnPhone(SceneNames.Carom, width, height);
+            Find();
+        }
+
+        /// <summary>게임이 스스로 연 Carom 씬을 그 화면에 건다.</summary>
+        protected IEnumerator TakeCarom(int width = 1170, int height = 2532)
+        {
+            yield return TakePhone(width, height);
+            Find();
+        }
+
+        private void Find()
+        {
+            Carom = Object.FindAnyObjectByType<CaromScene>();
+            Opener = Object.FindAnyObjectByType<CaromScreen>();
+            Board = Object.FindAnyObjectByType<BeadBoard>(FindObjectsInactive.Include);
+        }
+
+        /// <summary>판을 흘린다. 사람이 정할 것은 눈이 바로 정한다: 손가락은 안 쓴다. 판이 끝나거나 됐다고 할 때까지다.</summary>
+        /// <param name="states">지난 판의 지문. null 이면 적지 않는다.</param>
+        /// <param name="goodEvery">몇 샷마다 한 번 잘 치나. 1 이면 늘, 0 이면 한 번도. 나머지는 빈 데로 살살 민다.</param>
+        protected IEnumerator PlayRound(List<ulong> states, Func<bool> isEnough, int goodEvery = 1)
+        {
+            CaromBot mind = MyMind();
+            while (true)
+            {
+                ulong now = Round.Match.Fingerprint();
+                if (states != null && (states.Count == 0 || states[states.Count - 1] != now)) states.Add(now);
+                if (Round.Stage == CaromStage.Over || isEnough()) yield break;
+                if (Round.Stage == CaromStage.Pass)
+                {
+                    Round.TakeOver();
+                }
+                else if (Round.Stage == CaromStage.Seat)
+                {
+                    Round.Sit(mind.ChooseSeat(Round.Match));
+                }
+                else if (Round.Stage == CaromStage.Aim)
+                {
+                    bool isGood = goodEvery > 0 && Round.Match.ShotCount % goodEvery == goodEvery - 1;
+                    if (isGood && Round.Setup.Game == CaromGame.Three) Round.Sit(mind.ChooseSeat(Round.Match));
+                    CaromShot shot = isGood ? mind.ChooseShot(Round.Match).Shot : CaromShot.Toward(0.3, 1.0, 0.15);
+                    Snap(shot);
+                    Carom.Shoot(shot.Power);
+                }
+
+                yield return null;
+            }
+        }
+
+        /// <summary>그 칸의 판을 그렇게 끝날 때까지 치고 결과를 기다린다. 씨앗은 그렇게 끝나는 것을 만날 때까지 바꾼다.</summary>
+        internal IEnumerator PlayToResult(CaromCell cell, bool isWon)
+        {
+            const ulong MostSeeds = 20;
+            for (ulong seed = 1; ; seed++)
+            {
+                Assert.Less(seed, MostSeeds, "그렇게 끝나지 않는다");
+                Opener.Open(cell.Rival, cell.Game, cell.Step, seed, CaromPlay.Me);
+                yield return PlayRound(null, () => false, isWon ? 1 : 0);
+                if (Round.Match.Winner == CaromPlay.Me == isWon) break;
+            }
+
+            yield return WaitForResult();
+        }
+
+        protected static IEnumerator WaitForResult()
+        {
+            yield return WaitUntil(() => GameObject.Find("ResultBar") != null, "결과");
+            yield return null;
+        }
+
+        /// <summary>둘이서: 폰을 받은 쪽이 화면의 한가운데를 누른다.</summary>
+        protected IEnumerator TakeThePhoneHere()
+        {
+            yield return WaitUntil(() => Round.StageTime > 0.45, "폰을 넘기는 틈");
+            var middle = new Vector2(Phone.Width * 0.5f, Phone.Height * 0.5f);
+            yield return Touch(TouchPhase.Began, middle);
+            yield return Touch(TouchPhase.Ended, middle);
+        }
+
+        /// <summary>판을 적는 순간을 재는 쪽에 알린다: 친 때와 사구에서 앉은 때. 삼구의 겨누며 옮기기는 적지 않는다 (M2 §7).</summary>
+        internal void MarkSaves(FrameAllocations allocations)
+        {
+            Carom.Happened += moment =>
+            {
+                if (moment.Kind == CaromMomentKind.Struck || (moment.Kind == CaromMomentKind.Seated && Round.Setup.Game == CaromGame.Four)) allocations.MarkSave();
+            };
+        }
+
+        /// <summary>그 칸들의 구슬을 얻은 것으로 한다 (그 놀이에서 몇째 칸인가).</summary>
+        protected static void GiveBeads(CaromGame game, params int[] cells)
+        {
+            var book = Services.Get<CaromBook>();
+            const string Key = "\"_beads\":[";
+            string json = book.CaptureState();
+            int at = json.IndexOf(Key, StringComparison.Ordinal);
+            if (game == CaromGame.Three) at = json.IndexOf(Key, at + 1, StringComparison.Ordinal);
+            at += Key.Length;
+            string beads = string.Join(",", Enumerable.Range(0, CaromCell.Count).Select(i => Array.IndexOf(cells, i) >= 0 ? 1 : 0));
+            book.RestoreState(CaromBook.Version, json.Substring(0, at) + beads + json.Substring(at + beads.Length));
         }
 
         protected IEnumerator WaitForStage(CaromStage stage)

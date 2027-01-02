@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using CatGames.CatPool.Bots;
@@ -24,6 +25,9 @@ namespace CatGames.CatPool.Tests.PlayMode
     public abstract class MatchTestBase : SceneTestBase
     {
         protected const int Thumb = 1;
+
+        // 혼자 하는 판의 말. 둘이서 판에 서면 누구의 말인지 알 수 없다.
+        private static readonly Regex s_soloWords = new Regex(@"저쪽|상대|내가|나보다|나랑|내 차례|내 고양이|이제 내|\bthey\b|\btheir\b|\bthem\b|\bI\b|\bmy\b|\bopponent\b", RegexOptions.IgnoreCase);
         private const int FramesPerSecond = 60;
 
         // 선을 돌리는 손가락이 흰 공에서 떨어진 거리 (pt)
@@ -375,6 +379,30 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         /// <summary>지금 언어로 표에 적힌 글.</summary>
         protected static string TextOf(string key) => GameText.Find(key);
+
+        /// <summary>그 이름의 글에 지금 적힌 것.</summary>
+        protected static string LabelOf(string name)
+        {
+            GameObject found = GameObject.Find(name);
+            Assert.IsNotNull(found, name);
+            return found.GetComponent<TMP_Text>().text;
+        }
+
+        /// <summary>보이는 글 가운데 혼자 하는 판의 말이 없다 (둘이서).</summary>
+        protected static void AssertNoSoloWords(string where)
+        {
+            foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>())
+            {
+                if (text.canvasRenderer.GetAlpha() <= 0f || text.text.Length == 0) continue;
+                Assert.IsFalse(s_soloWords.IsMatch(text.text), where + ": " + text.name + " \"" + text.text + "\"");
+            }
+        }
+
+        /// <summary>앱을 뒤로 보내거나 (true) 다시 앞에 둔다. 배치 모드에는 그 알림이 없어 넣어 준다.</summary>
+        protected static void SendBack(bool isPaused)
+        {
+            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>()) behaviour.SendMessage("OnApplicationPause", isPaused, SendMessageOptions.DontRequireReceiver);
+        }
 
         /// <summary>비치기로 켜고 끄는 글이 지금 보이나.</summary>
         protected static bool IsShown(string name)

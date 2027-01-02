@@ -103,10 +103,10 @@ namespace CatGames.CatPool.View
         internal CaromLessonView Lesson => _lesson;
         internal SpinBallsView Balls => _balls;
 
-        /// <summary>띠에 내 초크 자국을 남긴다.</summary>
-        public void LeaveChalk(double power)
+        /// <summary>띠에 그 편의 초크 자국을 남긴다.</summary>
+        public void LeaveChalk(int side, double power)
         {
-            _band.Leave(CaromPlay.Me, (float)power);
+            _band.Leave(side, (float)power);
         }
 
         /// <summary>잠긴 것을 만졌다: 무엇을 해야 하는지 바로 보인다.</summary>
@@ -153,9 +153,9 @@ namespace CatGames.CatPool.View
                     _hold.Miss(BallAt(play, moment.Ball));
                     break;
                 case CaromMomentKind.Seated:
-                    // 사구의 나는 누르고 있는 동안 이미 거기 앉아 보였다. 그 밖에는 떠난 자리에서 뛰어온다.
+                    // 사구의 사람은 누르고 있는 동안 이미 거기 앉아 보였다. 그 밖에는 떠난 자리에서 뛰어온다.
                     if (moment.Other == play.Match.SeatOf(moment.Side)) break;
-                    if (moment.Side == CaromPlay.Me && _setup.Game == CaromGame.Four) _cats[moment.Side].Rise();
+                    if (play.IsByHand(moment.Side) && _setup.Game == CaromGame.Four) _cats[moment.Side].Rise();
                     else _cats[moment.Side].HopFrom(moment.Other);
                     break;
                 case CaromMomentKind.Pawed:
@@ -189,8 +189,8 @@ namespace CatGames.CatPool.View
             _lesson?.Draw(play, hand, place, layout, _spot, pulse, seconds);
             for (int side = 0; side < CaromMatch.Sides; side++) DrawCat(play, side, seconds);
             bool isBandMine = play.Stage == CaromStage.Aim && !hand.IsTipOpen;
-            bool isBandTaken = hand.IsTipOpen || play.Stage == CaromStage.Seat || play.Stage == CaromStage.Over;
-            _band.Draw(CaromPlay.Me, isBandMine, isBandTaken, layout, (float)hand.Power, hand.IsPulling, hand.IsCalledOff, seconds);
+            bool isBandTaken = hand.IsTipOpen || play.Stage == CaromStage.Seat || play.Stage == CaromStage.Pass || play.Stage == CaromStage.Over;
+            _band.Draw(play.Holder, isBandMine, isBandTaken, layout, (float)hand.Power, hand.IsPulling, hand.IsCalledOff, seconds);
             _tip.Draw(play, hand, place, layout);
             int lit = play.Stage == CaromStage.Over ? play.Match.Winner : play.Stage != CaromStage.Opening ? play.Turn : CaromMatch.NoSide;
             _board.Draw(lit, play.ScoreOf(CaromPlay.Me), play.ScoreOf(CaromPlay.Rival), layout, pulse, seconds);
@@ -223,8 +223,8 @@ namespace CatGames.CatPool.View
             for (int side = 0; side < CaromMatch.Sides; side++)
             {
                 // 놓아도 안 쳐질 때는 고양이가 물러난다
-                bool isRival = side == CaromPlay.Rival;
-                bool isWanted = isRival ? play.Stage == CaromStage.RivalAim && !play.IsHopping : play.Stage == CaromStage.Aim && hand.IsPulling && !hand.IsCalledOff;
+                bool isRival = !play.IsByHand(side);
+                bool isWanted = isRival ? play.Stage == CaromStage.RivalAim && !play.IsHopping : play.Stage == CaromStage.Aim && side == play.Holder && hand.IsPulling && !hand.IsCalledOff;
                 Vector2 cue = BallAt(play, CaromBalls.OwnOf(side));
                 _cueCats[side].Draw(isWanted, HomeOf(play, side), BodyOf(play, 1 - side), cue, way, isRival ? RivalPower : (float)hand.Power, rolled, seconds);
             }
@@ -247,8 +247,8 @@ namespace CatGames.CatPool.View
 
             for (int i = 0; i < _choices.Length; i++)
             {
-                bool isShown = isSeating && play.HeldSeat == CaromMatch.NoSeat && i != play.SeatOf(CaromPlay.Me) && play.Match.CanSit(i);
-                if (isShown) _choices[i].Show(i, reach, PoolPalette.Of(CaromPlay.Me), 0f, ChoiceRim);
+                bool isShown = isSeating && play.HeldSeat == CaromMatch.NoSeat && i != play.SeatOf(play.Holder) && play.Match.CanSit(i);
+                if (isShown) _choices[i].Show(i, reach, PoolPalette.Of(play.Holder), 0f, ChoiceRim);
                 else _choices[i].Hide();
             }
         }
@@ -262,8 +262,8 @@ namespace CatGames.CatPool.View
                 return;
             }
 
-            bool isBusy = play.Turn == side && (play.HasLine || play.Stage == CaromStage.Seat || play.Stage == CaromStage.RivalThink);
-            bool isTrial = side == CaromPlay.Me && play.HeldSeat != CaromMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
+            bool isBusy = play.Turn == side && (play.HasLine || play.Stage == CaromStage.Seat || play.Stage == CaromStage.RivalThink || play.Stage == CaromStage.Pass);
+            bool isTrial = side == play.Holder && play.HeldSeat != CaromMatch.NoSeat && play.HeldSeat != play.Match.SeatOf(side);
             bool isAway = _cueCats[side].IsOut;
             cat.Draw(play.SeatOf(side), isBusy, isAway, GazeOf(play, side), isTrial, seconds, _feel.Hop);
             if (isAway)
@@ -310,7 +310,7 @@ namespace CatGames.CatPool.View
             }
 
             // 누르고 있는 자리에 앉으면 끌어올 공
-            if (play.Stage != CaromStage.Seat || side != CaromPlay.Me || play.HeldSeat == CaromMatch.NoSeat) return 0f;
+            if (play.Stage != CaromStage.Seat || side != play.Holder || play.HeldSeat == CaromMatch.NoSeat) return 0f;
             int mine = play.Trial.PullOf(side).Ball;
             if (mine == CaromBalls.None) return 0f;
             ball = BallAt(play, mine);

@@ -13,7 +13,7 @@ using CatGames.Core.Save;
 namespace CatGames.CatPool.Tests.Editor
 {
     /// <summary>
-    /// 저장 섹션 여섯 (허브 §17). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 엉뚱한 글, 더 새 버전, 쓸 수 없는 값. 실제 저장 폴더는 쓰지 않는다.
+    /// 저장 섹션 일곱 (허브 §17, M2 §7). 깨진 경우를 먼저 본다: 빈 파일, 잘린 파일, 엉뚱한 글, 더 새 버전, 쓸 수 없는 값. 실제 저장 폴더는 쓰지 않는다.
     /// </summary>
     public sealed class SaveSectionTests
     {
@@ -26,6 +26,9 @@ namespace CatGames.CatPool.Tests.Editor
 
         // 끝난 판이 밤을 옮겼는지를 적기 앞의 저장
         private const string WithoutMovedGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveS10.json";
+
+        // 옆 당구대의 섹션을 더하기 앞, M1 이 만든 저장
+        private const string WithoutCaromGolden = "Assets/_Project/Scripts/Tests/Editor/Data/GoldenSaveM1.json";
         private const int GoldenDay = 9861;
 
         private SaveBed _bed;
@@ -51,6 +54,7 @@ namespace CatGames.CatPool.Tests.Editor
         }
 
         [TestCase(Golden)]
+        [TestCase(WithoutCaromGolden)]
         [TestCase(WithoutMovedGolden)]
         public void Load_GoldenFile_RestoresEverything(string golden)
         {
@@ -89,6 +93,18 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(_bed.TryResumeDuo());
             Assert.AreEqual((PlayStage.Pass, MatchPlay.Rival), (_bed.Play.Stage, _bed.Play.Turn));
             Assert.AreEqual(2, _bed.Play.ScoreOf(MatchPlay.Me));
+
+            // 옆 당구대의 것은 M2 의 저장에만 있다
+            Assert.AreEqual(golden == Golden, _bed.Carom.Solo != null);
+            if (golden != Golden) return;
+            Assert.IsTrue(_bed.Carom.HasBead(new CaromCell(CaromGame.Four, 0, 0)) && !_bed.Carom.HasBead(new CaromCell(CaromGame.Three, 0, 0)));
+            Assert.IsTrue(_bed.Carom.IsTaught(CaromGame.Four) && !_bed.Carom.IsTaught(CaromGame.Three));
+            Assert.AreEqual(new CaromCell(CaromGame.Four, 1, 1), _bed.Carom.Solo.Cell);
+            Assert.AreEqual(new CaromDeal(CaromGame.Four, 4, 4, 2), _bed.Carom.Solo.Deal);
+            Assert.AreEqual((CaromPhase.Seat, ulong.MaxValue, 1.0 / 3.0), (_bed.Carom.Solo.State.Phase, _bed.Carom.Solo.State.Seed, _bed.Carom.Solo.State.Xs[0]));
+            Assert.AreEqual(new CaromDeal(CaromGame.Three, 2, 6, 3), _bed.Carom.Duo.Deal);
+            Assert.AreEqual(1, _bed.Carom.Duo.State.Scores[1]);
+            Assert.AreSame(_bed.Carom.Duo, _bed.Carom.Latest, "나중에 하던 판");
         }
 
         [TestCase(OlderGolden)]
@@ -242,10 +258,10 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.IsTrue(_bed.HasFileWith(Newer), "더 새 버전의 저장을 덮었다");
         }
 
-        // 섹션 하나가 비었거나, 잘렸거나, 엉뚱한 글이거나, 더 새 버전이어도 나머지 다섯은 살고 원본은 남는다
+        // 섹션 하나가 비었거나, 잘렸거나, 엉뚱한 글이거나, 더 새 버전이어도 나머지 여섯은 살고 원본은 남는다
         [Test]
         public void Load_OneUnusableSection_KeepsTheOthersAndTheOriginal(
-            [Values(NightBook.SectionId, MatchBook.SectionId, OneShotBook.SectionId, LooksChoice.SectionId, FirstTips.SectionId, DuoBook.SectionId)] string section,
+            [Values(NightBook.SectionId, MatchBook.SectionId, OneShotBook.SectionId, LooksChoice.SectionId, FirstTips.SectionId, DuoBook.SectionId, CaromBook.SectionId)] string section,
             [Values("{}", "{\\\"_hour\\\":9,\\\"_se", "야옹", "newer")] string broken)
         {
             bool isNewer = broken == "newer";
@@ -266,6 +282,7 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(section != LooksChoice.SectionId, _bed.Looks.Fur == FurChoice.Tuxedo);
             Assert.AreEqual(section != FirstTips.SectionId, _bed.Tips.IsTold(FirstTip.HoldToSee));
             Assert.AreEqual(section != DuoBook.SectionId, _bed.Duo.HasMatch);
+            Assert.AreEqual(section != CaromBook.SectionId, _bed.Carom.HasBead(new CaromCell(CaromGame.Four, 0, 0)) && _bed.Carom.Duo != null);
             Assert.AreEqual(section != MatchBook.SectionId, _bed.TryResume());
 
             if (_bed.Play == null) _bed.OpenMatch(9, 1);
@@ -492,8 +509,37 @@ namespace CatGames.CatPool.Tests.Editor
             _bed.Duo.RestoreState(DuoBook.Version, _bed.Duo.CaptureState().Replace("\"_first\":0", "\"_first\":1"));
             _bed.Book.Begin(9, Lay(9, MatchPhase.Seat, MatchPlay.Me, 0, 1));
             _bed.Book.AddPrints(new[] { new Footprint(12, 34, 56) });
+            LayCarom();
             _bed.Now += 10;
             _bed.Saves.Save();
+        }
+
+        // 사구의 구슬 하나, 나비와 하던 사구, 둘이서 하던 삼구
+        private void LayCarom()
+        {
+            CaromBook book = _bed.Carom;
+            book.Teach(CaromGame.Four);
+            book.RestoreState(CaromBook.Version, new Regex(Regex.Escape("\"_beads\":[0")).Replace(book.CaptureState(), "\"_beads\":[1", 1));
+            book.Begin(new CaromGoing(new CaromCell(CaromGame.Four, 1, 1), new CaromDeal(CaromGame.Four, 4, 4, 2), LayCarom(4, CaromPhase.Seat, CaromPlay.Me, 1, 0)));
+            var deal = new CaromDeal(CaromGame.Three, 2, 6, 3);
+            book.Choose(deal);
+            book.Begin(new CaromGoing(deal, LayCarom(3, CaromPhase.Shot, CaromPlay.Rival, 0, 1)));
+        }
+
+        private static CaromState LayCarom(int balls, CaromPhase phase, int shooter, int mine, int theirs)
+        {
+            var state = new CaromState(balls) { Seed = ulong.MaxValue, Phase = phase, Shooter = shooter, ShotCount = 2, RunLength = phase == CaromPhase.Seat ? 0 : 1 };
+            state.Seats[0] = 1;
+            state.Seats[1] = 4;
+            state.Scores[0] = mine;
+            state.Scores[1] = theirs;
+            for (int ball = 0; ball < balls; ball++)
+            {
+                state.Xs[ball] = (ball + 1) / (ball + 3.0);
+                state.Ys[ball] = 0.3 + ball / 7.0;
+            }
+
+            return state;
         }
 
         private PoolMatch Lay(int hour, MatchPhase phase, int shooter, int mine, int theirs)

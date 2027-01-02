@@ -15,6 +15,7 @@ namespace CatGames.CatPool.UI
 {
     /// <summary>
     /// Title 씬의 진입점. 시작 단추가 Game 을 열고, 하던 판이 있으면 그 단추가 그렇다고 말한다 (Game 이 그 판부터 연다). 꾸미기와 설정은 여기서만 들어간다:
+    /// 옆 당구대의 단추는 Carom 을 연다 (M2 §5.1). 거기도 하던 판이 있으면 둘째 줄이 그렇다고 말한다.
     /// 판이 열려 있지 않으니 바꾼 것이 다음에 여는 판부터 통째로 먹는다.
     /// </summary>
     public sealed class TitleScreen : MonoBehaviour
@@ -25,6 +26,8 @@ namespace CatGames.CatPool.UI
         [SerializeField] private GameObject _startText;
         [SerializeField] private GameObject _resumeText;
         [SerializeField] private TMP_Text _going;
+        [SerializeField] private Button _carom;
+        [SerializeField] private TMP_Text _caromLine;
         [SerializeField] private Button _openLooks;
         [SerializeField] private Button _openSettings;
         [SerializeField] private SaveNotice _notice;
@@ -45,6 +48,7 @@ namespace CatGames.CatPool.UI
         private void OnEnable()
         {
             _start.onClick.AddListener(OnStartClicked);
+            _carom.onClick.AddListener(OnCaromClicked);
             _openLooks.onClick.AddListener(OpenLooks);
             _openSettings.onClick.AddListener(OpenSettings);
             _looks.Left += ShowHome;
@@ -56,6 +60,7 @@ namespace CatGames.CatPool.UI
         private void OnDisable()
         {
             _start.onClick.RemoveListener(OnStartClicked);
+            _carom.onClick.RemoveListener(OnCaromClicked);
             _openLooks.onClick.RemoveListener(OpenLooks);
             _openSettings.onClick.RemoveListener(OpenSettings);
             _looks.Left -= ShowHome;
@@ -96,6 +101,7 @@ namespace CatGames.CatPool.UI
             Open(() => _home.SetActive(true));
             _room.Refresh();
             _notice.Refresh();
+            SayCarom(Services.Get<CaromBook>().Latest);
             var match = Services.Get<MatchBook>();
             var duo = Services.Get<DuoBook>();
 
@@ -115,13 +121,25 @@ namespace CatGames.CatPool.UI
             _going.text = string.Format(GameText.Find(key), hour, state.Scores[MatchPlay.Me], state.Scores[MatchPlay.Rival]);
         }
 
-        private async void OnStartClicked()
+        // 끝난 판의 결과가 열릴 때는 이어 할 판이 있다고 말하지 않는다
+        private void SayCarom(CaromGoing going)
+        {
+            _caromLine.text = going == null || !going.IsUnfinished
+                ? GameText.Find(GameText.CaromGames)
+                : string.Format(GameText.Find(GameText.CaromGoing), GameText.Find(GameText.NameOf(going.Deal.Game)), going.State.Scores[CaromPlay.Me], going.State.Scores[CaromPlay.Rival]);
+        }
+
+        private void OnStartClicked() => Go(SceneNames.Game);
+
+        private void OnCaromClicked() => Go(SceneNames.Carom);
+
+        private async void Go(string scene)
         {
             // 두 손가락으로 두드려도 한 번이다
             if (_sceneFlow.IsLoading) return;
             try
             {
-                await _sceneFlow.LoadAsync(SceneNames.Game);
+                await _sceneFlow.LoadAsync(scene);
             }
             catch (Exception exception)
             {

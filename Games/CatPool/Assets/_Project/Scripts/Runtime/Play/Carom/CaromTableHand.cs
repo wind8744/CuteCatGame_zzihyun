@@ -18,6 +18,9 @@ namespace CatGames.CatPool.Play
         // 고양이는 난간 바깥의 방석에 앉는다. 누르는 자리의 한가운데는 난간과 방석의 사이다 (당구대의 단위).
         private const float SeatAside = 0.07f;
 
+        // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초). TableHand 와 같다.
+        private const double PassGuard = 0.4;
+
         private readonly PoolFeelAsset _feel;
         private readonly TableLayout _layout;
         private readonly TipLayout _place;
@@ -58,6 +61,9 @@ namespace CatGames.CatPool.Play
 
             /// <summary>연습이 잠근 것을 쥐었다. 뗄 때까지 아무 일도 없다.</summary>
             Locked,
+
+            /// <summary>둘이서: 폰을 받는다.</summary>
+            Taking,
         }
 
         /// <summary>띠를 당겨 쳤다 (세기).</summary>
@@ -123,6 +129,10 @@ namespace CatGames.CatPool.Play
             {
                 _grip = Grip.Seating;
                 _play.HoldSeat(SeatNear(point));
+            }
+            else if (_play.Stage == CaromStage.Pass)
+            {
+                if (_play.StageTime >= PassGuard) _grip = Grip.Taking;
             }
             else if (_play.Stage != CaromStage.Aim)
             {
@@ -213,6 +223,11 @@ namespace CatGames.CatPool.Play
                     if (time - _pressed > TapSeconds) _play.HoldSeat(CaromMatch.NoSeat);
                     else if (seat != CaromMatch.NoSeat) _play.Sit(seat);
                     return;
+                case Grip.Taking:
+                    // 지난 당점의 점은 앞 사람의 것이다
+                    _tip.Clear();
+                    _play.TakeOver();
+                    return;
             }
         }
 
@@ -301,12 +316,13 @@ namespace CatGames.CatPool.Play
             if (_grip == Grip.None || _play == null) return false;
             bool isRight = _grip == Grip.Seating ? _play.Stage == CaromStage.Seat
                 : _grip == Grip.Hurrying ? !IsMine(_play.Stage)
+                : _grip == Grip.Taking ? _play.Stage == CaromStage.Pass
                 : _play.Stage == CaromStage.Aim;
             if (!isRight) Drop();
             return isRight;
         }
 
-        private static bool IsMine(CaromStage stage) => stage == CaromStage.Aim || stage == CaromStage.Seat || stage == CaromStage.Over;
+        private static bool IsMine(CaromStage stage) => stage == CaromStage.Aim || stage == CaromStage.Seat || stage == CaromStage.Pass || stage == CaromStage.Over;
 
         private void ShowTip() => _play.SetTip(_tip.Tip.x, _tip.Tip.y);
 

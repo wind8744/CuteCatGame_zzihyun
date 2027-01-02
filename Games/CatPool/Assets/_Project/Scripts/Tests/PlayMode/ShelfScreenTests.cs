@@ -598,8 +598,6 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         private static string Kind() => LabelOf("TodayKind");
 
-        private static string LabelOf(string name) => GameObject.Find(name).GetComponent<TMP_Text>().text;
-
         private static bool IsStamped(int day)
         {
             int place = day - UI.DayCalendar.FirstOf(Services.Get<DayClock>().Today);

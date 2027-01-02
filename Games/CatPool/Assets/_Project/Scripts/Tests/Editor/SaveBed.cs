@@ -11,7 +11,7 @@ using CatGames.Core.Save;
 
 namespace CatGames.CatPool.Tests.Editor
 {
-    /// <summary>임시 폴더의 저장과 그 위의 섹션 여섯, 그리고 화면 없이 트는 판 하나. Open 이 앱을 새로 켠 것이다. 시계는 가짜다.</summary>
+    /// <summary>임시 폴더의 저장과 그 위의 섹션 일곱, 그리고 화면 없이 트는 판 하나. Open 이 앱을 새로 켠 것이다. 시계는 가짜다.</summary>
     internal sealed class SaveBed : IDisposable
     {
         private static readonly Footprint[] s_run = { new Footprint(500, 40, 90), new Footprint(480, 110, 95) };
@@ -33,6 +33,7 @@ namespace CatGames.CatPool.Tests.Editor
         public NightBook Night { get; private set; }
         public MatchBook Book { get; private set; }
         public DuoBook Duo { get; private set; }
+        public CaromBook Carom { get; private set; }
         public OneShotBook OneShots { get; private set; }
         public LooksChoice Looks { get; private set; }
         public FirstTips Tips { get; private set; }
@@ -60,6 +61,7 @@ namespace CatGames.CatPool.Tests.Editor
             Looks = new LooksChoice(Saves);
             Tips = new FirstTips(Saves);
             Duo = new DuoBook(Saves);
+            Carom = new CaromBook(Saves);
             Keeper = new MatchKeeper(Saves, Night, Book, Tips);
             Play = null;
         }

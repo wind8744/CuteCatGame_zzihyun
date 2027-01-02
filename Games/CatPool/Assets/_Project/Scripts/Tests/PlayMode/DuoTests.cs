@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -24,9 +23,6 @@ namespace CatGames.CatPool.Tests.PlayMode
     /// <summary>둘이서 (허브 §10.3): 시계에서 손가락으로 고르고, 차례마다 폰을 넘기고, 껐다 켜도 이어지고, 밤의 어느 것도 바꾸지 않는다.</summary>
     public sealed class DuoTests : MatchTestBase
     {
-        // 혼자 하는 판의 말. 둘이서 판에 서면 누구의 말인지 알 수 없다.
-        private static readonly Regex s_soloWords = new Regex(@"저쪽|상대|내가|나보다|나랑|내 차례|내 고양이|이제 내|\bthey\b|\btheir\b|\bthem\b|\bI\b|\bmy\b|\bopponent\b", RegexOptions.IgnoreCase);
-
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator FirstNight_ByFingers_FromTheClockToTheResultAndBack()
@@ -304,15 +300,6 @@ namespace CatGames.CatPool.Tests.PlayMode
 
                 Assert.AreEqual(2, told.Count);
                 Assert.Greater(seats, 3, "전제");
-            }
-        }
-
-        private static void AssertNoSoloWords(string where)
-        {
-            foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>())
-            {
-                if (text.canvasRenderer.GetAlpha() <= 0f || text.text.Length == 0) continue;
-                Assert.IsFalse(s_soloWords.IsMatch(text.text), where + ": " + text.name + " \"" + text.text + "\"");
             }
         }
     }

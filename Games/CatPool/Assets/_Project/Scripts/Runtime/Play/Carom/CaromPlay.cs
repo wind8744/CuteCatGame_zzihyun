@@ -8,6 +8,7 @@ namespace CatGames.CatPool.Play
     /// <summary>
     /// 옆 당구대의 한 판을 때에 맞춰 튼다 (M2 §5.7). 치는 순간 결과는 이미 CaromMatch 에 다 있고, 여기서는 그 기록을 흘리며 화면이 지금 보일 것(공, 점수, 앞발)을 준다.
     /// 연습(M2 §5.8)도 이것이 튼다: 상대가 없고, 가르치지 않는 것은 잠겨 있고, 못 맞히면 같은 배치가 다시 놓인다.
+    /// 둘이서 (M2 §5.11) 도 이것이 튼다: 상대의 머리가 없고, 차례가 바뀔 때마다 폰을 넘긴다.
     /// 규칙은 하나도 셈하지 않는다. Unity 의 화면을 몰라서 화면 없이도 끝까지 돈다. Tick 은 할당하지 않는다.
     /// </summary>
     public sealed class CaromPlay
@@ -85,8 +86,14 @@ namespace CatGames.CatPool.Play
 
         public CaromSetup Setup { get; }
 
-        /// <summary>상대의 머리. 연습이면 null 이다.</summary>
+        /// <summary>상대의 머리. 연습과 둘이서면 null 이다.</summary>
         public CaromRivalMind Mind { get; }
+
+        /// <summary>한 기기에서 둘이 친다. 둘째 편도 사람이라 눈길과 상대의 때가 없다.</summary>
+        public bool IsDuo => Mind == null && Lesson == null;
+
+        /// <summary>지금 폰을 쥔 (넘기는 때면 받을) 편: 띠와 당점과 자리가 이 편의 것이다. 둘이서가 아니면 늘 나다.</summary>
+        public int Holder => IsDuo ? Match.Shooter : Me;
 
         /// <summary>지금 배우는 연습. 판이면 null 이다.</summary>
         public CaromLesson Lesson { get; }
@@ -94,7 +101,7 @@ namespace CatGames.CatPool.Play
         /// <summary>이 연습을 못 맞힌 수.</summary>
         public int Tries { get; private set; }
 
-        /// <summary>방금 놓친 내 샷이 세기만 조금 (Feel 의 SoftMore 까지) 더 셌으면 점수였나. 정말로 굴려 본 결과이고, 공이 멎은 때(Hushed)에는 정해져 있다.</summary>
+        /// <summary>방금 놓친 사람의 샷이 세기만 조금 (Feel 의 SoftMore 까지) 더 셌으면 점수였나. 정말로 굴려 본 결과이고, 공이 멎은 때(Hushed)에는 정해져 있다.</summary>
         public bool WasSoft { get; private set; }
 
         /// <summary>규칙의 판. 샷을 치는 순간 멎은 뒤까지 가 있다. 화면은 공과 점수를 여기가 아니라 아래에서 읽는다.</summary>
@@ -124,7 +131,10 @@ namespace CatGames.CatPool.Play
         public bool CanUse(CaromControl control) => Stage == CaromStage.Aim && ((Lesson == null ? AllControls : Lesson.Controls) & control) != 0;
 
         /// <summary>겨누며 그 자리로 옮겨 앉을 수 있나 (삼구). 지금 자리는 아니다.</summary>
-        public bool CanMoveTo(int seat) => Setup.Game == CaromGame.Three && CanUse(CaromControl.Seat) && seat != Match.SeatOf(Me) && Match.CanSit(seat);
+        public bool CanMoveTo(int seat) => Setup.Game == CaromGame.Three && CanUse(CaromControl.Seat) && seat != Match.SeatOf(Holder) && Match.CanSit(seat);
+
+        /// <summary>그 편은 사람이 친다.</summary>
+        public bool IsByHand(int side) => side == Me || IsDuo;
 
         /// <summary>상대가 겨누기 전에 아직 옮겨 앉는 중인가 (삼구).</summary>
         public bool IsHopping => Stage == CaromStage.RivalAim && _isHopping && StageTime < _hurry.Hop;
@@ -142,13 +152,13 @@ namespace CatGames.CatPool.Play
         public int ScoreOf(int side) => _scores[side];
 
         /// <summary>화면에서 그 편이 앉아 있는 자리. 자리를 누르고 있으면 그 자리다.</summary>
-        public int SeatOf(int side) => side == Me && HeldSeat != CaromMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
+        public int SeatOf(int side) => side == Holder && HeldSeat != CaromMatch.NoSeat ? HeldSeat : Match.SeatOf(side);
 
         /// <summary>겨누는 동안 기다리는 고양이가 잡은 공 (사구). 먼저 맞혀야 한다. 겨누는 때가 아니거나 없으면 None 이다.</summary>
-        public int HeldBall => HasLine || Stage == CaromStage.RivalThink ? Match.HeldBy(1 - Match.Shooter) : CaromBalls.None;
+        public int HeldBall => HasLine || Stage == CaromStage.RivalThink || Stage == CaromStage.Pass ? Match.HeldBy(1 - Match.Shooter) : CaromBalls.None;
 
-        /// <summary>자리를 누르고 있을 때, 거기 앉으면 내가 잡을 공 (사구). 상대는 그 공부터 맞혀야 한다. 없으면 None 이다.</summary>
-        public int HeldIfSeated => Stage == CaromStage.Seat && HeldSeat != CaromMatch.NoSeat ? _trial.HeldBy(Me) : CaromBalls.None;
+        /// <summary>자리를 누르고 있을 때, 거기 앉으면 앉은 쪽이 잡을 공 (사구). 다음에 칠 쪽은 그 공부터 맞혀야 한다. 없으면 None 이다.</summary>
+        public int HeldIfSeated => Stage == CaromStage.Seat && HeldSeat != CaromMatch.NoSeat ? _trial.HeldBy(Holder) : CaromBalls.None;
 
         /// <summary>구르는 동안, 치는 순간에 잡혀 있던 공.</summary>
         public int HeldAtShot => _heldAtShot;
@@ -226,6 +236,32 @@ namespace CatGames.CatPool.Play
             Tell(new CaromMoment(CaromMomentKind.Opened, first));
         }
 
+        /// <summary>적어 둔 판을 이어 간다. 구르던 샷과 앞발은 다시 보이지 않고 그 뒤의 멎은 판에서 시작한다. 이 약속에 맞지 않는 판이면 false 다.</summary>
+        public bool TryResume(CaromState state)
+        {
+            if (!Match.TryRestore(state)) return false;
+            Begin();
+            if (Match.Phase == CaromPhase.Over)
+            {
+                Enter(CaromStage.Over);
+                Tell(new CaromMoment(CaromMomentKind.Won, Match.Winner));
+                return true;
+            }
+
+            Foresee();
+            if (Match.Phase == CaromPhase.Seat) AskSeat();
+            else if (Match.ShotCount > 0) BeginTurn(true);
+            return true;
+        }
+
+        /// <summary>폰을 받았다: 이제 이 편이 겨눈다. 넘기는 때가 아니면 false 다.</summary>
+        public bool TakeOver()
+        {
+            if (Stage != CaromStage.Pass) return false;
+            StartTurn();
+            return true;
+        }
+
         /// <summary>연습의 배치를 처음 놓는다.</summary>
         public void OpenLesson()
         {
@@ -238,7 +274,7 @@ namespace CatGames.CatPool.Play
         /// <summary>때를 흘린다. isFast 면 구르는 동안과 상대의 차례가 빨라진다.</summary>
         public void Tick(double seconds, bool isFast = false)
         {
-            bool isMine = Stage == CaromStage.Aim || Stage == CaromStage.Seat;
+            bool isMine = Stage == CaromStage.Aim || Stage == CaromStage.Seat || Stage == CaromStage.Pass;
             if (!isMine && Stage != CaromStage.Over) WatchTime += seconds;
             double passed = seconds * RateOf(isFast);
             StageTime += passed;
@@ -270,7 +306,7 @@ namespace CatGames.CatPool.Play
                     break;
                 case CaromStage.Paws:
                     TellPaws();
-                    if (StageTime >= _feel.Paws) StartTurn();
+                    if (StageTime >= _feel.Paws) BeginTurn();
                     break;
                 case CaromStage.RivalThink:
                     if (!Mind.TryGetShot(out _chosen, out _rivalShot, out int place)) break;
@@ -381,20 +417,21 @@ namespace CatGames.CatPool.Play
 
         private double RecordTime => Stage == CaromStage.Roll ? Math.Min(StageTime, Record.Duration) : Record.Duration;
 
-        // 상대의 샷은 점수가 정해진 뒤에는 볼 것이 없다 (M2 §5.7). 내 샷은 끝까지 제 빠르기다.
+        // 상대의 샷은 점수가 정해진 뒤에는 볼 것이 없다 (M2 §5.7). 사람의 샷은 끝까지 제 빠르기다.
         private double RateOf(bool isFast)
         {
             switch (Stage)
             {
                 case CaromStage.Aim:
                 case CaromStage.Seat:
+                case CaromStage.Pass:
                 case CaromStage.Over:
                     return 1.0;
                 case CaromStage.Hush:
                 case CaromStage.Paws:
                     return isFast ? _hurry.FastRest : 1.0;
                 case CaromStage.Roll:
-                    bool isDecided = Match.LastShot.Shooter == Rival && StageTime >= Match.LastShot.DecidedAt;
+                    bool isDecided = !IsByHand(Match.LastShot.Shooter) && StageTime >= Match.LastShot.DecidedAt;
                     return Math.Max(isFast ? _hurry.Fast : 1.0, isDecided ? _feel.DecidedFast : 1.0);
                 default:
                     return isFast ? _hurry.Fast : 1.0;
@@ -402,7 +439,7 @@ namespace CatGames.CatPool.Play
         }
 
         // 삼구에서 놓치면 자리 고르기 없이 바로 상대가 겨눈다. 까닭을 읽을 만큼 더 쉰다.
-        private double HushSeconds => Lesson == null && Setup.Game == CaromGame.Three && Match.LastShot.Shooter == Me && !Match.LastShot.IsPoint ? _feel.ReasonHush : _feel.Hush;
+        private double HushSeconds => Lesson == null && Setup.Game == CaromGame.Three && IsByHand(Match.LastShot.Shooter) && !Match.LastShot.IsPoint ? _feel.ReasonHush : _feel.Hush;
 
         // 상대의 공을 건드렸거나 잡힌 공을 나중에 맞힌 것은 세기의 탓이 아니다. 세기를 안 배우는 연습에서는 얼마를 당기든 되는 세기다.
         private bool CanBeSoft(CaromMiss miss)
@@ -439,7 +476,7 @@ namespace CatGames.CatPool.Play
             _struck = shot;
             Match.Shoot(shot, Record);
             WasSoft = false;
-            _softLooksLeft = side == Me && CanBeSoft(Match.LastShot.Miss) ? SoftLooks : 0;
+            _softLooksLeft = IsByHand(side) && CanBeSoft(Match.LastShot.Miss) ? SoftLooks : 0;
             _showsRecord = true;
             _nextEvent = 0;
             ForgetTouches();
@@ -546,10 +583,15 @@ namespace CatGames.CatPool.Play
                 return;
             }
 
-            bool isMine = Match.Shooter == Me;
+            AskSeat();
+        }
+
+        private void AskSeat()
+        {
+            bool isMine = IsByHand(Match.Shooter);
             _hasRivalSat = false;
             Enter(isMine ? CaromStage.Seat : CaromStage.RivalSeat);
-            if (isMine) Tell(new CaromMoment(CaromMomentKind.SeatAsked, Me));
+            if (isMine) Tell(new CaromMoment(CaromMomentKind.SeatAsked, Match.Shooter));
         }
 
         private void FinishTry()
@@ -583,7 +625,7 @@ namespace CatGames.CatPool.Play
         {
             Array.Clear(_hasPawed, 0, _hasPawed.Length);
             if (HasPaws) Enter(CaromStage.Paws);
-            else StartTurn();
+            else BeginTurn();
         }
 
         // 안 끌려온 공도 잡은 것은 보여야 한다. 삼구에는 앞발이 없다.
@@ -602,9 +644,22 @@ namespace CatGames.CatPool.Play
             }
         }
 
+        // 이 편이 칠 때가 됐다. 둘이서면 폰부터 넘긴다. 이어 치는 것은 같은 손이라 넘기지 않는다. 껐다 켠 판은 누가 폰을 들고 있는지 모르니 늘 넘긴다.
+        private void BeginTurn(bool isResumed = false)
+        {
+            if (!IsDuo || (Match.RunLength > 0 && !isResumed))
+            {
+                StartTurn();
+                return;
+            }
+
+            Enter(CaromStage.Pass);
+            Tell(new CaromMoment(CaromMomentKind.PassAsked, Match.Shooter));
+        }
+
         private void StartTurn()
         {
-            if (Match.Shooter == Rival)
+            if (!IsByHand(Match.Shooter))
             {
                 Enter(CaromStage.RivalThink);
                 return;
@@ -616,7 +671,7 @@ namespace CatGames.CatPool.Play
             _tipY = 0.0;
             if (Lesson == null) AimAtNearest();
             else PointAt(Lesson.Start.DirectionX, Lesson.Start.DirectionY);
-            Tell(new CaromMoment(CaromMomentKind.AimAsked, Me));
+            Tell(new CaromMoment(CaromMomentKind.AimAsked, Match.Shooter));
         }
 
         // 선은 늘 어딘가를 가리키고 있다. 가장 가까운 빨간 공에서 시작한다.

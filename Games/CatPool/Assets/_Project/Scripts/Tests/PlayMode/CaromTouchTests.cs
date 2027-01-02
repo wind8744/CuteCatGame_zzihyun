@@ -6,6 +6,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.Sim;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
@@ -122,8 +123,8 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenCarom(7, size.x, size.y, isLeftHanded);
             yield return SkipToAim(1);
 
-            // 아무 데나 누르다 타이틀로 나가지 않게 한다
-            GameObject.Find("MenuButton").SetActive(false);
+            // 아무 데나 누르다 구슬판으로 나가지 않게 한다. 꺼 두면 새 판이 다시 켠다.
+            GameObject.Find("MenuButton").GetComponent<Button>().enabled = false;
             var random = new PoolRandom(77);
             float point = Layout.PixelsPerPoint;
             int shots = 0;

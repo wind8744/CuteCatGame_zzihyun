@@ -63,7 +63,11 @@ namespace CatGames.CatPool.Editor
             Button menu = PoolSceneBuilder.AddMenuButton(content);
             Button skip = PoolSceneBuilder.AddLessonSkip(content);
             skip.gameObject.SetActive(false);
-            SceneFields.Fill(new GameObject(nameof(CaromScreen)).AddComponent<CaromScreen>(), ("_table", table), ("_lines", lines), ("_result", AddResult(content)), ("_menu", menu), ("_skip", skip));
+            ResultBar result = AddResult(content);
+            WonBeads beads = CaromBoardBuilder.AddWonBeads(content, result);
+            BeadBoard board = CaromBoardBuilder.BuildBeads(content);
+            CaromDuoPanel duo = CaromBoardBuilder.BuildDuo(content);
+            SceneFields.Fill(new GameObject(nameof(CaromScreen)).AddComponent<CaromScreen>(), ("_table", table), ("_lines", lines), ("_board", board), ("_duo", duo), ("_result", result), ("_beads", beads), ("_menu", menu), ("_skip", skip));
             PoolAudioBuilder.AddButtonCues(scene);
             UiSceneKit.Save(scene);
         }
@@ -79,7 +83,12 @@ namespace CatGames.CatPool.Editor
                 ("_ready", AddNews(content, "BoardReady", GameText.CaromReady, "연습은 끝! 이제 모찌와 한 판이다.")),
                 ("_soft", AddNews(content, "BoardSoft", GameText.CaromSoft, "조금 약했다.")),
                 ("_pulled", AddNews(content, "BoardPulled", GameText.CaromPulled, "앞발이 닿는 공은 끌려온다.")),
-                ("_seatPrompt", PoolSceneBuilder.AddBandPrompt(content, "SeatPrompt", GameText.CaromSeat)));
+                ("_seatPrompt", PoolSceneBuilder.AddBandPrompt(content, "SeatPrompt", GameText.CaromSeat)),
+                ("_saveFailed", AddNews(content, "BoardSaveFailed", GameText.SaveFailed, "저장하지 못했다.")),
+                ("_otherBall", AddNews(content, "BoardOtherBall", GameText.CaromOtherBall, "남의 공을 건드렸다. 점수가 아니다.")),
+                ("_duoAfter", AddNews(content, "BoardDuoAfter", GameText.DuoAfter, "진 쪽이 다음 판을 먼저 친다.")));
+            SceneFields.FillArray(lines, "_duoSeats", PoolSceneBuilder.AddBandPrompt(content, "DuoSeat0", GameText.CaromSeatOf(0)), PoolSceneBuilder.AddBandPrompt(content, "DuoSeat1", GameText.CaromSeatOf(1)));
+            SceneFields.FillArray(lines, "_passes", PoolSceneBuilder.AddPassBar(content, 0), PoolSceneBuilder.AddPassBar(content, 1));
             TMP_Text mochi = AddNews(content, "BoardMochi", GameText.CaromMochi, "모찌는 자리를 안 옮긴다.");
             TMP_Text nabi = AddNews(content, "BoardNabi", GameText.CaromNabi, "나비는 시계 방향으로 한 칸씩 옮긴다.");
             SceneFields.FillArray(
@@ -134,14 +143,16 @@ namespace CatGames.CatPool.Editor
             return PoolUi.Labels.AddLabel(rect, key, preview, Size, PoolUi.LeastTextSize, PoolUi.Ink);
         }
 
-        // 포켓볼의 결과 띠와 같은 자리와 크기다. 시계가 없으므로 그 단추가 나가기다 (S4 에서 구슬판이 된다).
+        // 포켓볼의 결과 띠와 같은 자리와 크기다. 시각 대신 구슬이라 다음으로 가는 단추와 고르러 가는 단추의 글이 다르다.
         private static ResultBar AddResult(Transform content)
         {
             ResultBar bar = PoolSceneBuilder.AddResultBar(content);
             Transform row = bar.transform.Find("ResultActions");
-            Object.DestroyImmediate(row.Find("ClockButton").gameObject);
-            Button leave = PoolUi.AddButton(row, "LeaveButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.CaromLeave, "나가기", 21f);
-            SceneFields.Fill(bar, ("_clock", leave));
+            foreach (string name in new[] { "NextButton", "ClockButton" }) Object.DestroyImmediate(row.Find(name).gameObject);
+            Button next = PoolUi.Stress(PoolUi.AddButton(row, "NextBeadButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.CaromNext, "다음 구슬", 21f));
+            next.transform.SetAsFirstSibling();
+            Button beads = PoolUi.AddButton(row, "BeadsButton", PoolUi.Middle, Vector2.zero, Vector2.zero, GameText.CaromBeads, "구슬판", 21f);
+            SceneFields.Fill(bar, ("_next", next), ("_clock", beads));
             return bar;
         }
     }

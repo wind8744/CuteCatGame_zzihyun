@@ -243,7 +243,33 @@ namespace CatGames.CatPool.Core
         /// <summary>그 놀이의 연습이 끝나고 모찌와의 첫 판이 열리기 전.</summary>
         public const string CaromReady = CaromPrefix + "ready";
         public const string CaromSeat = CaromPrefix + "seat";
-        public const string CaromLeave = CaromPrefix + "leave";
+
+        /// <summary>타이틀의 단추와 구슬판 (M2 §5.1, §5.2). 놀이와 칸의 이름은 NameOf 와 CaromStepOf 로 찾는다.</summary>
+        public const string CaromTitle = CaromPrefix + "title";
+        public const string CaromGames = CaromPrefix + "games";
+
+        /// <summary>하던 판. {0} 이 놀이, {1} 과 {2} 가 점수다.</summary>
+        public const string CaromGoing = CaromPrefix + "going";
+
+        /// <summary>고른 칸의 목표. {0} 이 상대, {1} 이 상대의 목표, {2} 가 내 목표다.</summary>
+        public const string CaromTerms = CaromPrefix + "terms";
+
+        /// <summary>삼구의 목표. CaromTerms 에 쿠션의 수 {3} 이 더 있다.</summary>
+        public const string CaromTermsCushions = CaromPrefix + "termsCushions";
+
+        /// <summary>칸의 이름 {0} 과, 그 놀이에서 가장 길게 이어 낸 점수 {1}.</summary>
+        public const string CaromLongest = CaromPrefix + "longest";
+        public const string CaromClosed = CaromPrefix + "closed";
+        public const string CaromLessons = CaromPrefix + "lessons";
+        public const string CaromBeads = CaromPrefix + "beads";
+        public const string CaromNext = CaromPrefix + "next";
+
+        /// <summary>하던 판을 접을까. {0} 이 놀이다.</summary>
+        public const string CaromFold = CaromPrefix + "fold";
+
+        /// <summary>둘이서: 편마다의 목표와, 친 쪽의 것이 아닌 공을 건드린 까닭.</summary>
+        public const string CaromTarget = CaromPrefix + "target";
+        public const string CaromOtherBall = CaromPrefix + "other-ball";
 
         // 당점의 한 낱말
         public const string TipCentre = CaromPrefix + "tip-centre";
@@ -269,11 +295,22 @@ namespace CatGames.CatPool.Core
         /// <summary>자리를 고르는 편에게 하는 말.</summary>
         public static string DuoSeatOf(int side) => DuoPrefix + "seat-" + side;
 
+        /// <summary>옆 당구대에서 자리를 고르는 편에게 하는 말.</summary>
+        public static string CaromSeatOf(int side) => CaromPrefix + "duo-seat-" + side;
+
         /// <summary>그 편이 이겼다.</summary>
         public static string DuoWonOf(int side) => DuoPrefix + "won-" + side;
 
         /// <summary>한 수가 묻는 것의 이름.</summary>
         public static string KindOf(OneShotKind kind) => ShelfPrefix + "kind-" + (int)kind;
+
+        public static string NameOf(CaromGame game) => CaromPrefix + "game-" + (int)game;
+
+        /// <summary>구슬판의 칸의 이름: 한 점 받고, 똑같이, 한 점 접어 주고.</summary>
+        public static string CaromStepOf(int step) => CaromPrefix + "step-" + step;
+
+        /// <summary>삼구의 쿠션 수 (둘, 셋).</summary>
+        public static string CushionsOf(int cushions) => CaromPrefix + "cushions-" + cushions;
 
         public static string NameOf(FurChoice fur) => LooksFur + "-" + (int)fur;
 

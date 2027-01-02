@@ -743,10 +743,6 @@ MonoBehaviour:
       Tap your cat to stay.'
     m_Metadata:
       m_Items: []
-  - m_Id: 649583624445958
-    m_Localized: Leave
-    m_Metadata:
-      m_Items: []
   - m_Id: 649583624445959
     m_Localized: Centre
     m_Metadata:
@@ -856,11 +852,103 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 688563770351616
-    m_Localized: Cats pull in the balls they can reach.
+    m_Localized: Paws pull in any ball in reach.
     m_Metadata:
       m_Items: []
   - m_Id: 688563770351617
     m_Localized: Practice is over. Now, a game with Mochi!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968304549888
+    m_Localized: Side Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938496
+    m_Localized: "Four-ball \xB7 Three-ball"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938497
+    m_Localized: "Continue \xB7 {0} {1} : {2}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938498
+    m_Localized: Four-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938499
+    m_Localized: Three-ball
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938500
+    m_Localized: One point fewer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938501
+    m_Localized: Even
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938502
+    m_Localized: One point more
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938503
+    m_Localized: Two cushions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938504
+    m_Localized: Three cushions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938505
+    m_Localized: "{0} to {1} \xB7 Me to {2}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938506
+    m_Localized: "{0} \xB7 Best run {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938507
+    m_Localized: Win the bead before it first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938508
+    m_Localized: Practice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938509
+    m_Localized: Beads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938510
+    m_Localized: Next bead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938511
+    m_Localized: Fold the {0} game?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938512
+    m_Localized: Play to
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938513
+    m_Localized: Touched the other cue ball. No point.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938514
+    m_Localized: 'Orange dot, tap a pillow to sit.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 720968312938515
+    m_Localized: 'Blue triangle, tap a pillow to sit.
+
+      Tap your own cat to stay.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 730065674428416
+    m_Localized: "{0} to {1} \xB7 Me to {2} \xB7 {3}"
     m_Metadata:
       m_Items: []
   references:
