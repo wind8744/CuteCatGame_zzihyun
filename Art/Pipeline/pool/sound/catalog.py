@@ -14,9 +14,10 @@ LEVEL = {
     "Clock_Tick": -26.0, "Clock_Wind": -23.0, "Chalk_Mark": -27.0, "Chalk_Line": -27.0, "Chalk_Write": -25.0,
     "Key": -22.0, "Lamp_Cord": -22.0, "UI_Tap": -24.0, "UI_Back": -24.0,
     "Jingle_Won": -18.0, "Jingle_Lost": -19.0, "Jingle_Solved": -19.0, "Rain": -27.0,
+    "Count_One": -23.0, "Count_Two": -22.5, "Count_Three": -22.0, "Bell": -19.0, "Paw_Drag": -25.0, "Tip_Centre": -30.0,
 }
 
-NOISY = ("Paw_Strike", "Belly", "Brush", "Hop_Off", "Step", "Chalk_Rub", "Chalk_Mark", "Chalk_Line", "Chalk_Write")
+NOISY = ("Paw_Strike", "Belly", "Brush", "Hop_Off", "Step", "Chalk_Rub", "Chalk_Mark", "Chalk_Line", "Chalk_Write", "Paw_Drag")
 
 CUES = {
     "Ball_Soft": (0.02, 6, 0.0, 3, "BallHit, Struck. 가장 센 샷의 몫 0.12 아래"),
@@ -48,6 +49,12 @@ CUES = {
     "Jingle_Lost": (0.0, 1, 0.3, 9, "Won, 내가 짐"),
     "Jingle_Solved": (0.0, 1, 0.3, 9, "Solved"),
     "Rain": (0.0, 1, 0.0, 0, "비 오는 두 판(2시, 3시)의 창밖. 환경음 자리에 깐다"),
+    "Count_One": (0.0, 2, 0.0, 8, "옆 당구대의 CushionCounted. 첫째 쿠션"),
+    "Count_Two": (0.0, 2, 0.0, 8, "둘째. 고양이 앞이면 앞의 것 0.07 초 뒤"),
+    "Count_Three": (0.0, 2, 0.0, 8, "셋째부터"),
+    "Bell": (0.0, 1, 0.1, 9, "옆 당구대의 Scored: 둘째 공에 닿은 그 프레임"),
+    "Paw_Drag": (0.03, 2, 0.05, 6, "옆 당구대의 Pawed: 앞발이 공을 끌기 시작할 때"),
+    "Tip_Centre": (0.0, 1, 0.04, 2, "당점이 한가운데에 붙을 때. 진동과 함께"),
 }
 
 

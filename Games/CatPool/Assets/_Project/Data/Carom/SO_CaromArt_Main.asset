@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca9272ba1544d44e3a83273faa81b63a, type: 3}
   m_Name: SO_CaromArt_Main
   m_EditorClassIdentifier: CatGames.CatPool::CatGames.CatPool.View.CaromArtAsset
-  _table: {fileID: 21300000, guid: 88d854e727ef2494db8a4b91eec42eec, type: 3}
+  _tables:
+  - {fileID: 21300000, guid: 88d854e727ef2494db8a4b91eec42eec, type: 3}
+  - {fileID: 21300000, guid: 7f118351894ec4d95a22fc4d80581e78, type: 3}
+  - {fileID: 21300000, guid: 4684b67c8bcaa423d90698a4cebe8510, type: 3}
+  - {fileID: 21300000, guid: 6d83c827233204d51a194e1248599608, type: 3}
   _balls:
   - {fileID: 21300000, guid: 3a046118ceb924e4ba6b6a6e6b0158f6, type: 3}
   - {fileID: 21300000, guid: 7a46964e504aa44eab1bd0d35c5d94e0, type: 3}

@@ -29,6 +29,9 @@ namespace CatGames.CatPool.View
         /// <summary>고른 털의 나.</summary>
         public CatLooksAsset.Look Mine => _cats.Mine(_worn.Fur);
         public Sprite Table => Art.Table(_worn.Cloth);
+
+        /// <summary>고른 천. 옆 당구대는 제 그림 묶음에서 이 천의 것을 쓴다.</summary>
+        public ClothChoice Cloth => _worn.Cloth;
         public Sprite MouseHole => Art.MouseHole(_worn.Cloth);
 
         /// <summary>창턱에 놓인 내 초크.</summary>

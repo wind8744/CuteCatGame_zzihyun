@@ -26,6 +26,7 @@ TITLES = {
     "Catch": "내 앞발이 점수를 먹음", "Clock_Tick": "정적의 벽시계", "Clock_Wind": "태엽", "Chalk_Mark": "점수가 칸에", "Chalk_Line": "칠판에 한 줄",
     "Chalk_Write": "사장님의 글씨", "Key": "열쇠", "Lamp_Cord": "전등 줄", "UI_Tap": "단추", "UI_Back": "돌아가기",
     "Jingle_Won": "이김", "Jingle_Lost": "짐", "Jingle_Solved": "한 수를 풂", "Rain": "창밖의 비 (5초만)",
+    "Count_One": "쿠션 하나", "Count_Two": "쿠션 둘", "Count_Three": "쿠션 셋", "Bell": "득점의 종", "Paw_Drag": "앞발이 공을 끌기", "Tip_Centre": "당점이 한가운데에",
 }
 
 

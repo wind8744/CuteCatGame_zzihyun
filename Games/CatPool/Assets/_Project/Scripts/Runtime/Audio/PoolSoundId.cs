@@ -38,5 +38,19 @@ namespace CatGames.CatPool.Audio
         JingleLost = 24,
         JingleSolved = 25,
         Rain = 26,
+
+        /// <summary>옆 당구대: 쿠션을 셀 때마다 한 음씩 오른다. 셋을 넘으면 셋째가 되풀이된다.</summary>
+        CountOne = 27,
+        CountTwo = 28,
+        CountThree = 29,
+
+        /// <summary>옆 당구대의 득점.</summary>
+        Bell = 30,
+
+        /// <summary>옆 당구대: 앞발이 공을 제 앞으로 끈다.</summary>
+        PawDrag = 31,
+
+        /// <summary>당점이 한가운데에 붙는다.</summary>
+        TipCentre = 32,
     }
 }

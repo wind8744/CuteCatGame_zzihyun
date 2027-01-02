@@ -11,8 +11,8 @@ namespace CatGames.CatPool.View
     {
         private const int DotsPerBall = 6;
 
-        // 점의 지름 (공의 지름의 몫). 가장 작은 폰의 공 15.5 pt 에서 5 pt 다.
-        private const float DotSize = 0.33f;
+        // 무늬 그림의 크기 (공의 지름의 몫). 점은 그 그림의 3/4 이라 가장 작은 폰의 공 15.5 pt 에서 5 pt 다.
+        private const float DotSize = 0.43f;
 
         // 먹선 안쪽의 반지름의 몫: 가장자리의 점이 테를 넘지 않는다
         private const float Inside = 0.8f;

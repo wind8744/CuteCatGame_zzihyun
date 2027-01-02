@@ -7,7 +7,9 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Play;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.Sim;
+using CatGames.Core;
 using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 
 namespace CatGames.CatPool.Tests.PlayMode
@@ -19,11 +21,11 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator Screen_AtEveryMoment_FitsAndReads([Values(640, 750, 1170, 1290)] int width, [Values] bool isKorean, [Values] bool isLeftHanded)
+        public IEnumerator Screen_AtEveryMoment_FitsAndReads([Values(640, 750, 1170, 1290, 1640, 2048)] int width, [Values] bool isKorean, [Values] bool isLeftHanded)
         {
             SystemLanguage language = isKorean ? SystemLanguage.Korean : SystemLanguage.English;
             FreshStart(language);
-            var size = new Vector2Int(width, width == 640 ? 1136 : width == 750 ? 1334 : width == 1170 ? 2532 : 2796);
+            Vector2Int size = Array.Find(PhoneScreen.Sizes, one => one.x == width);
             yield return OpenCarom(11, size.x, size.y, isLeftHanded);
             Begin("Carom_" + (isLeftHanded ? "L_" : "R_"), size, language);
             CaromBot mind = MyMind();
@@ -112,6 +114,34 @@ namespace CatGames.CatPool.Tests.PlayMode
 
                 yield return null;
             }
+        }
+
+        /// <summary>고른 천이 옆 당구대에도 깔린다. 겨눔, 구름, 득점을 천마다 남긴다.</summary>
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator Cloth_Chosen_IsOnThisTableToo([Values] ClothChoice cloth, [Values] CaromGame game)
+        {
+            FreshStart(SystemLanguage.Korean);
+            PassTheFirstRun();
+            for (int i = 1; i <= OneShotBook.ProblemCount; i++) Services.Get<OneShotBook>().Solve(i);
+            Services.Get<NightBook>().SeeEnding();
+            Services.Get<LooksChoice>().Cloth = cloth;
+            yield return OpenCarom();
+            Opener.Open(0, game, 1, 11, CaromPlay.Me);
+            Begin("Carom_C" + cloth + "_" + game + "_", new Vector2Int(1170, 2532), SystemLanguage.Korean);
+            string name = GameObject.Find("CaromTable").GetComponent<SpriteRenderer>().sprite.name;
+            Assert.AreEqual("SPR_Carom_Table" + (cloth == ClothChoice.Green ? string.Empty : cloth.ToString()), name);
+            yield return WaitForStage(CaromStage.Aim);
+            CaromShot shot = FindShot((one, outcome) => outcome.IsPoint, "점수");
+            yield return PlayExactly(shot);
+            Look("1aim");
+            Carom.Shoot(shot.Power);
+            yield return WaitUntil(() => Round.FirstTouched != CaromBalls.None, "첫 공");
+            yield return Wait(0.1f);
+            Look("4roll");
+            yield return WaitUntil(() => Round.SecondTouched != CaromBalls.None, "둘째 공");
+            yield return Wait(0.12f);
+            Look("5scored");
         }
 
         /// <summary>삼구의 국면: 쿠션의 번호, 옮겨 앉기, 구르는 동안의 알, 득점, 모자란 쿠션, 상대가 겨누며 옮기는 것.</summary>

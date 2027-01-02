@@ -1,5 +1,7 @@
+using System;
 using System.Linq;
 using CatGames.CatPool.Data;
+using CatGames.CatPool.Progress;
 using CatGames.CatPool.View;
 using CatGames.UI.SceneBuilding;
 
@@ -16,10 +18,17 @@ namespace CatGames.CatPool.Editor
         {
             PoolDataBuilder.LoadOrCreate<CaromFeelAsset>(CaromPaths.Feel);
             var art = PoolDataBuilder.LoadOrCreate<CaromArtAsset>(CaromPaths.Art);
-            SceneFields.Fill(art, ("_table", Find("Table")), ("_pillow", Find("Pillow")), ("_tipBall", Find("TipBall")), ("_bead", Find("Bead")));
+            SceneFields.Fill(art, ("_pillow", Find("Pillow")), ("_tipBall", Find("TipBall")), ("_bead", Find("Bead")));
+            SceneFields.FillArray(art, "_tables", Enum.GetValues(typeof(ClothChoice)).Cast<ClothChoice>().Select(FindTable).ToArray());
             SceneFields.FillArray(art, "_balls", Find("BallMine"), Find("BallRival"), Find("BallRed"));
             SceneFields.FillArray(art, "_dots", Find("DotMine"), Find("DotRival"), Find("DotRed"));
             SceneFields.FillArray(art, "_digits", s_digits.Select(Find).ToArray());
+        }
+
+        // 천마다 그림 한 장이 아틀라스 한 쪽이라 묶음이 따로다. 초록은 공과 함께 있다.
+        private static UnityEngine.Sprite FindTable(ClothChoice cloth)
+        {
+            return cloth == ClothChoice.Green ? Find("Table") : PoolArtBuilder.Art(Group + "Cloth" + cloth, Group + "_Table" + cloth);
         }
 
         private static UnityEngine.Sprite Find(string name) => PoolArtBuilder.Art(Group, Group + "_" + name);

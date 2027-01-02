@@ -7,6 +7,7 @@
 
 파일 (공통 checks.py)   꼭대기 −1 dBFS 아래, 치우침, 끝 처리, 고리의 이음매, 잘림, 작은 스피커
 공                     세질수록 크고 밝고 짧게 부딪힌다. 벌마다 다르다. 6 kHz 위가 눕혀져 있다
+셈                     한 음씩 오르고 종이 가장 높다. 밤의 곡의 음이다
 짝                     헷갈리면 안 되는 둘은 음색이나 크기 모양이 다르다
 곡                     이음매, 마디 첫 저음이 화음의 뿌리, 긴 가락 음이 화음의 반음 위에 걸리지 않는다, 작은 스피커에서 남는 크기, 지글거림
 표                     sounds.json 이 파일과 맞는다
@@ -34,7 +35,8 @@ from rules import clashes  # noqa: E402
 from score import parse  # noqa: E402
 
 PAIRS = (("Ball_Mid_01", "Clock_Tick_01"), ("Ball_Mid_01", "UI_Tap"), ("Tap_01", "Cushion_01"), ("Tap_01", "Belly_01"), ("Rattle_01", "Tap_01"), ("Roll_Down_01", "Rattle_01"),
-         ("Hop_Off_01", "Hop_On_01"), ("Brush_01", "Chalk_Rub_01"), ("UI_Tap", "UI_Back"), ("Catch", "Jingle_Solved"), ("Key", "Lamp_Cord"), ("Clock_Wind", "Rattle_01"), ("Aim_Tick_01", "Clock_Tick_01"))
+         ("Hop_Off_01", "Hop_On_01"), ("Brush_01", "Chalk_Rub_01"), ("UI_Tap", "UI_Back"), ("Catch", "Jingle_Solved"), ("Key", "Lamp_Cord"), ("Clock_Wind", "Rattle_01"), ("Aim_Tick_01", "Clock_Tick_01"),
+         ("Count_One", "Count_Two"), ("Count_Two", "Count_Three"), ("Count_Three", "Bell"), ("Bell", "Catch"), ("Bell", "Jingle_Solved"), ("Paw_Drag_01", "Brush_01"), ("Paw_Drag_01", "Tap_01"), ("Tip_Centre", "Aim_Tick_01"), ("Tip_Centre", "UI_Tap"))
 
 
 def centroid(x):
@@ -70,6 +72,18 @@ def check_balls(sounds):
         fail += not ok
         before = bright
         print(f"  {layer:5s} {LEVEL['Ball_' + layer]:.0f}  {bright:5.0f}  {high:.3f}  {gone:4.1f}  가장 닮은 두 벌 {same:.3f} {'' if ok else '어긋남'}")
+    return fail
+
+
+def check_counts(sounds):
+    """쿠션을 세는 셋과 종의 높이: 레, 파, 라, 그리고 위의 레."""
+    fail = 0
+    print("\n쿠션을 세는 음과 종 (Hz, 어긋난 센트)")
+    for name, m in (("Count_One", 74), ("Count_Two", 77), ("Count_Three", 81), ("Bell", 86)):
+        want = 440.0 * 2 ** ((m - 69) / 12)
+        cents = 1200 * np.log2(strongest(sounds["SFX_" + name], 400, 3000) / want)
+        fail += abs(cents) > 10
+        print(f"  {name:12s} {want:6.1f}  {cents:+.1f} {'' if abs(cents) <= 10 else '어긋남'}")
     return fail
 
 
@@ -148,6 +162,7 @@ def main():
         fail += bool(r["bad"])
     sounds = {r["name"]: x for r, x in items}
     fail += check_balls(sounds)
+    fail += check_counts(sounds)
     print("\n헷갈리면 안 되는 짝 (음색의 겹침 / 크기 모양의 닮음)")
     for one, two in PAIRS:
         o, k = overlap(sounds["SFX_" + one], sounds["SFX_" + two]), likeness(sounds["SFX_" + one], sounds["SFX_" + two])

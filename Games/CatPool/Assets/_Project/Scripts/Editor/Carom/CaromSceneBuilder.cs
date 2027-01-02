@@ -56,6 +56,7 @@ namespace CatGames.CatPool.Editor
                 ("_looks", PoolArtBuilder.Load<CatLooksAsset>(PoolPaths.CatLooks)));
             var sounds = PoolArtBuilder.Load<SoundSetAsset>(PoolPaths.SoundSet);
             SceneFields.Fill(table.gameObject.AddComponent<CaromAudio>(), ("_table", table), ("_set", sounds));
+            SceneFields.Fill(table.gameObject.AddComponent<CaromMusic>(), ("_table", table), ("_set", sounds));
             SceneFields.Fill(table.gameObject.AddComponent<CaromHaptics>(), ("_table", table));
             table.gameObject.AddComponent<BackdropYield>();
 

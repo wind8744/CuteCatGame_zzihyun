@@ -172,3 +172,52 @@ def chalk_rub(rng, i):
 def catch(rng, i):
     """상대의 차례에 내 앞발이 먹었다: 짧은 두 음 (라, 레). 밤의 곡의 음이다."""
     return trim_tail(mix(1.0, (0, 0.8, ins.marimba(69, 0.2, rng, 0.6)), (0.11, 1.0, ins.marimba(74, 0.75, rng, 0.6)), (0.11, 0.25, ins.celesta(86, 0.4, rng, 0.5))))
+
+
+@sound("Count_One", "Carom")
+def count_one(rng, i):
+    """옆 당구대가 쿠션을 센다: 레. 셋이 한 화음의 계단을 올라가고 종이 그 위의 레로 닫는다."""
+    return count_note(rng, 74)
+
+
+@sound("Count_Two", "Carom")
+def count_two(rng, i):
+    """파."""
+    return count_note(rng, 77)
+
+
+@sound("Count_Three", "Carom")
+def count_three(rng, i):
+    """라."""
+    return count_note(rng, 81)
+
+
+def count_note(rng, m):
+    """말랑한 채로 친 나무 건반 하나. 쿠션의 퉁과 함께 나므로 그 위의 높이에서 난다."""
+    return trim_tail(mix(1.2, (0, 1.0, ins.marimba(m, 0.3, rng, 0.8)), (0, 0.22, ins.celesta(m + 12, 0.2, rng, 0.35))))
+
+
+@sound("Bell", "Carom")
+def bell(rng, i):
+    """득점의 종 하나 (레). 조용해진 곡의 자리에서 혼자 울린다. 계산대의 종처럼 짧게 치고 둥글게 남는다."""
+    n = secs(1.5)
+    f = ins.hz(86)
+    ring = modal(n, [(f, 0.42, 1.0), (f * 1.0025, 0.4, 0.6), (f * 2.0, 0.2, 0.28), (f * 2.76, 0.12, 0.3), (f * 5.4, 0.03, 0.14), (f * 0.5, 0.3, 0.25)], attack=0.0012)
+    return trim_tail(ring * np.linspace(1, 0, n) ** 0.5)
+
+
+@sound("Paw_Drag", "Carom", 2)
+def paw_drag(rng, i):
+    """앞발이 공을 제 앞으로 끈다: 말랑한 바닥이 공을 누르고, 천이 쓸린다. 끄는 움직임이 0.1 초라 짧다."""
+    n = secs(0.24)
+    felt = shaped_noise(n, rng, band(path((0, 480), (0.1, 760 + 80 * i), (0.24, 430)), 0.6)) * smooth_curve(n, (0, 0), (0.03, 0.7), (0.1, 1), (0.24, 0))
+    nubs = 0.72 + 0.28 * np.sin(TAU * (46 + 5 * i) * times(n))
+    return trim_tail(mix(0.26, (0, 1.0, unit(felt * nubs)), (0, 0.5, thump(0.12, 260, 150, 0.014, 0.03, 1.5))))
+
+
+@sound("Tip_Centre", "Carom")
+def tip_centre(rng, i):
+    """당점이 한가운데에 붙는 똑: 나무 홈에 딸깍 들어맞는다. 겨눔의 똑보다 낮고 둘로 겹친다."""
+    k = secs(0.05)
+    snap = unit(modal(k, [(760, 0.01, 1.0), (1540, 0.005, 0.4)], attack=0.0012) * np.linspace(1, 0, k))
+    return trim_tail(mix(0.08, (0, 0.5, snap), (0.022, 1.0, snap)))

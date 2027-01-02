@@ -60,8 +60,8 @@ namespace CatGames.CatPool.Tests.PlayMode
 
                 for (int i = 0; i < 30; i++) yield return null;
                 foreach ((PlayMoment moment, int frame) in moments) AgreeOnSound(moment, frame);
-                foreach (Heard sound in Sounds) Assert.IsTrue(!hushed.Contains(sound.Frame) || sound.Name == "ClockTick", "정적에 " + sound.Name);
-                Heard[] hits = Sounds.Where(sound => s_hits.Contains(sound.Name)).ToArray();
+                foreach (HeardSound sound in Sounds) Assert.IsTrue(!hushed.Contains(sound.Frame) || sound.Name == "ClockTick", "정적에 " + sound.Name);
+                HeardSound[] hits = Sounds.Where(sound => s_hits.Contains(sound.Name)).ToArray();
                 mostHits = Math.Max(mostHits, hits.GroupBy(sound => sound.Frame).Max(frame => frame.Count()));
                 lowest = Mathf.Min(lowest, hits.Min(sound => sound.Pitch));
                 highest = Mathf.Max(highest, hits.Max(sound => sound.Pitch));

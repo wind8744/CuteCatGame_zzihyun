@@ -1,12 +1,12 @@
 using UnityEngine;
 using CatGames.CatPool.Play;
 using CatGames.CatPool.View;
-using CatGames.Core.Audio;
 
 namespace CatGames.CatPool.Audio
 {
     /// <summary>
-    /// 옆 당구대의 소리 (TableAudio 와 같은 짜임). S2 에서는 있는 소리로 낸다: 득점의 종과 셈의 음은 S5 가 더한다. 아무것도 정하지 않고, 판을 치는 동안 할당이 없다.
+    /// 옆 당구대의 소리 (TableAudio 와 같은 짜임): 쿠션을 세는 음, 득점의 종, 앞발이 공을 끄는 소리, 당점이 붙는 똑. 곡은 CaromMusic 이 맡는다.
+    /// 아무것도 정하지 않고, 판을 치는 동안 할당이 없다.
     /// </summary>
     public sealed class CaromAudio : MonoBehaviour
     {
@@ -15,9 +15,8 @@ namespace CatGames.CatPool.Audio
         private const float WidestPan = 0.3f;
         private const float JingleAfterEnd = 0.15f;
 
-        // 쿠션을 세는 음: 한 번에 온음쯤 오른다 (S5 의 소리가 오기 전까지). 고양이 앞이면 두 음이 잇달아 난다.
-        private const float SemitonesPerCushion = 2f;
-        private const float SemitonesInOctave = 12f;
+        // 쿠션을 세는 음은 셋이다. 고양이 앞이면 두 음이 잇달아 난다.
+        private const int Notes = 3;
         private const float SecondNoteAfter = 0.07f;
 
         [SerializeField] private CaromScene _table;
@@ -34,9 +33,7 @@ namespace CatGames.CatPool.Audio
 
         private void Start()
         {
-            SoundPlayer player = GameAudio.EnsureStarted();
-            _set.Prepare(player);
-            player.PlayMusic(_set.Night, _set.SongVolume * _set.CalmLevel, true, _set.ChangeSeconds);
+            _set.Prepare(GameAudio.EnsureStarted());
         }
 
         private void OnEnable()
@@ -91,10 +88,13 @@ namespace CatGames.CatPool.Audio
                     _hits.AddCushion(strength, pan);
                     break;
                 case CaromMomentKind.Scored:
-                    _set.Play(PoolSoundId.ChalkMark, 1f, 1f, pan);
+                    _set.Play(PoolSoundId.Bell, 1f, 1f, pan);
                     break;
                 case CaromMomentKind.CushionCounted:
-                    for (int i = 0; i < moment.Worth; i++) _later.Add(PoolSoundId.AimTick, i * SecondNoteAfter, 1f, pan, false, NoteOf(moment.Cushions - moment.Worth + i));
+                    // 첫 음은 닿은 그 프레임에 난다
+                    int before = moment.Cushions - moment.Worth;
+                    _set.Play(NoteOf(before), 1f, 1f, pan);
+                    for (int i = 1; i < moment.Worth; i++) _later.Add(NoteOf(before + i), i * SecondNoteAfter, 1f, pan);
                     break;
                 case CaromMomentKind.CameShort:
                 case CaromMomentKind.WrongFirst:
@@ -102,7 +102,7 @@ namespace CatGames.CatPool.Audio
                     _set.Play(PoolSoundId.Brush, 1f, 1f, pan);
                     break;
                 case CaromMomentKind.Pawed:
-                    _set.Play(PoolSoundId.Tap, 1f, 1f, pan);
+                    _set.Play(PoolSoundId.PawDrag, 1f, 1f, pan);
                     break;
                 case CaromMomentKind.Seated:
                     if (moment.Other == play.Match.SeatOf(moment.Side)) break;
@@ -120,8 +120,9 @@ namespace CatGames.CatPool.Audio
             }
         }
 
-        private static float NoteOf(int step) => Mathf.Pow(2f, step * SemitonesPerCushion / SemitonesInOctave);
+        // 그 앞까지 before 를 센 쿠션의 음
+        private static PoolSoundId NoteOf(int before) => PoolSoundId.CountOne + Mathf.Min(before, Notes - 1);
 
-        private void OnTipCentred() => _set.Play(PoolSoundId.AimTick);
+        private void OnTipCentred() => _set.Play(PoolSoundId.TipCentre);
     }
 }

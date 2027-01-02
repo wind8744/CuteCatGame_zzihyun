@@ -73,7 +73,7 @@ namespace CatGames.CatPool.View
 
             _choices = new PawArc[_plan.SeatCount];
             for (int i = 0; i < _choices.Length; i++) _choices[i] = new PawArc(pen.Root, shapes.Material, _plan, "Choice" + i);
-            _table = new CaromTableView(pen, shapes, art, _plan, _spot);
+            _table = new CaromTableView(pen, shapes, art, style.Cloth, _plan, _spot);
             _room = new RoomView(room, style, sky, (float)setup.Table.Width, (float)setup.Table.Length);
             _balls = new SpinBallsView(pen, shapes, art, setup.BallCount, radius);
             _aim = new CaromAimView(pen, shapes, setup);

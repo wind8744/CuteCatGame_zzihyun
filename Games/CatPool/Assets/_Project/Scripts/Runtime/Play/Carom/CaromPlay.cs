@@ -426,8 +426,9 @@ namespace CatGames.CatPool.Play
 
         private double RecordTime => Stage == CaromStage.Roll ? Math.Min(StageTime, Record.Duration) : Record.Duration;
 
-        // 상대의 샷은 점수가 정해진 뒤에는 볼 것이 없다 (M2 §5.7). 사람의 샷은 끝까지 제 빠르기다.
-        private double RateOf(bool isFast)
+        /// <summary>지금 때가 몇 배로 흐르나. 상대의 샷은 점수가 정해진 뒤에는 볼 것이 없어 빨라진다 (M2 §5.7). 사람의 샷은 끝까지 제 빠르기다.</summary>
+        /// <param name="isFast">빨리 감는 중인가.</param>
+        public double RateOf(bool isFast)
         {
             switch (Stage)
             {

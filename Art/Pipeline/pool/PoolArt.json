@@ -126,9 +126,9 @@
     {"name": "SPR_Carom_BallMine", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
     {"name": "SPR_Carom_BallRival", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
     {"name": "SPR_Carom_BallRed", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
-    {"name": "SPR_Carom_DotMine", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 48, "size": [48, 48]},
-    {"name": "SPR_Carom_DotRival", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 48, "size": [48, 48]},
-    {"name": "SPR_Carom_DotRed", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 48, "size": [48, 48]},
+    {"name": "SPR_Carom_DotMine", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 64, "size": [64, 64]},
+    {"name": "SPR_Carom_DotRival", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 64, "size": [64, 64]},
+    {"name": "SPR_Carom_DotRed", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 64, "size": [64, 64]},
     {"name": "SPR_Carom_One", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
     {"name": "SPR_Carom_Two", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
     {"name": "SPR_Carom_Three", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
@@ -140,6 +140,9 @@
     {"name": "SPR_Carom_Nine", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 128, "size": [128, 128]},
     {"name": "SPR_Carom_Pillow", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 1000, "size": [216, 100]},
     {"name": "SPR_Carom_TipBall", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 256, "size": [256, 256]},
-    {"name": "SPR_Carom_Bead", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]}
+    {"name": "SPR_Carom_Bead", "group": "Carom", "pivot": [0.5, 0.5], "ppu": 96, "size": [96, 96]},
+    {"name": "SPR_Carom_TableNavy", "group": "CaromClothNavy", "pivot": [0.07264957264957266, 0.043147208121827416], "ppu": 1000, "size": [1170, 1970]},
+    {"name": "SPR_Carom_TableBrick", "group": "CaromClothBrick", "pivot": [0.07264957264957266, 0.043147208121827416], "ppu": 1000, "size": [1170, 1970]},
+    {"name": "SPR_Carom_TableDawnViolet", "group": "CaromClothDawnViolet", "pivot": [0.07264957264957266, 0.043147208121827416], "ppu": 1000, "size": [1170, 1970]}
   ]
 }
