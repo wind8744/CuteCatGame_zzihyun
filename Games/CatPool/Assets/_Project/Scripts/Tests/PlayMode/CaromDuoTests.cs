@@ -229,6 +229,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
             MarkSaves(allocations);
             CaromBot mind = MyMind();
+            CueCatWarmUp.Once(TablePlan.Of(Round.Setup.Table, Round.Setup.Tuning.BallRadius), Carom.Shapes);
 
             // 두 편이 한 번씩 친 뒤부터 잰다: 첫 샷은 JIT 와 소리의 준비가 섞인다
             for (int i = 0; i < 24 && Round.Match.Phase != CaromPhase.Over; i++)

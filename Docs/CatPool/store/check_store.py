@@ -33,9 +33,10 @@ NUMBERS = {
     "털": (r"털 (\d+)가지", r"(\d+) coats"),
     "초크": (r"초크 (\d+)가지", r"(\d+) chalks"),
     "천": (r"천 (\d+)가지", r"(\d+) cloths"),
+    "구슬": (r"구슬 (\d+)개", r"(\d+) beads"),
 }
 
-SHOTS = ("1_paw", "2_seat", "3_blocked", "4_oneshot", "5_clock")
+SHOTS = ("1_paw", "2_seat", "3_blocked", "4_oneshot", "5_clock", "6_carom")
 
 # 저장소에 두는 크기 (iPhone 의 큰 화면)
 SHOT_SIZE = (1320, 2868)
@@ -81,6 +82,9 @@ def counted():
         "털": enum_count("FurChoice"),
         "초크": enum_count("ChalkChoice"),
         "천": enum_count("ClothChoice"),
+
+        # 놀이 둘, 상대마다 목표의 칸
+        "구슬": 2 * constant("Rivals", "Runtime", "Progress", "Carom", "CaromCell.cs") * constant("Steps", "Runtime", "Bots", "Carom", "CaromRival.cs"),
     }
 
 
@@ -127,7 +131,7 @@ def check_numbers(where, index, found, counts, problems):
 
 
 def check_shots(problems):
-    """다섯 장씩, 정한 크기, 알파 없음 (PNG 머리의 색 갈래 2)."""
+    """여섯 장씩, 정한 크기, 알파 없음 (PNG 머리의 색 갈래 2)."""
     for code in LANGUAGES:
         for shot in SHOTS:
             path = os.path.join(HERE, "screenshots", code, shot + ".png")

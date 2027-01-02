@@ -8,7 +8,7 @@
 | `answers.md` | 설문의 답과 근거 |
 | `privacy-policy.ko.md`, `privacy-policy.en.md` | 개인정보 처리방침 |
 | `review-notes.md` | 심사하는 사람에게 남기는 글 |
-| `screenshots/ko`, `screenshots/en` | iPhone 6.9형 스크린샷 다섯 장씩 (Git LFS) |
+| `screenshots/ko`, `screenshots/en` | iPhone 6.9형 스크린샷 여섯 장씩 (Git LFS) |
 | `check_store.py` | 글자 수, 이름, 문구 속 숫자, 스크린샷의 꼴을 보는 스크립트 |
 
 ## 먼저 정하거나 채울 것
@@ -42,7 +42,7 @@
 
 ### iOS 빌드로 확인한 것
 
-2027-01-01 에 Xcode 27.3 (iOS 27.3 SDK) 으로 기기용(arm64, Release)을 **서명 없이** 끝까지 컴파일하고 링크했다. 올리기와 서명은 해 보지 않았다.
+2027-01-01 에 Xcode 27.3 (iOS 27.3 SDK) 으로 기기용(arm64, Release)을 **서명 없이** 끝까지 컴파일하고 링크했다. 2027-01-02 에 옆 당구대를 더하고 다시 했다. 올리기와 서명은 해 보지 않았다.
 
 - [x] 오류 0. iOS 네이티브 플러그인 넷(시간대, 진동, 다른 앱의 소리, 화면 배율)이 경고 없이 들어갔다
 - [x] 경고는 Unity 의 헤더와 엔진 코드에서만 났다. 가장 많은 것(520번)은 새 SDK 의 C++ 헤더가 최소 대상 iOS 15.0 이 오래됐다고 알리는 말이다. 빌드는 막지 않는다
@@ -50,7 +50,7 @@
 - [x] `PrivacyInfo.xcprivacy` 가 앱과 두 프레임워크 안에 있다. 추적 없음, 수집 없음
 - [x] 아이콘 1024×1024 가 들어 있고 불투명하다
 - [x] 시험용 말 창구(Proto, Talk)의 이름이 실행 파일과 메타데이터에 없다
-- 크기: `.app` 166 MB. 심볼을 떼면 111 MB, 압축하면 약 36 MB. 스토어에 보이는 크기는 애플이 정하므로 올린 뒤에 본다
+- 크기 (2027-01-02, 옆 당구대까지 든 것): `.app` 138 MB. 심볼을 떼면 100 MB, 압축하면 약 32 MB. 스토어에 보이는 크기는 애플이 정하므로 올린 뒤에 본다
 
 ## 3. 앱 레코드 만들기
 
@@ -131,15 +131,15 @@ appstoreconnect.apple.com > Apps > **+** > New App.
 저장소 루트에서 (Unity 에디터를 닫고, 저장소 밖의 빈 폴더를 `DIR` 로):
 
 ```bash
-CATPOOL_STORE_DIR=$DIR/raw CATGAME=CatPool .claude/skills/run-tests/run.sh PlayMode "CatGames.CatPool.Tests.PlayMode.StoreCaptureTests"
+CATPOOL_STORE_DIR=$DIR/raw CATGAME=CatPool .claude/skills/run-tests/run.sh PlayMode StoreCaptureTests
 python3 Art/Pipeline/pool/store_shots.py $DIR/raw $DIR/out
 python3 Docs/CatPool/store/check_store.py
 ```
 
-`$DIR/out/ko`, `$DIR/out/en` 에 크기마다 다섯 장, `$DIR/out/review.png` 에 나란히 붙인 한 장이 생기고, 6.9형 열 장은 `screenshots/` 에 바로 놓인다 (파이썬에 Pillow, numpy, scipy 가 있어야 한다). 크기를 더할 때는 `PhoneScreen` 의 `StoreSizes` 와 `Of`, `store_shots.py` 의 `SIZES` 를 함께 고친다. PNG 는 `.gitattributes` 가 Git LFS 로 보낸다.
+`$DIR/out/ko`, `$DIR/out/en` 에 크기마다 여섯 장, `$DIR/out/review.png` 에 나란히 붙인 한 장이 생기고, 6.9형 열두 장은 `screenshots/` 에 바로 놓인다 (파이썬에 Pillow, numpy, scipy 가 있어야 한다). 크기를 더할 때는 `PhoneScreen` 의 `StoreSizes` 와 `Of`, `store_shots.py` 의 `SIZES` 를 함께 고친다. PNG 는 `.gitattributes` 가 Git LFS 로 보낸다.
 
-- 화면은 진짜 `Game` 씬에서 판이나 문제를 정말로 친 그 순간이다. 코드는 화면 안을 고치지 않고 둘레의 액자와 위의 칠판 글만 더한다. 첫 장만 같은 화면에서 내 고양이의 둘레를 크게 보인다 (목록에서 손톱만 해져도 고양이가 읽히게). 둘레의 색은 장마다 다르다.
-- 다섯 장: ① 내 앞발이 공을 떨어뜨리기 직전 (10시, 크게) ② 자리를 고르는 순간의 앞발 호 (11시) ③ 까미가 막은 구멍으로 공을 겨눈 순간: 선이 까미에 닿아 가위표가 선다 (12시) ④ 한 수의 배치 (31번, 둘을 한 번에) ⑤ 벽시계.
+- 화면은 진짜 씬 (`Game`, 여섯째는 `Carom`) 에서 판이나 문제를 정말로 친 그 순간이다. 코드는 화면 안을 고치지 않고 둘레의 액자와 위의 칠판 글만 더한다. 첫 장만 같은 화면에서 내 고양이의 둘레를 크게 보인다 (목록에서 손톱만 해져도 고양이가 읽히게). 둘레의 색은 장마다 다르다.
+- 여섯 장: ① 내 앞발이 공을 떨어뜨리기 직전 (10시, 크게) ② 자리를 고르는 순간의 앞발 호 (11시) ③ 까미가 막은 구멍으로 공을 겨눈 순간: 선이 까미에 닿아 가위표가 선다 (12시) ④ 한 수의 배치 (31번, 둘을 한 번에) ⑤ 벽시계 ⑥ 옆 당구대의 사구: 까미가 공 하나를 잡고 있고, 당점을 옮겨 휜 선이 그 공부터 둘을 잇는다.
 - 수치나 규칙이나 봇을 바꾸면 같은 씨앗에서 다른 장면이 나온다. 시험은 조건에 맞는 첫 순간을 스스로 찾고, 없으면 실패한다. 다시 만든 뒤에는 `review.png` 를 눈으로 본다.
 
 ## 이름 바꾸기

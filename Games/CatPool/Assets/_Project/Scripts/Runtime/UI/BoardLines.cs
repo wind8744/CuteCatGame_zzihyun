@@ -213,6 +213,7 @@ namespace CatGames.CatPool.UI
                     _passes[moment.Side].Show(true);
                     break;
                 case PlayMomentKind.SeatAsked:
+                    foreach (PassBar bar in _passes) bar.Show(false);
                     Show(PromptOf(moment.Side), true);
                     SayDue();
                     break;

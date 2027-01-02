@@ -17,7 +17,7 @@ A ball stops. A paw drops it.
 ## 홍보 문구
 
 ```text
-Two of the six pockets have a cat in them. One is yours. 10 games in one night, 36 one-shot puzzles, and a new shot each day. No ads, no account, no internet.
+Two of the six pockets have a cat in them. One is yours. 10 games in one night, 36 one-shot puzzles, and a table for four-ball. No ads, no account, no internet.
 ```
 
 ## 설명
@@ -44,8 +44,15 @@ ONE SHOT
 - A ball or two and a single shot: 36 puzzles
 - A new shot each day, with a calendar of paw prints. Nobody counts the days you miss.
 
+THE OTHER TABLE
+There is a second table with no pockets, open from the start.
+- Four-ball: hit both red balls with yours for a point. If the other cat has a paw on one of them, hit that one first.
+- Three-ball: hit both of the other balls, with cushions on the way. The cushion by your cat counts twice.
+- Pick where to hit your ball. It draws back, follows on or bends off a cushion, and the line bends with it.
+- 18 beads to win from Mochi, Nabi and Kkami, and a little practice for each game
+
 DUO
-Take turns on one device. All 10 hours are open from the start.
+Take turns on one device. All 10 hours are open from the start. Four-ball and three-ball are there for two as well.
 
 AFTER MORNING
 The same cats, in earnest: no habits, and they think ahead.

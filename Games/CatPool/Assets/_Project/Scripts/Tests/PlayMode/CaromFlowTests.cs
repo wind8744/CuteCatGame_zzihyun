@@ -121,6 +121,7 @@ namespace CatGames.CatPool.Tests.PlayMode
                 else yield return ChooseSeat(mind, true);
             }
 
+            CueCatWarmUp.Once(TablePlan.Of(Round.Setup.Table, Round.Setup.Tuning.BallRadius), Carom.Shapes);
             Opener.Open(0, game, 1, (ulong)seed, CaromPlay.Me);
             yield return WaitForMyTurn();
             allocations.IsOn = true;

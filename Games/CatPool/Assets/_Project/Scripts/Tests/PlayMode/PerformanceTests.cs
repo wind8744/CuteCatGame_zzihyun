@@ -3,12 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using NUnit.Framework;
 using Unity.Profiling;
-using UnityEditor;
 using UnityEngine;
-using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
@@ -24,11 +21,14 @@ namespace CatGames.CatPool.Tests.PlayMode
     /// <summary>성능 예산 (허브 §17) 을 진짜 Game 씬에서 잰다. 에디터의 숫자라 기기의 fps 는 말하지 않는다. 할당은 MatchTouchTests 와 DuoTests 가 본다. 그리는 횟수에서 묶인 것은 한 번으로 센다.</summary>
     public sealed class PerformanceTests : MatchTestBase
     {
-        private const int MostSetPasses = 40;
-        private const int MostDraws = 80;
-        private const double MostPreviewMs = 1.0;
-        private const double MostOpenMs = 500.0;
-        private const float Megabyte = 1024f * 1024f;
+        // 옆 당구대의 시험 (CaromPerformanceTests) 도 이 기준이다
+        internal const int MostSetPasses = 40;
+        internal const int MostDraws = 80;
+        internal const double MostPreviewMs = 1.0;
+        internal const double MostOpenMs = 500.0;
+
+        // 맥의 BC7 로. iOS 의 ASTC 6×6 은 그 0.44배다
+        private const double MostTextureMegabytes = 60.0;
 
         private ProfilerRecorder _setPasses;
         private ProfilerRecorder _plain;
@@ -170,28 +170,11 @@ namespace CatGames.CatPool.Tests.PlayMode
             Assert.Less(most, MostOpenMs);
         }
 
-        /// <summary>판이 놓인 Game 씬이 쥔 우리 그림의 크기. 지금 빌드 대상의 형식이다.</summary>
-        [UnityTest]
-        public IEnumerator Textures_InAMatch_AreCounted()
+        /// <summary>판이 놓이는 두 씬이 앱에서 쥐는 그림의 크기. 고르지 않은 천도 함께 오른다.</summary>
+        [Test]
+        public void Textures_OfBothTables_StayInTheBudget([Values(SceneNames.Game, SceneNames.Carom)] string scene)
         {
-            const int LongestSide = 2048;
-            PassTheFirstRun();
-            yield return OpenMatch(2, 3);
-            yield return WaitForStage(PlayStage.Aim);
-            yield return Resources.UnloadUnusedAssets();
-            Texture2D[] ours = Resources.FindObjectsOfTypeAll<Texture2D>().Where(IsOurs).OrderByDescending(Profiler.GetRuntimeMemorySizeLong).ToArray();
-            foreach (Texture2D texture in ours.Take(24)) TestContext.WriteLine($"{texture.name} {texture.width}x{texture.height} {texture.format} {Profiler.GetRuntimeMemorySizeLong(texture) / Megabyte:F2} MB");
-            TestContext.WriteLine($"모두 {ours.Length}장, {ours.Sum(texture => Profiler.GetRuntimeMemorySizeLong(texture)) / Megabyte:F1} MB (대상 {EditorUserBuildSettings.activeBuildTarget})");
-            Assert.Greater(ours.Length, 0);
-            foreach (Texture2D texture in ours) Assert.LessOrEqual(Mathf.Max(texture.width, texture.height), LongestSide, texture.name);
-        }
-
-        // 앱에는 아틀라스만 들어간다. 에디터는 그 바탕이 된 낱장도 쥐고 있어 그것은 뺀다.
-        private static bool IsOurs(Texture2D texture)
-        {
-            if (texture.name.StartsWith("sactx-", StringComparison.Ordinal)) return true;
-            string path = AssetDatabase.GetAssetPath(texture);
-            return path.StartsWith("Assets/", StringComparison.Ordinal) && !(AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType == TextureImporterType.Sprite);
+            Assert.LessOrEqual(SceneTextures.Report(scene), MostTextureMegabytes);
         }
 
         private IEnumerator Attach()

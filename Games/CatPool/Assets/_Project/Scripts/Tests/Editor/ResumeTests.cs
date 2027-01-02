@@ -411,6 +411,38 @@ namespace CatGames.CatPool.Tests.Editor
             Assert.AreEqual(going, _bed.Play.Match.Fingerprint(), "못 쓰는 동안의 샷도 남는다");
         }
 
+        /// <summary>둘이서는 어느 때에 떠났다 이어도 폰부터 넘긴다. 자리를 고르던 때였으면 그다음이 자리다 (허브 §10.3). 첫 샷 앞과 끝난 판은 넘길 것이 없다.</summary>
+        [Test]
+        public void Duo_CutInAnyStage_PassesThePhoneFirst()
+        {
+            var cut = new HashSet<(PlayStage, MatchPhase)>();
+            _bed.OpenDuo(9, 3);
+            while (_bed.Play.Stage != PlayStage.Over)
+            {
+                PlayStage stage = _bed.Play.Stage;
+                MatchPhase phase = _bed.Play.Match.Phase;
+                if (phase != MatchPhase.Over && _bed.Play.Match.ShotCount > 0 && cut.Add((stage, phase)))
+                {
+                    ulong before = _bed.Play.Match.Fingerprint();
+                    int side = _bed.Play.Match.Shooter;
+                    bool isSeating = phase == MatchPhase.Seat;
+                    Restart();
+                    Assert.IsTrue(_bed.TryResumeDuo());
+                    MatchPlay play = _bed.Play;
+                    Assert.AreEqual((PlayStage.Pass, side), (play.Stage, play.Turn), stage + " 에서 끈 판이 폰을 넘기지 않고 이어진다");
+                    Assert.AreEqual(!isSeating, play.HasShot, "자리를 고를 편에게 아직 샷이 있다고 한다");
+                    Assert.IsTrue(play.TakeOver());
+                    Assert.AreEqual(isSeating ? PlayStage.Seat : PlayStage.Aim, play.Stage);
+                    Assert.AreEqual(isSeating, play.IsBackAtSeat);
+                    Assert.AreEqual(before, play.Match.Fingerprint());
+                }
+
+                _bed.Step();
+            }
+
+            Assert.IsTrue(cut.IsSupersetOf(new[] { (PlayStage.Seat, MatchPhase.Seat), (PlayStage.Roll, MatchPhase.Seat), (PlayStage.Pass, MatchPhase.Shot), (PlayStage.Aim, MatchPhase.Shot) }), string.Join(", ", cut));
+        }
+
         private void PlayUntilMyShot()
         {
             while (!_bed.Book.HasShot) _bed.Step();

@@ -16,12 +16,11 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 namespace CatGames.CatPool.Tests.PlayMode
 {
     /// <summary>
-    /// App Store 스크린샷의 바탕이 되는 실제 게임 화면 다섯을 두 언어와 애플이 받는 크기로 남긴다. 화면에는 아무것도 더하거나 빼지 않는다.
+    /// App Store 스크린샷의 바탕이 되는 실제 게임 화면 다섯을 두 언어와 애플이 받는 크기로 남긴다. 화면에는 아무것도 더하거나 빼지 않는다. 여섯째는 CaromStoreCaptureTests 가 남긴다.
     /// 환경 변수 CATPOOL_STORE_DIR 이 없으면 건너뛴다. 칠판 띠는 Art/Pipeline/pool/store_shots.py 가 얹는다. 쓰는 법은 Docs/CatPool/store/README.md 에 있다.
     /// </summary>
     public sealed class StoreCaptureTests : MatchTestBase
     {
-        private const string DirVariable = "CATPOOL_STORE_DIR";
         private const int MostSeeds = 60;
         private const int PawHour = 10;
         private const int SeatHour = 11;
@@ -44,9 +43,7 @@ namespace CatGames.CatPool.Tests.PlayMode
         public IEnumerator Capture_StoreScenes(
             [Values(SystemLanguage.Korean, SystemLanguage.English)] SystemLanguage language, [ValueSource(typeof(PhoneScreen), nameof(PhoneScreen.StoreSizes))] Vector2Int size)
         {
-            _folder = Environment.GetEnvironmentVariable(DirVariable);
-            if (string.IsNullOrEmpty(_folder)) Assert.Ignore(DirVariable + " 이 없다");
-            Directory.CreateDirectory(_folder);
+            _folder = StoreFolder.Open();
             _language = language;
             _size = size;
 
@@ -208,11 +205,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Phone.SavePng(PathOf(name, ".png"));
         }
 
-        private string PathOf(string name, string extension)
-        {
-            string code = _language == SystemLanguage.Korean ? "ko" : "en";
-            return Path.Combine(_folder, code + "_" + _size.x + "x" + _size.y + "_" + name + extension);
-        }
+        private string PathOf(string name, string extension) => StoreFolder.PathOf(_folder, _language, _size, name, extension);
     }
 }
 #endif

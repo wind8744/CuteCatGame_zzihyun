@@ -161,15 +161,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590603
-    m_Localized: Fold the {0}:00 game?
+    m_Localized: End the {0}:00 game?
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590604
-    m_Localized: Folding counts as a loss.
+    m_Localized: Ending it counts as a loss.
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590605
-    m_Localized: Fold
+    m_Localized: End it
     m_Metadata:
       m_Items: []
   - m_Id: 178753748590606
@@ -722,19 +722,19 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 649583624445953
-    m_Localized: Hit nothing.
+    m_Localized: Didn't hit a thing.
     m_Metadata:
       m_Items: []
   - m_Id: 649583624445954
-    m_Localized: Hit only one.
+    m_Localized: Only hit one.
     m_Metadata:
       m_Items: []
   - m_Id: 649583624445955
-    m_Localized: Touched the other cue ball. No point.
+    m_Localized: Touched their cue ball. No point.
     m_Metadata:
       m_Items: []
   - m_Id: 649583624445956
-    m_Localized: The held ball must be hit first. No point.
+    m_Localized: Had to hit the held ball first. No point.
     m_Metadata:
       m_Items: []
   - m_Id: 649583624445957
@@ -768,7 +768,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517120
-    m_Localized: Kkami grabs the ball I need second.
+    m_Localized: Kkami grabs the ball I'd hit second.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517121
@@ -792,15 +792,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517126
-    m_Localized: They hit both. They shoot again.
+    m_Localized: They got both and shoot again.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517127
-    m_Localized: They hit nothing.
+    m_Localized: They didn't hit a thing.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517128
-    m_Localized: They hit only one.
+    m_Localized: They only hit one.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517129
@@ -828,11 +828,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517135
-    m_Localized: Hit it low and it comes back.
+    m_Localized: Hit low and the ball comes back.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517136
-    m_Localized: The ball they hold must be hit first.
+    m_Localized: Hit the ball under their paw first.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517137
@@ -840,11 +840,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517138
-    m_Localized: Hit its side and it bends off a cushion.
+    m_Localized: Hit the side and it bends off the cushion.
     m_Metadata:
       m_Items: []
   - m_Id: 660376688517139
-    m_Localized: The cushion by my cat counts as two.
+    m_Localized: The cushion by my cat counts twice.
     m_Metadata:
       m_Items: []
   - m_Id: 688563761963008
@@ -856,11 +856,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 688563770351617
-    m_Localized: Practice is over. Now, a game with Mochi!
+    m_Localized: That's practice! Now a game with Mochi.
     m_Metadata:
       m_Items: []
   - m_Id: 720968304549888
-    m_Localized: Side Table
+    m_Localized: The Other Table
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938496
@@ -880,7 +880,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938500
-    m_Localized: One point fewer
+    m_Localized: I need one less
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938501
@@ -888,7 +888,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938502
-    m_Localized: One point more
+    m_Localized: I need one more
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938503
@@ -900,7 +900,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938505
-    m_Localized: "{0} to {1} \xB7 Me to {2}"
+    m_Localized: "{0} needs {1} \xB7 I need {2}"
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938506
@@ -908,7 +908,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938507
-    m_Localized: Win the bead before it first.
+    m_Localized: Win the bead before this one first.
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938508
@@ -924,7 +924,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938511
-    m_Localized: Fold the {0} game?
+    m_Localized: End the {0} game?
     m_Metadata:
       m_Items: []
   - m_Id: 720968312938512
@@ -948,7 +948,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 730065674428416
-    m_Localized: "{0} to {1} \xB7 Me to {2} \xB7 {3}"
+    m_Localized: "{0} needs {1} \xB7 I need {2} \xB7 {3}"
     m_Metadata:
       m_Items: []
   - m_Id: 756161115578368

@@ -484,6 +484,7 @@ namespace CatGames.CatPool.Play
             _heldAtShot = Match.HeldBy(1 - side);
             _struckOn.CopyFrom(Match);
             _struck = shot;
+            _isBack = false;
             Match.Shoot(shot, Record);
             WasSoft = false;
             _softLooksLeft = IsByHand(side) && CanBeSoft(Match.LastShot.Miss) ? SoftLooks : 0;

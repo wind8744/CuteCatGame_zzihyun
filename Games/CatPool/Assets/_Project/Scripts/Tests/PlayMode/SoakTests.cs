@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Profiling;
 using UnityEngine.TestTools;
 using CatGames.CatPool.Bots;
 using CatGames.CatPool.Core;
@@ -26,8 +25,6 @@ namespace CatGames.CatPool.Tests.PlayMode
     {
         private const string Variable = "CATPOOL_SOAK";
         private const float Frame = 1f / 30f;
-        private const float MostGrowth = 5f;
-        private const float Megabyte = 1024f * 1024f;
 
         // 유니티의 GC 는 아무도 쥐지 않은 것도 한둘은 늦게 거둔다
         private const int MostOldMatches = 2;
@@ -41,7 +38,6 @@ namespace CatGames.CatPool.Tests.PlayMode
         private int _problems;
         private int _pauses;
         private int _fromTheMiddle;
-        private float _gizmos;
 
         [SetUp]
         public void Listen()
@@ -74,14 +70,13 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return OpenGame();
             Time.captureDeltaTime = Frame;
             double began = Time.realtimeSinceStartupAsDouble;
-            Census start = default;
+            var start = new SceneCensus();
             for (int i = 0; i < warmUp + matches; i++)
             {
                 if (i == warmUp)
                 {
-                    yield return Settle();
-                    yield return Weigh();
-                    start = Census.Take(_gizmos);
+                    yield return ShowSoloClock();
+                    yield return start.Take();
                     _shots = _mostShots = _duos = _hards = _problems = _pauses = _fromTheMiddle = 0;
                     _opened.Clear();
                 }
@@ -91,23 +86,16 @@ namespace CatGames.CatPool.Tests.PlayMode
                 Assert.IsEmpty(_errors, i + " 번째: " + string.Join("\n", _errors));
             }
 
-            yield return Settle();
-            yield return Weigh();
-            Census end = Census.Take(_gizmos);
+            yield return ShowSoloClock();
+            var end = new SceneCensus();
+            yield return end.Take();
             TestContext.WriteLine($"판 {matches} (둘이서 {_duos}, 진심 {_hards}, 그 밖은 밤), 한 수 {_problems}, 샷 {_shots}, 가장 긴 판 {_mostShots}샷, 뒤로 보내기 {_pauses}, 시계로 나갔다 잇기 {_fromTheMiddle}, 실제 {Time.realtimeSinceStartupAsDouble - began:F0}초");
             TestContext.WriteLine("처음 " + start);
             TestContext.WriteLine("끝   " + end);
             Assert.Greater(_duos, 0);
             Assert.Greater(_problems, 0);
             Assert.LessOrEqual(_opened.Count(play => play.IsAlive), 1 + MostOldMatches, "지나간 판이 남아 있다");
-            Assert.Less(end.Managed - start.Managed, MostGrowth, "C# 의 메모리가 늘었다");
-            Assert.Less(end.Engine - start.Engine, MostGrowth, "엔진의 메모리가 늘었다");
-            Assert.AreEqual(start.Objects, end.Objects, "오브젝트가 남는다");
-            Assert.AreEqual(start.Sources, end.Sources, "소리의 재생기가 남는다");
-            Assert.AreEqual(start.Meshes, end.Meshes, "메시가 남는다");
-            Assert.AreEqual(start.Materials, end.Materials, "머티리얼이 남는다");
-            Assert.AreEqual(start.Textures, end.Textures, "텍스처가 남는다");
-            Assert.LessOrEqual(end.Threads, start.Threads + MostOldMatches, "상대의 스레드가 남는다");
+            end.AssertNoGrowthSince(start);
         }
 
         // 다섯 판에 하나는 둘이서, 다섯 판에 하나는 진심. 시각은 열을 돈다.
@@ -190,65 +178,16 @@ namespace CatGames.CatPool.Tests.PlayMode
 
         private void Remember() => _opened.Add(new WeakReference(Play));
 
-        // 시계에서 잰다: 판이 닫혀 있다
-        private IEnumerator Settle()
+        // 늘 같은 화면에서 잰다: 혼자 치는 시계
+        private IEnumerator ShowSoloClock()
         {
             if (GameObject.Find("SoloText") != null) yield return Press("DuoButton");
-            for (int i = 0; i < 120; i++) yield return null;
-            yield return Resources.UnloadUnusedAssets();
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-            yield return null;
-        }
-
-        private IEnumerator Weigh()
-        {
-            var memory = new NativeMemory();
-            memory.Take();
-            yield return WaitUntil(() => memory.IsDone, "메모리");
-            memory.Read();
-            _gizmos = memory.Gizmos;
         }
 
         private void OnLog(string message, string stack, LogType type)
         {
             if (type == LogType.Log || type == LogType.Warning) return;
             lock (_errors) _errors.Add(message + "\n" + stack);
-        }
-
-        private readonly struct Census
-        {
-            private Census(float engine, float gizmos, float managed)
-            {
-                Engine = engine - gizmos;
-                Gizmos = gizmos;
-                Managed = managed;
-                Objects = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).Length;
-                Sources = Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include).Length;
-                Meshes = Resources.FindObjectsOfTypeAll<Mesh>().Length;
-                Materials = Resources.FindObjectsOfTypeAll<Material>().Length;
-                Textures = Resources.FindObjectsOfTypeAll<Texture>().Length;
-                Threads = System.Diagnostics.Process.GetCurrentProcess().Threads.Count;
-            }
-
-            // 에디터만의 기즈모 버퍼를 뺀 것
-            public float Engine { get; }
-            public float Gizmos { get; }
-            public float Managed { get; }
-            public int Objects { get; }
-            public int Sources { get; }
-            public int Meshes { get; }
-            public int Materials { get; }
-            public int Textures { get; }
-            public int Threads { get; }
-
-            public static Census Take(float gizmos) => new Census(Profiler.GetTotalAllocatedMemoryLong() / Megabyte, gizmos, GC.GetTotalMemory(true) / Megabyte);
-
-            public override string ToString()
-            {
-                return $"엔진 {Engine:F1} MB (따로 에디터의 기즈모 {Gizmos:F1}), C# {Managed:F1} MB, 오브젝트 {Objects}, 재생기 {Sources}, 메시 {Meshes}, 머티리얼 {Materials}, 텍스처 {Textures}, 스레드 {Threads}";
-            }
         }
     }
 }

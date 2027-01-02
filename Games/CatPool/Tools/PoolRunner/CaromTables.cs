@@ -44,8 +44,6 @@ namespace CatGames.CatPool.PoolRunner
                 case "firstmatch":
                     CaromFirstMatch.Print(data, games > 0 ? games : SeatGames);
                     break;
-                case "proto":
-                    return CaromProto.Compare(data, args[3], args[4]) ? 0 : 1;
                 case "print":
                     foreach (string key in new[] { StampBook.DataKey, StampBook.RulesKey, StampBook.BotsKey }) Console.WriteLine($"{key} {CaromStamp.PrintOf(data, key)}");
                     break;

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
@@ -265,6 +266,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             Table.Happened += moment => allocations.LastMoment = moment.Kind;
             yield return WaitForStage(PlayStage.Aim);
             PoolBot mind = MindOf(Play);
+            CueCatWarmUp.Once(TablePlan.Of(Play.Setup.Table), Table.Shapes);
 
             // 첫 샷은 JIT 와 소리의 준비가 섞인다. 둘째 결정부터 잰다.
             yield return Decide(mind);
@@ -300,6 +302,28 @@ namespace CatGames.CatPool.Tests.PlayMode
             for (int i = 0; i < 10; i++) yield return null;
             allocations.IsOn = false;
             Assert.GreaterOrEqual(allocations.Count, 8, allocations.Report);
+        }
+
+        /// <summary>재기 전에 고양이를 뛰게 하는 것 (CueCatWarmUp) 이 되풀이하는 할당을 가리지 않는다: 둘째부터는 0 이다.</summary>
+        [UnityTest]
+        public IEnumerator CueCat_RunningEveryWayAgain_AllocatesNothing()
+        {
+            yield return OpenMatch(9);
+            var warm = new CueCatWarmUp(TablePlan.Of(Play.Setup.Table), Table.Shapes);
+            Recorder recorder = Recorder.Get("GC.Alloc");
+            recorder.FilterToCurrentThread();
+            recorder.enabled = true;
+            warm.Run();
+            recorder.enabled = false;
+            int first = recorder.sampleBlockCount;
+            recorder.enabled = true;
+            warm.Run();
+            recorder.enabled = false;
+            int again = recorder.sampleBlockCount;
+            recorder.CollectFromAllThreads();
+            warm.Clear();
+            TestContext.WriteLine("처음 " + first + ", 둘째 " + again);
+            Assert.AreEqual(0, again);
         }
 
         [UnityTest]

@@ -94,6 +94,9 @@ namespace CatGames.CatPool.Editor
             // 시뮬레이터 빌드도 기기와 같은 arm64 다: 애플 실리콘 맥의 시뮬레이터는 x86_64 만 든 앱을 띄우지 못한다
             PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
 
+            // 제네릭 코드를 나눠 써서 앱을 줄인다 (예산 120 MB, 허브 §17). 하는 일은 같다
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.iOS, Il2CppCodeGeneration.OptimizeSize);
+
             // 아래 끝까지 끈 손가락이 홈으로 나가지 않고 한 번 더 밀어야 나간다
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
 

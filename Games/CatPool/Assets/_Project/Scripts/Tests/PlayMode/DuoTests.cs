@@ -197,6 +197,7 @@ namespace CatGames.CatPool.Tests.PlayMode
             var allocations = new GameObject(nameof(FrameAllocations)).AddComponent<FrameAllocations>();
             Table.Happened += moment => allocations.LastMoment = moment.Kind;
             PoolBot mind = MindOf(Play);
+            CueCatWarmUp.Once(TablePlan.Of(Play.Setup.Table), Table.Shapes);
 
             // 두 편이 한 번씩 친 뒤부터 잰다: 첫 샷은 JIT 와 소리의 준비가 섞인다
             while (Play.Match.ShotCount < 3)
@@ -241,6 +242,37 @@ namespace CatGames.CatPool.Tests.PlayMode
             yield return Press("DuoButton");
             yield return Press("ResumeButton");
             Assert.AreEqual(going, Play.Match.Fingerprint(), "시계에서 이어 한다");
+        }
+
+        /// <summary>자리를 고르던 때에 떠났다 이어도 폰을 먼저 넘기고, 받은 바로 그 톡의 둘째는 자리를 고르지 않는다 (옆 당구대와 같다).</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Seat_AfterADuoWasCut_ComesAfterThePass()
+        {
+            yield return OpenDuo(9, 5);
+            yield return PlayOn(new List<ulong>(), () => Play.Stage == PlayStage.Seat);
+            Assert.AreEqual(PlayStage.Seat, Play.Stage, "전제");
+            ulong before = Play.Match.Fingerprint();
+            int side = Play.Match.Shooter;
+            int free = Enumerable.Range(0, Play.Setup.Table.PocketCount).First(i => Play.Match.CanSit(i) && i != Play.Match.SeatOf(side));
+            ColdStart(SystemLanguage.English);
+            yield return OpenGame();
+            Assert.AreEqual(before, Play.Match.Fingerprint());
+            Assert.AreEqual(PlayStage.Pass, Play.Stage, "폰을 안 넘기고 자리를 고른다");
+            Assert.IsTrue(IsShown("PassLine" + side));
+            Assert.IsFalse(IsShown("DuoSeat" + side));
+            yield return TakeThePhone();
+            Assert.AreEqual(PlayStage.Seat, Play.Stage);
+            yield return Touch(TouchPhase.Began, SeatPixel(free));
+            yield return Touch(TouchPhase.Ended, SeatPixel(free));
+            Assert.Less(Play.StageTime, 0.4, "전제: 시험이 느려 이미 들을 때가 됐다");
+            Assert.AreEqual((PlayStage.Seat, before), (Play.Stage, Play.Match.Fingerprint()), "너무 이른 톡이 자리를 고른다");
+            Assert.IsTrue(IsShown("DuoSeat" + side));
+            Assert.IsFalse(IsShown("PassLine" + side));
+            yield return WaitUntil(() => Play.StageTime > 0.45, "잠깐");
+            yield return Sit(free);
+            Assert.AreEqual(PlayStage.Pass, Play.Stage);
+            Assert.AreEqual(1 - side, Play.Match.Shooter, "앉으면 다음 편에게 폰이 간다");
         }
 
         /// <summary>끝난 둘이서 판을 두고 껐으면 시작은 그 결과를 연다. 하던 밤 판이 있어도 이어 하자고 말하지 않는다.</summary>

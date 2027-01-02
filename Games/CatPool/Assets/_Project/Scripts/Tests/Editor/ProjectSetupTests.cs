@@ -40,6 +40,7 @@ namespace CatGames.CatPool.Tests.Editor
             StringAssert.IsMatch("^[1-9][0-9]*$", PlayerSettings.iOS.buildNumber);
             Assert.AreEqual(AppleMobileArchitectureSimulator.ARM64, PlayerSettings.iOS.simulatorSdkArchitecture, "시뮬레이터 빌드가 애플 실리콘 맥에서 안 뜬다");
             Assert.AreEqual(UnityEngine.iOS.SystemGestureDeferMode.BottomEdge, PlayerSettings.iOS.deferSystemGesturesMode, "아래로 끌다 홈으로 나간다");
+            Assert.AreEqual(Il2CppCodeGeneration.OptimizeSize, PlayerSettings.GetIl2CppCodeGeneration(NamedBuildTarget.iOS), "앱이 120 MB 를 넘는다");
             Assert.IsFalse(ProjectSetup.OpenPlayerSettings().FindProperty(ProjectSetup.StatisticsSetting).boolValue);
         }
 

@@ -1,10 +1,10 @@
 """App Store 스크린샷: 캡처 시험이 찍은 실제 게임 화면 위에 칠판을 얹는다. 게임 화면 안은 손대지 않는다. 첫 장만 같은 화면의 한 곳을 크게 보인다.
 
 쓰는 법 (저장소 루트에서. DIR 은 저장소 밖의 빈 폴더. pillow, numpy, scipy 가 있는 파이썬: Art/Pipeline/README.md):
-  CATPOOL_STORE_DIR=DIR/raw CATGAME=CatPool .claude/skills/run-tests/run.sh PlayMode "CatGames.CatPool.Tests.PlayMode.StoreCaptureTests"
+  CATPOOL_STORE_DIR=DIR/raw CATGAME=CatPool .claude/skills/run-tests/run.sh PlayMode StoreCaptureTests
   python Art/Pipeline/pool/store_shots.py DIR/raw DIR/out
-DIR/out/<언어>/<크기>/ 에 올릴 그림 다섯 장씩, DIR/out/review.png 에 두 언어를 나란히 붙인 검토용 한 장이 생긴다.
-KEPT 크기의 열 장은 Docs/CatPool/store/screenshots/<언어>/ 에도 놓는다 (Git LFS). 나머지 크기는 커밋하지 않는다.
+DIR/out/<언어>/<크기>/ 에 올릴 그림 여섯 장씩, DIR/out/review.png 에 두 언어를 나란히 붙인 검토용 한 장이 생긴다.
+KEPT 크기의 열두 장은 Docs/CatPool/store/screenshots/<언어>/ 에도 놓는다 (Git LFS). 나머지 크기는 커밋하지 않는다.
 """
 import os
 import sys
@@ -20,13 +20,14 @@ REVIEW_SIZES = ("1320x2868", "2064x2752")
 KEPT_FOLDER = os.path.join(ROOT, "Docs", "CatPool", "store", "screenshots")
 
 # 장면: (한국어, 영어, 둘레의 색). 본 것만 두 줄 안에 적는다 (허브 §11). 첫 장이 이 게임이 다른 점을 말한다.
-# 목록에서 다섯 장이 한 덩어리로 보이지 않게 둘레의 색은 장마다 다르다.
+# 목록에서 여섯 장이 한 덩어리로 보이지 않게 둘레의 색은 장마다 다르다.
 SHOTS = {
     "1_paw": ("멈추면, 고양이가\n떨어뜨린다.", "Stop near a cat\nand it drops.", "#f0a05c"),
     "2_seat": ("어디에 앉을지가\n다음 계획이다.", "Where you sit is\nyour next plan.", "#e58f8c"),
     "3_blocked": ("까미가 제일 쉬운\n구멍을 막았다.", "Kkami took\nthe best hole.", "#6c7cb8"),
     "4_oneshot": ("샷 한 번으로 푸는\n문제 36개.", "36 puzzles,\none shot each.", "#e9c25f"),
     "5_clock": ("한 판 이기면\n한 시간이 간다.", "Win a game and\nan hour goes by.", "#a58bbd"),
+    "6_carom": ("옆 당구대에서는\n사구와 삼구.", "Four-ball on\nthe other table.", "#7fae8e"),
 }
 
 # 첫 장은 목록에서 손톱만 해진다. 같은 화면에서 내 고양이의 둘레만 크게 보인다 (폭에서 차지하는 몫).
@@ -79,7 +80,7 @@ def compose(shot, page_size, line, wall, font_path, size):
 
 
 def text_size(lines, font_path, w, h):
-    """다섯 장의 글씨가 같은 크기가 되게, 가장 긴 줄이 들어가는 크기."""
+    """여섯 장의 글씨가 같은 크기가 되게, 가장 긴 줄이 들어가는 크기."""
     band = h * (1 - SHOT_HEIGHT - BOTTOM)
     size = round(band * BOARD_HEIGHT * 0.36)
     longest = max(ImageFont.truetype(font_path, 1000).getlength(row) for line in lines for row in line.split("\n")) / 1000

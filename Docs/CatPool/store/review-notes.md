@@ -18,9 +18,10 @@ How to play
 How to reach the content
 - Hours open one after another, 10 games from 9:00 to 6:00. Tapping 7:00 after them plays the ending.
 - Losing 3 times in a row at the same hour shows "Skip hour", so the ending can be reached without winning.
-- From the second hour on there is a quicker way: take one shot, press the back button, tap an earlier hour on the clock, press Play and then Fold. Folding counts as one loss at that hour. After 3 of these, pick the current hour again and press "Skip hour".
+- From the second hour on there is a quicker way: take one shot, press the back button, tap an earlier hour on the clock, press Play and then "End it". Ending a game counts as one loss at that hour. After 3 of these, pick the current hour again and press "Skip hour".
 - Some hours begin with a one-shot lesson. After 3 misses a "Skip" button appears.
 - Duo on the clock is for two people sharing one device. All 10 tables are open there from the start, which is the fastest way to see every table.
+- The Other Table on the title screen has two more games on a table without pockets, four-ball and three-ball. It is open from the start. Each game begins with three practice shots; after a miss a "Skip" button appears. The white ball to the side of the band sets where the ball is hit (spin).
 - Shots on the clock holds 36 puzzles, which open with the hours, and Today's shot, which is open from the start and is chosen by the date of the device.
 
 The language follows the device and can be changed in Settings on the title screen (English, Korean).

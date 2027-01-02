@@ -35,7 +35,6 @@
 #     weak [판 수]                놓친 샷을 세기만 얼마 올리면 점수였나 ("조금 약했다" 의 폭, M2 §5.9)
 #     openings [씨앗 수]          연습에서 이어지는 첫 판의 씨앗 (M2 §5.8). 초보의 손이 첫 샷을 가장 잘 넣는 것들
 #     firstmatch [판 수]          그 씨앗으로 연 첫 판의 승률과, 아무 씨앗으로 연 것 (M2 §5.8). 기본 1000
-#     proto [샷 수]               시험판(Tools/CaromProto)과 같은 샷을 굴려 판정을 견준다. node 가 있어야 한다. 기본 20000
 #     print | stamp               지문 | 기준이 있는 것을 모두 재어 도장(Editor/Data/Carom/CaromStamps.txt)을 쓴다
 # DATA 를 주면 다른 폴더의 수치와 그림을 읽는다.
 set -euo pipefail
@@ -72,11 +71,4 @@ cat > "$OUT/PoolRunner.csproj" <<XML
 </Project>
 XML
 dotnet build "$OUT/PoolRunner.csproj" -c Release -o "$OUT/bin" -v quiet --nologo >&2
-if [ "$WORK" = carom ] && [ "${1:-}" = proto ]; then
-  for mode in 4:Four 3:Three; do
-    node "$HERE/../CaromProto/shots.js" "${mode%%:*}" "${2:-20000}" > "$OUT/proto.txt"
-    dotnet "$OUT/bin/PoolRunner.dll" carom "$DATA" proto "${mode#*:}" "$OUT/proto.txt"
-  done
-  exit
-fi
 nice -n 5 dotnet "$OUT/bin/PoolRunner.dll" "$WORK" "$DATA" "$@"

@@ -14,7 +14,8 @@ namespace CatGames.CatPool.Play
         // 구멍을 이보다 오래 누르고 있던 손가락은 겨누려다 만 것이거나, 거기 앉으면 어떻게 될지 들여다본 것이다. 앉지 않는다 (초).
         private const double TapSeconds = 0.5;
 
-        // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초)
+        // 자리를 두 번 두드린 앞 사람이 폰을 받아 버리지 않게, 넘기는 때가 되고 잠깐은 누름을 듣지 않는다 (초).
+        // 이어 한 판이 자리 고르기로 열릴 때도 같다: 이어 하기나 폰을 받은 톡의 둘째다.
         private const double PassGuard = 0.4;
 
         private readonly PoolFeelAsset _feel;
@@ -95,6 +96,7 @@ namespace CatGames.CatPool.Play
             _pressed = time;
             if (_play.Stage == PlayStage.Seat)
             {
+                if (_play.IsBackAtSeat && _play.StageTime < PassGuard) return;
                 _grip = Grip.Seating;
                 _play.HoldSeat(SeatNear(point));
             }
